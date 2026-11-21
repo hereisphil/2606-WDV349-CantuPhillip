@@ -3,6 +3,7 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
+import { devOnlyGuard } from "./dev-only-guard.ts"
 
 // `apps/api` (Hono on a local Cloudflare Worker) listens here in dev. The port
 // is pinned in apps/api/wrangler.jsonc.
@@ -16,6 +17,7 @@ export default defineConfig({
       autoCodeSplitting: true,
     }),
     react(),
+    devOnlyGuard(),
   ],
   resolve: {
     alias: {

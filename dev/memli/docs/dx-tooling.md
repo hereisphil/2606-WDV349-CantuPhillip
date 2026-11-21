@@ -14,7 +14,7 @@ Already in play or available without new products:
 | --- | --- |
 | Browser DevTools | Network, performance, DOM |
 | React DevTools | Component tree / props |
-| TanStack Router Devtools | Route matches / debug (currently mounted in web root) |
+| TanStack Router Devtools | Route matches / debug (mounted in the web root in development only) |
 | Vitest | Domain tests in `packages/core` (Evaluator, FSRS helpers, session reducer); ESLint rule tests run with `node --test` |
 | Playwright + axe-core | WCAG 2.2 AA on `/dashboard`, each `?preview=`, a filtered course list and the open "Your progress", plus the study session, in light and dark, at desktop width and at 375 px (`bun run test:a11y` in `apps/web`; part of `validate`) |
 | Playwright design floors | `apps/web/e2e/floors.spec.ts`: no text under 14 px, no target under 44 px tall, no capitals, no retired words and no em dashes, on every dashboard and study `?preview=` state at desktop width and 375 px. `pseudo.spec.ts`: no sideways scroll with long, CJK and right-to-left text. Both run with `bun run test:a11y` |
@@ -97,7 +97,9 @@ Prefer **tests in `packages/core`** and **typed schemas** over more inspectors w
 | Staging | Prefer off or flag-gated | Off by default | Careful with PII |
 | Production | Off | Off | Errors only, no secrets |
 
-TanStack Router Devtools should not ship to production users; gate or drop from production entry when polishing deploys.
+TanStack Router Devtools, the Previews menu and every `?preview=` fixture load only when `import.meta.env.DEV` is true, so staging and production builds have none of them (`apps/web/src/routes/__root.tsx`).
+
+`apps/web/dev-only-guard.ts` keeps it that way: `vite build` fails if the router devtools, or any string from a `*-previews.ts`, `*PreviewSwitcher.tsx`, `dev-previews-menu.tsx` or `study-fixture.ts` module, is left in the final bundle (#113). Tree-shaking keeps a top-level spread (`{ ...casa }`) or function call (`course(...)`) even when nothing reads it, so build fixtures inside a function, as `catalog-previews.ts` does.
 
 ---
 
