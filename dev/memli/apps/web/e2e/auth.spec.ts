@@ -14,7 +14,7 @@ async function fillSignIn(page: Page): Promise<void> {
 }
 
 async function fillSignUp(page: Page, password: string): Promise<void> {
-  await page.getByLabel("Name").fill("Ana")
+  await page.getByLabel("Display name").fill("Ana")
   await page.getByLabel("Email address").fill("ana@memli.test")
   await page.getByLabel("Password").fill(password)
   await termsBox(page).check()
@@ -191,11 +191,11 @@ test.describe("sign up", () => {
       if (request.url().includes("/api/auth/")) sent = true
     })
     await fillSignUp(page, "Correct-horse-battery")
-    await page.getByLabel("Name").fill("Memli Team")
+    await page.getByLabel("Display name").fill("Memli Team")
     await page.getByRole("button", { name: "Create account" }).click()
 
-    await expect(page.getByLabel("Name")).toBeFocused()
-    await expect(page.getByLabel("Name")).toHaveAccessibleDescription(
+    await expect(page.getByLabel("Display name")).toBeFocused()
+    await expect(page.getByLabel("Display name")).toHaveAccessibleDescription(
       /That name is kept for the Memli team\. Choose another one\./
     )
     expect(sent).toBe(false)
@@ -254,7 +254,7 @@ test.describe("sign up", () => {
       }, theme)
       await page.reload({ waitUntil: "networkidle" })
       await page.getByRole("button", { name: "Create account" }).click()
-      await expect(page.getByLabel("Name")).toBeFocused()
+      await expect(page.getByLabel("Display name")).toBeFocused()
 
       await expectNoViolations(page)
     })

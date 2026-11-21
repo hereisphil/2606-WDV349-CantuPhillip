@@ -50,8 +50,10 @@ test.describe("signed out, a visitor", () => {
     page,
     sentReviews,
   }) => {
-    // Browse the public catalog, and open a course.
-    await page.goto("/courses", { waitUntil: "networkidle" })
+    // The home page's main button opens the public catalog. Then open a course.
+    await page.goto("/")
+    await page.getByRole("link", { name: "Browse courses" }).click()
+    await expect(page).toHaveURL(/\/courses$/)
     await page.getByRole("link", { name: "Spanish Core 1000" }).click()
     await expect(page.locator("main h1")).toHaveText("Spanish Core 1000")
 
@@ -61,7 +63,12 @@ test.describe("signed out, a visitor", () => {
       .getByRole("link", { name: "Start learning", exact: true })
       .click()
     await expect(page).toHaveURL(/\/signup\?/)
-    await page.getByLabel("Name").fill("Ana")
+    // The name is public, so the browser must not offer a full legal name.
+    await expect(page.getByLabel("Display name")).toHaveAttribute(
+      "autocomplete",
+      "nickname"
+    )
+    await page.getByLabel("Display name").fill("Ana")
     await page.getByLabel("Email address").fill("ana@memli.test")
     await page.getByLabel("Password").fill("Correct-horse-battery!")
     await page.getByRole("checkbox", { name: /13 or older/ }).check()

@@ -52,7 +52,7 @@ export const Route = createFileRoute("/_auth/signup")({
 const messages = {
   title: "Create your account",
   description: "Learn words with pictures and stories.",
-  name: "Name",
+  name: "Display name",
   nameHint: "Shown next to the memory tips you share.",
   email: "Email address",
   password: "Password",
@@ -155,7 +155,8 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
           id="name"
           label={messages.name}
           type="text"
-          autoComplete="name"
+          // Shown in public, so browsers offer a nickname, not a full legal name.
+          autoComplete="nickname"
           value={state.fields.name}
           onChange={(value) => {
             dispatch({ type: "FIELD_CHANGED", field: "name", value })
