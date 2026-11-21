@@ -179,8 +179,11 @@ const casaStory: Omit<Mnemonic, "mnemonicId"> = {
   upvotes: 860,
 }
 
+// Cards built from another fixture are functions: a top-level `{ ...casa }`
+// keeps `casa` in the production bundle even when nothing uses it (#113).
+
 // A mnemonic whose picture never loads, so the fallback can be checked.
-const brokenImage: StudyCard = {
+const brokenImage = (): StudyCard => ({
   ...casa,
   cardId: "preview-broken-image",
   mnemonics: [
@@ -193,16 +196,16 @@ const brokenImage: StudyCard = {
       },
     },
   ],
-}
+})
 
-const noImage: StudyCard = {
+const noImage = (): StudyCard => ({
   ...casa,
   cardId: "preview-no-image",
   mnemonics: [{ ...casaStory, mnemonicId: "preview-no-image-1" }],
-}
+})
 
 // A story written in another language than the course's answers, with a long author name.
-const otherLanguage: StudyCard = {
+const otherLanguage = (): StudyCard => ({
   ...gato,
   cardId: "preview-other-language",
   mnemonics: [
@@ -224,7 +227,7 @@ const otherLanguage: StudyCard = {
       },
     },
   ],
-}
+})
 
 /** Answers the first `count` cards correctly, moving the session on that many. */
 function finish(cards: readonly StudyCard[], count: number): SessionEvent[] {
@@ -381,21 +384,21 @@ export const studyPreviews = {
     group: "mnemonic",
     description:
       "One mnemonic, no picture: the term fills the frame, no arrows",
-    cards: () => [noImage],
+    cards: () => [noImage()],
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
   },
   "mnemonic-broken-image": {
     group: "mnemonic",
     description: "A picture that fails to load falls back to the term",
-    cards: () => [brokenImage],
+    cards: () => [brokenImage()],
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
   },
   "mnemonic-other-language": {
     group: "mnemonic",
     description: "A story in Brazilian Portuguese with a long author name",
-    cards: () => [otherLanguage],
+    cards: () => [otherLanguage()],
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
   },

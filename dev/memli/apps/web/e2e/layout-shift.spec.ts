@@ -44,6 +44,8 @@ test("this browser's scrollbar takes up width, so the checks below mean somethin
 })
 
 test("every dashboard preview starts at the same place", async ({ page }) => {
+  // One page load per preview: about 17 s locally, twice that on a CI runner.
+  test.slow()
   const starts: Record<string, number> = {}
   for (const name of previewNames) {
     starts[name] = await contentStart(page, `/dashboard?preview=${name}`)
@@ -54,6 +56,8 @@ test("every dashboard preview starts at the same place", async ({ page }) => {
 })
 
 test("every catalog preview starts at the same place", async ({ page }) => {
+  // One page load per preview: about 17 s locally, twice that on a CI runner.
+  test.slow()
   const starts: Record<string, number> = {}
   for (const name of catalogPreviewNames) {
     starts[name] = await contentStart(page, `/courses?preview=${name}`)
