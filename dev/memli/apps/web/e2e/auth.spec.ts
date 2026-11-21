@@ -303,7 +303,11 @@ for (const [label, signUpRefusal, message] of [
 }
 
 test.describe("pages that need a learner", () => {
-  for (const path of ["/dashboard", "/study/spanish-core-1000?mode=learn"]) {
+  for (const path of [
+    "/dashboard",
+    "/settings",
+    "/study/spanish-core-1000?mode=learn",
+  ]) {
     test(`${path} sends a visitor to sign in, then back`, async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })
       await expect(page).toHaveURL(/\/signin\?redirect=/)
@@ -340,6 +344,29 @@ test.describe("pages that need a learner", () => {
     await expect(page).toHaveURL(/localhost|127\.0\.0\.1/)
     await expect(page).toHaveURL(/\/dashboard$/)
   })
+
+  // Every public page: marketing, legal, the catalog and the forms (#113, #174).
+  for (const path of [
+    "/about",
+    "/blog",
+    "/code-of-conduct",
+    "/community",
+    "/contact",
+    "/pricing",
+    "/privacy",
+    "/terms",
+    "/courses",
+    "/courses/spanish-core-1000",
+    "/signin",
+    "/signup",
+  ]) {
+    test(`${path} stays open to a visitor`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "networkidle" })
+
+      await expect(page).toHaveURL((url) => url.pathname === path)
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    })
+  }
 
   test("the homepage stays open and offers to sign in", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" })

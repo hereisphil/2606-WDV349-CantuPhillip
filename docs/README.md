@@ -9,6 +9,10 @@ Use it for the following:
 - Prepare a Project Proposal: **ProjectProposal.md**
 - Propose your Tech Stack for the Capstone/Final Project: **TechStack.md**
 
+## Week 4
+
+- Beta Release Internal Audit (#113): **[BetaReleaseAudit.md](./BetaReleaseAudit.md)**
+
 ### Weekly
 
 - Maintain a weekly changelog file: **[changelog.md](./changelog.md)**
