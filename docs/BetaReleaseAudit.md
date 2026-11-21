@@ -99,6 +99,24 @@ The [Style Tile](./designs/style-tile/StyleTile.md) was the starting direction. 
 
 All core views connect: home → catalog → overview → sign-up → dashboard → study → summary → dashboard. The sidebar reaches the dashboard and the catalog, and its account menu reaches Learning Settings and Sign out.
 
+## 7. Quality gates
+
+Every step of the `validate` job (`.github/workflows/verify.yml`), run locally in the same order from `dev/memli` on 21 November 2026, after the changes above.
+
+| Gate | Result |
+| --- | --- |
+| `bun run format:check` | ✅ Pass |
+| Worker types match `wrangler.jsonc` (`bun run cf-typegen`, no diff) | ✅ Pass |
+| `bun run typecheck`, and `bunx tsc --noEmit` for the gate Worker | ✅ Pass |
+| `bun run lint` | ✅ Pass |
+| `bun run test` | ✅ 1,034 tests: `apps/api` 424, `packages/core` 136, `packages/schemas` 168, `packages/ui` 306 |
+| Migrations match the schema (`bun run db:generate`, no diff) | ✅ Pass |
+| `bun run knip` | ✅ Pass |
+| `bun run build`, with the dev-only guard | ✅ Pass |
+| `bun run test:a11y` (every e2e spec, desktop and 375 px) | ✅ 922 passed, 230 skipped (desktop-only or phone-only tests in the other project) |
+| `wrangler deploy --dry-run --env staging`: the gate Worker | ✅ Pass |
+| `wrangler deploy --dry-run --env staging`: the API Worker | ✅ Pass |
+
 ## Open items
 
 Not fixed here: each needs its own decision or issue.
