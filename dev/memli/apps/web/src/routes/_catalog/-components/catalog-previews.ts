@@ -27,30 +27,6 @@ function course(
   }
 }
 
-const starter: CatalogCourse[] = [
-  course("french-travel-phrases", "French Travel Phrases", "fr", {
-    description:
-      "The French you need on a trip: greetings, train stations and paying the bill.",
-    wordCount: 140,
-    added: true,
-  }),
-  course("japanese-kana", "Japanese Hiragana & Katakana", "ja", {
-    description: "Your first Japanese words, written in hiragana and katakana.",
-    wordCount: 92,
-  }),
-  course("portuguese-essentials", "Portuguese Essentials", "pt", {
-    description:
-      "A few Portuguese words for saying thanks, ordering food and starting to talk.",
-    wordCount: 110,
-  }),
-  course("spanish-core-1000", "Spanish Core 1000", "es", {
-    description:
-      "Everyday Spanish words you will hear first, each with a story to help it stick.",
-    wordCount: 1000,
-    added: true,
-  }),
-]
-
 export const catalogPreviewNames = [
   "default",
   "long-text",
@@ -62,7 +38,34 @@ export const catalogPreviewNames = [
 
 export type CatalogPreviewName = (typeof catalogPreviewNames)[number]
 
+// Every fixture is built in here: a top-level `course(...)` call would stay
+// in the production bundle even when nothing reads it (#113).
 function buildPreviews(): Record<CatalogPreviewName, CatalogPreview> {
+  const starter: CatalogCourse[] = [
+    course("french-travel-phrases", "French Travel Phrases", "fr", {
+      description:
+        "The French you need on a trip: greetings, train stations and paying the bill.",
+      wordCount: 140,
+      added: true,
+    }),
+    course("japanese-kana", "Japanese Hiragana & Katakana", "ja", {
+      description:
+        "Your first Japanese words, written in hiragana and katakana.",
+      wordCount: 92,
+    }),
+    course("portuguese-essentials", "Portuguese Essentials", "pt", {
+      description:
+        "A few Portuguese words for saying thanks, ordering food and starting to talk.",
+      wordCount: 110,
+    }),
+    course("spanish-core-1000", "Spanish Core 1000", "es", {
+      description:
+        "Everyday Spanish words you will hear first, each with a story to help it stick.",
+      wordCount: 1000,
+      added: true,
+    }),
+  ]
+
   return {
     default: { courses: starter },
     "long-text": {

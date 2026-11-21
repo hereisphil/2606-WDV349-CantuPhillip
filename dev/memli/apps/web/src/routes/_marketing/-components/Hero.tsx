@@ -24,10 +24,10 @@ export function Hero(): JSX.Element {
 
       <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none sm:flex-row sm:justify-center">
         <Link
-          to="/signin"
+          to="/courses"
           className={cn(buttonVariants({ size: "touch-lg" }), heroButtonClass)}
         >
-          Claim Your Username
+          Browse courses
         </Link>
         <Link
           to="/"

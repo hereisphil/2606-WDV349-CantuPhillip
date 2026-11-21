@@ -36,7 +36,7 @@ Update this file when a rule changes. A rule listed here should have a test or a
 - **No public URL.** `memli-api-staging` has `workers_dev: false` and `preview_urls: false` (`apps/api/wrangler.jsonc`). It is only reachable through the gate Worker.
 - **Staging is gated.** The gate Worker (`dev/memli/src/index.ts`) checks basic auth with a timing-safe compare, and it fails closed if its secrets are missing.
 - **Nothing is cached.** Every API answer sends `Cache-Control: no-store`. Whether the public catalog may be cached at the edge is part of the rendering research (#178).
-- **Every route with a learner's data needs a session** (`requireViewer`, #108). `/api/health` and `/api/auth/*` answer without one.
+- **Every route with a learner's data needs a session** (`requireViewer`, #108). `/api/health` and `/api/auth/*` answer without one. A test walks every route the API registers and expects `UNAUTHORIZED` from each one outside `/api/health`, `/api/auth/*` and `/api/catalog`, so a new route without `requireViewer` fails CI (`apps/api/src/lib/viewer.test.ts`, #113).
 - **The course catalog is public on purpose** (#174). `GET /api/catalog` and `GET /api/catalog/:courseId` answer anyone, so a visitor can browse courses before signing up. They send only published courses, each one's details and its first five words, never a draft and never anything about a learner. With a session they also say which courses that learner added (`optionalViewer` in `apps/api/src/lib/viewer.ts`); a visitor gets `added: false`. Tested in `apps/api/src/routes/catalog.test.ts`.
 - **A draft stays hidden on every route** (#174). The catalog, `PUT …/enrollment`, `GET /api/courses/:courseId/study` and `POST /api/reviews` all answer `NOT_FOUND` for a draft, the same as for a course that does not exist. A learner who added a course before it became a draft keeps studying it (`findStudyableCourse` and `studyableCourseIdsByCard` in `apps/api/src/db/content.ts`). The study and review routes once looked a course up by id alone, so a learner who guessed a draft's id could read it and add it; a security audit found that on 2026-11-20. Tested in `apps/api/src/routes/courses.test.ts` and `reviews.test.ts`.
 - **Production has no API yet.** Its `/api/*` answers a JSON 503 until the release (#114).
@@ -120,7 +120,32 @@ Real sign-in replaces `usr_prototype_01`. Better Auth already does much of this 
 - [x] `signUpSchema` sets a minimum and maximum password length (8 and 128), and Better Auth is given the same two numbers. A password also needs a capital letter, a lowercase letter and a symbol (decided 2026-11-17, replacing the earlier "no must-contain rules" line). `meetsPasswordRules` in `@workspace/schemas/auth/sign-up` is the one definition: the form uses it, and the API runs it on sign-up, password change and password reset, answering `PASSWORD_TOO_WEAK`.
 - [x] A new password found in a known breach is refused with `PASSWORD_COMPROMISED` (Better Auth's `haveibeenpwned` plugin, turned on 2026-11-17). It runs on sign-up, password change and password reset, never on sign-in. Only the first five characters of the password's SHA-1 hash go to `api.pwnedpasswords.com`, which answers with every hash ending that shares them, so the service never learns the password or whether it matched. If the service is down, the request fails with a 500 and no account is made: it fails closed. The Privacy Policy (#170) names this service.
 - [x] Sign-in failures say one thing, "That email or password isn't right," never which part was wrong. The API answers `INVALID_EMAIL_OR_PASSWORD` for both, and `/signin` maps that one code to that one sentence (`apps/web/e2e/auth.spec.ts`).
-- [x] Decide on email verification. Decided 2026-11-17: not for the beta, because it needs an email service and a domain. Until #175, sign-up answers `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` for a registered email, so the form can reveal who has an account. The beta is invite-only, which limits who can try. #175 adds the email service, `requireEmailVerification` (sign-up then answers the same either way) and password reset.
+- [x] Decide on email verification. Decided 2026-11-17: not for the beta, because it needs an email service and a domain. Until #175, sign-up answers `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL` for a registered email, so the form can reveal who has an account. The beta is invite-only (single-use invite codes, #191), which limits who can try. #175 adds the email service, `requireEmailVerification` (sign-up then answers the same either way) and password reset.
+
+### Password hashing and the Workers CPU limit (#176)
+
+Measured on staging on 2026-11-20, after sign-in first deployed there (#189). Workers Free lists 10 ms of CPU per request, and local `wrangler dev` doesn't enforce it, so only staging can answer this.
+
+How: 10 sign-ups and 10 sign-ins from a staging tab, through the gate, while `bunx wrangler tail --env staging --format json` ran from `apps/api`. Throwaway `@example.com` accounts with random passwords. Sign-ups were spaced so the 5-a-minute limit wouldn't refuse them. It refused 4 anyway, because Better Auth counts the minute from the most recent try. That is the limit working, not a CPU problem.
+
+| Request | Count | CPU time, min / median / max | Wall time, median |
+| --- | --- | --- | --- |
+| `POST /api/auth/sign-up/email` (200) | 11 | 103 / 121 / 180 ms | 387 ms |
+| `POST /api/auth/sign-in/email` (200) | 10 | 114 / 119 / 185 ms | 271 ms |
+| `POST /api/auth/sign-up/email` (429, rate limited) | 4 | 4 / 5 / 30 ms | 48 ms |
+| `GET /api/auth/get-session` | 4 | 8 / 11 / 31 ms | 91 ms |
+
+- Every request ended `ok`. None ended `exceededCpu`, and none answered Error 1102.
+- The Worker's Metrics agree: 0 errors, and 0 under "Exceeded CPU Time Limits" in Errors by invocation status. The 11 subrequests are the `haveibeenpwned` checks, one per sign-up. They add wall time, not CPU time.
+- So the scrypt hash costs about 110 ms of CPU, 11 to 12 times the Free limit. Cloudflare let every one through, but that leniency isn't documented, so the beta shouldn't count on it.
+- The hash is Better Auth's: `@better-auth/utils` picks `node:crypto`'s native `scrypt` on workerd (`N=16384, r=16, p=1`, a 64-byte key, a random 16-byte salt, stored as `salt:key` in `accounts.password`). Sign-in runs the same hash again to compare, so it costs the same. The rate-limited sign-ups (5 ms) and `get-session` (11 ms) never hash, which is how we know the hash is the cost.
+
+Decided 2026-11-20: Workers Paid (5 USD a month, 30 seconds of CPU by default), but not yet. It comes with #175, which needs it for Cloudflare Email Service anyway. Until then the beta stays on Free, with two guards:
+
+- Sign-up is invite-only (#191), so only a known, small group signs up.
+- The owner watches "Exceeded CPU Time Limits" under Errors by invocation status in `memli-api-staging`'s Metrics, and the production API's once #114 adds it. Upgrade the day it rises above 0.
+
+Ruled out: a cheaper hash. OWASP's minimum settings for scrypt, Argon2id and PBKDF2 all cost far more than 10 ms, and Better Auth's defaults already sit a little below OWASP's scrypt minimums, so fitting Free would mean weakening the hash. Moving sign-in to an outside identity provider would also fit, but it means replacing Better Auth.
 
 ### Google OAuth (#107)
 
@@ -154,4 +179,5 @@ Not in the beta, for the same reason as Google sign-in.
 | #175 | Email verification and password reset, so sign-up stops revealing existing accounts |
 | #178 | Research: which pages are server-rendered or static, including what the public catalog may cache |
 | #176 | Measure password hashing against the Workers CPU limit on staging |
+| #191 | Invite-only sign-up: single-use invite codes for the beta |
 | #171 | Pin GitHub Actions to commit SHAs |

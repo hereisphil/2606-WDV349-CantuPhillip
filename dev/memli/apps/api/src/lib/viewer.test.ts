@@ -6,6 +6,7 @@ import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
+import { app } from "../app"
 import { reviews, sessions, userProgress } from "../db/schema"
 import {
   AUTHOR_ID,
@@ -71,13 +72,41 @@ async function expectUnauthorized(res: Response): Promise<void> {
   })
 }
 
+// The only routes a visitor may reach (docs/security.md). Anything else needs a session.
+const PUBLIC_ROUTES = /^\/api\/(?:health|auth\/|catalog(?:\/|$))/
+
+/** Every handler the API registers, as `METHOD /path` with sample params. Middleware is `ALL`. */
+const registeredRoutes = [
+  ...new Set(
+    app.routes
+      .filter(({ method }) => method !== "ALL")
+      .map(
+        ({ method, path }) => `${method} ${path.replace(/:\w+/g, "spanish")}`
+      )
+  ),
+]
+
 describe("without a session", () => {
-  it.each(["/api/courses", "/api/courses/spanish/study", "/api/history"])(
-    "GET %s answers UNAUTHORIZED",
-    async (path) => {
-      await expectUnauthorized(await api.request(path, {}, null))
-    }
-  )
+  it("finds the routes to check", () => {
+    // If a refactor hid the routes, the test below would pass with none.
+    expect(registeredRoutes).toContain("GET /api/courses")
+    expect(registeredRoutes).toContain("POST /api/reviews")
+  })
+
+  it.each(
+    registeredRoutes.filter(
+      (route) => !PUBLIC_ROUTES.test(route.split(" ")[1] ?? "")
+    )
+  )("%s answers UNAUTHORIZED", async (route) => {
+    const [method = "GET", path = ""] = route.split(" ")
+    await expectUnauthorized(
+      await api.request(
+        path,
+        method === "GET" ? {} : { method, body: "{}" },
+        null
+      )
+    )
+  })
 
   it("GET /api/catalog still answers: anyone can browse the courses", async () => {
     const res = await api.request("/api/catalog", {}, null)
