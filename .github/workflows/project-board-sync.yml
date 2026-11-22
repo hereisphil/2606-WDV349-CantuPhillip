@@ -6,6 +6,11 @@ name: Sync PR to project board
 #   dev merged into stage        → Staging         (issue closes)
 #   stage merged into main       → Done
 #
+# Only finished issues reach Review or close. An open issue with any unchecked
+# "- [ ]" box is moved to In progress instead and stays open, because a PR that
+# merely mentions an issue (e.g. "Refs #187") would otherwise close it on the
+# next stage merge. An issue someone already closed is moved as usual.
+#
 # Feature PRs link issues with "Refs #N" (any case, optional colon)
 # in the title, body, or commits.
 # Promotion PRs (dev → stage, stage → main) move every card in the previous column.
@@ -120,6 +125,24 @@ jobs:
               ' >/dev/null
           }
 
+          # Prints "<kind> <state> <open-tasks>": kind is issue, pr or gone,
+          # state is open or closed, open-tasks counts unchecked "- [ ]" boxes.
+          # A mention puts an issue in Review, so an unchecked box is the only
+          # sign that its work is not done yet.
+          issue_facts() {
+            local number="$1"
+            local facts
+            # On an HTTP error gh prints the error body to stdout, so discard it.
+            facts=$(gh api "repos/$REPO/issues/$number" --jq '
+              (if .pull_request != null then "pr" else "issue" end)
+              + " " + .state + " "
+              + ((.body // "") | split("\n")
+                  | map(select(test("^\\s*[-*+]\\s+\\[ \\]")))
+                  | length | tostring)
+            ') || facts="gone - 0"
+            printf '%s\n' "$facts"
+          }
+
           close_if_open() {
             local number="$1"
             local comment="$2"
@@ -231,11 +254,21 @@ jobs:
             local option="$3"
             local mode="$4"
             local close_comment="${5:-}"
-            local kind
-            kind=$(gh api "repos/$REPO/issues/$number" --jq 'if .message != null then "gone" elif .pull_request != null then "pr" else "issue" end' || echo "gone")
+            local kind state open_tasks
+            read -r kind state open_tasks <<<"$(issue_facts "$number")"
             if [ "$kind" != "issue" ]; then
               echo "Skip #$number ($kind)"
               return
+            fi
+
+            # Review and closing are for finished work. An open issue with
+            # unchecked tasks goes to In progress and stays open.
+            if [ "$state" = "open" ] && [ "$open_tasks" -gt 0 ] \
+              && { [ "$option" = "$REVIEW_ID" ] || [ -n "$close_comment" ]; }; then
+              echo "#$number has $open_tasks unchecked task(s), so In progress instead of $status_name"
+              status_name="In progress"
+              option="$IN_PROGRESS_ID"
+              close_comment=""
             fi
 
             local placement item_id current
@@ -368,6 +401,12 @@ jobs:
                 while IFS= read -r row; do
                   item_id=$(echo "$row" | jq -r .id)
                   number=$(echo "$row" | jq -r .number)
+                  read -r _kind state open_tasks <<<"$(issue_facts "$number")"
+                  if [ "$state" = "open" ] && [ "$open_tasks" -gt 0 ]; then
+                    set_status "$item_id" "$IN_PROGRESS_ID"
+                    echo "Kept #$number open in In progress ($open_tasks unchecked task(s))"
+                    continue
+                  fi
                   # Close first when needed, then set Status last so a residual
                   # project "Item closed" rule cannot overwrite Staging/Done.
                   if [ -n "$close_comment" ]; then
