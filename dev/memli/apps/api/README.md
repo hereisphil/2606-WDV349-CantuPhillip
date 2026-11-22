@@ -18,6 +18,12 @@ Put your own value in it (`openssl rand -base64 32`). Then, the first time and a
 bun run db:setup
 ```
 
+Sign-up needs an invite code (see "Invite codes"). Make one for yourself, and open the link it prints once the apps are running:
+
+```bash
+bun run db:create-invites --count 1
+```
+
 Then, from `dev/memli`:
 
 ```bash
@@ -300,10 +306,10 @@ Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Wor
 
 Only people Phil invites can make an account during the beta. Each invite is a code that works once.
 
-- **A code** is 26 characters of Crockford's base32 (130 random bits), from `generateInviteCode` in [`src/lib/invites.ts`](./src/lib/invites.ts). Spaces, dashes and lowercase are fine: `normalizeInviteCode` in `@workspace/schemas/auth/invite` removes them before anything else.
+- **A code** is 26 characters of Crockford's base32 (130 random bits), from `generateInviteCode` in [`src/lib/invites.ts`](./src/lib/invites.ts). Spaces, dashes and lowercase are fine, and a typed O is read as 0 and I or L as 1: `normalizeInviteCode` in `@workspace/schemas/auth/invite` does that before anything else.
 - **Only its hash is stored**, the SHA-256 of the normalized code, in `invites.code_hash`. A code is random, not a password a person chose, so a plain hash can't be guessed back and costs almost no CPU. Codes are never in the repo or in Worker secrets: the repo is public, and a secret can't record that a code was used.
 - **Checked before the password hash.** `hooks.before` in `auth.ts` looks the code up after the Terms, name and password rules, so a bad code costs a few milliseconds, not the ~110 ms scrypt hash.
-- **Claimed once, just before the account is made.** The user `create.before` hook runs `UPDATE invites SET claimed_at = ? WHERE code_hash = ? AND claimed_at IS NULL AND revoked_at IS NULL`, so of two sign-ups racing with one code exactly one gets in. Better Auth checks a taken email and a breached password before that hook, so neither uses up a code. Once the `users` row exists, `create.after` fills in `claimed_by`. It can't be set in the same statement: the foreign key needs the row first.
+- **Claimed once, just before the account is made.** The user `create.before` hook runs `UPDATE invites SET claimed_at = ? WHERE code_hash = ? AND claimed_at IS NULL AND revoked_at IS NULL`, so of two sign-ups racing with one code exactly one gets in. Better Auth checks a taken email and a breached password before that hook, so neither uses up a code. Once the `users` row exists, `create.after` fills in `claimed_by`. It can't be set in the same statement: the foreign key needs the row first. If the account can't be made after the claim (two sign-ups racing for one email, say), `hooks.after` gives the code back with `releaseInvite`. An error that isn't one of Better Auth's own skips that hook, so such a code stays used.
 - **One answer for every bad code**: `400` with `INVITE_INVALID`, whether the code is missing, unknown, used or revoked. Sign-up's 5-a-minute limit covers guessing.
 - **A deleted account keeps its code used.** `claimed_by` goes `null`, `claimed_at` stays.
 

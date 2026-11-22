@@ -45,7 +45,7 @@ const messages = {
         "<strong>Signing in.</strong> Each browser you sign in on gets a session. It holds a cookie, your IP address and your browser’s name.",
         "<strong>Stopping abuse.</strong> Some actions count requests per IP address, to stop attacks. They are sign-up, sign-in, saving reviews, and adding or browsing courses. Browsing is public, so this includes visitors without an account.",
         "<strong>On your device.</strong> Your browser remembers your light or dark theme. It stays on your device.",
-        "If you open an invite link, this browser tab keeps its code until you sign up or close the tab.",
+        "An invite link’s code is kept in this browser tab. It is removed when you sign up or close the tab.",
       ],
     },
     {

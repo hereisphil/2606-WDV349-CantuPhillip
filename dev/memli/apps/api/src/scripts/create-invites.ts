@@ -41,12 +41,13 @@ if (target !== "local" && !argv.includes("--yes")) {
   )
 }
 
+// Read first: nothing that can fail may come between saving the codes and printing them.
+const origin = appOrigin(target)
 const codes = Array.from({ length: count }, generateInviteCode)
 const hashes = await Promise.all(codes.map(inviteCodeHash))
 // Saved first: a code is printed only once the database knows it.
 wrangler(target, ["--yes", "--command", createInvitesStatement(hashes)])
 
-const origin = appOrigin(target)
 console.log(
   [
     "",

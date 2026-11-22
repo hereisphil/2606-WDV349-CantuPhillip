@@ -13,6 +13,10 @@ describe("normalizeInviteCode", () => {
   it("drops spaces and dashes and uses capitals", () => {
     expect(normalizeInviteCode(" 7k3qm-9xw2h j5rtv-8bncf-4pz6yd\n")).toBe(code)
   })
+
+  it("reads a typed O as 0, and I or L as 1", () => {
+    expect(normalizeInviteCode("O0oIiLl1")).toBe("00011111")
+  })
 })
 
 describe("isInviteCodeShape", () => {
@@ -20,6 +24,7 @@ describe("isInviteCodeShape", () => {
     expect(code).toHaveLength(INVITE_CODE_LENGTH)
     expect(isInviteCodeShape(code)).toBe(true)
     expect(isInviteCodeShape(code.toLowerCase())).toBe(true)
+    expect(isInviteCodeShape(`${code.slice(1)}o`)).toBe(true)
   })
 
   it.each([

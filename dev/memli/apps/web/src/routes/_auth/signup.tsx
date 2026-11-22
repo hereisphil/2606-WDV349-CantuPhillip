@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
-import { signUp } from "@/lib/auth"
+import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
 import {
@@ -39,7 +39,10 @@ type AuthSearch = {
 export const Route = createFileRoute("/_auth/signup")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: safeReturnPath(search.redirect),
-    invite: typeof search.invite === "string" ? search.invite : undefined,
+    invite:
+      typeof search.invite === "string" && search.invite.trim() !== ""
+        ? search.invite
+        : undefined,
     preview:
       import.meta.env.DEV && isSignUpPreviewName(search.preview)
         ? search.preview
@@ -94,6 +97,15 @@ const emptyForm = {
   acceptedTermsVersion: "",
 }
 
+/** Signs up, and forgets a kept invite code the API refused, so it is not offered again. */
+async function signUpOnce(
+  fields: Parameters<typeof signUp>[0]
+): Promise<AuthResult> {
+  const result = await signUp(fields)
+  if (!result.ok && result.code === "INVITE_INVALID") forgetInvite()
+  return result
+}
+
 const richTags = {
   terms: (chunk: string): ReactNode => (
     <Link to="/terms" target="_blank" className={inlineLinkClass}>
@@ -145,7 +157,7 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     reducer,
     // The link's code wins; otherwise one kept from a link opened earlier in this tab.
     { ...emptyForm, inviteCode: invite ?? keptInvite() },
-    seeded === undefined ? signUp : neverAnswers,
+    seeded === undefined ? signUpOnce : neverAnswers,
     async () => {
       forgetInvite()
       await startSession(queryClient)

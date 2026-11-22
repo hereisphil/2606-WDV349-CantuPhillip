@@ -330,6 +330,32 @@ test.describe("an invite link", () => {
   }
 })
 
+test.describe("an invite link whose code no longer works", () => {
+  test.use({
+    api: {
+      signedOut: true,
+      signUpRefusal: { status: 400, code: "INVITE_INVALID" },
+    },
+  })
+
+  test("is not offered again after the API refuses it", async ({ page }) => {
+    await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.getByLabel("Display name").fill("Ana")
+    await page.getByLabel("Email address").fill("ana@memli.test")
+    await page.getByLabel("Password").fill("Correct-horse-battery")
+    await termsBox(page).check()
+    await page.getByRole("button", { name: "Create account" }).click()
+    await expect(page.getByRole("alert")).toHaveText(
+      "That invite code doesn't work. Check it against your invitation."
+    )
+
+    await page.getByRole("link", { name: "Sign in" }).click()
+    await page.getByRole("link", { name: "Create an account" }).click()
+
+    await expect(page.getByLabel("Invite code")).toHaveValue("")
+  })
+})
+
 for (const [label, signUpRefusal, message] of [
   [
     "an email that already has an account",
