@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { expect, test } from "./api"
+import { expect, history, test } from "./api"
 
 /**
  * Reviews save as they happen, retry safely and report failures (#112).
@@ -139,6 +139,28 @@ test.describe("the dashboard's history", () => {
     const stats = page.locator("dl").first()
     await expect(stats).toContainText("84%")
     await expect(stats).toContainText("142")
+  })
+
+  test.describe("with one word studied today", () => {
+    // "word" agrees with the goal of 50, not with the 1 studied.
+    test.use({
+      api: {
+        history: {
+          days: history().days.map((day, index, days) => ({
+            ...day,
+            wordsStudied: index === days.length - 1 ? 1 : 0,
+          })),
+        },
+      },
+    })
+
+    test("Counts it against the goal in the plural", async ({ page }) => {
+      await page.goto("/dashboard", { waitUntil: "networkidle" })
+
+      const week = page.getByRole("region", { name: "This week" })
+      await expect(week).toContainText("1 of 50 words today")
+      await expect(week.getByRole("list")).toContainText("1 of 50 words, today")
+    })
   })
 
   test.describe("before any review of a word already met", () => {

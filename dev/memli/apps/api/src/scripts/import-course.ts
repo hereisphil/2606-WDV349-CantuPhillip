@@ -14,7 +14,7 @@ import {
 } from "../import/course-import"
 
 /**
- * `bun run db:import-course <file> [--target local|staging] [--yes]
+ * `bun run db:import-course <file> [--target local|staging|production] [--yes]
  * [--remove-missing]`. See apps/api/README.md, "Importing a course".
  */
 
@@ -24,13 +24,14 @@ const apiDir = resolve(import.meta.dirname, "../..")
 const targets = {
   local: ["memli", "--local"],
   staging: ["memli-staging", "--env", "staging", "--remote"],
+  production: ["memli-production", "--env", "production", "--remote"],
 } as const
 type Target = keyof typeof targets
 
-const usage = `Usage: bun run db:import-course <course.json> [--target local|staging] [--yes] [--remove-missing]
+const usage = `Usage: bun run db:import-course <course.json> [--target local|staging|production] [--yes] [--remove-missing]
 
-  --target          Where to import: local (the default) or staging.
-  --yes             Needed to change staging. Without it, you see what would change.
+  --target          Where to import: local (the default), staging or production.
+  --yes             Needed to change staging or production. Without it, you see what would change.
   --remove-missing  Delete words the file no longer has, and everyone's progress on them.`
 
 function fail(message: string): never {
@@ -52,11 +53,6 @@ function parseArgs(argv: readonly string[]): {
   const file = files.filter((arg) => arg !== target)[0]
 
   if (argv.includes("--help") || file === undefined) fail(usage)
-  if (target === "production") {
-    fail(
-      "Production has no database yet. #114 creates it; then add it to `targets` in src/scripts/import-course.ts."
-    )
-  }
   if (!(target in targets)) fail(`Unknown target "${target}".\n\n${usage}`)
   const known = ["--target", "--yes", "--remove-missing", "--help"]
   const unknown = flags.filter((flag) => !known.includes(flag))
