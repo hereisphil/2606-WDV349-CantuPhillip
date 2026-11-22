@@ -33,7 +33,7 @@ Update this file when a rule changes. A rule listed here should have a test or a
 ### Origin and exposure
 
 - **No CORS on purpose.** The web app and the API share one origin. Locally, Vite proxies `/api/*`. On staging, the gate Worker sends `/api/*` to the API through a service binding.
-- **No public URL.** `memli-api-staging` and `memli-api-production` each have `workers_dev: false` and `preview_urls: false` (`apps/api/wrangler.jsonc`). Each is only reachable through its gate Worker's `API` binding.
+- **No public URL.** `memli-api-staging` and `memli-api-production` each have `workers_dev: false` and `preview_urls: false` (`apps/api/wrangler.jsonc`). Each is only reachable through its gate Worker's `API` binding. The top level of that file sets both too, so a `wrangler deploy` without `--env` cannot publish a public `memli-api` (security audit, 2026-11-20).
 - **Staging is gated.** The gate Worker (`dev/memli/src/index.ts`) checks basic auth with a timing-safe compare, and it fails closed if its secrets are missing.
 - **Nothing is cached.** Every API answer sends `Cache-Control: no-store`. Whether the public catalog may be cached at the edge is part of the rendering research (#178).
 - **Every route with a learner's data needs a session** (`requireViewer`, #108). `/api/health` and `/api/auth/*` answer without one. A test walks every route the API registers and expects `UNAUTHORIZED` from each one outside `/api/health`, `/api/auth/*` and `/api/catalog`, so a new route without `requireViewer` fails CI (`apps/api/src/lib/viewer.test.ts`, #113).

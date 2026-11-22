@@ -7,6 +7,11 @@
   "compatibility_date": "2026-06-24",
   // Better Auth hashes passwords with node:crypto's scrypt (#108).
   "compatibility_flags": ["nodejs_compat"],
+  // Never public, whichever env deploys. A `wrangler deploy` without --env
+  // would otherwise publish memli-api on workers.dev, past every gate. Each env
+  // below repeats these, since wrangler's env inheritance is not guaranteed.
+  "workers_dev": false,
+  "preview_urls": false,
   // Local values. The origin learners see is the web app's: Vite proxies /api/*.
   "vars": {
     "BETTER_AUTH_URL": "http://localhost:5173"
