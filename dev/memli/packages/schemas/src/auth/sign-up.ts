@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { displayNameSchema } from "./display-name"
+import { inviteCodeSchema } from "./invite"
 
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
@@ -48,6 +49,8 @@ export const signUpSchema = z.object({
     TERMS_VERSION,
     "Check the box to accept the Terms of Service."
   ),
+  /** The beta's single-use invite code (#191). */
+  inviteCode: inviteCodeSchema,
 })
 
 export type SignUpInput = z.infer<typeof signUpSchema>
