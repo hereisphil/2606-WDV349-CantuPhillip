@@ -1,0 +1,59 @@
+/// <reference types="node" />
+/* eslint-disable no-console -- a command-line tool: the terminal is its output */
+import { createInvitesStatement } from "../invites/invite-admin"
+import { generateInviteCode, inviteCodeHash } from "../lib/invites"
+import { appOrigin, fail, targetArg, wrangler } from "./d1"
+
+/**
+ * `bun run db:create-invites --count <n> [--target local|staging] [--yes]`.
+ * Prints each code once and stores only its hash. README, "Invite codes".
+ */
+
+const MAX_COUNT = 500
+
+const usage = `Usage: bun run db:create-invites --count <n> [--target local|staging] [--yes]
+
+  --count   How many codes to make, 1 to ${String(MAX_COUNT)}.
+  --target  Where to make them: local (the default) or staging. Production joins with #114.
+  --yes     Needed to change staging. Without it, nothing changes.`
+
+const argv = process.argv.slice(2)
+if (argv.includes("--help")) fail(usage)
+const known = ["--count", "--target", "--yes"]
+const unknown = argv.filter(
+  (arg) => arg.startsWith("--") && !known.includes(arg)
+)
+if (unknown.length > 0)
+  fail(`Unknown option ${unknown.join(", ")}.\n\n${usage}`)
+
+const target = targetArg(argv, ["local", "staging"], usage)
+const countIndex = argv.indexOf("--count")
+const count = Number(countIndex === -1 ? NaN : argv[countIndex + 1])
+if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) {
+  fail(
+    `--count must be a whole number from 1 to ${String(MAX_COUNT)}.\n\n${usage}`
+  )
+}
+
+if (target !== "local" && !argv.includes("--yes")) {
+  fail(
+    `Would make ${String(count)} invite code(s) in ${target}. Nothing changed.\nRun again with --yes to make them.`
+  )
+}
+
+const codes = Array.from({ length: count }, generateInviteCode)
+const hashes = await Promise.all(codes.map(inviteCodeHash))
+// Saved first: a code is printed only once the database knows it.
+wrangler(target, ["--yes", "--command", createInvitesStatement(hashes)])
+
+const origin = appOrigin(target)
+console.log(
+  [
+    "",
+    `Made ${String(count)} invite code(s) in ${target}. They are shown this once:`,
+    "the database keeps only their hashes. Copy them somewhere safe now.",
+    "",
+    ...codes.map((code) => `${code}  ${origin}/signup?invite=${code}`),
+    "",
+  ].join("\n")
+)
