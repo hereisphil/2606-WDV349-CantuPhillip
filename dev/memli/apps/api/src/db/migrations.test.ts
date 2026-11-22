@@ -307,6 +307,57 @@ describe("reviews", () => {
   })
 })
 
+describe("invites", () => {
+  const invite = (hash: string): void => {
+    db.exec(`INSERT INTO invites (code_hash) VALUES ('${hash}')`)
+  }
+
+  it("keeps each code's hash once", () => {
+    invite("aa")
+
+    expect(() => invite("aa")).toThrow(/UNIQUE constraint failed/)
+  })
+
+  it("records when it was made and starts unclaimed", () => {
+    invite("aa")
+
+    expect(
+      db
+        .prepare(
+          "SELECT created_at > 0 AS made, claimed_by, claimed_at, revoked_at FROM invites"
+        )
+        .get()
+    ).toEqual({ made: 1, claimed_by: null, claimed_at: null, revoked_at: null })
+  })
+
+  it("refuses an account without the time it was claimed", () => {
+    expect(() =>
+      db.exec(
+        "INSERT INTO invites (code_hash, claimed_by) VALUES ('aa', 'usr_prototype_01')"
+      )
+    ).toThrow(/invites_claimed_check/)
+  })
+
+  it("refuses an account that does not exist", () => {
+    expect(() =>
+      db.exec(
+        "INSERT INTO invites (code_hash, claimed_by, claimed_at) VALUES ('aa', 'usr_nobody', 1)"
+      )
+    ).toThrow(/FOREIGN KEY constraint failed/)
+  })
+
+  it("stays used when its account is deleted", () => {
+    db.exec(
+      "INSERT INTO invites (code_hash, claimed_by, claimed_at) VALUES ('aa', 'usr_prototype_01', 1)"
+    )
+    db.exec("DELETE FROM users")
+
+    expect(
+      db.prepare("SELECT claimed_by, claimed_at FROM invites").get()
+    ).toEqual({ claimed_by: null, claimed_at: 1 })
+  })
+})
+
 describe("language columns", () => {
   // Every column that holds a language, and a row that sets it.
   const columns = [

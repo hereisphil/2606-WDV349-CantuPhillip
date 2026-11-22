@@ -387,6 +387,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `accounts`      | way a learner signs in        | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                |
 | `verifications` | short-lived token             | Better Auth's `verification`, for things like a password reset                                                                           |
 | `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Memli's own limits share it, with keys that start `memli\|` |
+| `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
 | `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
 | `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
 | `cards`         | word in a course              | `position` orders new words; `answers` is a JSON array                                                                                   |

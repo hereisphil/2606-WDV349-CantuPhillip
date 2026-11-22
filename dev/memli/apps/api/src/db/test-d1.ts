@@ -105,6 +105,7 @@ export async function startTestApi(): Promise<TestApi> {
         "DELETE FROM users",
         "DELETE FROM verifications",
         "DELETE FROM rate_limits",
+        "DELETE FROM invites",
       ])
     },
     seed: async () => {
