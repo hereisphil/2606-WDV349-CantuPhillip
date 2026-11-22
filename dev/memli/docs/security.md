@@ -33,13 +33,13 @@ Update this file when a rule changes. A rule listed here should have a test or a
 ### Origin and exposure
 
 - **No CORS on purpose.** The web app and the API share one origin. Locally, Vite proxies `/api/*`. On staging, the gate Worker sends `/api/*` to the API through a service binding.
-- **No public URL.** `memli-api-staging` has `workers_dev: false` and `preview_urls: false` (`apps/api/wrangler.jsonc`). It is only reachable through the gate Worker.
+- **No public URL.** `memli-api-staging` and `memli-api-production` each have `workers_dev: false` and `preview_urls: false` (`apps/api/wrangler.jsonc`). Each is only reachable through its gate Worker's `API` binding.
 - **Staging is gated.** The gate Worker (`dev/memli/src/index.ts`) checks basic auth with a timing-safe compare, and it fails closed if its secrets are missing.
 - **Nothing is cached.** Every API answer sends `Cache-Control: no-store`. Whether the public catalog may be cached at the edge is part of the rendering research (#178).
 - **Every route with a learner's data needs a session** (`requireViewer`, #108). `/api/health` and `/api/auth/*` answer without one. A test walks every route the API registers and expects `UNAUTHORIZED` from each one outside `/api/health`, `/api/auth/*` and `/api/catalog`, so a new route without `requireViewer` fails CI (`apps/api/src/lib/viewer.test.ts`, #113).
 - **The course catalog is public on purpose** (#174). `GET /api/catalog` and `GET /api/catalog/:courseId` answer anyone, so a visitor can browse courses before signing up. They send only published courses, each one's details and its first five words, never a draft and never anything about a learner. With a session they also say which courses that learner added (`optionalViewer` in `apps/api/src/lib/viewer.ts`); a visitor gets `added: false`. Tested in `apps/api/src/routes/catalog.test.ts`.
 - **A draft stays hidden on every route** (#174). The catalog, `PUT …/enrollment`, `GET /api/courses/:courseId/study` and `POST /api/reviews` all answer `NOT_FOUND` for a draft, the same as for a course that does not exist. A learner who added a course before it became a draft keeps studying it (`findStudyableCourse` and `studyableCourseIdsByCard` in `apps/api/src/db/content.ts`). The study and review routes once looked a course up by id alone, so a learner who guessed a draft's id could read it and add it; a security audit found that on 2026-11-20. Tested in `apps/api/src/routes/courses.test.ts` and `reviews.test.ts`.
-- **Production has no API yet.** Its `/api/*` answers a JSON 503 until the release (#114).
+- **Production has its own API** (#114). `memli-api-production` with its own D1 database, `memli-production`, and its own `BETTER_AUTH_SECRET`. The public gate Worker, `memli`, sends `/api/*` to it with no password check. A gate without an `API` binding (a bare `wrangler dev`) still answers `/api/*` with a JSON 503.
 
 ### Community content
 
@@ -82,7 +82,7 @@ Real sign-in replaces `usr_prototype_01`. Better Auth already does much of this 
 
 ### Secrets and config
 
-- [x] `BETTER_AUTH_SECRET` is a long random value, set with `wrangler secret put` for staging and production, and in `.dev.vars` locally (git-ignored). Never in the repo. Staging's is set on `memli-api-staging` (2026-11-17). Production has no API Worker yet: #114 sets its secret when it creates one. `apiEnvSchema` refuses one under 32 characters, and the repo holds only the `.dev.vars.example` placeholder.
+- [x] `BETTER_AUTH_SECRET` is a long random value, set with `wrangler secret put` for staging and production, and in `.dev.vars` locally (git-ignored). Never in the repo. Staging's is set on `memli-api-staging` (2026-11-17). Production's is a new value, uploaded with the first deploy of `memli-api-production` (2026-11-21, #114). `apiEnvSchema` refuses one under 32 characters, and the repo holds only the `.dev.vars.example` placeholder.
 - [ ] The Google client secret (#107) is a secret the same way. The client ID can live in `wrangler.jsonc`. Not in the beta: Google sign-in (#107) moved to Going Beyond, and this stays open for it.
 - [x] The API's environment is checked by a schema in `@workspace/schemas` (`env/api.ts`). A Worker has no startup step, so a missing or short secret fails every `/api/auth/*` request with `INTERNAL_ERROR`, from the first one after a deploy. Tested in `apps/api/src/lib/auth.test.ts`.
 - [x] `baseURL` is set per environment (`BETTER_AUTH_URL` in `apps/api/wrangler.jsonc`) and is `https` outside local development, which is what makes Better Auth mark cookies `Secure`. `apiEnvSchema` refuses plain `http` on any host but `localhost`. Production gets its value with its API environment (#114).

@@ -290,7 +290,7 @@ Two settings come from the environment, checked by `apiEnvSchema` in `@workspace
 
 | Name                 | What                                                                  | Where it is set                                                                                              |
 | -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters                         | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` on Cloudflare. Never in the repo |
+| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters                         | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                          |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
@@ -606,9 +606,11 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `bun run lint`               | ESLint                                                                                                                 |
 | `bun run build`              | `wrangler deploy --dry-run`: bundles the Worker and uploads nothing. It fails if an import cannot run on Workers.      |
 | `bun run db:migrate:staging` | Apply new migrations to `memli-staging`. The staging deploy runs it first                                              |
+| `bun run db:migrate:production` | Apply new migrations to `memli-production`. The production deploy runs it first |
 | `bun run db:seed:staging`    | Seed `memli-staging`. Run by hand after changing the seed; deploys don't                                               |
 | `bun run db:import-course <file>` | Import a course file into the local database, or `--target staging --yes`. See "Importing a course" |
 | `bun run deploy:staging`     | Deploy `memli-api-staging`. The staging deploy runs it before the gate Worker                                          |
+| `bun run deploy:production` | Deploy `memli-api-production`. The production deploy runs it before the gate Worker |
 
 ## Rules
 
@@ -618,7 +620,6 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 
 ## Not yet
 
-- **Production.** Only staging runs this Worker (#165). [`staging.yml`](../../../../.github/workflows/staging.yml) migrates `memli-staging`, deploys `memli-api-staging`, then deploys the root gate Worker, which sends `/api/*` to it through its `API` binding after the password check. Production waits for sign-in (#108); until then its `/api/*` answers a JSON 503.
 - **Undo and FSRS parameter training.** The review log has what both need; nothing uses it for them yet.
 - **"Cleared" on past days.** A day the learner finished everything under the goal shows a check today, but not once it is past: that needs what was due at the end of each day, which nothing records yet.
 - **A daily goal per learner.** Everyone's is 50 words (`DAILY_GOAL_WORDS` in core).

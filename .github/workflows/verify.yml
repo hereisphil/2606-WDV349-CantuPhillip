@@ -117,3 +117,10 @@ jobs:
       - name: Wrangler Dry Run (API Staging)
         working-directory: dev/memli/apps/api
         run: bunx wrangler deploy --dry-run --env staging --outdir "$RUNNER_TEMP/api-staging"
+
+      - name: Wrangler Dry Run (Production)
+        run: bunx wrangler deploy --dry-run --env=""
+
+      - name: Wrangler Dry Run (API Production)
+        working-directory: dev/memli/apps/api
+        run: bunx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"

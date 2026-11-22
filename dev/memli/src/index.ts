@@ -26,7 +26,9 @@ async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   return mismatch === 0
 }
 
-// The API's own error shape (@workspace/schemas/api/error), so the web app shows its error state.
+// Staging and production both bind API. Only a gate run without one (a bare
+// `wrangler dev`) lands here. The API's own error shape
+// (@workspace/schemas/api/error), so the web app shows its error state.
 function apiUnavailable(): Response {
   return Response.json({ error: { code: "INTERNAL_ERROR" } }, { status: 503 })
 }
