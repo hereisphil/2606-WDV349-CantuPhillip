@@ -16,6 +16,8 @@ import {
   addEnrollment,
   addUsers,
   startTestApi,
+  testInviteCode,
+  addInvites,
   type TestApi,
 } from "../db/test-d1"
 
@@ -36,6 +38,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await api.reset()
+  // Enough for the most sign-ups any one test makes.
+  await addInvites(api.db, [1, 2, 3, 4, 5, 6].map(testInviteCode))
   await addUsers(api.db)
   await addPublishedCourse(api.db, "spanish", 3)
 })
@@ -160,6 +164,7 @@ describe("with a real sign-in", () => {
           email: "ana@memli.test",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
+          inviteCode: testInviteCode(),
         }),
       },
       null

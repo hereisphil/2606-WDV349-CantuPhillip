@@ -14,6 +14,7 @@ import {
 import { app } from "../app"
 import {
   accounts,
+  invites,
   mnemonics,
   reviews,
   sessions,
@@ -22,11 +23,14 @@ import {
 } from "../db/schema"
 import {
   TEST_ORIGIN,
+  addInvites,
   addPublishedCourse,
   addMnemonic,
   startTestApi,
+  testInviteCode,
   type TestApi,
 } from "../db/test-d1"
+import { inviteCodeHash } from "./invites"
 import { stubBreachedPasswords, stubBreachListOutage } from "./test-breach-list"
 
 const learner = {
@@ -34,6 +38,7 @@ const learner = {
   email: "ana@memli.test",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
+  inviteCode: testInviteCode(),
 }
 
 let api: TestApi
@@ -48,6 +53,8 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await api.reset()
+  // Enough for the most sign-ups any one test makes.
+  await addInvites(api.db, [1, 2, 3, 4, 5, 6].map(testInviteCode))
 })
 
 /** A JSON POST to Better Auth, sent the way the web app's browser sends it. */
@@ -219,6 +226,136 @@ describe("POST /api/auth/sign-up/email", () => {
     expect(res.status).toBe(400)
     expect(await codeOf(res)).toBe(code)
     expect(await api.db.select().from(users)).toHaveLength(0)
+  })
+})
+
+describe("invite codes", () => {
+  /** The invite row for a code, as `db:invites` reads it. */
+  async function inviteFor(
+    code: string
+  ): Promise<typeof invites.$inferSelect | undefined> {
+    const [row] = await api.db
+      .select()
+      .from(invites)
+      .where(eq(invites.codeHash, await inviteCodeHash(code)))
+    return row
+  }
+
+  async function expectRefusedWithNoAccount(res: Response): Promise<void> {
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("INVITE_INVALID")
+    expect(await api.db.select().from(users)).toHaveLength(0)
+    expect(await api.db.select().from(accounts)).toHaveLength(0)
+  }
+
+  it("claims the code for the account it made", async () => {
+    const res = await post("/sign-up/email", learner)
+
+    expect(res.status).toBe(200)
+    const [user] = await api.db.select().from(users)
+    const invite = await inviteFor(learner.inviteCode)
+    expect(invite?.claimedBy).toBe(user?.id)
+    expect(invite?.claimedAt).toBeInstanceOf(Date)
+  })
+
+  it("accepts a code typed in lowercase, with spaces and dashes", async () => {
+    const typed = `${learner.inviteCode.slice(0, 13)}- ${learner.inviteCode.slice(13)}`
+
+    const res = await post("/sign-up/email", {
+      ...learner,
+      inviteCode: typed.toLowerCase(),
+    })
+
+    expect(res.status).toBe(200)
+  })
+
+  it.each([
+    ["no code", undefined],
+    ["a blank code", ""],
+    ["a code of the wrong shape", "not-a-code"],
+    ["a code that was never made", testInviteCode(99)],
+  ])("refuses %s, and makes no account and no hash", async (_label, code) => {
+    await expectRefusedWithNoAccount(
+      await post("/sign-up/email", { ...learner, inviteCode: code })
+    )
+  })
+
+  it("refuses a code that was already used", async () => {
+    await post("/sign-up/email", learner)
+
+    const res = await post("/sign-up/email", {
+      ...learner,
+      email: "ben@memli.test",
+    })
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("INVITE_INVALID")
+    expect(await api.db.select().from(users)).toHaveLength(1)
+  })
+
+  it("refuses a revoked code", async () => {
+    await api.db
+      .update(invites)
+      .set({ revokedAt: new Date() })
+      .where(eq(invites.codeHash, await inviteCodeHash(learner.inviteCode)))
+
+    await expectRefusedWithNoAccount(await post("/sign-up/email", learner))
+  })
+
+  it("makes exactly one account when two sign-ups race with one code", async () => {
+    const results = await Promise.all(
+      ["ana@memli.test", "ben@memli.test"].map((email) =>
+        post("/sign-up/email", { ...learner, email })
+      )
+    )
+
+    expect(results.map((res) => res.status).sort()).toEqual([200, 400])
+    const refused = results.find((res) => res.status === 400)
+    expect(refused && (await codeOf(refused))).toBe("INVITE_INVALID")
+    expect(await api.db.select().from(users)).toHaveLength(1)
+    expect(await api.db.select().from(accounts)).toHaveLength(1)
+  })
+
+  it("leaves the code unclaimed when the email is taken", async () => {
+    await post("/sign-up/email", learner)
+    const second = testInviteCode(2)
+
+    const res = await post("/sign-up/email", { ...learner, inviteCode: second })
+
+    expect(res.status).toBe(422)
+    expect((await inviteFor(second))?.claimedAt).toBeNull()
+  })
+
+  it("leaves the code unclaimed when the password was found in a breach", async () => {
+    stubBreachedPasswords(["Password-123"])
+
+    const res = await post("/sign-up/email", {
+      ...learner,
+      password: "Password-123",
+    })
+
+    expect(await codeOf(res)).toBe("PASSWORD_COMPROMISED")
+    expect((await inviteFor(learner.inviteCode))?.claimedAt).toBeNull()
+  })
+
+  it("leaves the code unclaimed when the name is refused", async () => {
+    const res = await post("/sign-up/email", {
+      ...learner,
+      name: "\u200B\u2800",
+    })
+
+    expect(res.ok).toBe(false)
+    expect((await inviteFor(learner.inviteCode))?.claimedAt).toBeNull()
+  })
+
+  it("keeps the code used after its account is deleted", async () => {
+    await post("/sign-up/email", learner)
+    await api.db.delete(users)
+
+    const invite = await inviteFor(learner.inviteCode)
+    expect(invite?.claimedBy).toBeNull()
+    expect(invite?.claimedAt).toBeInstanceOf(Date)
+    await expectRefusedWithNoAccount(await post("/sign-up/email", learner))
   })
 })
 

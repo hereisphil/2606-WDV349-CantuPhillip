@@ -268,7 +268,7 @@ Each review saves three things together: the card's new state in `user_progress`
 
 | Route                          | Does                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------ |
-| `POST /api/auth/sign-up/email` | Creates a learner from `name`, `email` and `password`, and signs them in |
+| `POST /api/auth/sign-up/email` | Creates a learner from `name`, `email`, `password`, the accepted Terms and an `inviteCode`, and signs them in |
 | `POST /api/auth/sign-in/email` | Signs in with `email` and `password`                                     |
 | `GET /api/auth/get-session`    | The signed-in learner and their session, or `null`                       |
 | `POST /api/auth/sign-out`      | Deletes the session on the server and clears the cookie                  |
@@ -277,6 +277,7 @@ The web app will call these through Better Auth's client, not by hand.
 
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
+- **Sign-up needs an invite code** during the beta. See "Invite codes" below.
 - **A breached password is refused.** Better Auth's `haveibeenpwned` plugin asks `api.pwnedpasswords.com` about every new password and answers `400` with `PASSWORD_COMPROMISED` on a match. It sends the first five characters of the password's SHA-1 hash, never the password. If that service is down, sign-up answers `500` and makes no account. Tests never call it: `src/test-setup.ts` swaps in a stand-in from [`src/lib/test-breach-list.ts`](./src/lib/test-breach-list.ts).
 - **A name** is trimmed and cut at 64 characters, at sign-up and on a later rename, because it is shown under the learner's mnemonics. A blank name is refused.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
@@ -294,6 +295,27 @@ Two settings come from the environment, checked by `apiEnvSchema` in `@workspace
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                          |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
+
+### Invite codes (#191)
+
+Only people Phil invites can make an account during the beta. Each invite is a code that works once.
+
+- **A code** is 26 characters of Crockford's base32 (130 random bits), from `generateInviteCode` in [`src/lib/invites.ts`](./src/lib/invites.ts). Spaces, dashes and lowercase are fine: `normalizeInviteCode` in `@workspace/schemas/auth/invite` removes them before anything else.
+- **Only its hash is stored**, the SHA-256 of the normalized code, in `invites.code_hash`. A code is random, not a password a person chose, so a plain hash can't be guessed back and costs almost no CPU. Codes are never in the repo or in Worker secrets: the repo is public, and a secret can't record that a code was used.
+- **Checked before the password hash.** `hooks.before` in `auth.ts` looks the code up after the Terms, name and password rules, so a bad code costs a few milliseconds, not the ~110 ms scrypt hash.
+- **Claimed once, just before the account is made.** The user `create.before` hook runs `UPDATE invites SET claimed_at = ? WHERE code_hash = ? AND claimed_at IS NULL AND revoked_at IS NULL`, so of two sign-ups racing with one code exactly one gets in. Better Auth checks a taken email and a breached password before that hook, so neither uses up a code. Once the `users` row exists, `create.after` fills in `claimed_by`. It can't be set in the same statement: the foreign key needs the row first.
+- **One answer for every bad code**: `400` with `INVITE_INVALID`, whether the code is missing, unknown, used or revoked. Sign-up's 5-a-minute limit covers guessing.
+- **A deleted account keeps its code used.** `claimed_by` goes `null`, `claimed_at` stays.
+
+```bash
+bun run db:create-invites --count 5                       # 5 codes in your local database
+bun run db:create-invites --count 50 --target staging     # shows what would happen
+bun run db:create-invites --count 50 --target staging --yes
+bun run db:invites [--target staging]                     # how many are left, and who claimed which
+bun run db:invites --target staging --revoke <code> --yes # a code that leaked stops working
+```
+
+`db:create-invites` prints each code once, with its invite link, and stores only hashes: copy them somewhere safe before closing the terminal. Production gets its own codes with #114.
 
 ### Who is asking
 
@@ -610,6 +632,8 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `bun run db:migrate:staging` | Apply new migrations to `memli-staging`. The staging deploy runs it first                                              |
 | `bun run db:migrate:production` | Apply new migrations to `memli-production`. The production deploy runs it first |
 | `bun run db:seed:staging`    | Seed `memli-staging`. Run by hand after changing the seed; deploys don't                                               |
+| `bun run db:create-invites --count <n>` | Make invite codes in the local database, or `--target staging --yes`. Prints each once. See "Invite codes" |
+| `bun run db:invites` | Count the invite codes left, list who claimed which, or `--revoke <code>`. See "Invite codes" |
 | `bun run db:import-course <file>` | Import a course file into the local database, or `--target staging --yes` / `--target production --yes`. See "Importing a course" |
 | `bun run deploy:staging`     | Deploy `memli-api-staging`. The staging deploy runs it before the gate Worker                                          |
 | `bun run deploy:production` | Deploy `memli-api-production`. The production deploy runs it before the gate Worker |
