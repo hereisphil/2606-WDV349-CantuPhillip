@@ -6,6 +6,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router"
 import "@workspace/ui/globals.css"
 import { SessionProvider } from "@/components/session-provider.tsx"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
+import { keepInviteFromUrl } from "@/lib/invite"
 import { createQueryClient, sessionQuery } from "@/lib/queries"
 import { routeTree } from "@/routeTree.gen"
 
@@ -37,6 +38,9 @@ declare module "@tanstack/react-router" {
     router: typeof router
   }
 }
+
+// An invite link can open any page, such as a course; sign-up still finds the code.
+keepInviteFromUrl()
 
 // Development only: ?pseudo=long|rtl|cjk stretches or flips every string to test layouts.
 if (import.meta.env.DEV) {

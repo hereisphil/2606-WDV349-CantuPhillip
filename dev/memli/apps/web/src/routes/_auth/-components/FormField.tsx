@@ -11,6 +11,7 @@ export function FormField({
   label,
   type,
   autoComplete,
+  spellCheck,
   value,
   onChange,
   hint,
@@ -21,6 +22,8 @@ export function FormField({
   label: string
   type: "text" | "email" | "password"
   autoComplete: string
+  /** Off for codes, which a spell checker only underlines. */
+  spellCheck?: boolean
   value: string
   onChange: (value: string) => void
   /** Always shown under the input, such as the password rules. */
@@ -42,6 +45,7 @@ export function FormField({
         name={id}
         type={type}
         autoComplete={autoComplete}
+        spellCheck={spellCheck}
         className="h-11 bg-secondary"
         disabled={disabled}
         value={value}

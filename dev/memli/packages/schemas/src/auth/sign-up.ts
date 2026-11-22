@@ -41,6 +41,8 @@ export const passwordSchema = PASSWORD_RULES.reduce(
 
 /** Sign-up form input, and the body of `POST /api/auth/sign-up/email`. */
 export const signUpSchema = z.object({
+  /** The beta's single-use invite code (#191). First, as on the form. */
+  inviteCode: inviteCodeSchema,
   name: displayNameSchema,
   email: z.email("Enter a valid email address."),
   password: passwordSchema,
@@ -49,8 +51,6 @@ export const signUpSchema = z.object({
     TERMS_VERSION,
     "Check the box to accept the Terms of Service."
   ),
-  /** The beta's single-use invite code (#191). */
-  inviteCode: inviteCodeSchema,
 })
 
 export type SignUpInput = z.infer<typeof signUpSchema>
