@@ -12,6 +12,7 @@ Use it for the following:
 ## Week 4
 
 - Beta Release Internal Audit (#113): **[BetaReleaseAudit.md](./BetaReleaseAudit.md)**
+- Staging Verification for the beta (#114): **[StagingVerification.md](./StagingVerification.md)**
 
 ### Weekly
 

@@ -7,6 +7,11 @@
   "compatibility_date": "2026-06-24",
   // Better Auth hashes passwords with node:crypto's scrypt (#108).
   "compatibility_flags": ["nodejs_compat"],
+  // Never public, whichever env deploys. A `wrangler deploy` without --env
+  // would otherwise publish memli-api on workers.dev, past every gate. Each env
+  // below repeats these, since wrangler's env inheritance is not guaranteed.
+  "workers_dev": false,
+  "preview_urls": false,
   // Local values. The origin learners see is the web app's: Vite proxies /api/*.
   "vars": {
     "BETTER_AUTH_URL": "http://localhost:5173"
@@ -16,7 +21,7 @@
     "required": ["BETTER_AUTH_SECRET"]
   },
   // Local D1 lives in .wrangler/state (gitignored), so this one has no real
-  // database_id. Staging's real database is under env.staging below.
+  // database_id. Staging's and production's real databases are under env below.
   "d1_databases": [
     {
       "binding": "DB",
@@ -56,6 +61,34 @@
         }
       ],
       // Repeated on purpose, so staging runs the cleanup whatever wrangler inherits.
+      "triggers": {
+        "crons": ["0 4 * * *"]
+      }
+    },
+    // Deploys as memli-api-production. Like staging, reachable only through
+    // the gate Worker's API binding: no workers.dev or preview URL (#114).
+    // Wrangler does not inherit vars, bindings or secrets into an env, so each
+    // is repeated here, along with the flags and the cron.
+    "production": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "compatibility_flags": ["nodejs_compat"],
+      "vars": {
+        "BETTER_AUTH_URL": "https://memli.thereisphil.workers.dev"
+      },
+      // Its own value, never staging's. Set with
+      // `wrangler secret put BETTER_AUTH_SECRET --env production`.
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "memli-production",
+          "database_id": "5de15f47-9ec9-4651-901e-42a3ea26459d",
+          "migrations_dir": "drizzle/migrations"
+        }
+      ],
       "triggers": {
         "crons": ["0 4 * * *"]
       }
