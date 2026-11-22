@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_marketing/privacy")({
  */
 const messages = {
   title: "Privacy Policy",
-  updated: "2026-11-20",
+  updated: "2026-11-22",
   intro: [
     "This page explains what Memli stores about you, why, and how long.",
     "We collect only what Memli needs to work. We never sell your data.",
@@ -29,6 +29,7 @@ const messages = {
             "Your email address",
             "Your password, only as a scrambled hash. We never see the password itself.",
             "The language you use Memli in",
+            "When you used your invite code. The code itself is stored only as a hash.",
           ],
         },
         "<strong>Your learning.</strong> As you study, we store:",
@@ -44,6 +45,7 @@ const messages = {
         "<strong>Signing in.</strong> Each browser you sign in on gets a session. It holds a cookie, your IP address and your browser’s name.",
         "<strong>Stopping abuse.</strong> Some actions count requests per IP address, to stop attacks. They are sign-up, sign-in, saving reviews, and adding or browsing courses. Browsing is public, so this includes visitors without an account.",
         "<strong>On your device.</strong> Your browser remembers your light or dark theme. It stays on your device.",
+        "If you open an invite link, this browser tab keeps its code until you sign up or close the tab.",
       ],
     },
     {
