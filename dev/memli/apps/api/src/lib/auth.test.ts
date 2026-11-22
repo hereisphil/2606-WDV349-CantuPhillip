@@ -348,6 +348,26 @@ describe("invite codes", () => {
     expect((await inviteFor(learner.inviteCode))?.claimedAt).toBeNull()
   })
 
+  it("gives the code back when the account can't be made after the claim", async () => {
+    // Both pass the taken-email check, both claim, and one insert fails.
+    const codes = [testInviteCode(1), testInviteCode(2)]
+    const results = await Promise.all(
+      codes.map((inviteCode) =>
+        post("/sign-up/email", { ...learner, inviteCode })
+      )
+    )
+
+    expect(results.map((res) => res.status).sort()).toEqual([200, 422])
+    expect(await api.db.select().from(users)).toHaveLength(1)
+    const claimed = await Promise.all(codes.map((code) => inviteFor(code)))
+    expect(
+      claimed.filter((invite) => (invite?.claimedAt ?? null) !== null)
+    ).toHaveLength(1)
+    expect(
+      claimed.filter((invite) => (invite?.claimedBy ?? null) !== null)
+    ).toHaveLength(1)
+  })
+
   it("keeps the code used after its account is deleted", async () => {
     await post("/sign-up/email", learner)
     await api.db.delete(users)

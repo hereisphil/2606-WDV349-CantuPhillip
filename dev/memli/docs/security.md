@@ -130,7 +130,7 @@ The beta is invite-only. The API enforces it wherever this code is deployed: sta
 - [x] The code is checked in `hooks.before`, before the ~110 ms scrypt hash (#176), so a guessed code costs milliseconds. Sign-up's 5-a-minute limit covers guessing, and a code is 130 random bits.
 - [x] Missing, unknown, used and revoked codes all answer `INVITE_INVALID`, so the answer never says which codes exist.
 - [x] Only a code's SHA-256 hash is stored, in the `invites` table. Codes are never in the repo (it is public) or in Worker secrets. `db:create-invites` prints each code once, and the owner keeps them outside the repo (the ignored `dev/memli/.cf/`).
-- [x] A taken email, a breached password or a refused name never uses up a code: Better Auth checks the first two, and Memli the third, before the claim.
+- [x] A taken email, a breached password or a refused name never uses up a code: Better Auth checks the first two, and Memli the third, before the claim. If the account still can't be made after it, the sign-up gives the code back (`releaseInvite`, tested with two sign-ups racing for one email).
 - [x] A code that leaked is stopped with `db:invites --revoke`. Revoking a used code doesn't touch its account.
 - [x] Staging's database has 50 codes (made 2026-11-22). Production gets its own with #114.
 

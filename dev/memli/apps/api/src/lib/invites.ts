@@ -90,3 +90,24 @@ export async function recordInviteAccount(
     .set({ claimedBy: userId })
     .where(and(eq(invites.codeHash, hash), isNull(invites.claimedBy)))
 }
+
+/**
+ * Gives a claimed code back when the sign-up that claimed it made no account.
+ * Only that claim: the same `claimed_at`, and no account named yet.
+ */
+export async function releaseInvite(
+  db: Database,
+  hash: string,
+  claimedAt: Date
+): Promise<void> {
+  await db
+    .update(invites)
+    .set({ claimedAt: null })
+    .where(
+      and(
+        eq(invites.codeHash, hash),
+        eq(invites.claimedAt, claimedAt),
+        isNull(invites.claimedBy)
+      )
+    )
+}

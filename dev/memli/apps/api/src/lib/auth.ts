@@ -29,6 +29,7 @@ import {
   claimInvite,
   isInviteOpen,
   recordInviteAccount,
+  releaseInvite,
 } from "./invites"
 import { isTrustedOrigin } from "./same-origin"
 
@@ -93,6 +94,8 @@ function savableName(name: string): string | null {
 function authOptions(env: Env): BetterAuthOptions {
   const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = parseApiEnv(env)
   const db = database(env.DB)
+  // The invite each sign-up request claimed, so a failed one can give it back.
+  const claims = new WeakMap<Request, { hash: string; claimedAt: Date }>()
 
   return {
     appName: "Memli",
@@ -138,9 +141,11 @@ function authOptions(env: Env): BetterAuthOptions {
             const name = savableName(user.name)
             if (name === null) return false
             const hash = await bodyInviteHash(ctx?.body)
-            if (hash === null || !(await claimInvite(db, hash, new Date()))) {
+            const claimedAt = new Date()
+            if (hash === null || !(await claimInvite(db, hash, claimedAt))) {
               throw inviteInvalid()
             }
+            if (ctx?.request) claims.set(ctx.request, { hash, claimedAt })
             return {
               data: {
                 ...user,
@@ -199,6 +204,14 @@ function authOptions(env: Env): BetterAuthOptions {
           if (hash === null || !(await isInviteOpen(db, hash))) {
             throw inviteInvalid()
           }
+        }
+      }),
+      // A sign-up that claimed an invite and then failed gives it back: two
+      // sign-ups racing one email, say. README, "Invite codes".
+      after: createAuthMiddleware(async (ctx) => {
+        const claim = ctx.request && claims.get(ctx.request)
+        if (claim && ctx.context.returned instanceof APIError) {
+          await releaseInvite(db, claim.hash, claim.claimedAt)
         }
       }),
     },
