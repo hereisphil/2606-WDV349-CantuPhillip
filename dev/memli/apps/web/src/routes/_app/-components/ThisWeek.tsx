@@ -21,17 +21,19 @@ const messages = {
     one: "{count} day of study",
     other: "{count} days of study",
   },
+  // "word" agrees with the goal, not with what was studied: "1 of 50 words".
+  // So {count} is the goal and {studied} the words studied.
   today: {
-    one: "<n>{count}</n> of {target} word today",
-    other: "<n>{count}</n> of {target} words today",
+    one: "<n>{studied}</n> of {count} word today",
+    other: "<n>{studied}</n> of {count} words today",
   },
   goalMet: "You reached today's goal.",
   goalCleared: "You finished everything for today.",
   day: {
     met: "{day}, goal reached",
     partial: {
-      one: "{day}, {count} of {target} word",
-      other: "{day}, {count} of {target} words",
+      one: "{day}, {studied} of {count} word",
+      other: "{day}, {studied} of {count} words",
     },
     none: "{day}, no study",
     upcoming: "{day}",
@@ -108,7 +110,7 @@ function DayMarks({
         const day = weekday(date, "long")
         const dayLabel =
           status === "partial"
-            ? plural(studied, messages.day.partial, { day, target })
+            ? plural(target, messages.day.partial, { day, studied })
             : format(messages.day[status], { day })
         const label = isToday
           ? format(messages.todayLabel, { label: dayLabel })
@@ -180,7 +182,10 @@ export function ThisWeek({
       ? messages.goalMet
       : clearedToday
         ? messages.goalCleared
-        : rich(messages.today, richTags, { count: studiedToday, target })
+        : rich(messages.today, richTags, {
+            studied: studiedToday,
+            count: target,
+          })
 
   return (
     <section aria-labelledby="week-heading" className="flex flex-col gap-4">
