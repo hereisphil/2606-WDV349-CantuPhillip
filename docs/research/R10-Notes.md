@@ -8,13 +8,11 @@
 
 Last week in `R9-Notes.md`, I said "compliance and security" stopped being a someday problem the second Memli started saving real data. This week the someday problem was _shipping_. Memli now has real sign-in (Better Auth, invite-only for the beta), a public course catalog with a Spanish and a French starter course, Terms, a Privacy Policy, and a Code of Conduct. And on the night of Nov 22, I merged `stage` into `main` for the first time since October. That's the beta.
 
-So this week's research didn't feel like homework for once. The 4.2 reading basically describes the week I just had: make sure it works, then fine-tune it. The 4.4 steps (clean-up branch, PR to staging, merge to main) are things my repo already does on every change, so I'm going to write about how that actually went, including the part where it didn't merge cleanly.
-
-Same rule as always: honest. Some of this I'm proud of. Some of it is still open, and it's listed at the bottom.
+So this week's research wasn't just homework. The 4.2 reading basically describes the week I just had: make sure it works, then fine-tune it. The 4.4 steps (clean-up branch, PR to staging, merge to main) are things my repo already does on every change, so I'm going to write about how that actually went, including the part where it didn't merge cleanly.
 
 ---
 
-### Goal 1: Make Sure It Works (Sunny & Rainy Paths)
+### Goal 1: Make Sure It Works
 
 The reading talks about writing use cases and testing both the "happy" path and the "sad" path. Back in R8 I wrote Use Case 1 (the SRS review loop) as a QA issue before any of it existed. This week I got to actually run it, twice, in two different ways.
 
