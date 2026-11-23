@@ -5,12 +5,14 @@ import { eq } from "drizzle-orm"
 import { getPlatformProxy, unstable_splitSqlQuery } from "wrangler"
 
 import { app } from "../app"
+import { inviteCodeHash } from "../lib/invites"
 import { database, runTogether, type Database } from "./client"
 import { progressUpserts } from "./progress"
 import {
   cards,
   courses,
   enrollments,
+  invites,
   mnemonics,
   reviews,
   sessions,
@@ -105,6 +107,7 @@ export async function startTestApi(): Promise<TestApi> {
         "DELETE FROM users",
         "DELETE FROM verifications",
         "DELETE FROM rate_limits",
+        "DELETE FROM invites",
       ])
     },
     seed: async () => {
@@ -333,4 +336,20 @@ export async function addReviewLog(
       })
     )
   )
+}
+
+/** A valid invite code for tests, the same for the same `n`. */
+export function testInviteCode(n = 1): string {
+  return `TEST${String(n).padStart(22, "0")}`
+}
+
+/** Makes `codes` usable for one sign-up each, as `db:create-invites` does. */
+export async function addInvites(
+  db: Database,
+  codes: readonly string[]
+): Promise<void> {
+  const rows = await Promise.all(
+    codes.map(async (code) => ({ codeHash: await inviteCodeHash(code) }))
+  )
+  await db.insert(invites).values(rows)
 }

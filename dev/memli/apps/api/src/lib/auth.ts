@@ -24,6 +24,13 @@ import {
   users,
   verifications,
 } from "../db/schema"
+import {
+  bodyInviteHash,
+  claimInvite,
+  isInviteOpen,
+  recordInviteAccount,
+  releaseInvite,
+} from "./invites"
 import { isTrustedOrigin } from "./same-origin"
 
 type Auth = ReturnType<typeof betterAuth<BetterAuthOptions>>
@@ -56,6 +63,14 @@ function acceptsTerms(body: unknown): boolean {
   )
 }
 
+/** One answer for a missing, unknown, used or revoked code, so none is told apart. */
+function inviteInvalid(): APIError {
+  return new APIError("BAD_REQUEST", {
+    code: "INVITE_INVALID",
+    message: "That invite code doesn't work",
+  })
+}
+
 /** The name a sign-up or rename wants to set, if the body has one. */
 function newName(body: unknown): unknown {
   return typeof body === "object" && body !== null
@@ -78,6 +93,9 @@ function savableName(name: string): string | null {
  */
 function authOptions(env: Env): BetterAuthOptions {
   const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = parseApiEnv(env)
+  const db = database(env.DB)
+  // The invite each sign-up request claimed, so a failed one can give it back.
+  const claims = new WeakMap<Request, { hash: string; claimedAt: Date }>()
 
   return {
     appName: "Memli",
@@ -89,7 +107,7 @@ function authOptions(env: Env): BetterAuthOptions {
       return isTrustedOrigin(origin, BETTER_AUTH_URL) ? [origin] : []
     },
     secret: BETTER_AUTH_SECRET,
-    database: drizzleAdapter(database(env.DB), {
+    database: drizzleAdapter(db, {
       provider: "sqlite",
       // Memli's tables are plural: `users`, `sessions`, `accounts`.
       usePlural: true,
@@ -117,11 +135,17 @@ function authOptions(env: Env): BetterAuthOptions {
     databaseHooks: {
       user: {
         create: {
-          // Tidies the name shown under mnemonics; `false` refuses a bad one.
-          // Records the Terms that `hooks.before` checked: Google (#107) must ask too.
-          before: async (user) => {
+          // Tidies the name (`false` refuses it), records the Terms `hooks.before`
+          // checked, then claims the invite (README, "Invite codes"). Google (#107) too.
+          before: async (user, ctx) => {
             const name = savableName(user.name)
             if (name === null) return false
+            const hash = await bodyInviteHash(ctx?.body)
+            const claimedAt = new Date()
+            if (hash === null || !(await claimInvite(db, hash, claimedAt))) {
+              throw inviteInvalid()
+            }
+            if (ctx?.request) claims.set(ctx.request, { hash, claimedAt })
             return {
               data: {
                 ...user,
@@ -130,6 +154,11 @@ function authOptions(env: Env): BetterAuthOptions {
                 termsAcceptedAt: new Date(),
               },
             }
+          },
+          // The users row exists now, so the claimed invite can name it.
+          after: async (user, ctx) => {
+            const hash = await bodyInviteHash(ctx?.body)
+            if (hash !== null) await recordInviteAccount(db, hash, user.id)
           },
         },
         // The same rule when a learner renames themselves later.
@@ -143,8 +172,8 @@ function authOptions(env: Env): BetterAuthOptions {
       },
     },
     hooks: {
-      // Memli's own rules on top of Better Auth's: the current Terms, no name
-      // that passes for Memli's, and a password with a capital, lowercase and symbol.
+      // Memli's own rules on top of Better Auth's: the current Terms, no name that
+      // passes for Memli's, a password with a capital, lowercase and symbol, and an invite.
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-up/email" && !acceptsTerms(ctx.body)) {
           throw new APIError("BAD_REQUEST", {
@@ -168,6 +197,21 @@ function authOptions(env: Env): BetterAuthOptions {
             message:
               "Password needs a capital, a lowercase letter and a symbol",
           })
+        }
+        // Before the ~110 ms password hash, so a bad code costs almost nothing (#191).
+        if (ctx.path === "/sign-up/email") {
+          const hash = await bodyInviteHash(ctx.body)
+          if (hash === null || !(await isInviteOpen(db, hash))) {
+            throw inviteInvalid()
+          }
+        }
+      }),
+      // A sign-up that claimed an invite and then failed gives it back: two
+      // sign-ups racing one email, say. README, "Invite codes".
+      after: createAuthMiddleware(async (ctx) => {
+        const claim = ctx.request && claims.get(ctx.request)
+        if (claim && ctx.context.returned instanceof APIError) {
+          await releaseInvite(db, claim.hash, claim.claimedAt)
         }
       }),
     },
