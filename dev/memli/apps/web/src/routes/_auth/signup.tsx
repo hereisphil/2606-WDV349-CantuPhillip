@@ -14,7 +14,7 @@ import { ApiError } from "@/lib/api"
 import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
-import { catalogCourseQuery } from "@/lib/queries"
+import { catalogCourseQuery, setCourseAdded } from "@/lib/queries"
 import {
   courseIdOf,
   HOME_PATH,
@@ -139,6 +139,18 @@ async function signUpOnce(
   return result
 }
 
+/**
+ * Adds the course sign-up led to. A failure still opens the session: the
+ * first saved review adds the course too (#174).
+ */
+async function addCourse(courseId: string): Promise<void> {
+  try {
+    await setCourseAdded(courseId, true)
+  } catch {
+    // The session's first review is the fallback.
+  }
+}
+
 const richTags = {
   terms: (chunk: string): ReactNode => (
     <Link to="/terms" target="_blank" className={inlineLinkClass}>
@@ -200,6 +212,8 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     async () => {
       forgetInvite()
       await startSession(queryClient)
+      // On the dashboard now, so a tab closed before any answer still finds it (#198).
+      if (courseId !== null) await addCourse(courseId)
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)
