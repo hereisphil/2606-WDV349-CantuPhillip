@@ -265,12 +265,16 @@ test.describe("sign up", () => {
     )
   })
 
-  test("links to sign in, and sign in links back", async ({ page }) => {
+  test("links to sign in, whose Create an account starts at the catalog", async ({
+    page,
+  }) => {
     await page.getByRole("link", { name: "Sign in" }).click()
     await expect(page).toHaveURL(/\/signin$/)
 
+    // Every account starts from a course (#198).
     await page.getByRole("link", { name: "Create an account" }).click()
-    await expect(page).toHaveURL(/\/signup$/)
+    await expect(page).toHaveURL(/\/courses\?welcome=true$/)
+    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
   })
 
   for (const theme of ["light", "dark"] as const) {
@@ -312,7 +316,16 @@ test.describe("an invite link", () => {
     await page.getByRole("link", { name: "Sign in" }).click()
     await page.getByRole("link", { name: "Create an account" }).click()
 
-    await expect(page).toHaveURL(/\/signup$/)
+    // The catalog greets them, and the code waits for the form.
+    await expect(
+      page.getByText("Your invite code is saved for step 2.")
+    ).toBeVisible()
+    await page.getByRole("link", { name: "Spanish Core 1000" }).click()
+    await page
+      .locator("main")
+      .getByRole("link", { name: "Start learning", exact: true })
+      .click()
+    await expect(page).toHaveURL(/\/signup\?/)
     await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
   })
 
@@ -352,7 +365,8 @@ test.describe("an invite link whose code no longer works", () => {
     await page.getByRole("link", { name: "Sign in" }).click()
     await page.getByRole("link", { name: "Create an account" }).click()
 
-    await expect(page.getByLabel("Invite code")).toHaveValue("")
+    // The catalog no longer says a code is saved.
+    await expect(page.getByText("Memli is invite-only for now.")).toBeVisible()
   })
 })
 
@@ -421,17 +435,24 @@ test.describe("pages that need a learner", () => {
     })
   }
 
-  test("keeps the return path when the visitor signs up instead", async ({
+  test("sends a visitor who signs up instead to pick a course first", async ({
     page,
   }) => {
+    // The dashboard is not a course, so the account starts at the catalog (#198).
     await page.goto("/dashboard", { waitUntil: "networkidle" })
     await page.getByRole("link", { name: "Create an account" }).click()
-    await expect(page).toHaveURL(/\/signup\?redirect=%2Fdashboard/)
+    await expect(page).toHaveURL(/\/courses\?welcome=true$/)
+  })
 
-    await fillSignUp(page, "Correct-horse-battery")
-    await page.getByRole("button", { name: "Create account" }).click()
-
-    await expect(page).toHaveURL(/\/dashboard$/)
+  test("keeps a course's return path when the visitor signs up instead", async ({
+    page,
+  }) => {
+    const path = "/study/spanish-core-1000?mode=learn"
+    await page.goto(path, { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "Create an account" }).click()
+    await expect(page).toHaveURL(
+      /\/signup\?redirect=%2Fstudy%2Fspanish-core-1000%3Fmode%3Dlearn$/
+    )
   })
 
   test("ignores a return path on another site", async ({ page }) => {

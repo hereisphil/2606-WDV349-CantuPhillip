@@ -18,6 +18,20 @@ export function safeReturnPath(value: unknown): string | undefined {
   return value
 }
 
+/**
+ * The course a return path studies, as `/study/japanese-kana?mode=learn`
+ * does when a visitor taps Start learning on a course page (#174), or `null`.
+ */
+export function courseIdOf(returnTo: string | undefined): string | null {
+  const match = /^\/study\/([^/?#]+)/.exec(returnTo ?? "")
+  if (match?.[1] === undefined) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return null
+  }
+}
+
 type GuardArgs = {
   context: { queryClient: QueryClient }
   location: ParsedLocation
