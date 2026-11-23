@@ -102,7 +102,7 @@ I also looked at [Vite Plus](https://viteplus.dev/), which pulls Vite, Vitest, a
 
 The Bulldog Job article and GitHub's own README docs say pretty much the same thing: say what the project is, show it, and tell someone how to run it. I went and looked at a few repos I actually use (`ts-fsrs`, Hono, Better Auth) and the pattern is the same: one sentence on what it is, links, install, then deeper docs somewhere else.
 
-The root [`README.md`](../../README.md) already has the live URLs (staging and production), the docs, the repo layout, and the branch strategy. The app's own [`dev/memli/README.md`](../../dev/memli/README.md) has setup, every script, and how the git hooks work. What I noticed doing this research is the part a stranger would trip on: you need `bun run db:setup` in `apps/api` before `bun run dev` works, and right now that's one line inside a table. That, the research list (it stops at R6), and the "how to sign in and review" sentences are all on #115's task list, so they get fixed with the postmortem.
+The root [`README.md`](../../README.md) already has the live URLs (staging and production), the docs, the repo layout, and the branch strategy. The app's own [`dev/memli/README.md`](../../dev/memli/README.md) has setup, every script, and how the git hooks work. What I noticed doing this research is the part a stranger would trip on: you need `bun run db:setup` in `apps/api` before `bun run dev` works, and right now that's one line inside a table. _Update: fixed with #115._ The README now walks through first-time setup step by step (including the local secrets file and an invite code), lists every research note, and has a short "Try the beta" section on how to sign in and review.
 
 ---
 
@@ -202,8 +202,8 @@ Per the 4.4 steps, here's where things stand. Unlike R8 and R9, these issues alr
 - [x] ESLint, Prettier, and the style rules pass on every PR
 - [x] Promote `dev` → `stage` and verify on staging ([PR #201](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/201))
 - [x] Promote `stage` → `main` ([PR #202](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/202))
-- [ ] Check the production deploy and the live site after the release
-- [ ] #115: postmortem, changelog, README refresh, and the `359 MS 4` milestone description
+- [x] Check the production deploy and the live site after the release ([run 45109624875](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/45109624875) passed. `/courses` opens signed out on production, and staging still asks for its password)
+- [x] #115: the [postmortem](../Postmortem.md), changelog, README refresh, and the `359 MS 4` milestone description
 - [ ] Still open from the audit: security headers and a CSP ([#168](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/168)), pinning Actions to commit SHAs ([#171](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/171)), and registering a DMCA agent before sign-up opens to everyone
 
 ---
@@ -236,4 +236,4 @@ None of these are fancy. They're all short YAML files. But stacked together, the
 
 The one thing I'd add to R1 if I wrote it again is the merge-method lesson from this week. Pick how each branch merges (squash into `dev` is fine, merge commits between `dev`, `stage`, and `main`) and write it down _before_ the first release, not after the first conflict.
 
-**Note:**<br />The production deploy for the beta ([run 45109624875](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/45109624875)) was still running when I wrote this. Checking it, and the live site, is the first box on the checklist above.
+**Note:**<br />The production deploy for the beta ([run 45109624875](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/45109624875)) was still running when I first wrote this. It passed, and the beta is live at [memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/).
