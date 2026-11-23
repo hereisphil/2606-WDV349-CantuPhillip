@@ -51,3 +51,43 @@ The Laws of UX site and the Atomic A11y modal guide were the standout resources 
 Focuses on translating designs into an actual coding workflow: clean REST API design (plural nouns, proper HTTP methods, standard status codes), using GitHub Issues as a real project plan instead of just a to-do list, and breaking the UI down using Atomic Design principles.
 
 The React "Thinking in React" docs + the GitHub Issues quickstart made it click how to map UI components directly to issues in the repo.
+
+---
+
+## [R6 — Preparing for Alpha (Component Mapping & Issue Tracking)](R6-Notes.md)
+
+**Due:** Jun 28, 2026
+
+Used "Thinking in React" to break the Figma screens into shadcn/ui pieces before writing any TSX. The personal research went deep on tooling: Turborepo workspaces and caching, ESLint's flat config (and its plugin scoping gotchas), and git hooks. I researched Husky here, but ended up going with Lefthook.
+
+---
+
+## [R7 — Project Clarification & Kick Off](R7-Notes.md)
+
+**Due:** Nov 2, 2026
+
+Y Combinator's startup mistakes and the Envy Labs kickoff questions, checked against Memli. The Kick Off section is the agreement with myself: what I'm building this month, what I'm not, and what "done" means for me. Plus a 30-second pitch.
+
+---
+
+## [R8 — Metrics, Analysis & Making the Business Case](R8-Notes.md)
+
+**Due:** Nov 9, 2026
+
+An honest pitch while everything still ran on a prototype user. Which learning metrics actually prove the idea (mnemonic retention lift, review velocity), two A/B tests worth running, and QA use cases for the study loop.
+
+---
+
+## [R9 — Innovation, Compliance & Security](R9-Notes.md)
+
+**Due:** Nov 16, 2026
+
+What's actually new about Memli, then the OWASP Top 10 and the EFF against the real API: what was already safe, what wasn't, and the issues filed for it. The personal research is the supply chain habits already in the repo (release cooldown, frozen lockfile, no install scripts, least-privilege Actions).
+
+---
+
+## [R10 — Beta Release, Staging & Clean Code](R10-Notes.md)
+
+**Due:** Nov 23, 2026
+
+Checking the sunny and rainy paths, the four screen states (default, loading, blank, error), comments and CSS organization, and linters. Most of it is how Memli really ships: branches, protection, PRs, issue tasks, board sync, staging, production, and the squash merge that made the beta release conflict.

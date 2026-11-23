@@ -8,6 +8,64 @@
 
 Each week, and/or each major change, I will update this file by summarizing activity and progress made. This changelog is the source of truth for all changes to the app.
 
+## 23 November 2026
+
+### `RELEASE` The Memli beta is live
+
+[memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/) runs the beta: the public course catalog, sign-up and sign-in, the study loop with FSRS scheduling and mnemonics, and the dashboard. It is the first production release since October. The production deploy ([run 45109624875](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/45109624875)) passed `validate`, migrated `memli-production`, deployed `memli-api-production`, then the gate Worker. Afterwards `/courses` and a course overview opened signed out on production, and staging still answered 401 without its password.
+
+* `dev` → `stage` in **[PR #201](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/201)**, then `stage` → `main` in **[PR #202](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/202)**
+* #202 first conflicted in four files, because `main` took October's release (#118) as a squash commit. **[PR #203](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/203)** merged `main` into `stage` with stage's files kept exactly. Promotion PRs use merge commits from now on.
+* Refs [#114](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/114)
+
+### `FEATURE` Sign-in and sign-up
+
+`usr_prototype_01` is gone. Better Auth handles email and password sign-up, sign-in and sign-out, and every data route reads the learner from the session.
+
+* Passwords have rules and a breached-password check. Sign-in, sign-up and `POST /api/reviews` are rate limited, and Memli's own writes check the `Origin` header. See merged **[PR #181](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/181)** — Refs [#108](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/108), [#169](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/169)
+* Measured the password hash on staging: about 120 ms of CPU per sign-up or sign-in, where Workers Free lists 10 ms. Nothing failed, but it's the reason the beta is invite-only until Workers Paid (#175). See merged **[PR #192](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/192)** — Refs [#176](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/176)
+* **Invite-only.** Sign-up needs a single-use invite code. Only its SHA-256 hash is stored, two sign-ups racing one code make exactly one account, and a bad code always answers `INVITE_INVALID`. Staging and production have their own codes. See merged **[PR #199](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/199)** and **[PR #204](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/204)** — Refs [#191](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/191)
+
+### `FEATURE` Course catalog, and every sign-up starts from a course
+
+* `/courses` and each course overview are public. A learner adds or removes courses, and the dashboard shows only the ones they added. Courses are JSON files loaded with `db:import-course`, and Spanish Starter (130 words) and French Starter (128 words) are live on staging and production. See merged **[PR #181](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/181)** and **[PR #196](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/196)** — Refs [#174](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/174)
+* The home page's one main action is **Pick your first course**. Sign-up opens from a course, and adds that course before the first session, so a new learner never lands on an empty dashboard. An invite link still works: it keeps the code for the form and sends the visitor to the catalog. See merged **[PR #200](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/200)** — Refs [#198](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/198)
+
+### `COMPLIANCE` Terms, Privacy Policy and Code of Conduct
+
+"Coming Soon" is gone. The Terms (13+, the license for shared mnemonics, DMCA notices), the Privacy Policy (what Memli keeps, for how long, and how to ask for a copy or a deletion) and a Community Code of Conduct are live and linked from the footer. Sign-up asks the learner to accept the Terms, and the API records which version. A daily cleanup deletes idle rate-limit rows and expired sessions, so the Privacy Policy's retention promises hold.
+
+* See merged **[PR #188](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/188)** — Refs [#170](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/170)
+* Still open on #170: registering a DMCA designated agent with the US Copyright Office.
+
+### `DX` Beta Release audit and staging verification
+
+* **Audit.** A dev-only guard fails `vite build` if preview fixtures or the router devtools reach the production bundle, a keyboard walk Tabs through every page, and a test fails CI if an API route is added without the session guard. Written up in [`docs/BetaReleaseAudit.md`](./BetaReleaseAudit.md). See merged **[PR #194](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/194)** — Refs [#113](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/113)
+* **Staging verification.** The signed-in loop and the signed-out catalog → sign-up → course path both pass on staging. One wording bug fixed: "1 of 50 words today". Written up in [`docs/StagingVerification.md`](./StagingVerification.md). See merged **[PR #196](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/196)** — Refs [#114](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/114)
+* **CI under its cap.** `validate` ran past 15 minutes once the browser suite reached 881 tests. It now runs 4 Playwright workers. See merged **[PR #190](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/190)**
+* **Board sync.** A `stage` merge no longer closes an issue with unchecked boxes. It had closed #187 and three others by mistake. See merged **[PR #199](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/199)**
+
+### `DOCUMENTATION` Research, postmortem and milestone summary
+
+* [R10: Beta Release, Staging & Clean Code](./research/R10-Notes.md): the four screen states, comments and CSS organization, linters, READMEs, and how Memli really ships.
+* [Postmortem](./Postmortem.md): what held up, what was tight, what was cut on purpose, and what comes after the beta.
+* The `359 MS 4` description now says what shipped. Refs [#115](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/115)
+
+### `MONTH IN REVIEW` Project & Portfolio V (28 October to 23 November 2026)
+
+The month started with a Change Order that put the learning loop first and pushed sign-in and image uploads later. It ended with that loop live in production.
+
+| Week | Milestone | What shipped |
+| --- | --- | --- |
+| 1 | `359 MS 1` | Design primitives, the prototype sign-in bypass, the app shell and dashboard metrics |
+| 2 | `359 MS 2` | The prioritized dashboard and the FSRS plan. The session layout and study card slipped a week. |
+| 3 | `359 MS 3` | The full study loop, FSRS-7 in `@workspace/core`, the Hono API on D1, saved reviews, the dashboard redesign and the API on staging |
+| 4 | `359 MS 4` | Real sign-in, the course catalog, the legal pages, the Beta Release audit, staging verification and the production release |
+
+35 pull requests merged into `dev` this month, and `validate` grew to over 1,000 unit tests and more than 900 browser checks, run on every pull request and before every deploy. Next steps are in the [Postmortem](./Postmortem.md#whats-next).
+
+***
+
 ## 16 November 2026
 
 ### `FEATURE` Study session

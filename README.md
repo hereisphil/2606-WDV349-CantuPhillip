@@ -16,6 +16,12 @@ I started this as my Full Sail University Web Development capstone. Research and
 
 > **Note:** Staging asks for a password before it serves the app. Those credentials are Cloudflare secrets, not files in this repo. Production is public.
 
+### Try the beta
+
+Open **Courses** on [production](https://memli.thereisphil.workers.dev/courses) to browse Spanish Starter and French Starter, no account needed. To study, pick a course, tap **Start learning**, and create an account. The beta is invite-only, so sign-up asks for an invite code; ask me for one.
+
+In a session you see a word, type what it means, and press Enter. Memli tells a typo apart from a miss, shows a community mnemonic when you need one, and asks how it went in plain words. FSRS decides when each word comes back, and your progress waits on the dashboard.
+
 **Repository:** [github.com/hereisphil/2606-WDV349-CantuPhillip](https://github.com/hereisphil/2606-WDV349-CantuPhillip)
 
 ---
@@ -27,6 +33,12 @@ I started this as my Full Sail University Web Development capstone. Research and
 * **[Project Proposal](./docs/ProjectProposal.md)** — Application definition, target market, user persona, use cases, problem/solution statements, competition analysis, and feature scope.
 * **[Tech Stack](./docs/TechStack.md)** — Edge-native architecture: React + Vite, TanStack Router/Query, Hono, Cloudflare D1, Drizzle ORM, Backblaze B2, Better Auth, and Bun/Turborepo monorepo tooling.
 * **[Changelog](./docs/changelog.md)** — Weekly progress log and source of truth for major changes to the Memli app.
+* **[Postmortem](./docs/Postmortem.md)** — The beta: what held up, what was tight, what was cut on purpose, and what's next.
+
+### Release Checks
+
+* **[Beta Release Audit](./docs/BetaReleaseAudit.md)** — The production build, keyboard and focus, who can open what, every API route, and every quality gate before the beta.
+* **[Staging Verification](./docs/StagingVerification.md)** — The beta loop checked on the deployed staging site, signed in and signed out.
 
 ### Design
 
@@ -44,6 +56,10 @@ Weekly research notes covering class assignments and independent study:
 * [R4 — Design Theory & UX Engineering](./docs/research/R4-Notes.md)
 * [R5 — Production Planning, APIs & Components](./docs/research/R5-Notes.md)
 * [R6 — Preparing for Alpha (Component Mapping & Issue Tracking)](./docs/research/R6-Notes.md)
+* [R7 — Project Clarification & Kick Off](./docs/research/R7-Notes.md)
+* [R8 — Metrics, Analysis & Making the Business Case](./docs/research/R8-Notes.md)
+* [R9 — Innovation, Compliance & Security](./docs/research/R9-Notes.md)
+* [R10 — Beta Release, Staging & Clean Code](./docs/research/R10-Notes.md)
 
 ---
 
@@ -55,11 +71,13 @@ Weekly research notes covering class assignments and independent study:
 │   ├── ProjectProposal.md     # Product scope, persona, use cases & WDV359 Change Order
 │   ├── TechStack.md           # Edge-native stack specification & WDV359 Change Order
 │   ├── changelog.md           # Weekly progress log
+│   ├── Postmortem.md          # Beta postmortem and what's next
 │   ├── designs/               # Wireframes, Figma prototypes, and style tile
 │   └── research/              # Weekly R#-Notes.md research files
 └── dev/
     └── memli/                 # Memli Turborepo + Bun monorepo
         ├── apps/web/          # Vite + React frontend (TanStack Router)
+        ├── apps/api/          # Hono API on a Cloudflare Worker, Drizzle + D1
         ├── packages/core/     # Pure domain: Evaluator, FSRS-7 (ts-fsrs), session reducer (#132)
         ├── packages/schemas/  # Shared Zod validation contracts & env schemas
         ├── packages/ui/       # Shared web component library (shadcn/ui + Base UI)
@@ -74,26 +92,55 @@ The web app lives in [`dev/memli/`](./dev/memli/) — a Turborepo monorepo manag
 
 **Prerequisites:** [Bun](https://bun.com/) 1.3+ and Node.js 26 LTS. CI reads the version from [`dev/memli/.nvmrc`](./dev/memli/.nvmrc); locally, Vite+ or nvm pick it up from that file or from `engines.node`.
 
+**First run:**
+
+1. Install everything (this also installs the Lefthook git hooks):
+
+   ```bash
+   cd dev/memli
+   bun install
+   ```
+
+2. In `dev/memli/apps/api`, copy the local secrets file and put a random value in it (`openssl rand -base64 32`). It is gitignored:
+
+   ```bash
+   cp .dev.vars.example .dev.vars
+   ```
+
+3. Still in `apps/api`, create and seed the local D1 database. Run it again after pulling a new migration:
+
+   ```bash
+   bun run db:setup
+   ```
+
+4. Sign-up is invite-only, locally too. Make yourself a code, and open the link it prints once the apps are running:
+
+   ```bash
+   bun run db:create-invites --count 1
+   ```
+
+5. From `dev/memli`, start the web app (`http://localhost:5173`) and the API (`:8787`) together:
+
+   ```bash
+   bun run dev
+   ```
+
+The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The API's [README](./dev/memli/apps/api/README.md) covers secrets, importing courses, and invite codes in detail.
+
+**Checks** (the same ones CI runs):
+
 ```bash
-cd dev/memli
-bun install
 bun run typecheck  # Typecheck all workspaces
 bun run lint       # Lint all workspaces
-bun run test       # Run Vitest unit tests (@workspace/core SRS engine)
+bun run test       # Vitest: core, schemas, ui and the API against a local D1
 bun run knip       # Check for unused files, exports, and dependencies
 bun run build      # Production build
-```
-
-**Dev & Preview Commands:**
-
-```bash
-bun run dev          # Run the dev server on: http://localhost:5173
-bun run preview      # Run the prod server on: http://localhost:4173
+bun run preview    # Serve the production build on http://localhost:4173
 ```
 
 **GitHub Actions:**
 
-- Pull requests into `dev`, `stage`, and `main` run [verify.yml](./.github/workflows/verify.yml) (format, types, lint, tests, Knip, build, and a Wrangler dry-run). Staging and production deploys run that same check before they ship.
+- Pull requests into `dev`, `stage`, and `main` run [verify.yml](./.github/workflows/verify.yml) (format, types, lint, tests, migrations, Knip, build, axe, and a Wrangler dry-run). Staging and production deploys run that same check before they ship.
 - Pushes to the `stage` branch trigger automatic staging deployment via [staging.yml](./.github/workflows/staging.yml).
 - Pushes to the `main` branch trigger automatic production deployment via [production.yml](./.github/workflows/production.yml).
 - After a pull request merges, [delete-merged-branch.yml](./.github/workflows/delete-merged-branch.yml) deletes the feature branch. Long-lived branches (`main`, `dev`, `stage`, `research`, `changelog`) are left in place.
