@@ -62,8 +62,12 @@ Products that steal the homepage after login train users to fight their tools (�
 
 ### Sign-in / sign-up entry
 
-- Marketing CTAs (“Get started”, “Sign in”) go to auth routes (`/signin`, etc.).
-- Auth screens should feel on-brand; a light **Back to home** pattern already exists and should continue.
+- **Every account starts from a course** (decided 2026-11-22, #198). The only way into `/signup` is a course's **Start learning**, so a new learner always lands in a session, never on an empty dashboard. This holds while sign-up is invite-only (#191).
+- The home hero's one main action is the amber **Pick your first course**, to `/courses`. The marketing header has an amber **Browse courses** for visitors (from 1280 px, and at the end of the phone menu), hidden while the hero's button is on screen so a screen never shows two. The footer's **Start Learning Free** opens `/courses` too. **Sign in** goes to `/signin`.
+- `/signin`'s **Create an account** opens `/courses?welcome=true`. When sign-in's `redirect` is a course's study path, the visitor already picked one, so it goes to `/signup` with that path instead.
+- `/courses?welcome=true` greets a visitor with the three steps (pick a course, make your account, learn your first words) above the usual list, and says whether an invite code is saved for the form or that one is needed. A signed-in learner with the param sees the normal catalog.
+- `/signup` opens only when its `redirect` names a published course (`requireCourse` in `apps/web/src/routes/_auth/signup.tsx`). Anything else, a typed address or an invite link (`/signup?invite=CODE`) included, goes to `/courses?welcome=true`. The invite code is kept for the tab first, so it fills the field once a course is picked. The card says which course comes next.
+- Auth screens should feel on-brand. Each has a back link above the card: to the course sign-up leads to, or home.
 
 ### After successful login
 
@@ -73,8 +77,8 @@ Products that steal the homepage after login train users to fight their tools (�
 ### Prototype Mode (`359 MS 1`–`359 MS 3`) and real sign-in (`359 MS 4`)
 
 - During the prototype milestones (`359 MS 1`–`359 MS 3`, #110), `/signin` had its inputs disabled and a "Skip & Continue to Prototype" button into `/dashboard`, so the study loop could be built before sign-in.
-- Since #108, `/signin` and `/signup` are real forms on Better Auth, and the bypass is removed. A good sign-in lands on `/dashboard`.
-- `/dashboard` and `/study/$courseId` need a session. A signed-out visitor is sent to `/signin?redirect=…` and returns to that page after signing in or up.
+- Since #108, `/signin` and `/signup` are real forms on Better Auth, and the bypass is removed. A good sign-in lands on `/dashboard`. A good sign-up adds its course to the dashboard (`PUT /api/courses/:courseId/enrollment`), then opens that course's first words. If the add fails, the session still opens, and the first saved review adds the course (#174, #198).
+- `/dashboard` and `/study/$courseId` need a session. A signed-out visitor is sent to `/signin?redirect=…` and returns to that page after signing in, or after signing up when the page is a course's session.
 - The course catalog is public (#174). `/courses` and `/courses/$courseId` open signed out, with the marketing header. A visitor's only button on a course is **Start learning**, which goes to `/signup?redirect=/study/$courseId?mode=learn`, so they land in that course after signing up, not on the dashboard. **Add to my courses**, **Continue** and **Remove from my courses** show only to a signed-in learner, who sees the same pages with the app sidebar. A signed-in learner who opens `/signin` or `/signup` goes straight to `/dashboard`. The guards are `requireViewer` and `redirectViewer` in `apps/web/src/lib/session.ts`.
 - `/` and the other marketing pages never redirect. The header shows **Sign in** to a visitor and the account menu, with **Dashboard**, to a learner.
 - A session that ends mid-visit (any API answer of `UNAUTHORIZED`) is forgotten, and the guard sends the learner to `/signin` with a way back.
@@ -161,7 +165,8 @@ Ideas cut on purpose, worth revisiting once the conditions are met.
 When UX copy is written:
 
 - Prefer plain language over developer metaphors (“deploy”, “workspace”, “org”).
-- Empty course lists should teach the next action (“Create a course” / “Browse community”) in the user’s **UI locale** once i18n exists.
+- A new learner never meets an empty dashboard: every sign-up starts from a course and adds it (#198, see "Sign-in / sign-up entry"). The dashboard's `no-courses` state stays for a learner who removes every course, and points to `/courses`.
+- Empty course lists should teach the next action in the user's **UI locale** once i18n exists.
 - Mnemonics examples on marketing pages should eventually consider LATAM cultural fit ([i18n.md](./i18n.md)) — not only literal translation.
 
 ---
