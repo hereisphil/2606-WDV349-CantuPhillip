@@ -52,7 +52,7 @@ test.describe("signed out, a visitor", () => {
   }) => {
     // The home page's main button opens the public catalog. Then open a course.
     await page.goto("/")
-    await page.getByRole("link", { name: "Browse courses" }).click()
+    await page.getByRole("link", { name: "Pick your first course" }).click()
     await expect(page).toHaveURL(/\/courses$/)
     await page.getByRole("link", { name: "Spanish Core 1000" }).click()
     await expect(page.locator("main h1")).toHaveText("Spanish Core 1000")
