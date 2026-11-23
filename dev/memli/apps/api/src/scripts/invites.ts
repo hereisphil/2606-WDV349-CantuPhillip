@@ -12,15 +12,15 @@ import { inviteCodeHash } from "../lib/invites"
 import { fail, query, targetArg, wrangler } from "./d1"
 
 /**
- * `bun run db:invites [--target local|staging] [--revoke <code> [--yes]]`:
+ * `bun run db:invites [--target local|staging|production] [--revoke <code> [--yes]]`:
  * how many codes are left and who claimed which, or stop one working.
  */
 
-const usage = `Usage: bun run db:invites [--target local|staging] [--revoke <code>] [--yes]
+const usage = `Usage: bun run db:invites [--target local|staging|production] [--revoke <code>] [--yes]
 
-  --target  Which database: local (the default) or staging. Production joins with #114.
+  --target  Which database: local (the default), staging or production.
   --revoke  Stop this code working. It still counts as used if it made an account.
-  --yes     Needed to revoke on staging. Without it, nothing changes.`
+  --yes     Needed to revoke on staging or production. Without it, nothing changes.`
 
 const argv = process.argv.slice(2)
 if (argv.includes("--help")) fail(usage)
@@ -31,7 +31,7 @@ const unknown = argv.filter(
 if (unknown.length > 0)
   fail(`Unknown option ${unknown.join(", ")}.\n\n${usage}`)
 
-const target = targetArg(argv, ["local", "staging"], usage)
+const target = targetArg(argv, ["local", "staging", "production"], usage)
 const revokeIndex = argv.indexOf("--revoke")
 
 if (revokeIndex !== -1) {

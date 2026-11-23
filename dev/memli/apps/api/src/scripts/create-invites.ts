@@ -5,17 +5,17 @@ import { generateInviteCode, inviteCodeHash } from "../lib/invites"
 import { appOrigin, fail, targetArg, wrangler } from "./d1"
 
 /**
- * `bun run db:create-invites --count <n> [--target local|staging] [--yes]`.
+ * `bun run db:create-invites --count <n> [--target local|staging|production] [--yes]`.
  * Prints each code once and stores only its hash. README, "Invite codes".
  */
 
 const MAX_COUNT = 500
 
-const usage = `Usage: bun run db:create-invites --count <n> [--target local|staging] [--yes]
+const usage = `Usage: bun run db:create-invites --count <n> [--target local|staging|production] [--yes]
 
   --count   How many codes to make, 1 to ${String(MAX_COUNT)}.
-  --target  Where to make them: local (the default) or staging. Production joins with #114.
-  --yes     Needed to change staging. Without it, nothing changes.`
+  --target  Where to make them: local (the default), staging or production.
+  --yes     Needed to change staging or production. Without it, nothing changes.`
 
 const argv = process.argv.slice(2)
 if (argv.includes("--help")) fail(usage)
@@ -26,7 +26,7 @@ const unknown = argv.filter(
 if (unknown.length > 0)
   fail(`Unknown option ${unknown.join(", ")}.\n\n${usage}`)
 
-const target = targetArg(argv, ["local", "staging"], usage)
+const target = targetArg(argv, ["local", "staging", "production"], usage)
 const countIndex = argv.indexOf("--count")
 const count = Number(countIndex === -1 ? NaN : argv[countIndex + 1])
 if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) {
