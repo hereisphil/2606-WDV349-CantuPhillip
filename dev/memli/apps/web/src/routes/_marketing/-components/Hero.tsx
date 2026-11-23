@@ -1,9 +1,10 @@
-import { useId, type JSX } from "react"
+import { useId, useRef, type JSX } from "react"
 import { Link } from "@tanstack/react-router"
 import { ArrowRight } from "lucide-react"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { BrandMark } from "@/components/brand-mark"
+import { useReportHeroCta } from "@/components/hero-cta"
 import { marketingSections } from "@/components/marketing-sections"
 
 const messages = {
@@ -14,6 +15,9 @@ const messages = {
 
 export function Hero(): JSX.Element {
   const hintId = useId()
+  const ctaRef = useRef<HTMLAnchorElement>(null)
+  // The header hides its own amber button while this one is on screen.
+  useReportHeroCta(ctaRef)
   return (
     <section className="mx-auto flex min-h-[calc(100svh-var(--marketing-header-clearance))] max-w-4xl flex-col items-center justify-center px-6 pt-16 pb-24 text-center">
       <BrandMark size="hero" />
@@ -31,6 +35,7 @@ export function Hero(): JSX.Element {
       {/* One main action (#198): the catalog, where every sign-up starts. */}
       <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none">
         <Link
+          ref={ctaRef}
           to="/courses"
           aria-describedby={hintId}
           className={cn(
