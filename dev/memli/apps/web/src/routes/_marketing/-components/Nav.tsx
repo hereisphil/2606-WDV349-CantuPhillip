@@ -230,13 +230,13 @@ export function Nav(): JSX.Element {
       )}
     >
       {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174).
-          The right column grows to its buttons, so they never wrap (#198). */}
-      <nav className="mx-auto hidden max-w-6xl grid-cols-[1fr_auto_minmax(max-content,1fr)] items-center gap-4 px-6 py-5 lg:grid">
+          Both sides take what they need, and wrap rather than scroll (#198). */}
+      <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
         <Link to="/" className="flex" onClick={scrollWindowToTop}>
           <BrandMark />
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-center gap-1">
           <NavLinks className={navItemClass} />
         </div>
 
