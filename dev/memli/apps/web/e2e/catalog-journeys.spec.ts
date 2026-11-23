@@ -111,6 +111,42 @@ test.describe("signed out, a visitor", () => {
     await expect(page.locator(hero)).toContainText("Spanish Core 1000")
   })
 
+  test("from sign-in, picks a course at the welcome, signs up, and lands in it", async ({
+    page,
+    sentReviews,
+  }) => {
+    // Every account starts from a course (#198), even from the sign-in page.
+    await page.goto(`/signin?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "Create an account" }).click()
+    await expect(page).toHaveURL(/\/courses\?welcome=true$/)
+    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(
+      page.getByText("Your invite code is saved for step 2.")
+    ).toBeVisible()
+
+    await page.getByRole("link", { name: "Spanish Core 1000" }).click()
+    await page
+      .locator("main")
+      .getByRole("link", { name: "Start learning", exact: true })
+      .click()
+    await expect(page.locator("main [data-slot=card]")).toContainText(
+      "Spanish Core 1000"
+    )
+    await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
+    await page.getByLabel("Display name").fill("Ana")
+    await page.getByLabel("Email address").fill("ana@memli.test")
+    await page.getByLabel("Password").fill("Correct-horse-battery!")
+    await page.getByRole("checkbox", { name: /13 or older/ }).check()
+    await page.getByRole("button", { name: "Create account" }).click()
+
+    await expect(page).toHaveURL(/\/study\/spanish-core-1000\?mode=learn/)
+    // On the dashboard before a single answer.
+    await page.getByRole("link", { name: /Exit/ }).click()
+    await expect(page).toHaveURL(/\/dashboard$/)
+    expect(sentReviews).toHaveLength(0)
+    await expect(page.locator(hero)).toContainText("Spanish Core 1000")
+  })
+
   test("signs up and leaves before any answer, and the course is on the dashboard", async ({
     page,
     sentReviews,
