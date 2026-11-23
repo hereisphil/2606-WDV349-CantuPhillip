@@ -1,13 +1,22 @@
 import type { JSX, ReactNode } from "react"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  Link,
+  redirect as routerRedirect,
+  useNavigate,
+} from "@tanstack/react-router"
+import type { QueryClient } from "@tanstack/react-query"
 import { useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
+import { ApiError } from "@/lib/api"
 import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
+import { catalogCourseQuery } from "@/lib/queries"
 import {
+  courseIdOf,
   HOME_PATH,
   redirectViewer,
   safeReturnPath,
@@ -49,15 +58,38 @@ export const Route = createFileRoute("/_auth/signup")({
         : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
-  beforeLoad: (args) => {
-    // Kept for the tab, in case the visitor looks around before signing up.
+  beforeLoad: async (args) => {
+    // Kept for the tab, so it survives the trip through the catalog.
     keepInvite(args.search.invite)
-    return import.meta.env.DEV && args.search.preview !== undefined
-      ? undefined
-      : redirectViewer(args, args.search.redirect)
+    if (import.meta.env.DEV && args.search.preview !== undefined) return
+    await redirectViewer(args, args.search.redirect)
+    await requireCourse(args.context.queryClient, args.search.redirect)
   },
   component: SignUp,
 })
+
+/**
+ * Every account starts from a course (#198): sign-up opens only when its
+ * return path studies a published one. Otherwise, the catalog's welcome.
+ */
+async function requireCourse(
+  queryClient: QueryClient,
+  returnTo: string | undefined
+): Promise<void> {
+  const toWelcome = routerRedirect({
+    to: "/courses",
+    search: { welcome: true },
+    replace: true,
+  })
+  const courseId = courseIdOf(returnTo)
+  if (courseId === null) throw toWelcome
+  try {
+    await queryClient.ensureQueryData(catalogCourseQuery(courseId))
+  } catch (error) {
+    // No such course, or a draft. Anything else opens the form, which says so.
+    if (error instanceof ApiError && error.code === "NOT_FOUND") throw toWelcome
+  }
+}
 
 const messages = {
   title: "Create your account",

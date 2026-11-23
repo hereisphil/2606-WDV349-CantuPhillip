@@ -112,7 +112,8 @@ test.describe("every stop on every page", () => {
       "/courses",
       "/courses/spanish-core-1000",
       "/signin",
-      "/signup",
+      // Sign-up opens only from a course (#198).
+      "/signup?redirect=%2Fstudy%2Fspanish-core-1000%3Fmode%3Dlearn",
       "/privacy",
       "/terms",
     ]) {

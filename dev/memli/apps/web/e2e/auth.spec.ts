@@ -15,6 +15,12 @@ async function fillSignIn(page: Page): Promise<void> {
 
 const INVITE = "7K3QM9XW2HJ5RTV8BNCF4PZ6YD"
 
+// Sign-up opens only from a course (#198), as a course's Start learning links it.
+const COURSE_PATH = "/study/spanish-core-1000?mode=learn"
+const SIGNUP = `/signup?redirect=${encodeURIComponent(COURSE_PATH)}`
+const inCourse = (url: URL): boolean =>
+  `${url.pathname}${url.search}` === COURSE_PATH
+
 async function fillSignUp(page: Page, password: string): Promise<void> {
   await page.getByLabel("Invite code").fill(INVITE)
   await page.getByLabel("Display name").fill("Ana")
@@ -147,10 +153,10 @@ test.describe("too many tries", () => {
 
 test.describe("sign up", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/signup", { waitUntil: "networkidle" })
+    await page.goto(SIGNUP, { waitUntil: "networkidle" })
   })
 
-  test("opens the dashboard after creating an account", async ({ page }) => {
+  test("opens the course after creating an account", async ({ page }) => {
     const request = page.waitForRequest("**/api/auth/sign-up/email")
     await fillSignUp(page, "Correct-horse-battery")
     await page.getByRole("button", { name: "Create account" }).click()
@@ -162,7 +168,7 @@ test.describe("sign up", () => {
       password: "Correct-horse-battery",
       acceptedTermsVersion: TERMS_VERSION,
     })
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page).toHaveURL(inCourse)
   })
 
   test("asks for an invite code before any request, and says where it is", async ({
@@ -265,16 +271,16 @@ test.describe("sign up", () => {
     )
   })
 
-  test("links to sign in, whose Create an account starts at the catalog", async ({
+  test("links to sign in, and sign in links back for the same course", async ({
     page,
   }) => {
     await page.getByRole("link", { name: "Sign in" }).click()
-    await expect(page).toHaveURL(/\/signin$/)
+    await expect(page).toHaveURL(/\/signin\?redirect=%2Fstudy%2F/)
 
-    // Every account starts from a course (#198).
     await page.getByRole("link", { name: "Create an account" }).click()
-    await expect(page).toHaveURL(/\/courses\?welcome=true$/)
-    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(page).toHaveURL(
+      (url) => `${url.pathname}${url.search}` === SIGNUP
+    )
   })
 
   for (const theme of ["light", "dark"] as const) {
@@ -295,7 +301,7 @@ test.describe("an invite link", () => {
   test("fills in the code, which is sent with the sign-up", async ({
     page,
   }) => {
-    await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.goto(`${SIGNUP}&invite=${INVITE}`, { waitUntil: "networkidle" })
     await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
 
     const request = page.waitForRequest("**/api/auth/sign-up/email")
@@ -306,20 +312,19 @@ test.describe("an invite link", () => {
     await page.getByRole("button", { name: "Create account" }).click()
 
     expect((await request).postDataJSON()).toMatchObject({ inviteCode: INVITE })
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page).toHaveURL(inCourse)
   })
 
-  test("keeps the code when the visitor goes to sign in and comes back", async ({
+  test("with no course, lands on the catalog welcome, and the code waits for the form", async ({
     page,
   }) => {
+    // What db:create-invites prints, and what links already sent say.
     await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
-    await page.getByRole("link", { name: "Sign in" }).click()
-    await page.getByRole("link", { name: "Create an account" }).click()
-
-    // The catalog greets them, and the code waits for the form.
+    await expect(page).toHaveURL(/\/courses\?welcome=true$/)
     await expect(
       page.getByText("Your invite code is saved for step 2.")
     ).toBeVisible()
+
     await page.getByRole("link", { name: "Spanish Core 1000" }).click()
     await page
       .locator("main")
@@ -329,13 +334,26 @@ test.describe("an invite link", () => {
     await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
   })
 
+  test("keeps the code when the visitor goes to sign in and comes back", async ({
+    page,
+  }) => {
+    await page.goto(`${SIGNUP}&invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "Sign in" }).click()
+    await page.getByRole("link", { name: "Create an account" }).click()
+
+    await expect(page).toHaveURL(/\/signup\?/)
+    await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
+  })
+
   for (const theme of ["light", "dark"] as const) {
     test(`passes axe with the code filled in (${theme})`, async ({ page }) => {
-      await page.goto("/signup", { waitUntil: "networkidle" })
+      await page.goto(SIGNUP, { waitUntil: "networkidle" })
       await page.evaluate((next) => {
         window.localStorage.setItem("theme", next)
       }, theme)
-      await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+      await page.goto(`${SIGNUP}&invite=${INVITE}`, {
+        waitUntil: "networkidle",
+      })
       await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
 
       await expectNoViolations(page)
@@ -352,7 +370,7 @@ test.describe("an invite link whose code no longer works", () => {
   })
 
   test("is not offered again after the API refuses it", async ({ page }) => {
-    await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.goto(`${SIGNUP}&invite=${INVITE}`, { waitUntil: "networkidle" })
     await page.getByLabel("Display name").fill("Ana")
     await page.getByLabel("Email address").fill("ana@memli.test")
     await page.getByLabel("Password").fill("Correct-horse-battery")
@@ -365,8 +383,8 @@ test.describe("an invite link whose code no longer works", () => {
     await page.getByRole("link", { name: "Sign in" }).click()
     await page.getByRole("link", { name: "Create an account" }).click()
 
-    // The catalog no longer says a code is saved.
-    await expect(page.getByText("Memli is invite-only for now.")).toBeVisible()
+    await expect(page).toHaveURL(/\/signup\?/)
+    await expect(page.getByLabel("Invite code")).toHaveValue("")
   })
 })
 
@@ -406,12 +424,12 @@ for (const [label, signUpRefusal, message] of [
     test.use({ api: { signedOut: true, signUpRefusal } })
 
     test("shows that reason and stays on the form", async ({ page }) => {
-      await page.goto("/signup", { waitUntil: "networkidle" })
+      await page.goto(SIGNUP, { waitUntil: "networkidle" })
       await fillSignUp(page, "Correct-horse-battery")
       await page.getByRole("button", { name: "Create account" }).click()
 
       await expect(page.getByRole("alert")).toHaveText(message)
-      await expect(page).toHaveURL(/\/signup$/)
+      await expect(page).toHaveURL(/\/signup\?/)
     })
   })
 }
@@ -434,6 +452,15 @@ test.describe("pages that need a learner", () => {
       )
     })
   }
+
+  test("Create an account on a bare /signin starts at the catalog", async ({
+    page,
+  }) => {
+    await page.goto("/signin", { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "Create an account" }).click()
+    await expect(page).toHaveURL(/\/courses\?welcome=true$/)
+    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+  })
 
   test("sends a visitor who signs up instead to pick a course first", async ({
     page,
@@ -479,13 +506,39 @@ test.describe("pages that need a learner", () => {
     "/courses",
     "/courses/spanish-core-1000",
     "/signin",
-    "/signup",
   ]) {
     test(`${path} stays open to a visitor`, async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })
 
       await expect(page).toHaveURL((url) => url.pathname === path)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    })
+  }
+
+  test("/signup stays open to a visitor who comes from a course", async ({
+    page,
+  }) => {
+    await page.goto(SIGNUP, { waitUntil: "networkidle" })
+
+    await expect(page).toHaveURL((url) => url.pathname === "/signup")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  })
+
+  // Every account starts from a course (#198).
+  for (const [label, path] of [
+    ["no course", "/signup"],
+    ["a return path that is not a course", "/signup?redirect=%2Fdashboard"],
+    [
+      "a course that does not exist",
+      "/signup?redirect=%2Fstudy%2Fnope%3Fmode%3Dlearn",
+    ],
+  ] as const) {
+    test(`/signup with ${label} sends a visitor to the catalog welcome`, async ({
+      page,
+    }) => {
+      await page.goto(path, { waitUntil: "networkidle" })
+      await expect(page).toHaveURL(/\/courses\?welcome=true$/)
+      await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
     })
   }
 

@@ -235,12 +235,20 @@ test.describe("signing up and in", () => {
     ).toHaveAttribute("href", "/courses")
   })
 
-  for (const path of ["/signin", "/signup"]) {
-    test(`${path} has a way home just above its card`, async ({ page }) => {
+  // Sign-up opens only from a course (#198), so its way back is that course.
+  for (const [path, name, href] of [
+    ["/signin", "Home", "/"],
+    [
+      "/signup?redirect=%2Fstudy%2Fspanish-core-1000%3Fmode%3Dlearn",
+      "Spanish Core 1000",
+      "/courses/spanish-core-1000",
+    ],
+  ] as const) {
+    test(`${path} has a way back just above its card`, async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })
-      const home = page.locator("main").getByRole("link", { name: "Home" })
+      const home = page.locator("main").getByRole("link", { name })
 
-      await expect(home).toHaveAttribute("href", "/")
+      await expect(home).toHaveAttribute("href", href)
       const link = await home.boundingBox()
       const card = await page.locator("main [data-slot=card]").boundingBox()
       expect(link?.x).toBe(card?.x)
