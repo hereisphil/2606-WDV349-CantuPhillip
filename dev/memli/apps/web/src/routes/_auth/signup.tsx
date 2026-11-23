@@ -6,7 +6,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router"
 import type { QueryClient } from "@tanstack/react-query"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
@@ -94,6 +94,7 @@ async function requireCourse(
 const messages = {
   title: "Create your account",
   description: "Learn words with pictures and stories.",
+  nextCourse: "Next, you'll learn your first words in {course}.",
   name: "Display name",
   nameHint: "Shown next to the memory tips you share.",
   email: "Email address",
@@ -179,8 +180,14 @@ function SignUp(): JSX.Element {
 function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { rich } = useFormatters()
+  const { rich, format } = useFormatters()
   const { redirect, invite } = Route.useSearch()
+  // The course sign-up leads to (#198), cached by the guard in `beforeLoad`.
+  const courseId = courseIdOf(redirect)
+  const { data: course } = useQuery({
+    ...catalogCourseQuery(courseId ?? ""),
+    enabled: courseId !== null,
+  })
   const seeded =
     import.meta.env.DEV && preview !== undefined
       ? signUpPreviews[preview]
@@ -205,7 +212,11 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   return (
     <AuthCard
       title={messages.title}
-      description={messages.description}
+      description={
+        course === undefined
+          ? messages.description
+          : format(messages.nextCourse, { course: course.title })
+      }
       returnTo={redirect}
     >
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>

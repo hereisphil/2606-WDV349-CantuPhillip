@@ -263,6 +263,12 @@ test.describe("sign up", () => {
     expect(sent).toBe(false)
   })
 
+  test("names the course that comes next", async ({ page }) => {
+    await expect(page.locator("main [data-slot=card]")).toContainText(
+      "Next, you'll learn your first words in Spanish Core 1000."
+    )
+  })
+
   test("says the rules up front, tied to the password field", async ({
     page,
   }) => {
