@@ -4,8 +4,6 @@ import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { SiteFooterNav } from "@/components/site-footer-nav"
 
-const footerButtonClass = "w-full px-6 sm:w-auto"
-
 export function Footer(): JSX.Element {
   return (
     <footer className="bg-brand-charcoal text-brand-surface">
@@ -18,28 +16,17 @@ export function Footer(): JSX.Element {
             Join other language learners optimizing their brains and learning
             with Memli.
           </p>
-          <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-            {/* "Start" means a new account, so sign-up, not sign-in. */}
-            <Link
-              to="/signup"
-              className={cn(
-                buttonVariants({ size: "touch" }),
-                footerButtonClass
-              )}
-            >
-              Start Learning Free
-            </Link>
-            <Link
-              to="/courses"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "touch" }),
-                footerButtonClass,
-                "border-brand-slate bg-transparent text-brand-surface hover:bg-white/10 hover:text-white"
-              )}
-            >
-              Explore Courses
-            </Link>
-          </div>
+          {/* Every sign-up starts from a course (#198), so "start" opens the
+              catalog. Not amber: the header's amber button is on screen here. */}
+          <Link
+            to="/courses"
+            className={cn(
+              buttonVariants({ size: "touch-lg" }),
+              "mt-10 w-full max-w-xs px-7 sm:w-auto sm:max-w-none"
+            )}
+          >
+            Start Learning Free
+          </Link>
         </div>
 
         <div className="mt-16">
