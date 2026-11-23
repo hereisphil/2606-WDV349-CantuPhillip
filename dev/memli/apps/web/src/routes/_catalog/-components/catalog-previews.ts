@@ -7,6 +7,8 @@ export type CatalogPreview = {
   loadFailed?: true
   /** Shows the page while the courses are on their way. */
   loading?: true
+  /** Shows the greeting for a visitor on their way to an account (#198). */
+  welcome?: { inviteKept: boolean }
 }
 
 function course(
@@ -34,6 +36,8 @@ export const catalogPreviewNames = [
   "empty",
   "loading",
   "load-error",
+  "welcome",
+  "welcome-invite",
 ] as const
 
 export type CatalogPreviewName = (typeof catalogPreviewNames)[number]
@@ -93,6 +97,8 @@ function buildPreviews(): Record<CatalogPreviewName, CatalogPreview> {
     empty: { courses: [] },
     loading: { courses: [], loading: true },
     "load-error": { courses: [], loadFailed: true },
+    welcome: { courses: starter, welcome: { inviteKept: false } },
+    "welcome-invite": { courses: starter, welcome: { inviteKept: true } },
   }
 }
 

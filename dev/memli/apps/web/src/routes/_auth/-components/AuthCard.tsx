@@ -9,25 +9,12 @@ import {
 import { BackLink } from "@/components/back-link"
 import { BrandMark } from "@/components/brand-mark"
 import { catalogCourseQuery } from "@/lib/queries"
+import { courseIdOf } from "@/lib/session"
 
 const messages = {
   home: "Home",
   course: "Back to the course",
 } as const
-
-/**
- * The course a return path studies, as `/study/japanese-kana?mode=learn`
- * does when a visitor taps Start learning on a course page (#174).
- */
-function courseIdOf(returnTo: string | undefined): string | null {
-  const match = /^\/study\/([^/?#]+)/.exec(returnTo ?? "")
-  if (match?.[1] === undefined) return null
-  try {
-    return decodeURIComponent(match[1])
-  } catch {
-    return null
-  }
-}
 
 /**
  * Back to the course the visitor was reading, by its title, or home. The

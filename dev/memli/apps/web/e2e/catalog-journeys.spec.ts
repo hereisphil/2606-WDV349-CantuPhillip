@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test"
 import { expect, test } from "./api"
 
 const INVITE = "7K3QM9XW2HJ5RTV8BNCF4PZ6YD"
@@ -8,6 +9,22 @@ const INVITE = "7K3QM9XW2HJ5RTV8BNCF4PZ6YD"
  */
 
 const hero = "section[aria-labelledby=study-hero-heading]"
+
+/** From a course page, through Start learning and the sign-up form. */
+async function signUpFromCourse(page: Page): Promise<void> {
+  await page.goto(`/courses/spanish-core-1000?invite=${INVITE}`, {
+    waitUntil: "networkidle",
+  })
+  await page
+    .locator("main")
+    .getByRole("link", { name: "Start learning", exact: true })
+    .click()
+  await page.getByLabel("Display name").fill("Ana")
+  await page.getByLabel("Email address").fill("ana@memli.test")
+  await page.getByLabel("Password").fill("Correct-horse-battery!")
+  await page.getByRole("checkbox", { name: /13 or older/ }).check()
+  await page.getByRole("button", { name: "Create account" }).click()
+}
 
 test.describe("signed in, a new learner", () => {
   test.use({ api: { newLearner: true } })
@@ -55,7 +72,7 @@ test.describe("signed out, a visitor", () => {
     // They came from an invite link (#191). The home page's main button opens
     // the public catalog. Then open a course.
     await page.goto(`/?invite=${INVITE}`)
-    await page.getByRole("link", { name: "Browse courses" }).click()
+    await page.getByRole("link", { name: "Pick your first course" }).click()
     await expect(page).toHaveURL(/\/courses$/)
     await page.getByRole("link", { name: "Spanish Core 1000" }).click()
     await expect(page.locator("main h1")).toHaveText("Spanish Core 1000")
@@ -88,9 +105,75 @@ test.describe("signed out, a visitor", () => {
     await page.keyboard.press("3")
     await expect.poll(() => sentReviews.length).toBe(1)
 
-    // The first saved review put the course on their dashboard.
+    // On their dashboard since sign-up (#198), and still there after a review.
     await page.getByRole("link", { name: /Exit/ }).click()
     await expect(page).toHaveURL(/\/dashboard$/)
     await expect(page.locator(hero)).toContainText("Spanish Core 1000")
+  })
+
+  test("from sign-in, picks a course at the welcome, signs up, and lands in it", async ({
+    page,
+    sentReviews,
+  }) => {
+    // Every account starts from a course (#198), even from the sign-in page.
+    await page.goto(`/signin?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "Create an account" }).click()
+    await expect(page).toHaveURL(/\/courses\?welcome=true$/)
+    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(
+      page.getByText("Your invite code is saved for step 2.")
+    ).toBeVisible()
+
+    await page.getByRole("link", { name: "Spanish Core 1000" }).click()
+    await page
+      .locator("main")
+      .getByRole("link", { name: "Start learning", exact: true })
+      .click()
+    await expect(page.locator("main [data-slot=card]")).toContainText(
+      "Spanish Core 1000"
+    )
+    await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
+    await page.getByLabel("Display name").fill("Ana")
+    await page.getByLabel("Email address").fill("ana@memli.test")
+    await page.getByLabel("Password").fill("Correct-horse-battery!")
+    await page.getByRole("checkbox", { name: /13 or older/ }).check()
+    await page.getByRole("button", { name: "Create account" }).click()
+
+    await expect(page).toHaveURL(/\/study\/spanish-core-1000\?mode=learn/)
+    // On the dashboard before a single answer.
+    await page.getByRole("link", { name: /Exit/ }).click()
+    await expect(page).toHaveURL(/\/dashboard$/)
+    expect(sentReviews).toHaveLength(0)
+    await expect(page.locator(hero)).toContainText("Spanish Core 1000")
+  })
+
+  test("signs up and leaves before any answer, and the course is on the dashboard", async ({
+    page,
+    sentReviews,
+  }) => {
+    await signUpFromCourse(page)
+    await expect(page).toHaveURL(/\/study\/spanish-core-1000\?mode=learn/)
+
+    // They close the tab and come back later: no review was ever saved.
+    await page.goto("/dashboard", { waitUntil: "networkidle" })
+    expect(sentReviews).toHaveLength(0)
+    await expect(page.locator(hero)).toContainText("Spanish Core 1000")
+  })
+
+  test("still opens the course when adding it fails at sign-up", async ({
+    page,
+  }) => {
+    // Registered after the stand-in's own route, so this one answers.
+    await page.route("**/api/courses/*/enrollment", (route) =>
+      route.fulfill({
+        status: 500,
+        json: { error: { code: "INTERNAL_ERROR" } },
+      })
+    )
+    await signUpFromCourse(page)
+    await expect(page).toHaveURL(/\/study\/spanish-core-1000\?mode=learn/)
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).toBeVisible()
   })
 })

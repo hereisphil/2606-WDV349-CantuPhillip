@@ -6,6 +6,7 @@ import { signInSchema } from "@workspace/schemas/auth/sign-in"
 import { Button } from "@workspace/ui/components/button"
 import { signIn } from "@/lib/auth"
 import {
+  courseIdOf,
   HOME_PATH,
   redirectViewer,
   safeReturnPath,
@@ -161,9 +162,21 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
 
       <p className="mt-6 text-center text-base text-muted-foreground">
         {messages.noAccount}{" "}
-        <Link to="/signup" search={{ redirect }} className={authLinkClass}>
-          {messages.createAccount}
-        </Link>
+        {/* Every account starts from a course (#198). One picked already
+            goes straight to sign-up; otherwise the catalog greets them. */}
+        {courseIdOf(redirect) === null ? (
+          <Link
+            to="/courses"
+            search={{ welcome: true }}
+            className={authLinkClass}
+          >
+            {messages.createAccount}
+          </Link>
+        ) : (
+          <Link to="/signup" search={{ redirect }} className={authLinkClass}>
+            {messages.createAccount}
+          </Link>
+        )}
       </p>
     </AuthCard>
   )

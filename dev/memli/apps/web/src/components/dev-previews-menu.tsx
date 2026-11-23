@@ -71,6 +71,11 @@ export default function DevPreviewsMenu(): JSX.Element {
               Courses
             </DropdownMenuItem>
             <DropdownMenuItem
+              render={<Link to="/courses" search={{ preview: "welcome" }} />}
+            >
+              Courses welcome
+            </DropdownMenuItem>
+            <DropdownMenuItem
               render={
                 <Link
                   to="/courses/$courseId"

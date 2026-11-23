@@ -1,13 +1,22 @@
 import type { JSX, ReactNode } from "react"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useQueryClient } from "@tanstack/react-query"
+import {
+  createFileRoute,
+  Link,
+  redirect as routerRedirect,
+  useNavigate,
+} from "@tanstack/react-router"
+import type { QueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
+import { ApiError } from "@/lib/api"
 import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
+import { catalogCourseQuery, setCourseAdded } from "@/lib/queries"
 import {
+  courseIdOf,
   HOME_PATH,
   redirectViewer,
   safeReturnPath,
@@ -49,19 +58,43 @@ export const Route = createFileRoute("/_auth/signup")({
         : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
-  beforeLoad: (args) => {
-    // Kept for the tab, in case the visitor looks around before signing up.
+  beforeLoad: async (args) => {
+    // Kept for the tab, so it survives the trip through the catalog.
     keepInvite(args.search.invite)
-    return import.meta.env.DEV && args.search.preview !== undefined
-      ? undefined
-      : redirectViewer(args, args.search.redirect)
+    if (import.meta.env.DEV && args.search.preview !== undefined) return
+    await redirectViewer(args, args.search.redirect)
+    await requireCourse(args.context.queryClient, args.search.redirect)
   },
   component: SignUp,
 })
 
+/**
+ * Every account starts from a course (#198): sign-up opens only when its
+ * return path studies a published one. Otherwise, the catalog's welcome.
+ */
+async function requireCourse(
+  queryClient: QueryClient,
+  returnTo: string | undefined
+): Promise<void> {
+  const toWelcome = routerRedirect({
+    to: "/courses",
+    search: { welcome: true },
+    replace: true,
+  })
+  const courseId = courseIdOf(returnTo)
+  if (courseId === null) throw toWelcome
+  try {
+    await queryClient.ensureQueryData(catalogCourseQuery(courseId))
+  } catch (error) {
+    // No such course, or a draft. Anything else opens the form, which says so.
+    if (error instanceof ApiError && error.code === "NOT_FOUND") throw toWelcome
+  }
+}
+
 const messages = {
   title: "Create your account",
   description: "Learn words with pictures and stories.",
+  nextCourse: "Next, you'll learn your first words in {course}.",
   name: "Display name",
   nameHint: "Shown next to the memory tips you share.",
   email: "Email address",
@@ -106,6 +139,18 @@ async function signUpOnce(
   return result
 }
 
+/**
+ * Adds the course sign-up led to. A failure still opens the session: the
+ * first saved review adds the course too (#174).
+ */
+async function addCourse(courseId: string): Promise<void> {
+  try {
+    await setCourseAdded(courseId, true)
+  } catch {
+    // The session's first review is the fallback.
+  }
+}
+
 const richTags = {
   terms: (chunk: string): ReactNode => (
     <Link to="/terms" target="_blank" className={inlineLinkClass}>
@@ -147,8 +192,14 @@ function SignUp(): JSX.Element {
 function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { rich } = useFormatters()
+  const { rich, format } = useFormatters()
   const { redirect, invite } = Route.useSearch()
+  // The course sign-up leads to (#198), cached by the guard in `beforeLoad`.
+  const courseId = courseIdOf(redirect)
+  const { data: course } = useQuery({
+    ...catalogCourseQuery(courseId ?? ""),
+    enabled: courseId !== null,
+  })
   const seeded =
     import.meta.env.DEV && preview !== undefined
       ? signUpPreviews[preview]
@@ -161,6 +212,8 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     async () => {
       forgetInvite()
       await startSession(queryClient)
+      // On the dashboard now, so a tab closed before any answer still finds it (#198).
+      if (courseId !== null) await addCourse(courseId)
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)
@@ -173,7 +226,11 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   return (
     <AuthCard
       title={messages.title}
-      description={messages.description}
+      description={
+        course === undefined
+          ? messages.description
+          : format(messages.nextCourse, { course: course.title })
+      }
       returnTo={redirect}
     >
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>

@@ -106,7 +106,7 @@ test.describe("finding the catalog", () => {
 
       await page
         .getByRole("banner")
-        .getByRole("link", { name: "Courses" })
+        .getByRole("link", { name: "Courses", exact: true })
         .click()
 
       await expect(page).toHaveURL(/\/courses$/)
@@ -120,7 +120,7 @@ test.describe("finding the catalog", () => {
       await expect(
         footer.getByRole("link", { name: "Courses", exact: true })
       ).toHaveAttribute("href", "/courses")
-      await footer.getByRole("link", { name: "Explore Courses" }).click()
+      await footer.getByRole("link", { name: "Start Learning Free" }).click()
 
       await expect(page).toHaveURL(/\/courses$/)
     })
@@ -224,22 +224,31 @@ test.describe("the dashboard leads to the catalog", () => {
 test.describe("signing up and in", () => {
   test.use({ api: { signedOut: true } })
 
-  test("the footer's Start Learning Free makes an account", async ({
+  test("the footer's Start Learning Free opens the catalog, where sign-up starts", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" })
 
+    // Every sign-up starts from a course (#198).
     await expect(
       page.getByRole("link", { name: "Start Learning Free" })
-    ).toHaveAttribute("href", "/signup")
+    ).toHaveAttribute("href", "/courses")
   })
 
-  for (const path of ["/signin", "/signup"]) {
-    test(`${path} has a way home just above its card`, async ({ page }) => {
+  // Sign-up opens only from a course (#198), so its way back is that course.
+  for (const [path, name, href] of [
+    ["/signin", "Home", "/"],
+    [
+      "/signup?redirect=%2Fstudy%2Fspanish-core-1000%3Fmode%3Dlearn",
+      "Spanish Core 1000",
+      "/courses/spanish-core-1000",
+    ],
+  ] as const) {
+    test(`${path} has a way back just above its card`, async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })
-      const home = page.locator("main").getByRole("link", { name: "Home" })
+      const home = page.locator("main").getByRole("link", { name })
 
-      await expect(home).toHaveAttribute("href", "/")
+      await expect(home).toHaveAttribute("href", href)
       const link = await home.boundingBox()
       const card = await page.locator("main [data-slot=card]").boundingBox()
       expect(link?.x).toBe(card?.x)

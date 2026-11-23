@@ -1,10 +1,11 @@
 import type { JSX } from "react"
 import { useState, useEffect, useRef } from "react"
-import { Link } from "@tanstack/react-router"
+import { Link, useRouterState } from "@tanstack/react-router"
 import { LayoutDashboard } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
+import { useHeroCtaInView } from "@/components/hero-cta"
 import { MenuGlyph } from "@/components/menu-glyph"
 import { PlanBadge } from "@/components/plan-badge"
 import { ThemeMenu } from "@/components/theme-control"
@@ -120,10 +121,50 @@ function AccountSlot({
   )
 }
 
+const messages = {
+  browseCourses: "Browse courses",
+} as const
+
+/**
+ * The amber way into the catalog, where every sign-up starts (#198).
+ * `hidden` keeps its space, so Sign in never moves when it comes and goes.
+ */
+function CoursesCta({
+  hidden = false,
+  className,
+  onNavigate,
+}: {
+  hidden?: boolean
+  className?: string
+  onNavigate?: () => void
+}): JSX.Element {
+  return (
+    <Link
+      to="/courses"
+      onClick={() => onNavigate?.()}
+      inert={hidden}
+      aria-hidden={hidden ? true : undefined}
+      className={cn(
+        buttonVariants({ variant: "cta", size: "touch" }),
+        hidden && "invisible",
+        className
+      )}
+    >
+      {messages.browseCourses}
+    </Link>
+  )
+}
+
 export function Nav(): JSX.Element {
   const viewer = useOptionalViewer()
   const [mobileOpen, setMobileOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+  const heroCtaInView = useHeroCtaInView()
+  // One amber button per screen: the catalog and the hero have their own.
+  const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -188,19 +229,27 @@ export function Nav(): JSX.Element {
           : "bg-background/65 backdrop-blur-sm"
       )}
     >
-      {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174). */}
-      <nav className="mx-auto hidden max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-5 lg:grid">
+      {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174).
+          Both sides take what they need, and wrap rather than scroll (#198). */}
+      <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
         <Link to="/" className="flex" onClick={scrollWindowToTop}>
           <BrandMark />
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-center gap-1">
           <NavLinks className={navItemClass} />
         </div>
 
         <div className="flex items-center justify-end gap-1">
           <ThemeMenu placement="topBar" />
           <AccountSlot viewer={viewer} />
+          {showCoursesCta ? (
+            // Below 1280 px it wraps Sign in to two lines; Courses is in the links.
+            <CoursesCta
+              hidden={heroCtaInView}
+              className="ms-2 hidden xl:inline-flex"
+            />
+          ) : null}
         </div>
       </nav>
 
@@ -246,6 +295,13 @@ export function Nav(): JSX.Element {
             className={mobileNavItemClass}
             onNavigate={() => setMobileOpen(false)}
           />
+          {/* The open menu covers the hero, so its button is the only amber one. */}
+          {showCoursesCta ? (
+            <CoursesCta
+              className="mt-4 w-full"
+              onNavigate={() => setMobileOpen(false)}
+            />
+          ) : null}
         </nav>
       ) : null}
     </header>
