@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { displayNameSchema } from "./display-name"
+import { inviteCodeSchema } from "./invite"
 
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
@@ -40,6 +41,8 @@ export const passwordSchema = PASSWORD_RULES.reduce(
 
 /** Sign-up form input, and the body of `POST /api/auth/sign-up/email`. */
 export const signUpSchema = z.object({
+  /** The beta's single-use invite code (#191). First, as on the form. */
+  inviteCode: inviteCodeSchema,
   name: displayNameSchema,
   email: z.email("Enter a valid email address."),
   password: passwordSchema,

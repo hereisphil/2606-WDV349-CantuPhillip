@@ -4,8 +4,9 @@ import { useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
-import { signUp } from "@/lib/auth"
+import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
+import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
 import {
   HOME_PATH,
   redirectViewer,
@@ -29,6 +30,8 @@ import { useAuthForm, validateWith } from "./-components/use-auth-form"
 type AuthSearch = {
   /** Where to go once signed in: a path on this site, checked by `safeReturnPath`. */
   redirect?: string | undefined
+  /** The code from an invite link, which fills the field (#191). */
+  invite?: string | undefined
   /** A development-only snapshot of the form (`auth-previews.ts`). */
   preview?: SignUpPreviewName | undefined
 }
@@ -36,16 +39,23 @@ type AuthSearch = {
 export const Route = createFileRoute("/_auth/signup")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: safeReturnPath(search.redirect),
+    invite:
+      typeof search.invite === "string" && search.invite.trim() !== ""
+        ? search.invite
+        : undefined,
     preview:
       import.meta.env.DEV && isSignUpPreviewName(search.preview)
         ? search.preview
         : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
-  beforeLoad: (args) =>
-    import.meta.env.DEV && args.search.preview !== undefined
+  beforeLoad: (args) => {
+    // Kept for the tab, in case the visitor looks around before signing up.
+    keepInvite(args.search.invite)
+    return import.meta.env.DEV && args.search.preview !== undefined
       ? undefined
-      : redirectViewer(args, args.search.redirect),
+      : redirectViewer(args, args.search.redirect)
+  },
   component: SignUp,
 })
 
@@ -58,6 +68,9 @@ const messages = {
   password: "Password",
   passwordHint:
     "Use 8 or more characters. Include a capital letter, a lowercase letter and a symbol.",
+  inviteCode: "Invite code",
+  inviteCodeHint:
+    "Memli is invite-only during the beta. Your code is in your invitation.",
   submit: "Create account",
   submitting: "Creating your account…",
   haveAccount: "Already have an account?",
@@ -68,7 +81,8 @@ const messages = {
     "Read how we use your data in our <privacy>Privacy Policy</privacy>.",
 } as const
 
-type Field = "name" | "email" | "password" | "acceptedTermsVersion"
+type Field =
+  "inviteCode" | "name" | "email" | "password" | "acceptedTermsVersion"
 
 const inlineLinkClass =
   "font-semibold text-foreground underline underline-offset-4"
@@ -76,10 +90,20 @@ const inlineLinkClass =
 const reducer = createFormReducer<Field>(validateWith(signUpSchema))
 // The box holds the Terms' version once ticked, so the form stays all strings.
 const emptyForm = {
+  inviteCode: "",
   name: "",
   email: "",
   password: "",
   acceptedTermsVersion: "",
+}
+
+/** Signs up, and forgets a kept invite code the API refused, so it is not offered again. */
+async function signUpOnce(
+  fields: Parameters<typeof signUp>[0]
+): Promise<AuthResult> {
+  const result = await signUp(fields)
+  if (!result.ok && result.code === "INVITE_INVALID") forgetInvite()
+  return result
 }
 
 const richTags = {
@@ -124,16 +148,18 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { rich } = useFormatters()
-  const { redirect } = Route.useSearch()
+  const { redirect, invite } = Route.useSearch()
   const seeded =
     import.meta.env.DEV && preview !== undefined
       ? signUpPreviews[preview]
       : undefined
   const { state, dispatch, submit } = useAuthForm(
     reducer,
-    emptyForm,
-    seeded === undefined ? signUp : neverAnswers,
+    // The link's code wins; otherwise one kept from a link opened earlier in this tab.
+    { ...emptyForm, inviteCode: invite ?? keptInvite() },
+    seeded === undefined ? signUpOnce : neverAnswers,
     async () => {
+      forgetInvite()
       await startSession(queryClient)
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
     },
@@ -151,6 +177,20 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
       returnTo={redirect}
     >
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <FormField
+          id="inviteCode"
+          label={messages.inviteCode}
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          value={state.fields.inviteCode}
+          onChange={(value) => {
+            dispatch({ type: "FIELD_CHANGED", field: "inviteCode", value })
+          }}
+          hint={messages.inviteCodeHint}
+          errors={fieldErrors.inviteCode}
+          disabled={busy}
+        />
         <FormField
           id="name"
           label={messages.name}

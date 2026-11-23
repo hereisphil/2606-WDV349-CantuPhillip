@@ -13,7 +13,10 @@ async function fillSignIn(page: Page): Promise<void> {
   await page.getByLabel("Password").fill("Correct-horse-battery")
 }
 
+const INVITE = "7K3QM9XW2HJ5RTV8BNCF4PZ6YD"
+
 async function fillSignUp(page: Page, password: string): Promise<void> {
+  await page.getByLabel("Invite code").fill(INVITE)
   await page.getByLabel("Display name").fill("Ana")
   await page.getByLabel("Email address").fill("ana@memli.test")
   await page.getByLabel("Password").fill(password)
@@ -153,12 +156,35 @@ test.describe("sign up", () => {
     await page.getByRole("button", { name: "Create account" }).click()
 
     expect((await request).postDataJSON()).toEqual({
+      inviteCode: INVITE,
       name: "Ana",
       email: "ana@memli.test",
       password: "Correct-horse-battery",
       acceptedTermsVersion: TERMS_VERSION,
     })
     await expect(page).toHaveURL(/\/dashboard$/)
+  })
+
+  test("asks for an invite code before any request, and says where it is", async ({
+    page,
+  }) => {
+    let sent = false
+    page.on("request", (request) => {
+      if (request.url().includes("/api/auth/")) sent = true
+    })
+    const field = page.getByLabel("Invite code")
+    await expect(field).toHaveAccessibleDescription(
+      /invite-only during the beta\. Your code is in your invitation\./
+    )
+    await fillSignUp(page, "Correct-horse-battery")
+    await field.fill("not a code")
+    await page.getByRole("button", { name: "Create account" }).click()
+
+    await expect(field).toBeFocused()
+    await expect(field).toHaveAccessibleDescription(
+      /Enter the invite code from your invitation\./
+    )
+    expect(sent).toBe(false)
   })
 
   test("asks for the Terms box before any request", async ({ page }) => {
@@ -254,11 +280,80 @@ test.describe("sign up", () => {
       }, theme)
       await page.reload({ waitUntil: "networkidle" })
       await page.getByRole("button", { name: "Create account" }).click()
-      await expect(page.getByLabel("Display name")).toBeFocused()
+      await expect(page.getByLabel("Invite code")).toBeFocused()
 
       await expectNoViolations(page)
     })
   }
+})
+
+test.describe("an invite link", () => {
+  test("fills in the code, which is sent with the sign-up", async ({
+    page,
+  }) => {
+    await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
+
+    const request = page.waitForRequest("**/api/auth/sign-up/email")
+    await page.getByLabel("Display name").fill("Ana")
+    await page.getByLabel("Email address").fill("ana@memli.test")
+    await page.getByLabel("Password").fill("Correct-horse-battery")
+    await termsBox(page).check()
+    await page.getByRole("button", { name: "Create account" }).click()
+
+    expect((await request).postDataJSON()).toMatchObject({ inviteCode: INVITE })
+    await expect(page).toHaveURL(/\/dashboard$/)
+  })
+
+  test("keeps the code when the visitor goes to sign in and comes back", async ({
+    page,
+  }) => {
+    await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.getByRole("link", { name: "Sign in" }).click()
+    await page.getByRole("link", { name: "Create an account" }).click()
+
+    await expect(page).toHaveURL(/\/signup$/)
+    await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
+  })
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`passes axe with the code filled in (${theme})`, async ({ page }) => {
+      await page.goto("/signup", { waitUntil: "networkidle" })
+      await page.evaluate((next) => {
+        window.localStorage.setItem("theme", next)
+      }, theme)
+      await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+      await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
+
+      await expectNoViolations(page)
+    })
+  }
+})
+
+test.describe("an invite link whose code no longer works", () => {
+  test.use({
+    api: {
+      signedOut: true,
+      signUpRefusal: { status: 400, code: "INVITE_INVALID" },
+    },
+  })
+
+  test("is not offered again after the API refuses it", async ({ page }) => {
+    await page.goto(`/signup?invite=${INVITE}`, { waitUntil: "networkidle" })
+    await page.getByLabel("Display name").fill("Ana")
+    await page.getByLabel("Email address").fill("ana@memli.test")
+    await page.getByLabel("Password").fill("Correct-horse-battery")
+    await termsBox(page).check()
+    await page.getByRole("button", { name: "Create account" }).click()
+    await expect(page.getByRole("alert")).toHaveText(
+      "That invite code doesn't work. Check it against your invitation."
+    )
+
+    await page.getByRole("link", { name: "Sign in" }).click()
+    await page.getByRole("link", { name: "Create an account" }).click()
+
+    await expect(page.getByLabel("Invite code")).toHaveValue("")
+  })
 })
 
 for (const [label, signUpRefusal, message] of [
@@ -271,6 +366,11 @@ for (const [label, signUpRefusal, message] of [
     "a password found in a breach",
     { status: 400, code: "PASSWORD_COMPROMISED" },
     "That password appeared in a data breach. Choose another one.",
+  ],
+  [
+    "an invite code that doesn't work",
+    { status: 400, code: "INVITE_INVALID" },
+    "That invite code doesn't work. Check it against your invitation.",
   ],
   [
     "Terms the API does not accept",

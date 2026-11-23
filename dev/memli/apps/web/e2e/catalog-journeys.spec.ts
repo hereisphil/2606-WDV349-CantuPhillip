@@ -1,5 +1,7 @@
 import { expect, test } from "./api"
 
+const INVITE = "7K3QM9XW2HJ5RTV8BNCF4PZ6YD"
+
 /**
  * #174's two journeys, as a new learner with an empty dashboard. The API
  * stand-in adds courses as `apps/api` does: by button, or by a first review.
@@ -50,8 +52,9 @@ test.describe("signed out, a visitor", () => {
     page,
     sentReviews,
   }) => {
-    // The home page's main button opens the public catalog. Then open a course.
-    await page.goto("/")
+    // They came from an invite link (#191). The home page's main button opens
+    // the public catalog. Then open a course.
+    await page.goto(`/?invite=${INVITE}`)
     await page.getByRole("link", { name: "Pick your first course" }).click()
     await expect(page).toHaveURL(/\/courses$/)
     await page.getByRole("link", { name: "Spanish Core 1000" }).click()
@@ -63,6 +66,8 @@ test.describe("signed out, a visitor", () => {
       .getByRole("link", { name: "Start learning", exact: true })
       .click()
     await expect(page).toHaveURL(/\/signup\?/)
+    // The invite link's code came along.
+    await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)
     // The name is public, so the browser must not offer a full legal name.
     await expect(page.getByLabel("Display name")).toHaveAttribute(
       "autocomplete",

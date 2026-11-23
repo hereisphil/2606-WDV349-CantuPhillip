@@ -12,7 +12,13 @@ import {
 
 import { app } from "../app"
 import { rateLimits, sessions, users } from "../db/schema"
-import { TEST_ORIGIN, startTestApi, type TestApi } from "../db/test-d1"
+import {
+  TEST_ORIGIN,
+  addInvites,
+  startTestApi,
+  testInviteCode,
+  type TestApi,
+} from "../db/test-d1"
 
 /** The guards around sign-in from docs/security.md: limits, origin, cookies. */
 
@@ -24,6 +30,7 @@ const learner = {
   email: "ana@memli.test",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
+  inviteCode: testInviteCode(),
 }
 const wrong = { email: learner.email, password: "not the password" }
 
@@ -41,6 +48,8 @@ beforeEach(async () => {
   // Only `Date` is faked: the limiter reads the clock to end a window.
   vi.useFakeTimers({ toFake: ["Date"], now })
   await api.reset()
+  // Enough for the most sign-ups any one test makes.
+  await addInvites(api.db, [1, 2, 3, 4, 5, 6].map(testInviteCode))
 })
 
 afterEach(() => {
@@ -140,7 +149,11 @@ describe("rate limiting", () => {
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const res = await post(
         "/sign-up/email",
-        { ...learner, email: `ana${String(attempt)}@memli.test` },
+        {
+          ...learner,
+          email: `ana${String(attempt)}@memli.test`,
+          inviteCode: testInviteCode(attempt + 1),
+        },
         fromOneAddress
       )
       statuses.push(res.status)
