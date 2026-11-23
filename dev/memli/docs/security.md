@@ -132,7 +132,7 @@ The beta is invite-only. The API enforces it wherever this code is deployed: sta
 - [x] Only a code's SHA-256 hash is stored, in the `invites` table. Codes are never in the repo (it is public) or in Worker secrets. `db:create-invites` prints each code once, and the owner keeps them outside the repo (the ignored `dev/memli/.cf/`).
 - [x] A taken email, a breached password or a refused name never uses up a code: Better Auth checks the first two, and Memli the third, before the claim. If the account still can't be made after it, the sign-up gives the code back (`releaseInvite`, tested with two sign-ups racing for one email).
 - [x] A code that leaked is stopped with `db:invites --revoke`. Revoking a used code doesn't touch its account.
-- [x] Staging's database has 50 codes (made 2026-11-22). Production gets its own with #114.
+- [x] Staging's database has 50 codes (made 2026-11-22). Production has its own, made with `db:create-invites --target production --yes`: a code made for one never works on the other.
 - [x] An invite link (`/signup?invite=CODE`, what `db:create-invites` prints) still works after #198 made sign-up start from a course. The web app keeps the code in `sessionStorage` for the tab, then sends the visitor to `/courses?welcome=true` to pick one. The code fills the field at the form, and is sent nowhere else. Nothing changes on the API.
 
 ### Password hashing and the Workers CPU limit (#176)

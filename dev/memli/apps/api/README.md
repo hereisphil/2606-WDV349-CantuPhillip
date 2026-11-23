@@ -317,11 +317,12 @@ Only people Phil invites can make an account during the beta. Each invite is a c
 bun run db:create-invites --count 5                       # 5 codes in your local database
 bun run db:create-invites --count 50 --target staging     # shows what would happen
 bun run db:create-invites --count 50 --target staging --yes
-bun run db:invites [--target staging]                     # how many are left, and who claimed which
+bun run db:create-invites --count 20 --target production --yes
+bun run db:invites [--target staging|production]          # how many are left, and who claimed which
 bun run db:invites --target staging --revoke <code> --yes # a code that leaked stops working
 ```
 
-`db:create-invites` prints each code once, with its invite link, and stores only hashes: copy them somewhere safe before closing the terminal. Production gets its own codes with #114.
+`db:create-invites` prints each code once, with its invite link, and stores only hashes: copy them somewhere safe before closing the terminal. Staging and production have their own codes: a code made for one never works on the other. Changing either needs `--yes`.
 
 ### Who is asking
 
