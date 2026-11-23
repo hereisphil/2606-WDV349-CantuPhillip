@@ -1,6 +1,5 @@
 /// <reference types="node" />
 /* eslint-disable no-console -- a command-line tool: the terminal is its output */
-import { spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -12,32 +11,18 @@ import {
   planImport,
   type CheckRow,
 } from "../import/course-import"
+import { fail, targets, wrangler, type Target } from "./d1"
 
 /**
  * `bun run db:import-course <file> [--target local|staging|production] [--yes]
  * [--remove-missing]`. See apps/api/README.md, "Importing a course".
  */
 
-const apiDir = resolve(import.meta.dirname, "../..")
-
-/** Each target's database, as `wrangler d1 execute` names it. */
-const targets = {
-  local: ["memli", "--local"],
-  staging: ["memli-staging", "--env", "staging", "--remote"],
-  production: ["memli-production", "--env", "production", "--remote"],
-} as const
-type Target = keyof typeof targets
-
 const usage = `Usage: bun run db:import-course <course.json> [--target local|staging|production] [--yes] [--remove-missing]
 
   --target          Where to import: local (the default), staging or production.
   --yes             Needed to change staging or production. Without it, you see what would change.
   --remove-missing  Delete words the file no longer has, and everyone's progress on them.`
-
-function fail(message: string): never {
-  console.error(`\n${message}\n`)
-  process.exit(1)
-}
 
 function parseArgs(argv: readonly string[]): {
   file: string
@@ -65,20 +50,6 @@ function parseArgs(argv: readonly string[]): {
     yes: argv.includes("--yes"),
     removeMissing: argv.includes("--remove-missing"),
   }
-}
-
-/** Runs `wrangler d1 execute` against the target, from apps/api. */
-function wrangler(target: Target, args: readonly string[]): string {
-  const result = spawnSync(
-    "bunx",
-    ["wrangler", "d1", "execute", ...targets[target], ...args],
-    // Captured, and shown only when it fails: a success prints one line per statement.
-    { cwd: apiDir, encoding: "utf8", stdio: "pipe" }
-  )
-  if (result.status !== 0) {
-    fail(`wrangler failed:\n${result.stderr}${result.stdout}`)
-  }
-  return result.stdout
 }
 
 const options = parseArgs(process.argv.slice(2))

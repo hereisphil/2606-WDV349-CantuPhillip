@@ -1,13 +1,23 @@
-import type { JSX } from "react"
+import { useId, useRef, type JSX } from "react"
 import { Link } from "@tanstack/react-router"
+import { ArrowRight } from "lucide-react"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { BrandMark } from "@/components/brand-mark"
+import { useReportHeroCta } from "@/components/hero-cta"
 import { marketingSections } from "@/components/marketing-sections"
 
-const heroButtonClass = "w-full px-7 sm:w-auto"
+const messages = {
+  browse: "Pick your first course",
+  browseHint: "See every course first. No account needed.",
+  howItWorks: "See how it works",
+} as const
 
 export function Hero(): JSX.Element {
+  const hintId = useId()
+  const ctaRef = useRef<HTMLAnchorElement>(null)
+  // The header hides its own amber button while this one is on screen.
+  useReportHeroCta(ctaRef)
   return (
     <section className="mx-auto flex min-h-[calc(100svh-var(--marketing-header-clearance))] max-w-4xl flex-col items-center justify-center px-6 pt-16 pb-24 text-center">
       <BrandMark size="hero" />
@@ -22,22 +32,32 @@ export function Hero(): JSX.Element {
         sticks the first time you meet it.
       </p>
 
-      <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none sm:flex-row sm:justify-center">
+      {/* One main action (#198): the catalog, where every sign-up starts. */}
+      <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none">
         <Link
+          ref={ctaRef}
           to="/courses"
-          className={cn(buttonVariants({ size: "touch-lg" }), heroButtonClass)}
+          aria-describedby={hintId}
+          className={cn(
+            buttonVariants({ variant: "cta", size: "touch-xl" }),
+            "w-full px-8 sm:w-auto sm:min-w-72"
+          )}
         >
-          Browse courses
+          {messages.browse}
+          <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
         </Link>
+        <p id={hintId} className="text-base text-balance text-muted-foreground">
+          {messages.browseHint}
+        </p>
         <Link
           to="/"
           hash={marketingSections.whyMnemonics}
           className={cn(
-            buttonVariants({ variant: "outline", size: "touch-lg" }),
-            heroButtonClass
+            buttonVariants({ variant: "link", size: "touch" }),
+            "font-semibold underline"
           )}
         >
-          See How It Works
+          {messages.howItWorks}
         </Link>
       </div>
     </section>

@@ -1,12 +1,22 @@
 import type { JSX, ReactNode } from "react"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useQueryClient } from "@tanstack/react-query"
+import {
+  createFileRoute,
+  Link,
+  redirect as routerRedirect,
+  useNavigate,
+} from "@tanstack/react-router"
+import type { QueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
-import { signUp } from "@/lib/auth"
+import { ApiError } from "@/lib/api"
+import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
+import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
+import { catalogCourseQuery, setCourseAdded } from "@/lib/queries"
 import {
+  courseIdOf,
   HOME_PATH,
   redirectViewer,
   safeReturnPath,
@@ -29,6 +39,8 @@ import { useAuthForm, validateWith } from "./-components/use-auth-form"
 type AuthSearch = {
   /** Where to go once signed in: a path on this site, checked by `safeReturnPath`. */
   redirect?: string | undefined
+  /** The code from an invite link, which fills the field (#191). */
+  invite?: string | undefined
   /** A development-only snapshot of the form (`auth-previews.ts`). */
   preview?: SignUpPreviewName | undefined
 }
@@ -36,28 +48,62 @@ type AuthSearch = {
 export const Route = createFileRoute("/_auth/signup")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: safeReturnPath(search.redirect),
+    invite:
+      typeof search.invite === "string" && search.invite.trim() !== ""
+        ? search.invite
+        : undefined,
     preview:
       import.meta.env.DEV && isSignUpPreviewName(search.preview)
         ? search.preview
         : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
-  beforeLoad: (args) =>
-    import.meta.env.DEV && args.search.preview !== undefined
-      ? undefined
-      : redirectViewer(args, args.search.redirect),
+  beforeLoad: async (args) => {
+    // Kept for the tab, so it survives the trip through the catalog.
+    keepInvite(args.search.invite)
+    if (import.meta.env.DEV && args.search.preview !== undefined) return
+    await redirectViewer(args, args.search.redirect)
+    await requireCourse(args.context.queryClient, args.search.redirect)
+  },
   component: SignUp,
 })
+
+/**
+ * Every account starts from a course (#198): sign-up opens only when its
+ * return path studies a published one. Otherwise, the catalog's welcome.
+ */
+async function requireCourse(
+  queryClient: QueryClient,
+  returnTo: string | undefined
+): Promise<void> {
+  const toWelcome = routerRedirect({
+    to: "/courses",
+    search: { welcome: true },
+    replace: true,
+  })
+  const courseId = courseIdOf(returnTo)
+  if (courseId === null) throw toWelcome
+  try {
+    await queryClient.ensureQueryData(catalogCourseQuery(courseId))
+  } catch (error) {
+    // No such course, or a draft. Anything else opens the form, which says so.
+    if (error instanceof ApiError && error.code === "NOT_FOUND") throw toWelcome
+  }
+}
 
 const messages = {
   title: "Create your account",
   description: "Learn words with pictures and stories.",
+  nextCourse: "Next, you'll learn your first words in {course}.",
   name: "Display name",
   nameHint: "Shown next to the memory tips you share.",
   email: "Email address",
   password: "Password",
   passwordHint:
     "Use 8 or more characters. Include a capital letter, a lowercase letter and a symbol.",
+  inviteCode: "Invite code",
+  inviteCodeHint:
+    "Memli is invite-only during the beta. Your code is in your invitation.",
   submit: "Create account",
   submitting: "Creating your account…",
   haveAccount: "Already have an account?",
@@ -68,7 +114,8 @@ const messages = {
     "Read how we use your data in our <privacy>Privacy Policy</privacy>.",
 } as const
 
-type Field = "name" | "email" | "password" | "acceptedTermsVersion"
+type Field =
+  "inviteCode" | "name" | "email" | "password" | "acceptedTermsVersion"
 
 const inlineLinkClass =
   "font-semibold text-foreground underline underline-offset-4"
@@ -76,10 +123,32 @@ const inlineLinkClass =
 const reducer = createFormReducer<Field>(validateWith(signUpSchema))
 // The box holds the Terms' version once ticked, so the form stays all strings.
 const emptyForm = {
+  inviteCode: "",
   name: "",
   email: "",
   password: "",
   acceptedTermsVersion: "",
+}
+
+/** Signs up, and forgets a kept invite code the API refused, so it is not offered again. */
+async function signUpOnce(
+  fields: Parameters<typeof signUp>[0]
+): Promise<AuthResult> {
+  const result = await signUp(fields)
+  if (!result.ok && result.code === "INVITE_INVALID") forgetInvite()
+  return result
+}
+
+/**
+ * Adds the course sign-up led to. A failure still opens the session: the
+ * first saved review adds the course too (#174).
+ */
+async function addCourse(courseId: string): Promise<void> {
+  try {
+    await setCourseAdded(courseId, true)
+  } catch {
+    // The session's first review is the fallback.
+  }
 }
 
 const richTags = {
@@ -123,18 +192,28 @@ function SignUp(): JSX.Element {
 function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { rich } = useFormatters()
-  const { redirect } = Route.useSearch()
+  const { rich, format } = useFormatters()
+  const { redirect, invite } = Route.useSearch()
+  // The course sign-up leads to (#198), cached by the guard in `beforeLoad`.
+  const courseId = courseIdOf(redirect)
+  const { data: course } = useQuery({
+    ...catalogCourseQuery(courseId ?? ""),
+    enabled: courseId !== null,
+  })
   const seeded =
     import.meta.env.DEV && preview !== undefined
       ? signUpPreviews[preview]
       : undefined
   const { state, dispatch, submit } = useAuthForm(
     reducer,
-    emptyForm,
-    seeded === undefined ? signUp : neverAnswers,
+    // The link's code wins; otherwise one kept from a link opened earlier in this tab.
+    { ...emptyForm, inviteCode: invite ?? keptInvite() },
+    seeded === undefined ? signUpOnce : neverAnswers,
     async () => {
+      forgetInvite()
       await startSession(queryClient)
+      // On the dashboard now, so a tab closed before any answer still finds it (#198).
+      if (courseId !== null) await addCourse(courseId)
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)
@@ -147,10 +226,28 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   return (
     <AuthCard
       title={messages.title}
-      description={messages.description}
+      description={
+        course === undefined
+          ? messages.description
+          : format(messages.nextCourse, { course: course.title })
+      }
       returnTo={redirect}
     >
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <FormField
+          id="inviteCode"
+          label={messages.inviteCode}
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          value={state.fields.inviteCode}
+          onChange={(value) => {
+            dispatch({ type: "FIELD_CHANGED", field: "inviteCode", value })
+          }}
+          hint={messages.inviteCodeHint}
+          errors={fieldErrors.inviteCode}
+          disabled={busy}
+        />
         <FormField
           id="name"
           label={messages.name}

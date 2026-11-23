@@ -12,6 +12,7 @@ const valid = {
   email: "ana@memli.test",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
+  inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6YD",
 }
 
 describe("signUpSchema", () => {
@@ -30,6 +31,11 @@ describe("signUpSchema", () => {
     ["a password with no symbol", { password: "CorrectHorse1" }],
     ["unticked Terms", { acceptedTermsVersion: "" }],
     ["an older version of the Terms", { acceptedTermsVersion: "2026-01-01" }],
+    ["no invite code", { inviteCode: "" }],
+    [
+      "an invite code one letter short",
+      { inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6Y" },
+    ],
   ])("refuses %s", (_label, change) => {
     expect(signUpSchema.safeParse({ ...valid, ...change }).success).toBe(false)
   })

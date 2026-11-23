@@ -19,6 +19,7 @@ export type AuthPreview = {
 }
 
 const filled = {
+  inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6YD",
   name: "Ana",
   email: "ana@memli.test",
   password: "Correct-horse-battery",
@@ -57,7 +58,17 @@ export const signUpPreviews = {
   "field-errors": {
     description: "Sent empty: each field says what it needs",
     shows: "field-errors",
-    fields: { name: "", email: "", password: "", acceptedTermsVersion: "" },
+    fields: {
+      inviteCode: "",
+      name: "",
+      email: "",
+      password: "",
+      acceptedTermsVersion: "",
+    },
+  },
+  "invite-invalid": {
+    description: "The invite code is unknown, used or revoked",
+    shows: { refusal: "INVITE_INVALID" },
   },
   "terms-unticked": {
     description: "Everything filled in but the Terms box",

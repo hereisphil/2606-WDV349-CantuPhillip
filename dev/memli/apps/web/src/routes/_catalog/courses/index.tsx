@@ -15,8 +15,11 @@ import { Spinner } from "@workspace/ui/components/spinner"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
 import { LanguageMenu } from "@/components/language-menu"
+import { useOptionalViewer } from "@/components/session-provider"
+import { keptInvite } from "@/lib/invite"
 import { catalogQuery } from "@/lib/queries"
 import { CatalogList } from "../-components/CatalogList"
+import { CatalogWelcome } from "../-components/CatalogWelcome"
 import { catalogPageClass } from "../-components/catalog-layout"
 import { CatalogPreviewSwitcher } from "../-components/CatalogPreviewSwitcher"
 import {
@@ -49,6 +52,8 @@ type CatalogSearch = {
   preview?: CatalogPreviewName | undefined
   /** BCP 47 tag of the learning language to show. Absent means all. */
   language?: string | undefined
+  /** A visitor on their way to an account: greet them (#198). */
+  welcome?: true | undefined
 }
 
 const languageTagPattern = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
@@ -71,12 +76,15 @@ export const Route = createFileRoute("/_catalog/courses/")({
       languageTagPattern.test(search.language)
         ? search.language
         : undefined,
+    welcome:
+      search.welcome === true || search.welcome === "true" ? true : undefined,
   }),
   head: () => ({ meta: [{ title: messages.title }] }),
   // A preview is a fixed snapshot and never asks the API.
   loaderDeps: ({ search }) => ({
     preview: search.preview,
     language: search.language,
+    welcome: search.welcome,
   }),
   loader: async ({ context, deps }) => {
     if (deps.preview !== undefined) return
@@ -86,7 +94,11 @@ export const Route = createFileRoute("/_catalog/courses/")({
       deps.language !== undefined &&
       !languagesOf(courses).includes(deps.language)
     ) {
-      throw redirect({ to: "/courses", search: {}, replace: true })
+      throw redirect({
+        to: "/courses",
+        search: { welcome: deps.welcome },
+        replace: true,
+      })
     }
   },
   component: Catalog,
@@ -115,20 +127,32 @@ function Catalog(): JSX.Element {
         </>
       )
     }
-    return <CatalogView courses={seeded.courses} />
+    return <CatalogView courses={seeded.courses} welcome={seeded.welcome} />
   }
   return <LiveCatalog />
 }
 
 function LiveCatalog(): JSX.Element {
   const { data: courses } = useSuspenseQuery(catalogQuery)
-  return <CatalogView courses={courses} />
+  const { welcome } = Route.useSearch()
+  const viewer = useOptionalViewer()
+  // A signed-in learner already has an account: the normal catalog.
+  const greet = welcome === true && viewer === null
+  return (
+    <CatalogView
+      courses={courses}
+      welcome={greet ? { inviteKept: keptInvite() !== "" } : undefined}
+    />
+  )
 }
 
 function CatalogView({
   courses,
+  welcome,
 }: {
   courses: readonly CatalogCourse[]
+  /** Set for a visitor on their way to an account (#198). */
+  welcome?: { inviteKept: boolean } | undefined
 }): JSX.Element {
   const search = Route.useSearch()
   const languages = languagesOf(courses)
@@ -153,12 +177,16 @@ function CatalogView({
       {/* Stacked, never side by side: the menu's label changes width with the
           choice, so sharing a line with the heading made it jump. */}
       <div className="flex flex-col items-start gap-4">
-        <div className="flex flex-col gap-2">
-          <Heading level={1} size="2">
-            {messages.heading}
-          </Heading>
-          <Text variant="muted">{messages.intro}</Text>
-        </div>
+        {welcome === undefined ? (
+          <div className="flex flex-col gap-2">
+            <Heading level={1} size="2">
+              {messages.heading}
+            </Heading>
+            <Text variant="muted">{messages.intro}</Text>
+          </div>
+        ) : (
+          <CatalogWelcome inviteKept={welcome.inviteKept} />
+        )}
         {languages.length > 1 ? (
           <LanguageMenu
             languages={languages}

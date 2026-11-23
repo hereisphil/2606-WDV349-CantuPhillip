@@ -169,6 +169,34 @@ export const rateLimits = sqliteTable("rate_limits", {
   lastRequest: integer("last_request").notNull(),
 })
 
+/**
+ * A beta invite: one code, one account (#191). Used once `claimed_at` is set;
+ * `claimed_by` goes `null` if that account is deleted. README, "Invite codes".
+ */
+export const invites = sqliteTable(
+  "invites",
+  {
+    /** Hex SHA-256 of the normalized code (`@workspace/schemas/auth/invite`). */
+    codeHash: text("code_hash").primaryKey(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(now),
+    claimedBy: text("claimed_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
+    /** Set by `db:invites --revoke`: the code no longer works. */
+    revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    index("invites_claimed_by_idx").on(t.claimedBy),
+    check(
+      "invites_claimed_check",
+      sql`${t.claimedBy} is null or ${t.claimedAt} is not null`
+    ),
+  ]
+)
+
 /** What learners study. Never called a deck (`.cursor/rules/ui-design.mdc`). */
 export const courses = sqliteTable(
   "courses",

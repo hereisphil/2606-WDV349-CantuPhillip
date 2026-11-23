@@ -306,6 +306,7 @@ Today `apps/web` and `apps/api` exist among the apps; that is expected.
 | Homepage when logged in | `/` remains marketing (or soft welcome + CTA) | Hard redirect `/` → dashboard always | Avoid Vercel-style “can’t see marketing without logout” |
 | Marketing tech (future) | Astro SSG/SSR | Keep heavy SPA forever for marketing | Perf + SEO for acquisition pages |
 | Course catalog access | Public: anyone can browse courses and read an overview (#174) | Catalog only after sign-in | A visitor should see what they can learn before making an account. Adding and studying still need a session |
+| Way into sign-up | Only from a course: `/signup` without one goes to the catalog welcome, and sign-up adds the course (#198, 2026-11-22) | Sign-up from anywhere, then pick a course on the dashboard | A new learner should land in a session, never on an empty dashboard |
 | Which pages are server-rendered | Open: research in #178. Owner's position is every public page, catalog included | Deciding now, mid-beta | The catalog is public and data-driven, which the Phase 3 plan did not cover |
 | When to split frontends | After core learning loop | Split immediately | Focus and shipping risk |
 | Mobile | React Native (Expo) | Separate native rewrite / delay forever | Share TS domain; phones are core for language habits |
