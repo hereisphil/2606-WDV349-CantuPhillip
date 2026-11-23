@@ -1,24 +1,26 @@
-import type { JSX } from "react"
+import { useId, useRef, type JSX } from "react"
 import { Link } from "@tanstack/react-router"
-import { BookOpen } from "lucide-react"
-import { Button } from "@workspace/ui/components/button"
+import { ArrowRight } from "lucide-react"
+import { buttonVariants } from "@workspace/ui/components/button"
+import { cn } from "@workspace/ui/lib/utils"
+import { BrandMark } from "@/components/brand-mark"
+import { useReportHeroCta } from "@/components/hero-cta"
+import { marketingSections } from "@/components/marketing-sections"
 
-const heroButtonClass = "h-12 w-full px-7 text-base sm:w-auto"
+const messages = {
+  browse: "Pick your first course",
+  browseHint: "See every course first. No account needed.",
+  howItWorks: "See how it works",
+} as const
 
 export function Hero(): JSX.Element {
-  // 6rem covers the sticky nav (4.5rem) plus a sliver of the next section, so
-  // the hero centers at eye level and still hints that the page scrolls.
+  const hintId = useId()
+  const ctaRef = useRef<HTMLAnchorElement>(null)
+  // The header hides its own amber button while this one is on screen.
+  useReportHeroCta(ctaRef)
   return (
-    <section className="mx-auto flex min-h-[calc(100svh-6rem)] max-w-4xl flex-col items-center justify-center px-6 pt-16 pb-24 text-center">
-      <p className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight sm:text-3xl">
-        <span
-          aria-hidden="true"
-          className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground sm:size-11"
-        >
-          <BookOpen className="size-5 sm:size-6" />
-        </span>
-        Memli
-      </p>
+    <section className="mx-auto flex min-h-[calc(100svh-var(--marketing-header-clearance))] max-w-4xl flex-col items-center justify-center px-6 pt-16 pb-24 text-center">
+      <BrandMark size="hero" />
 
       <h1 className="mt-10 text-5xl font-semibold text-balance sm:mt-12 sm:text-6xl lg:text-7xl">
         Stop Brute-Forcing Your{" "}
@@ -30,24 +32,33 @@ export function Hero(): JSX.Element {
         sticks the first time you meet it.
       </p>
 
-      <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none sm:flex-row sm:justify-center">
-        <Button
-          size="lg"
-          className={heroButtonClass}
-          render={<Link to="/signin" />}
-          nativeButton={false}
+      {/* One main action (#198): the catalog, where every sign-up starts. */}
+      <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none">
+        <Link
+          ref={ctaRef}
+          to="/courses"
+          aria-describedby={hintId}
+          className={cn(
+            buttonVariants({ variant: "cta", size: "touch-xl" }),
+            "w-full px-8 sm:w-auto sm:min-w-72"
+          )}
         >
-          Claim Your Username
-        </Button>
-        <Button
-          size="lg"
-          variant="outline"
-          className={heroButtonClass}
-          render={<Link to="/" hash="why-mnemonics" />}
-          nativeButton={false}
+          {messages.browse}
+          <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
+        </Link>
+        <p id={hintId} className="text-base text-balance text-muted-foreground">
+          {messages.browseHint}
+        </p>
+        <Link
+          to="/"
+          hash={marketingSections.whyMnemonics}
+          className={cn(
+            buttonVariants({ variant: "link", size: "touch" }),
+            "font-semibold underline"
+          )}
         >
-          See How It Works
-        </Button>
+          {messages.howItWorks}
+        </Link>
       </div>
     </section>
   )

@@ -1,0 +1,97 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "memli-api",
+  "main": "src/index.ts",
+  // The newest date the installed local runtime (workerd) accepts. `wrangler dev`
+  // refuses to start on a later one, so raise this only alongside wrangler.
+  "compatibility_date": "2026-06-24",
+  // Better Auth hashes passwords with node:crypto's scrypt (#108).
+  "compatibility_flags": ["nodejs_compat"],
+  // Never public, whichever env deploys. A `wrangler deploy` without --env
+  // would otherwise publish memli-api on workers.dev, past every gate. Each env
+  // below repeats these, since wrangler's env inheritance is not guaranteed.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Local values. The origin learners see is the web app's: Vite proxies /api/*.
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:5173"
+  },
+  // Locally in .dev.vars (see .dev.vars.example). Listed so `wrangler types` types it.
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET"]
+  },
+  // Local D1 lives in .wrangler/state (gitignored), so this one has no real
+  // database_id. Staging's and production's real databases are under env below.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "memli",
+      "database_id": "local-only",
+      "migrations_dir": "drizzle/migrations"
+    }
+  ],
+  // Daily at 04:00 UTC: delete idle rate-limit rows and expired sessions, as
+  // the Privacy Policy promises (src/lib/cleanup.ts, #170).
+  "triggers": {
+    "crons": ["0 4 * * *"]
+  },
+  // Local only for now. `apps/web` proxies /api/* here (apps/web/vite.config.ts).
+  "dev": {
+    "port": 8787
+  },
+  "env": {
+    // Deploys as memli-api-staging. Reachable only through the gate Worker's
+    // API binding, so no public workers.dev or preview URL skips its password (#165).
+    "staging": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "BETTER_AUTH_URL": "https://memli-staging.thereisphil.workers.dev"
+      },
+      // Set with `wrangler secret put BETTER_AUTH_SECRET --env staging`.
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "memli-staging",
+          "database_id": "46bb4b9f-c8a4-45df-aff4-ed1b58973dcd",
+          "migrations_dir": "drizzle/migrations"
+        }
+      ],
+      // Repeated on purpose, so staging runs the cleanup whatever wrangler inherits.
+      "triggers": {
+        "crons": ["0 4 * * *"]
+      }
+    },
+    // Deploys as memli-api-production. Like staging, reachable only through
+    // the gate Worker's API binding: no workers.dev or preview URL (#114).
+    // Wrangler does not inherit vars, bindings or secrets into an env, so each
+    // is repeated here, along with the flags and the cron.
+    "production": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "compatibility_flags": ["nodejs_compat"],
+      "vars": {
+        "BETTER_AUTH_URL": "https://memli.thereisphil.workers.dev"
+      },
+      // Its own value, never staging's. Set with
+      // `wrangler secret put BETTER_AUTH_SECRET --env production`.
+      "secrets": {
+        "required": ["BETTER_AUTH_SECRET"]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "memli-production",
+          "database_id": "5de15f47-9ec9-4651-901e-42a3ea26459d",
+          "migrations_dir": "drizzle/migrations"
+        }
+      ],
+      "triggers": {
+        "crons": ["0 4 * * *"]
+      }
+    }
+  }
+}

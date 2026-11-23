@@ -1,5 +1,6 @@
 import type { JSX } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { ComingSoon } from "./-components/ComingSoon"
 
 export const Route = createFileRoute("/_marketing/about")({
   component: About,
@@ -7,11 +8,8 @@ export const Route = createFileRoute("/_marketing/about")({
 
 function About(): JSX.Element {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16">
-      <h1 className="text-3xl font-bold">About</h1>
-      <p className="mt-4 text-muted-foreground">
-        Learn more about Memli and our mission. This page is coming soon.
-      </p>
-    </section>
+    <ComingSoon title="About">
+      Learn more about Memli and our mission. This page is coming soon.
+    </ComingSoon>
   )
 }

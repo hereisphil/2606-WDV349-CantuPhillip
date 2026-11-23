@@ -2,7 +2,7 @@
 
 **Status:** living plan (not a sprint board).  
 **Brand today:** Memli · **Planned brand:** FluentVine (domain examples below use `{brand}.com` / `fluentvine.com` as the intended production shape).  
-**Last aligned with product discussion:** 2026-09.
+**Last aligned with product discussion:** 2026-10.
 
 This document is the **hub**. It sequences work and points at deeper docs. It does not replace GitHub milestones/issues for tracking execution.
 
@@ -12,7 +12,7 @@ This document is the **hub**. It sequences work and points at deeper docs. It do
 
 1. **Best UX for non-technical learners** — one consumer hostname; users never need to remember `app.*`.
 2. **Clear separation of concerns over time** — marketing site, authenticated web app, shared API, and eventually mobile — without fragmenting the user journey across subdomains.
-3. **Ship a real learning loop first** — auth, decks, SRS review — before speculative platform splits.
+3. **Ship a real learning loop first** — courses, visual/story mnemonics, and FSRS (`ts-fsrs`) SRS review — before real auth boilerplate or speculative platform splits.
 4. **LATAM-ready foundations** — plan and prepare i18n early; full translation can follow once UI chrome stabilizes.
 5. **Mobile when the API and domain model are stable** — React Native shares logic and schemas, not web DOM components.
 
@@ -24,9 +24,10 @@ This document is the **hub**. It sequences work and points at deeper docs. It do
 | --- | --- |
 | Monorepo | Turborepo + Bun under `dev/memli/` |
 | Web | Single Vite + React app: `apps/web` |
+| Shared packages | `packages/core` (Evaluator, Rating Mapper, FSRS-7 via `ts-fsrs`, session reducer), `packages/schemas` (Zod contracts), `packages/ui` (shadcn/Base UI web components) |
 | Routing | TanStack Router route groups: `_marketing`, `_auth`, `_app` |
 | Marketing vs app | **Logical** split only (same deployable, same origin) |
-| API | Not yet a separate `apps/api` Hono service (planned) |
+| API | `apps/api` Hono shell on a local Cloudflare Worker; `apps/web` proxies `/api/*` to it in dev (#106). Local D1 with Drizzle tables for courses, cards, mnemonics and FSRS progress. No deploy yet |
 | Mobile | Not started |
 | i18n | English UI; no i18n framework yet |
 | DX inspectors | TanStack Router Devtools in web; Reactotron deferred |
@@ -46,6 +47,7 @@ These are non-negotiable unless an ADR explicitly overturns them. Details live i
 | API may use a subdomain | `api.{brand}.com` is fine — humans do not type it | [architecture.md](./architecture.md) |
 | UI locale ≠ learning language | Spanish chrome while studying Japanese must be possible | [i18n.md](./i18n.md) |
 | Share domain, not DOM | `packages/core` + `packages/schemas` are the mobile/web bridge; shadcn stays web | [mobile.md](./mobile.md), [architecture.md](./architecture.md) |
+| State has an owner | Server → TanStack Query, URL → Router params, lifecycle → `useReducer` in `packages/core`; one `useState` per component, lint-enforced | [state-management.md](./state-management.md) |
 | Dev tools stay in DEV | Reactotron and similar must not ship to production bundles | [dx-tooling.md](./dx-tooling.md) |
 
 ---
@@ -90,12 +92,31 @@ Phases can **overlap lightly** (e.g. i18n schema habits during Phase 1), but **d
 
 ## Phase 1 — Core web product + shared Hono API
 
-**Goal:** A learner can sign in, manage decks, and complete SRS review sessions on the web. A shared backend serves the web app (and later mobile).
+**Goal:** A learner can study language courses with visual/narrative mnemonics and complete persistent FSRS SRS review sessions on the web, backed by a shared Hono + Drizzle + D1 API and real authentication.
+
+### Prototype-First execution sequence (WDV359 Milestones `359 MS 1`–`359 MS 4`)
+
+To guarantee the core learning loop ships first without getting blocked on authentication or secondary marketing copy:
+
+1. **`359 MS 1` (Week 1 — Design Primitives + Prototype Bypass + App Shell):**
+   - Extract reusable web primitives (`Section`, `Heading`, `Text`) into `@workspace/ui` (#105) and freeze secondary marketing stub pages (tag refactor only, no new copy).
+   - Disable the `/signin` form inputs, add a **"Skip & Continue to Prototype →"** button to `/dashboard`, and provide a seeded test learner (`usr_prototype_01`) via a typed `SessionContext` / `useViewer()` hook (#110).
+   - Build the `/dashboard` authenticated application shell (#45).
+2. **`359 MS 2` (Week 2 — Dashboard Decks + Study Session & Card UI):**
+   - Build the `/dashboard` User Metrics Banner (#46) and the study dashboard (#47): a Today panel with the next action, a focus course, compact rows for the other courses, a This week aside, and a learning-language filter, all linking to `/study/$courseId`. Plan: [`docs/designs/dashboards/PLAN.md`](../../../docs/designs/dashboards/PLAN.md).
+   - Build the `/study/$courseId` Session Layout (#48) and interactive Core Study Card Display (#49).
+3. **`359 MS 3` (Week 3 — Mnemonic Engine + Persistent SRS Loop):**
+   - Restore `@workspace/core` as a real package wrapping `ts-fsrs` (see `packages/core/README.md` / #130); build the Mnemonic Caption & Image Overlay Frame (#50) and Session Grading Controls Dock (#51) against that API.
+   - Scaffold `apps/api` (Hono + Drizzle ORM + Cloudflare D1/SQLite) and shared course/review schemas in `@workspace/schemas` (#106), persisting seeded mnemonic courses and FSRS card state for `usr_prototype_01` (#112). The streak count follows the "days of study" rule in [`REDESIGN.md` section 5.7](../../../docs/designs/REDESIGN.md): any study counts, and one day off is forgiven.
+   - Redesign `/dashboard` around one focal point (#151): a navy study hero with one amber button, a visible Match my device / Light / Dark theme control with real dark mode, three-tier OKLCH color tokens checked against WCAG 2.2 and APCA, plain words (course, words, to review), and a calmer This week, course list, tip card and "Your progress". Plan: [`docs/designs/REDESIGN.md`](../../../docs/designs/REDESIGN.md).
+4. **`359 MS 4` (Week 4 — MVP Polish, Auth Integration & Beta Showcase):**
+   - Replace the `/signin` prototype bypass with real Better Auth Email/Password (#108) by swapping the inside of `useViewer()`, with route guards on `/dashboard` and `/study/$courseId`. Google OAuth and passkeys (#107) moved to Going Beyond.
+   - Gate `TanStackRouterDevtools` to `import.meta.env.DEV` (#113) and promote `dev → stage → main` (#114).
 
 ### Product / UX (still one React app)
 
 - Keep `_marketing`, `_auth`, `_app` in `apps/web`.
-- After successful login → `/dashboard` or `/learn` (pick one primary post-auth landing route and stick to it).
+- Canonical post-auth landing route is `/dashboard` (active study sessions run at `/study/$courseId`).
 - Logged-in marketing nav shows **Open app** / **Dashboard**, not a forced redirect away from `/`.
 - See [product-ux.md](./product-ux.md).
 
@@ -104,7 +125,7 @@ Phases can **overlap lightly** (e.g. i18n schema habits during Phase 1), but **d
 - Introduce `apps/api` (Hono) as the shared backend.
 - Production shape: `api.{brand}.com` (or equivalent). Same-origin `/api` proxy in local/dev is acceptable.
 - Auth session strategy chosen once (cookie domain, CORS, CSRF) with **web + future mobile** in mind — see [architecture.md](./architecture.md) and [mobile.md](./mobile.md).
-- Domain logic that can stay pure TypeScript continues to live in `packages/core` (SRS already started here).
+- Domain logic that can stay pure TypeScript continues to live in `packages/core` (FSRS wrapper + session reducers land with MS 3; do not reintroduce hand-rolled SM-2).
 - Request/response and env validation continue to expand in `packages/schemas`.
 
 ### i18n habits (prep only)
@@ -113,7 +134,7 @@ Even before an i18n library:
 
 - Do not put English UI copy inside `packages/core`.
 - Prefer API **error codes** over finalized English sentences from the server.
-- When modeling content, assume decks/cards/mnemonics will need a **content language** field.
+- When modeling content, assume courses/cards/mnemonics will need a **content language** field.
 - See [i18n.md](./i18n.md).
 
 ### Explicitly out of scope for Phase 1
@@ -128,7 +149,7 @@ Even before an i18n library:
 
 - [ ] Auth works against Hono API
 - [ ] Dashboard + review session loop usable on web
-- [ ] `packages/core` SRS covered by tests for grading behavior you rely on
+- [ ] `packages/core` FSRS wrappers + session reducers covered by Vitest for grading behavior you rely on
 - [ ] UX rules for `/` and post-login navigation respected
 - [ ] Schemas/API avoid baking “one language field” that conflates UI locale and learning language
 
@@ -160,7 +181,7 @@ Even before an i18n library:
 - [ ] UI locale and learning language are distinct in settings and data model
 - [ ] `es-419` covers primary authenticated chrome
 - [ ] New user-facing strings have a clear place to land (no drive-by hardcoded English in new features without messages)
-- [ ] Content model supports non-English decks/mnemonics
+- [ ] Content model supports non-English courses/mnemonics
 
 Deep dive: [i18n.md](./i18n.md).
 
@@ -176,12 +197,19 @@ Deep dive: [i18n.md](./i18n.md).
 - `{brand}.com/dashboard` (and other app paths) → React app
 - Optional soft “welcome back” on `/` with **Open app** CTA — never a hard lock-in redirect that makes marketing unreachable
 - Auth routes either stay on the app deployable or are carefully shared — document the choice in [architecture.md](./architecture.md) at implementation time
+- The public course catalog (`/courses`, `/courses/$courseId`, #174) is reachable signed out, and still shows a signed-in learner which courses they added
+
+### Research first (#178)
+
+The owner's working position (2026-11-18) is that every public page should be server-rendered or static: landing, pricing, about, blog, privacy, terms, the course catalog and each course overview. Everything from the sign-in page on (sign-in, sign-up, dashboard, study sessions, settings) stays the dynamic web app.
+
+That widens this phase. The catalog pages are public but built from the database, so "prerender the marketing pages" does not cover them. Before any of this is built, #178 researches and decides what is static, what is rendered per request, which tool does it, and how one course page serves both a visitor and a signed-in learner. The questions are listed in [architecture.md](./architecture.md), "What gets server-rendered".
 
 ### Target engineering
 
 | Deployable | Role | User-facing host |
 | --- | --- | --- |
-| `apps/marketing` (Astro) | Landing, pricing, blog, about, legal | `{brand}.com` (mostly `/`, `/pricing`, …) |
+| `apps/marketing` (Astro) | Landing, pricing, blog, about, legal. The course catalog and course overviews too, if #178 decides so | `{brand}.com` (mostly `/`, `/pricing`, …) |
 | `apps/web` (React / TanStack) | Authenticated product | `{brand}.com/dashboard`, `/learn`, … |
 | `apps/api` (Hono) | Shared backend | `api.{brand}.com` |
 
@@ -195,7 +223,9 @@ Edge/reverse-proxy routing keeps **one site** in the browser’s address bar. Su
 
 ### Exit criteria
 
+- [ ] The rendering research (#178) is done and its decision is written in [architecture.md](./architecture.md)
 - [ ] Marketing HTML is prerendered/SSG for key pages
+- [ ] A course overview opens as real HTML from a shared link, signed out
 - [ ] App JS is not required to first-paint the homepage
 - [ ] Same-domain navigation feels seamless (shared brand tokens, no jarring theme break)
 - [ ] Logged-in users can still open `/` and reach marketing content
@@ -254,7 +284,7 @@ dev/memli/   # or future fluentvine root name
     api/           # Phase 1 — Hono
     mobile/        # Phase 4 — Expo / RN
   packages/
-    core/          # pure domain (SRS, etc.) — share everywhere
+    core/          # pure domain (FSRS via ts-fsrs + reducers) — share everywhere
     schemas/       # Zod / shared contracts — share everywhere
     ui/            # web shadcn — web only
     ui-native/     # optional Phase 4+
@@ -263,7 +293,7 @@ dev/memli/   # or future fluentvine root name
   docs/            # you are here
 ```
 
-Today only `apps/web` exists among the apps; that is expected.
+Today `apps/web` and `apps/api` exist among the apps; that is expected.
 
 ---
 
@@ -275,6 +305,9 @@ Today only `apps/web` exists among the apps; that is expected.
 | API hostname | `api.{brand}.com` OK | Forcing everything same-origin forever | API subdomain is invisible to learners; fine for CORS/cookies design |
 | Homepage when logged in | `/` remains marketing (or soft welcome + CTA) | Hard redirect `/` → dashboard always | Avoid Vercel-style “can’t see marketing without logout” |
 | Marketing tech (future) | Astro SSG/SSR | Keep heavy SPA forever for marketing | Perf + SEO for acquisition pages |
+| Course catalog access | Public: anyone can browse courses and read an overview (#174) | Catalog only after sign-in | A visitor should see what they can learn before making an account. Adding and studying still need a session |
+| Way into sign-up | Only from a course: `/signup` without one goes to the catalog welcome, and sign-up adds the course (#198, 2026-11-22) | Sign-up from anywhere, then pick a course on the dashboard | A new learner should land in a session, never on an empty dashboard |
+| Which pages are server-rendered | Open: research in #178. Owner's position is every public page, catalog included | Deciding now, mid-beta | The catalog is public and data-driven, which the Phase 3 plan did not cover |
 | When to split frontends | After core learning loop | Split immediately | Focus and shipping risk |
 | Mobile | React Native (Expo) | Separate native rewrite / delay forever | Share TS domain; phones are core for language habits |
 | First non-English UI | `es-419` | Many regional `es-*` at once | LATAM reach without combinatorial explosion |

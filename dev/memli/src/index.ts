@@ -1,10 +1,3 @@
-export interface Env {
-  ENVIRONMENT?: string
-  BASIC_AUTH_USER?: string
-  BASIC_AUTH_PASS?: string
-  ASSETS: Fetcher
-}
-
 const REALM = "Memli Staging"
 
 function unauthorized(message: string): Response {
@@ -16,13 +9,16 @@ function unauthorized(message: string): Response {
   })
 }
 
-// Length-safe, constant-time string comparison to avoid leaking
-// credential length/contents through response timing.
-function timingSafeEqual(a: string, b: string): boolean {
+// Hash both values, then compare the digests, so credential length and
+// contents do not leak through response timing.
+async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder()
-  const aBytes = enc.encode(a)
-  const bBytes = enc.encode(b)
-  if (aBytes.length !== bBytes.length) return false
+  const [aDigest, bDigest] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(a)),
+    crypto.subtle.digest("SHA-256", enc.encode(b)),
+  ])
+  const aBytes = new Uint8Array(aDigest)
+  const bBytes = new Uint8Array(bDigest)
   let mismatch = 0
   for (let i = 0; i < aBytes.length; i++) {
     mismatch |= aBytes[i] ^ bBytes[i]
@@ -30,11 +26,27 @@ function timingSafeEqual(a: string, b: string): boolean {
   return mismatch === 0
 }
 
+// Staging and production both bind API. Only a gate run without one (a bare
+// `wrangler dev`) lands here. The API's own error shape
+// (@workspace/schemas/api/error), so the web app shows its error state.
+function apiUnavailable(): Response {
+  return Response.json({ error: { code: "INTERNAL_ERROR" } }, { status: 503 })
+}
+
+// Without this, /api/* falls through to the SPA fallback and answers with index.html.
+function serve(request: Request, env: Env): Promise<Response> | Response {
+  const { pathname } = new URL(request.url)
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
+    return env.API ? env.API.fetch(request) : apiUnavailable()
+  }
+  return env.ASSETS.fetch(request)
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    // Only gate staging. Production (and local) serve assets untouched.
+    // Only gate staging. Production and local skip the password check.
     if (env.ENVIRONMENT !== "staging") {
-      return env.ASSETS.fetch(request)
+      return serve(request, env)
     }
 
     // Fail closed: if the gate is enabled but secrets are missing, deny.
@@ -64,11 +76,11 @@ export default {
     const username = separator === -1 ? decoded : decoded.slice(0, separator)
     const password = separator === -1 ? "" : decoded.slice(separator + 1)
 
-    const userOk = timingSafeEqual(username, env.BASIC_AUTH_USER)
-    const passOk = timingSafeEqual(password, env.BASIC_AUTH_PASS)
+    const userOk = await timingSafeEqual(username, env.BASIC_AUTH_USER)
+    const passOk = await timingSafeEqual(password, env.BASIC_AUTH_PASS)
 
     if (userOk && passOk) {
-      return env.ASSETS.fetch(request)
+      return serve(request, env)
     }
 
     // Re-issue 401 (not 403) so the browser re-prompts for credentials.

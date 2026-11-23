@@ -1,9 +1,8 @@
 import type { JSX } from "react"
 import { Link } from "@tanstack/react-router"
-import { Button } from "@workspace/ui/components/button"
+import { buttonVariants } from "@workspace/ui/components/button"
+import { cn } from "@workspace/ui/lib/utils"
 import { SiteFooterNav } from "@/components/site-footer-nav"
-
-const footerButtonClass = "h-11 w-full px-6 text-base sm:w-auto"
 
 export function Footer(): JSX.Element {
   return (
@@ -17,23 +16,17 @@ export function Footer(): JSX.Element {
             Join other language learners optimizing their brains and learning
             with Memli.
           </p>
-          <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-            <Button
-              className={footerButtonClass}
-              render={<Link to="/signin" />}
-              nativeButton={false}
-            >
-              Start Learning Free
-            </Button>
-            <Button
-              variant="outline"
-              render={<Link to="/community" />}
-              nativeButton={false}
-              className={`${footerButtonClass} border-brand-slate bg-transparent text-brand-surface hover:bg-white/10 hover:text-white`}
-            >
-              Explore Community
-            </Button>
-          </div>
+          {/* Every sign-up starts from a course (#198), so "start" opens the
+              catalog. Not amber: the header's amber button is on screen here. */}
+          <Link
+            to="/courses"
+            className={cn(
+              buttonVariants({ size: "touch-lg" }),
+              "mt-10 w-full max-w-xs px-7 sm:w-auto sm:max-w-none"
+            )}
+          >
+            Start Learning Free
+          </Link>
         </div>
 
         <div className="mt-16">

@@ -1,27 +1,37 @@
 import type { JSX } from "react"
 import { useState, useEffect, useRef } from "react"
-import { Link } from "@tanstack/react-router"
-import { BookOpen } from "lucide-react"
-import { Button } from "@workspace/ui/components/button"
+import { Link, useRouterState } from "@tanstack/react-router"
+import { LayoutDashboard } from "lucide-react"
+import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
+import { Button, buttonVariants } from "@workspace/ui/components/button"
+import { BrandMark } from "@/components/brand-mark"
+import { useHeroCtaInView } from "@/components/hero-cta"
+import { MenuGlyph } from "@/components/menu-glyph"
+import { PlanBadge } from "@/components/plan-badge"
+import { ThemeMenu } from "@/components/theme-control"
+import {
+  headerNav,
+  MarketingLink,
+  scrollWindowToTop,
+} from "@/components/site-nav"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
+import { useOptionalViewer } from "@/components/session-provider"
+import type { Viewer } from "@/lib/queries"
 
 const navItemClass =
-  "rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const mobileNavItemClass =
-  "rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-
-const navLinks = [
-  { to: "/" as const, label: "Home", exact: true, scrollToTop: true },
-  { to: "/" as const, hash: "why-mnemonics", label: "Why Mnemonics?" },
-  { to: "/" as const, hash: "features", label: "Features" },
-  { to: "/about" as const, label: "About", scrollToTop: true },
-  { to: "/contact" as const, label: "Contact", scrollToTop: true },
-  { to: "/blog" as const, label: "Blog", scrollToTop: true },
-]
-
-const scrollToTop = (): void =>
-  window.scrollTo({ top: 0, left: 0, behavior: "smooth" })
+  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const NavLinks = ({
   className,
@@ -30,25 +40,131 @@ const NavLinks = ({
   className: string
   onNavigate?: () => void
 }): JSX.Element[] => {
-  return navLinks.map(({ to, label, hash, scrollToTop: toTop }) => (
-    <Link
-      key={label}
-      to={to}
-      hash={hash}
+  return headerNav.map((id) => (
+    <MarketingLink
+      key={id}
+      id={id}
       className={className}
-      onClick={() => {
-        if (toTop) scrollToTop()
-        onNavigate?.()
-      }}
-    >
-      {label}
-    </Link>
+      onClick={onNavigate}
+    />
   ))
 }
 
+function ViewerMenu({
+  viewer,
+  onNavigate,
+}: {
+  viewer: Viewer
+  onNavigate?: () => void
+}): JSX.Element {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Account menu, ${viewer.displayName}`}
+        render={
+          <Button
+            variant="ghost"
+            className="size-11 rounded-full p-0 data-popup-open:bg-muted"
+          />
+        }
+      >
+        <Avatar>
+          <AvatarFallback />
+        </Avatar>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center justify-between gap-2 py-1.5">
+            <span className="truncate text-sm font-medium text-foreground">
+              {viewer.displayName}
+            </span>
+            <PlanBadge plan={viewer.plan} />
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            render={<Link to="/dashboard" onClick={() => onNavigate?.()} />}
+          >
+            <LayoutDashboard aria-hidden="true" />
+            Dashboard
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/**
+ * The account menu for a signed-in learner, a sign-in link otherwise, and
+ * nothing while the session is still loading, so the header doesn't flicker.
+ */
+function AccountSlot({
+  viewer,
+  onNavigate,
+}: {
+  viewer: Viewer | null | undefined
+  onNavigate?: () => void
+}): JSX.Element | null {
+  if (viewer === undefined) return null
+  if (viewer !== null) {
+    return <ViewerMenu viewer={viewer} onNavigate={onNavigate} />
+  }
+  return (
+    <Link
+      to="/signin"
+      onClick={() => onNavigate?.()}
+      className={cn(buttonVariants({ variant: "outline", size: "touch" }))}
+    >
+      Sign in
+    </Link>
+  )
+}
+
+const messages = {
+  browseCourses: "Browse courses",
+} as const
+
+/**
+ * The amber way into the catalog, where every sign-up starts (#198).
+ * `hidden` keeps its space, so Sign in never moves when it comes and goes.
+ */
+function CoursesCta({
+  hidden = false,
+  className,
+  onNavigate,
+}: {
+  hidden?: boolean
+  className?: string
+  onNavigate?: () => void
+}): JSX.Element {
+  return (
+    <Link
+      to="/courses"
+      onClick={() => onNavigate?.()}
+      inert={hidden}
+      aria-hidden={hidden ? true : undefined}
+      className={cn(
+        buttonVariants({ variant: "cta", size: "touch" }),
+        hidden && "invisible",
+        className
+      )}
+    >
+      {messages.browseCourses}
+    </Link>
+  )
+}
+
 export function Nav(): JSX.Element {
+  const viewer = useOptionalViewer()
   const [mobileOpen, setMobileOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+  const heroCtaInView = useHeroCtaInView()
+  // One amber button per screen: the catalog and the hero have their own.
+  const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
 
   useEffect(() => {
     if (!mobileOpen) return
@@ -104,75 +220,68 @@ export function Nav(): JSX.Element {
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-50 w-full ${mobileOpen ? "h-screen overflow-y-auto overscroll-none bg-background" : "bg-background/65 backdrop-blur-sm"}`}
+      // The page keeps focused elements clear of this sticky bar (globals.css).
+      data-sticky-header=""
+      className={cn(
+        "sticky top-0 z-50 w-full",
+        mobileOpen
+          ? "h-screen overflow-y-auto overscroll-none bg-background"
+          : "bg-background/65 backdrop-blur-sm"
+      )}
     >
-      <nav className="mx-auto hidden max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-5 md:grid">
-        <Link
-          to="/"
-          className="flex items-center gap-2 font-semibold"
-          onClick={scrollToTop}
-        >
-          <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <BookOpen className="size-4" />
-          </span>
-          <span>Memli</span>
+      {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174).
+          Both sides take what they need, and wrap rather than scroll (#198). */}
+      <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
+        <Link to="/" className="flex" onClick={scrollWindowToTop}>
+          <BrandMark />
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-center gap-1">
           <NavLinks className={navItemClass} />
         </div>
 
-        <div className="flex justify-end">
-          <Button render={<Link to="/signin" />} nativeButton={false}>
-            Get Started
-          </Button>
+        <div className="flex items-center justify-end gap-1">
+          <ThemeMenu placement="topBar" />
+          <AccountSlot viewer={viewer} />
+          {showCoursesCta ? (
+            // Below 1280 px it wraps Sign in to two lines; Courses is in the links.
+            <CoursesCta
+              hidden={heroCtaInView}
+              className="ms-2 hidden xl:inline-flex"
+            />
+          ) : null}
         </div>
       </nav>
 
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 md:hidden">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 lg:hidden">
         <Link
           to="/"
           className="text-xl font-semibold"
           onClick={() => {
-            scrollToTop()
+            scrollWindowToTop()
             setMobileOpen(false)
           }}
         >
           Memli
         </Link>
 
-        <div className="flex items-center gap-2">
-          <Button render={<Link to="/signin" />} nativeButton={false} size="sm">
-            Get Started
-          </Button>
+        <div className="flex items-center gap-1">
+          <ThemeMenu placement="topBar" />
+          <AccountSlot
+            viewer={viewer}
+            onNavigate={() => setMobileOpen(false)}
+          />
           <Button
             type="button"
             variant="ghost"
             size="icon"
+            // Named like the app's own phone menu; the glyph alone says nothing to a screen reader.
+            aria-label="Navigation menu"
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
             onClick={() => setMobileOpen((open) => !open)}
           >
-            <div className="relative flex h-5 w-5 flex-col items-center justify-center">
-              <span
-                className={cn(
-                  "absolute h-0.5 w-5 bg-foreground transition-all duration-300",
-                  mobileOpen ? "rotate-45" : "-translate-y-1.5"
-                )}
-              />
-              <span
-                className={cn(
-                  "h-0.5 w-5 bg-foreground transition-all duration-300",
-                  mobileOpen ? "opacity-0" : "opacity-100"
-                )}
-              />
-              <span
-                className={cn(
-                  "absolute h-0.5 w-5 bg-foreground transition-all duration-300",
-                  mobileOpen ? "-rotate-45" : "translate-y-1.5"
-                )}
-              />
-            </div>
+            <MenuGlyph open={mobileOpen} />
           </Button>
         </div>
       </div>
@@ -180,12 +289,19 @@ export function Nav(): JSX.Element {
       {mobileOpen ? (
         <nav
           id="mobile-nav"
-          className="flex flex-col gap-1 px-6 py-4 md:hidden"
+          className="flex flex-col gap-1 px-6 py-4 lg:hidden"
         >
           <NavLinks
             className={mobileNavItemClass}
             onNavigate={() => setMobileOpen(false)}
           />
+          {/* The open menu covers the hero, so its button is the only amber one. */}
+          {showCoursesCta ? (
+            <CoursesCta
+              className="mt-4 w-full"
+              onNavigate={() => setMobileOpen(false)}
+            />
+          ) : null}
         </nav>
       ) : null}
     </header>

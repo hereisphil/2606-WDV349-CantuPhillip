@@ -5,14 +5,25 @@
   "assets": {
     "directory": "./apps/web/dist",
     "not_found_handling": "single-page-application",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Otherwise the SPA fallback answers /api/* with index.html before the Worker runs.
+    "run_worker_first": ["/api/*"]
   },
+  // Production (`--env=""`, Worker "memli"): /api/* goes to apps/api, as on
+  // staging, so the browser stays on one origin (#114). Not inherited by env.staging.
+  "services": [{ "binding": "API", "service": "memli-api-production" }],
   "env": {
     "staging": {
       "name": "memli-staging",
       "vars": {
         "ENVIRONMENT": "staging"
       },
+      // Set with `wrangler secret put --env staging`. Listed so `wrangler types` types them.
+      "secrets": {
+        "required": ["BASIC_AUTH_USER", "BASIC_AUTH_PASS"]
+      },
+      // /api/* goes to apps/api after the gate, so the browser stays on one origin (#165).
+      "services": [{ "binding": "API", "service": "memli-api-staging" }],
       "assets": {
         "directory": "./apps/web/dist",
         "not_found_handling": "single-page-application",

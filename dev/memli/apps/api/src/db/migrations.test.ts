@@ -1,0 +1,464 @@
+import type { DatabaseSync } from "node:sqlite"
+import { languageTagSchema } from "@workspace/schemas/locale/language-tag"
+import { beforeEach, describe, expect, it } from "vitest"
+
+import { countRows, migratedDatabase } from "./test-database"
+
+/**
+ * The real migrations on in-memory SQLite: keys, cascades and CHECK constraints.
+ * The rows are this file's own; `seed.test.ts` covers the seed.
+ */
+
+let db: DatabaseSync
+
+beforeEach(() => {
+  db = migratedDatabase()
+  db.exec(`
+    INSERT INTO users (id, name, email)
+      VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.memli.test');
+    INSERT INTO courses (id, title, learning_language, answer_language)
+      VALUES ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en');
+    INSERT INTO cards (id, course_id, position, term, part_of_speech, gender,
+      answers, phonetic, example_text, example_translation)
+      VALUES ('es-gato', 'spanish-core-1000', 1, 'gato', 'noun', 'masculine',
+        '["cat"]', '/ˈɡato/', 'El gato duerme.', 'The cat sleeps.');
+  `)
+})
+
+const progressRow = `
+  INSERT INTO user_progress (user_id, card_id, state, due, last_review,
+    stability, stability_fast, difficulty, reps, lapses, learning_step,
+    scheduled_days)
+  VALUES ('usr_prototype_01', 'es-gato', 'review', 1794700000000, 1794600000000,
+    3.2, 0.4, 5.1, 2, 0, 0, 1.15)`
+
+const count = (table: string): number => countRows(db, table)
+
+describe("user_progress", () => {
+  it("stores one row per learner and card", () => {
+    db.exec(progressRow)
+
+    expect(() => db.exec(progressRow)).toThrow(/UNIQUE constraint failed/)
+  })
+
+  it("keeps fractional FSRS-7 values", () => {
+    db.exec(progressRow)
+
+    expect(
+      db
+        .prepare("SELECT stability_fast, scheduled_days FROM user_progress")
+        .get()
+    ).toEqual({ stability_fast: 0.4, scheduled_days: 1.15 })
+  })
+
+  it("refuses a state core does not know", () => {
+    expect(() =>
+      db.exec(progressRow.replace("'review'", "'mastered'"))
+    ).toThrow(/user_progress_state_check/)
+  })
+
+  it("refuses progress for a card that does not exist", () => {
+    expect(() =>
+      db.exec(progressRow.replace("'es-gato'", "'es-perro'"))
+    ).toThrow(/FOREIGN KEY constraint failed/)
+  })
+
+  it("goes away with the learner", () => {
+    db.exec(progressRow)
+    db.exec("DELETE FROM users WHERE id = 'usr_prototype_01'")
+
+    expect(count("user_progress")).toBe(0)
+  })
+})
+
+describe("courses, cards and mnemonics", () => {
+  it("deleting a course removes its cards and everyone's progress on them", () => {
+    db.exec(progressRow)
+    db.exec("DELETE FROM courses WHERE id = 'spanish-core-1000'")
+
+    expect([count("cards"), count("user_progress")]).toEqual([0, 0])
+  })
+
+  it("keeps a mnemonic when its author leaves, without the author", () => {
+    db.exec(`
+      INSERT INTO mnemonics (id, card_id, author_id, content_locale, story)
+        VALUES ('mn-1', 'es-gato', 'usr_prototype_01', 'en',
+          '[{"kind":"plain","text":"A cat at a "},{"kind":"keyword","text":"gala"}]');
+      DELETE FROM users WHERE id = 'usr_prototype_01';
+    `)
+
+    expect(db.prepare("SELECT id, author_id FROM mnemonics").get()).toEqual({
+      id: "mn-1",
+      author_id: null,
+    })
+  })
+
+  it("refuses a picture with no description", () => {
+    expect(() =>
+      db.exec(`
+        INSERT INTO mnemonics (id, card_id, content_locale, story, image_src)
+          VALUES ('mn-2', 'es-gato', 'en', '[{"kind":"plain","text":"x"}]',
+            '/mnemonics/gato.svg')`)
+    ).toThrow(/mnemonics_image_check/)
+  })
+
+  it("refuses a card with no accepted answer", () => {
+    expect(() =>
+      db.exec(`
+        INSERT INTO cards (id, course_id, position, term, part_of_speech,
+          answers, phonetic, example_text, example_translation)
+          VALUES ('es-casa', 'spanish-core-1000', 2, 'casa', 'noun', '[]',
+            '/ˈkasa/', 'Mi casa.', 'My house.')`)
+    ).toThrow(/cards_answers_check/)
+  })
+
+  it("refuses two cards in the same place in a course", () => {
+    expect(() =>
+      db.exec(`
+        INSERT INTO cards (id, course_id, position, term, part_of_speech,
+          answers, phonetic, example_text, example_translation)
+          VALUES ('es-perro', 'spanish-core-1000', 1, 'perro', 'noun', '["dog"]',
+            '/ˈpero/', 'El perro.', 'The dog.')`)
+    ).toThrow(/UNIQUE constraint failed: cards.course_id, cards.position/)
+  })
+})
+
+describe("course catalog details", () => {
+  const details = {
+    description: "'Everyday Spanish words.'",
+    source: "'Written for Memli'",
+    license: "'CC BY-SA 4.0'",
+  }
+  type Detail = keyof typeof details
+
+  /** A new course with `details`, published unless `publishedAt` is NULL. */
+  const insertCourse = (
+    values: Partial<Record<Detail, string>> = {},
+    publishedAt = "1794700000000"
+  ): string => {
+    const row = { ...details, ...values }
+    return `
+      INSERT INTO courses (id, title, learning_language, answer_language,
+        description, source, license, published_at)
+      VALUES ('c2', 'Course', 'es', 'en', ${row.description}, ${row.source},
+        ${row.license}, ${publishedAt})`
+  }
+
+  it("lets a draft leave every detail empty", () => {
+    db.exec(
+      insertCourse(
+        { description: "NULL", source: "NULL", license: "NULL" },
+        "NULL"
+      )
+    )
+
+    expect(count("courses")).toBe(2)
+  })
+
+  it("publishes a course that has every detail", () => {
+    db.exec(insertCourse())
+
+    expect(
+      db.prepare("SELECT published_at FROM courses WHERE id = 'c2'").get()
+    ).toEqual({ published_at: 1794700000000 })
+  })
+
+  it.each(["description", "source", "license"] as const)(
+    "refuses to publish a course with no %s, or a blank one",
+    (detail) => {
+      for (const value of ["NULL", "''", "'   '"]) {
+        expect(() => db.exec(insertCourse({ [detail]: value }))).toThrow(
+          "courses_published_check"
+        )
+      }
+    }
+  )
+
+  it("refuses to publish a draft that is missing a detail", () => {
+    db.exec(insertCourse({ license: "NULL" }, "NULL"))
+
+    expect(() =>
+      db.exec("UPDATE courses SET published_at = 1794700000000 WHERE id = 'c2'")
+    ).toThrow("courses_published_check")
+  })
+
+  it("refuses to clear a detail of a published course", () => {
+    db.exec(insertCourse())
+
+    expect(() =>
+      db.exec("UPDATE courses SET source = NULL WHERE id = 'c2'")
+    ).toThrow("courses_published_check")
+  })
+
+  it("lets a course go back to a draft", () => {
+    db.exec(insertCourse())
+    db.exec("UPDATE courses SET published_at = NULL WHERE id = 'c2'")
+    db.exec("UPDATE courses SET license = NULL WHERE id = 'c2'")
+
+    expect(
+      db.prepare("SELECT license FROM courses WHERE id = 'c2'").get()
+    ).toEqual({ license: null })
+  })
+})
+
+describe("enrollments", () => {
+  const enrollmentRow = `
+    INSERT INTO enrollments (user_id, course_id)
+    VALUES ('usr_prototype_01', 'spanish-core-1000')`
+
+  it("adds a course to a learner's dashboard once", () => {
+    db.exec(enrollmentRow)
+
+    expect(() => db.exec(enrollmentRow)).toThrow(
+      /UNIQUE constraint failed: enrollments.user_id, enrollments.course_id/
+    )
+  })
+
+  it("records when the course was added", () => {
+    db.exec(enrollmentRow)
+
+    const row = db.prepare("SELECT added_at FROM enrollments").get()
+    expect(Number(row?.added_at)).toBeGreaterThan(Date.UTC(2026, 0, 1))
+  })
+
+  it("refuses a course that does not exist", () => {
+    expect(() =>
+      db.exec(enrollmentRow.replace("'spanish-core-1000'", "'klingon'"))
+    ).toThrow(/FOREIGN KEY constraint failed/)
+  })
+
+  it("removing a course from the dashboard keeps the learner's progress", () => {
+    db.exec(enrollmentRow)
+    db.exec(progressRow)
+    db.exec("DELETE FROM enrollments")
+
+    expect(count("user_progress")).toBe(1)
+  })
+
+  it("goes away with the learner, and with the course", () => {
+    db.exec(enrollmentRow)
+    db.exec("DELETE FROM users WHERE id = 'usr_prototype_01'")
+    expect(count("enrollments")).toBe(0)
+
+    db.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.memli.test')`)
+    db.exec(enrollmentRow)
+    db.exec("DELETE FROM courses WHERE id = 'spanish-core-1000'")
+    expect(count("enrollments")).toBe(0)
+  })
+})
+
+describe("reviews", () => {
+  const reviewRow = `
+    INSERT INTO reviews (id, user_id, card_id, outcome, rating, reviewed_at,
+      duration_ms, prior_state, prior_due, prior_last_review, prior_stability,
+      prior_stability_fast, prior_difficulty, prior_learning_step,
+      prior_scheduled_days)
+    VALUES ('0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f', 'usr_prototype_01',
+      'es-gato', 'got_it', 3, 1794700000000, 4200, 'new', 1794700000000, NULL,
+      0, 0, 0, 0, 0)`
+
+  it("records a review once, by its id", () => {
+    db.exec(reviewRow)
+
+    expect(() => db.exec(reviewRow)).toThrow(
+      /UNIQUE constraint failed: reviews.id/
+    )
+  })
+
+  it("keeps many reviews of one card", () => {
+    db.exec(reviewRow)
+    db.exec(reviewRow.replace("0b7e2a52", "1c8f3b63"))
+
+    expect(count("reviews")).toBe(2)
+  })
+
+  it.each([
+    ["an outcome core does not know", "'got_it'", "'good'", /outcome_check/],
+    ["a rating outside 1 to 4", "'got_it', 3", "'got_it', 5", /rating_check/],
+    ["a negative response time", "4200", "-1", /duration_check/],
+    ["a state core does not know", "'new'", "'fresh'", /prior_state_check/],
+  ])("refuses %s", (_name, from, to, error) => {
+    expect(() => db.exec(reviewRow.replace(from, to))).toThrow(error)
+  })
+
+  it("allows an unknown response time", () => {
+    db.exec(reviewRow.replace("4200", "NULL"))
+
+    expect(count("reviews")).toBe(1)
+  })
+
+  it("goes away with the learner, and with the card", () => {
+    db.exec(reviewRow)
+    db.exec(reviewRow.replace("0b7e2a52", "1c8f3b63"))
+
+    db.exec("DELETE FROM cards WHERE id = 'es-gato'")
+    expect(count("reviews")).toBe(0)
+
+    db.exec(`
+      INSERT INTO cards (id, course_id, position, term, part_of_speech,
+        answers, phonetic, example_text, example_translation)
+        VALUES ('es-gato', 'spanish-core-1000', 1, 'gato', 'noun', '["cat"]',
+          '/ˈɡato/', 'El gato duerme.', 'The cat sleeps.')`)
+    db.exec(reviewRow)
+    db.exec("DELETE FROM users WHERE id = 'usr_prototype_01'")
+    expect(count("reviews")).toBe(0)
+  })
+})
+
+describe("invites", () => {
+  const invite = (hash: string): void => {
+    db.exec(`INSERT INTO invites (code_hash) VALUES ('${hash}')`)
+  }
+
+  it("keeps each code's hash once", () => {
+    invite("aa")
+
+    expect(() => invite("aa")).toThrow(/UNIQUE constraint failed/)
+  })
+
+  it("records when it was made and starts unclaimed", () => {
+    invite("aa")
+
+    expect(
+      db
+        .prepare(
+          "SELECT created_at > 0 AS made, claimed_by, claimed_at, revoked_at FROM invites"
+        )
+        .get()
+    ).toEqual({ made: 1, claimed_by: null, claimed_at: null, revoked_at: null })
+  })
+
+  it("refuses an account without the time it was claimed", () => {
+    expect(() =>
+      db.exec(
+        "INSERT INTO invites (code_hash, claimed_by) VALUES ('aa', 'usr_prototype_01')"
+      )
+    ).toThrow(/invites_claimed_check/)
+  })
+
+  it("refuses an account that does not exist", () => {
+    expect(() =>
+      db.exec(
+        "INSERT INTO invites (code_hash, claimed_by, claimed_at) VALUES ('aa', 'usr_nobody', 1)"
+      )
+    ).toThrow(/FOREIGN KEY constraint failed/)
+  })
+
+  it("stays used when its account is deleted", () => {
+    db.exec(
+      "INSERT INTO invites (code_hash, claimed_by, claimed_at) VALUES ('aa', 'usr_prototype_01', 1)"
+    )
+    db.exec("DELETE FROM users")
+
+    expect(
+      db.prepare("SELECT claimed_by, claimed_at FROM invites").get()
+    ).toEqual({ claimed_by: null, claimed_at: 1 })
+  })
+})
+
+describe("language columns", () => {
+  // Every column that holds a language, and a row that sets it.
+  const columns = [
+    {
+      column: "users.ui_locale",
+      insert: (tag: string) => `
+        INSERT INTO users (id, name, email, ui_locale)
+          VALUES ('usr_2', 'Ana', 'ana@memli.test', ${tag})`,
+      update: (tag: string) =>
+        `UPDATE users SET ui_locale = ${tag} WHERE id = 'usr_prototype_01'`,
+    },
+    {
+      column: "courses.learning_language",
+      insert: (tag: string) => `
+        INSERT INTO courses (id, title, learning_language, answer_language)
+          VALUES ('c2', 'Course', ${tag}, 'en')`,
+      update: (tag: string) => `UPDATE courses SET learning_language = ${tag}`,
+    },
+    {
+      column: "courses.answer_language",
+      insert: (tag: string) => `
+        INSERT INTO courses (id, title, learning_language, answer_language)
+          VALUES ('c2', 'Course', 'es', ${tag})`,
+      update: (tag: string) => `UPDATE courses SET answer_language = ${tag}`,
+    },
+    {
+      column: "mnemonics.content_locale",
+      insert: (tag: string) => `
+        INSERT INTO mnemonics (id, card_id, content_locale, story)
+          VALUES ('mn-2', 'es-gato', ${tag}, '[{"kind":"plain","text":"x"}]')`,
+      update: (tag: string) => `
+        INSERT INTO mnemonics (id, card_id, content_locale, story)
+          VALUES ('mn-3', 'es-gato', 'en', '[{"kind":"plain","text":"x"}]');
+        UPDATE mnemonics SET content_locale = ${tag}`,
+    },
+  ]
+
+  const valid = ["es", "en", "pt-BR", "es-419", "zh-Hant", "zh-Hant-TW", "yue"]
+  const invalid = [
+    "",
+    "ES",
+    "Es",
+    "english",
+    "pt-br",
+    "pt_BR",
+    "en-",
+    "en--US",
+    "e",
+    "es ",
+  ]
+
+  it("uses the same rule as languageTagSchema for every sample", () => {
+    // The database and the schemas must agree, or a row could be stored
+    // that the API cannot send.
+    expect(
+      valid.filter((tag) => !languageTagSchema.safeParse(tag).success)
+    ).toEqual([])
+    expect(
+      invalid.filter((tag) => languageTagSchema.safeParse(tag).success)
+    ).toEqual([])
+  })
+
+  describe.each(columns)("$column", ({ column, insert, update }) => {
+    const rule = `${column.replace(".", "_")}_check`
+
+    it.each(valid)("accepts %j", (tag) => {
+      expect(() => db.exec(insert(`'${tag}'`))).not.toThrow()
+      expect(() => db.exec(update(`'${tag}'`))).not.toThrow()
+    })
+
+    it.each(invalid)("refuses %j on insert and on update", (tag) => {
+      expect(() => db.exec(insert(`'${tag}'`))).toThrow(rule)
+      expect(() => db.exec(update(`'${tag}'`))).toThrow(rule)
+    })
+  })
+
+  it("are never one unqualified `language` column, and all are checked", () => {
+    const languageColumns = db
+      .prepare(
+        `SELECT m.name AS tableName, p.name AS columnName
+         FROM sqlite_master m, pragma_table_info(m.name) p
+         WHERE m.type = 'table'
+           AND (p.name LIKE '%language%' OR p.name LIKE '%locale%' OR p.name = 'lang')
+         ORDER BY 1, 2`
+      )
+      .all()
+      .map((row) => `${String(row.tableName)}.${String(row.columnName)}`)
+    const triggers = new Set(
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+        .all()
+        .map((row) => String(row.name))
+    )
+
+    // A new language column must say what its language is about, and be
+    // added to this test and to a trigger migration like 0002.
+    expect(languageColumns).toEqual(columns.map(({ column }) => column).sort())
+    for (const column of languageColumns) {
+      const rule = `${column.replace(".", "_")}_check`
+      expect(triggers).toContain(`${rule}_insert`)
+      expect(triggers).toContain(`${rule}_update`)
+    }
+  })
+})

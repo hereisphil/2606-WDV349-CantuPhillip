@@ -1,18 +1,25 @@
+import type { JSX } from "react"
 import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { requireViewer } from "@/lib/session"
+import { AppShell } from "@/components/app-shell"
 
 export const Route = createFileRoute("/_app")({
-  // beforeLoad: ({ context }) => {
-  //   if (!context.auth?.isAuthenticated) {
-  // TODO: import  redirect from "@tanstack/react-router" and redirect to sign in if not authenticated
-  //     throw redirect({ to: "/signin" })
-  //   }
-  // },
-  component: () => (
-    <div className="flex min-h-dvh w-full">
-      {/* <Sidebar /> */}
-      <main className="grow p-6">
-        <Outlet />
-      </main>
-    </div>
+  // The preview list loads only in development; production has no previews.
+  beforeLoad: requireViewer(
+    import.meta.env.DEV
+      ? async (preview) =>
+          (await import("./_app/-components/dashboard-previews")).isPreviewName(
+            preview
+          )
+      : undefined
   ),
+  component: AppLayout,
 })
+
+function AppLayout(): JSX.Element {
+  return (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  )
+}

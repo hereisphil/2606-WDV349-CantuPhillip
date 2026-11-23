@@ -5,7 +5,16 @@
       "project": ["src/**/*.ts"]
     },
     "apps/web": {
-      "project": ["src/**/*.{ts,tsx}", "!src/routeTree.gen.ts"]
+      "entry": ["e2e/**/*.{ts,tsx}"],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "e2e/**/*.{ts,tsx}",
+        "!src/routeTree.gen.ts"
+      ]
+    },
+    "apps/api": {
+      "entry": ["src/scripts/*.ts"],
+      "project": ["src/**/*.ts"]
     },
     "packages/ui": {
       "project": ["src/**/*.{ts,tsx}"]
@@ -14,18 +23,15 @@
       "project": ["src/**/*.ts"]
     },
     "packages/core": {
-      "project": ["src/**/*.ts", "vitest.config.ts"]
+      "project": ["src/**/*.ts"]
     },
     "packages/eslint-config": {
-      "entry": ["*.{js,mjs,cjs}"],
-      "project": ["*.{js,mjs,cjs}"]
+      "entry": ["*.{js,mjs,cjs}", "rules/*.test.js"],
+      "project": ["*.{js,mjs,cjs}", "rules/*.js"]
     },
     "packages/typescript-config": {
       "entry": [],
       "project": []
     }
-  },
-  "ignoreIssues": {
-    "apps/web/src/components/theme-provider.tsx": ["exports"]
   }
 }
