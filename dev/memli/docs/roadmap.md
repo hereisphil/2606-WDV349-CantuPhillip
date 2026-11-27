@@ -312,6 +312,7 @@ Today `apps/web` and `apps/api` exist among the apps; that is expected.
 | Mobile | React Native (Expo) | Separate native rewrite / delay forever | Share TS domain; phones are core for language habits |
 | First non-English UI | `es-419` | Many regional `es-*` at once | LATAM reach without combinatorial explosion |
 | Reactotron | Dev-only; lean toward RN timing | Always-on in production | Zero user impact; DX only |
+| Analytics | PostHog Cloud (EU, free plan) in cookieless mode, production only (#211, 2026-11-27) | Plausible (9 USD a month), Google Analytics (needs a cookie banner) | Free, no banner, and an official Expo SDK for Phase 4. Detail: [analytics.md](./analytics.md) |
 
 When a major decision flips, update this table and the relevant deep-dive in the same PR.
 

@@ -123,6 +123,7 @@ A later iteration may queue review grades offline — domain logic in `packages/
 
 - Use React Native DevTools / Flipper alternatives as the ecosystem evolves
 - **Reactotron** is a strong fit once mobile exists — DEV-only ([dx-tooling.md](./dx-tooling.md))
+- **Analytics** uses PostHog's `posthog-react-native`, with the same event names as web. Its storage and consent questions are open ([analytics.md](./analytics.md), Mobile)
 - E2E (Detox/Maestro) is optional until the review loop is real
 
 ---

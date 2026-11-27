@@ -40,6 +40,9 @@ dev/memli/.cf
 *.sln
 *.sw?
 
+# Claude Code: per-machine dev server config for the desktop app's browser preview
+/.claude/launch.json
+
 # typescript
 *.tsbuildinfo
 
