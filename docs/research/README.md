@@ -99,3 +99,11 @@ Checking the sunny and rainy paths, the four screen states (default, loading, bl
 **Due:** Nov 30, 2026
 
 What Memli needs to measure now that the beta is live, the analytics tools out there, and why Google Analytics isn't the pick. Plausible was the best fit and PostHog (free, in cookieless mode) is the one I can start with at $0. The personal research is what actually makes a cookie banner required, and how a tool counts visitors without one.
+
+---
+
+## [R12 — SEO: Specific Keywords for a Site Search Engines Can Barely Read](R12-Notes.md)
+
+**Due:** Nov 29, 2026
+
+How I picked 14 specific keywords with free tools (autocomplete on Google, Bing and DuckDuckGo), the titles and descriptions for every public page, why Memli won't have a keywords meta tag, and why Bing matters more than its share suggests. The personal research is what a crawler actually gets from a single-page app: on Memli, the same 4,249 bytes for every address, `robots.txt` included.
