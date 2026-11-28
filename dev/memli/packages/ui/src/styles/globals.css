@@ -144,10 +144,15 @@
   --navy-900: oklch(0.195 0.045 266); /* #0b1429 */
   --navy-950: oklch(0.16 0.038 266); /* #060c1d */
 
-  /* Ink: the blacks of the brand mark (docs/rebranding/decision.md). */
-  --ink-700: oklch(0.42 0.025 266); /* #474d5b */
-  --ink-800: oklch(0.3 0.02 266); /* #292e38 */
-  --ink-950: oklch(0.13 0.012 266); /* #05070c */
+  /* Ink: near-black with a trace of the navy hue. The brand mark, the hero and the dark
+     theme's surfaces (docs/rebranding/decision.md). */
+  --ink-700: oklch(0.4 0.022 266); /* #424854 */
+  --ink-750: oklch(0.33 0.02 266); /* #303540 */
+  --ink-800: oklch(0.28 0.018 266); /* #252932 */
+  --ink-850: oklch(0.235 0.016 266); /* #1a1e26 */
+  --ink-900: oklch(0.185 0.014 266); /* #101319 */
+  --ink-950: oklch(0.15 0.012 266); /* #090b10 */
+  --ink-1000: oklch(0.11 0.01 266); /* #030407 */
 
   --blue-50: oklch(0.972 0.013 262); /* #f1f6ff */
   --blue-100: oklch(0.94 0.028 262); /* #e1ecff */
@@ -222,7 +227,7 @@
   --muted: var(--neutral-200);
   --secondary: var(--neutral-200);
   --accent: var(--blue-100);
-  --hero: var(--blue-950);
+  --hero: var(--ink-1000);
   --hero-soft: var(--blue-100);
 
   /* Text: strong for headings, default for body, muted for 16 px and up only. */
@@ -231,7 +236,7 @@
   --muted-foreground: var(--neutral-700);
   --accent-foreground: var(--blue-800);
   --hero-foreground: var(--neutral-50);
-  --hero-muted-foreground: var(--blue-200);
+  --hero-muted-foreground: var(--neutral-300);
 
   /* Lines and focus. --border is decorative; --border-strong meets 3:1 for controls. */
   --brand: var(--blue-700);
@@ -242,7 +247,7 @@
   --border-strong: var(--neutral-600);
   --input: var(--neutral-600);
   --ring: var(--blue-700);
-  --hero-border: var(--blue-800);
+  --hero-border: var(--ink-800);
   --hero-ring: var(--neutral-50);
   --hero-chip: color-mix(in oklab, var(--hero-foreground) 14%, var(--hero));
   --hero-chip-hover: color-mix(
@@ -273,7 +278,7 @@
   --cta-shadow-active: 0 1px 0 0 var(--cta-edge);
 
   /* The brand mark, a black diamond: the same stone in both themes, lit differently. */
-  --mark: var(--ink-950);
+  --mark: var(--ink-1000);
   --mark-facet: var(--ink-800);
   --mark-gleam: var(--amber-500);
   --mark-halo: none;
@@ -324,16 +329,17 @@
 .dark {
   color-scheme: dark;
 
-  /* Deep navy, not an inversion: lighter surfaces sit closer. */
-  --background: var(--navy-900);
-  --sidebar: var(--navy-950);
-  --card: var(--navy-850);
-  --popover: var(--navy-800);
-  --muted: var(--navy-750);
-  --secondary: var(--navy-750);
-  --accent: var(--navy-750);
-  --hero: var(--blue-900);
-  --hero-soft: var(--navy-800);
+  /* Near-black, not an inversion: lighter surfaces sit closer. The hero is the one
+     surface darker than the page. */
+  --background: var(--ink-900);
+  --sidebar: var(--ink-950);
+  --card: var(--ink-850);
+  --popover: var(--ink-800);
+  --muted: var(--ink-750);
+  --secondary: var(--ink-750);
+  --accent: var(--ink-750);
+  --hero: var(--ink-1000);
+  --hero-soft: var(--ink-800);
 
   /* Muted text stays at L 0.86 or above so it reaches APCA Lc 75. */
   --foreground-strong: var(--neutral-50);
@@ -341,17 +347,17 @@
   --muted-foreground: var(--neutral-300);
   --accent-foreground: var(--blue-200);
   --hero-foreground: var(--neutral-50);
-  --hero-muted-foreground: var(--blue-100);
+  --hero-muted-foreground: var(--neutral-300);
 
   --brand: var(--blue-300);
   --link: var(--blue-200);
   /* blue-200 is too close to --foreground to stand out in a sentence; blue-400 misses the APCA target (Lc 52, needs 60). blue-300 is 9.2:1 on --card. */
   --emphasis: var(--blue-300);
-  --border: var(--navy-700);
+  --border: var(--ink-700);
   --border-strong: var(--neutral-600);
   --input: var(--neutral-600);
   --ring: var(--blue-300);
-  --hero-border: var(--blue-800);
+  --hero-border: var(--ink-700);
   --hero-ring: var(--neutral-50);
   --hero-chip: color-mix(in oklab, var(--hero-foreground) 14%, var(--hero));
   /* 16% is the most the lighter dark hero allows before its text drops under 7:1.
@@ -361,8 +367,9 @@
     var(--hero-foreground) 16%,
     var(--hero)
   );
-  /* Shadows vanish on navy, so the dark hero gets a soft blue glow and a visible border. */
-  --hero-shadow: 0 0 56px -20px color-mix(in oklab, var(--hero) 90%, white);
+  /* Shadows vanish on black, so the dark hero is backlit like the mark and has a visible border. */
+  --hero-shadow: 0 0 56px -18px
+    color-mix(in oklab, var(--blue-300) 45%, transparent);
 
   /* Accents get lighter and a little less colorful on a dark ground. */
   --primary: var(--blue-200);
@@ -383,7 +390,7 @@
   --cta-shadow-active: 0 1px 0 0 var(--cta-edge);
 
   /* Black disappears on navy, so the facets catch more light and a soft backlight sets the stone apart. */
-  --mark: var(--ink-950);
+  --mark: var(--ink-1000);
   --mark-facet: var(--ink-700);
   --mark-gleam: var(--amber-400);
   --mark-halo: drop-shadow(
@@ -406,8 +413,8 @@
 
   --viz-mastered: var(--blue-100);
   --viz-learning: var(--blue-500);
-  --viz-new: var(--navy-800);
-  --viz-track: var(--navy-800);
+  --viz-new: var(--ink-800);
+  --viz-track: var(--ink-800);
   --viz-progress: var(--blue-400);
   --viz-on-progress: var(--navy-950);
   --sidebar-primary-foreground: var(--navy-950);
