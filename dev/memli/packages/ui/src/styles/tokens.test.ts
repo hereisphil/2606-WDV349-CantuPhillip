@@ -108,6 +108,12 @@ const pairings: readonly Pairing[] = [
     "labelPressed",
   ],
 
+  // The brand mark
+  ["Mark outline on page", "mark-outline", "background", "nonText"],
+  ["Mark outline on card", "mark-outline", "card", "nonText"],
+  ["Mark outline on sidebar", "mark-outline", "sidebar", "nonText"],
+  ["Mark gleam on the mark", "mark-gleam", "mark", "nonText"],
+
   // Borders and focus
   ["Control border on card", "border-strong", "card", "nonText"],
   ["Control border on page", "border-strong", "background", "nonText"],
@@ -197,6 +203,8 @@ const notChecked: Readonly<Record<string, string>> = {
     "The hero's outline in dark mode. Decoration: the fill already sets it apart.",
   "warning-container-border":
     "The tip card's outline. Decoration: the fill already sets it apart.",
+  "mark-facet":
+    "Shading inside the brand mark. Decoration: the outline and the gleam carry the shape.",
   "brand-primary": marketing,
   "brand-sky": marketing,
   "brand-charcoal": marketing,

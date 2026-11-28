@@ -59,7 +59,7 @@ export function AuthCard({
       <AuthBackLink returnTo={returnTo} />
       <Card className="shadow-sm [--card-spacing:--spacing(6)]">
         <CardHeader className="items-center text-center">
-          <div className="flex justify-center text-primary">
+          <div className="flex justify-center">
             <BrandMark wordClassName="text-lg" />
           </div>
           {/* An h1, not CardTitle's div: it is the page's one heading. */}

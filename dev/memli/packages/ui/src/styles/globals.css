@@ -68,6 +68,10 @@
   --color-cta-hover: var(--cta-hover);
   --color-cta-active: var(--cta-active);
   --color-cta-edge: var(--cta-edge);
+  --color-mark: var(--mark);
+  --color-mark-facet: var(--mark-facet);
+  --color-mark-outline: var(--mark-outline);
+  --color-mark-gleam: var(--mark-gleam);
   --color-success: var(--success);
   --color-success-container: var(--success-container);
   --color-success-container-foreground: var(--success-container-foreground);
@@ -140,6 +144,10 @@
   --navy-850: oklch(0.25 0.05 266); /* #16213a */
   --navy-900: oklch(0.195 0.045 266); /* #0b1429 */
   --navy-950: oklch(0.16 0.038 266); /* #060c1d */
+
+  /* Ink: the blacks of the brand mark (docs/rebranding/decision.md). */
+  --ink-800: oklch(0.3 0.02 266); /* #292e38 */
+  --ink-950: oklch(0.13 0.012 266); /* #05070c */
 
   --blue-50: oklch(0.972 0.013 262); /* #f1f6ff */
   --blue-100: oklch(0.94 0.028 262); /* #e1ecff */
@@ -264,6 +272,12 @@
     0 4px 0 0 var(--cta-edge), 0 7px 14px -3px oklch(0.2 0.06 265 / 0.4);
   --cta-shadow-active: 0 1px 0 0 var(--cta-edge);
 
+  /* The brand mark, a black diamond. The outline is the part that must show on a surface. */
+  --mark: var(--ink-950);
+  --mark-facet: var(--ink-800);
+  --mark-outline: var(--ink-950);
+  --mark-gleam: var(--amber-500);
+
   /* Status. Text on a tint uses the matching *-container pair, never an alpha tint. */
   --success: var(--green-700);
   --success-container: var(--green-100);
@@ -367,6 +381,12 @@
     0 4px 0 0 var(--cta-edge),
     0 0 28px -6px color-mix(in oklab, var(--cta) 65%, transparent);
   --cta-shadow-active: 0 1px 0 0 var(--cta-edge);
+
+  /* Black disappears on navy, so the dark mark is outlined in gold. */
+  --mark: var(--ink-950);
+  --mark-facet: var(--ink-800);
+  --mark-outline: var(--amber-500);
+  --mark-gleam: var(--amber-400);
 
   --success: var(--green-300);
   --success-container: var(--green-950);
