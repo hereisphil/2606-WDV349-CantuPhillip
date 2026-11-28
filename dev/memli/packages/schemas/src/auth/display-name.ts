@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { BRAND } from "../brand"
 
 /** The same ceiling as a mnemonic author's display name. */
 export const DISPLAY_NAME_MAX_LENGTH = 64
@@ -45,7 +46,7 @@ function visibleName(name: string): string {
 }
 
 /**
- * A display name as Memli stores and shows it: `visibleName`, cut to at most
+ * A display name as LingoBlack stores and shows it: `visibleName`, cut to at most
  * 64 characters. The API runs it on every name it saves (#170).
  */
 export function tidyDisplayName(name: string): string {
@@ -101,11 +102,11 @@ function skeleton(name: string): string {
     .replaceAll("i", "l")
 }
 
-const RESERVED = ["memli"].map(skeleton)
+const RESERVED = [BRAND.name, BRAND.mascotShort].map(skeleton)
 
 /**
- * True when a name looks like Memli's own, like "Memli Team" or "MEMLl", so no
- * learner passes for the official author of a mnemonic.
+ * True when a name looks like the product's or its mascot's, like "LingoBlack Team"
+ * or "Kl0po", so no learner passes for the official author of a mnemonic.
  */
 export function isReservedDisplayName(name: string): boolean {
   const seen = skeleton(name)
@@ -123,6 +124,6 @@ export const displayNameSchema = z
       .max(DISPLAY_NAME_MAX_LENGTH, "Use 64 characters or fewer.")
       .refine(
         (name) => !isReservedDisplayName(name),
-        "That name is kept for the Memli team. Choose another one."
+        `That name is kept for the ${BRAND.name} team. Choose another one.`
       )
   )

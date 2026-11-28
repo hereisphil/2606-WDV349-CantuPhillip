@@ -2,6 +2,7 @@ import type { JSX } from "react"
 import { RefreshCw, Share2, ShieldCheck } from "lucide-react"
 import { marketingSections } from "@/components/marketing-sections"
 import { MarketingSection } from "./MarketingSection"
+import { BRAND } from "@workspace/schemas/brand"
 
 const features = [
   {
@@ -28,7 +29,7 @@ export function Features(): JSX.Element {
   return (
     <MarketingSection
       id={marketingSections.features}
-      title="Why Memli"
+      title={`Why ${BRAND.name}`}
       lede="Three things that turn a word you just met into one you never lose."
     >
       <div className="grid gap-6 sm:grid-cols-3">

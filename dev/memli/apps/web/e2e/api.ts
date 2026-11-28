@@ -241,7 +241,7 @@ async function stubApi(
     if (stub.coursesHtml) {
       return route.fulfill({
         contentType: "text/html",
-        body: "<!doctype html><title>Memli</title>",
+        body: "<!doctype html><title>LingoBlack</title>",
       })
     }
     return route.fulfill(

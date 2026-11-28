@@ -35,6 +35,7 @@ import {
 import { FormField } from "./-components/FormField"
 import { refusalMessage } from "./-components/auth-messages"
 import { useAuthForm, validateWith } from "./-components/use-auth-form"
+import { BRAND } from "@workspace/schemas/brand"
 
 type AuthSearch = {
   /** Where to go once signed in: a path on this site, checked by `safeReturnPath`. */
@@ -102,8 +103,7 @@ const messages = {
   passwordHint:
     "Use 8 or more characters. Include a capital letter, a lowercase letter and a symbol.",
   inviteCode: "Invite code",
-  inviteCodeHint:
-    "Memli is invite-only during the beta. Your code is in your invitation.",
+  inviteCodeHint: `${BRAND.name} is invite-only during the beta. Your code is in your invitation.`,
   submit: "Create account",
   submitting: "Creating your account…",
   haveAccount: "Already have an account?",

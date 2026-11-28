@@ -62,38 +62,40 @@ describe("tidyDisplayName", () => {
 
 describe("isReservedDisplayName", () => {
   it.each([
-    "Memli",
-    "MEMLI",
-    "memli",
-    "Memli Team",
-    "The Memli team",
-    "memli_official",
-    "M e m l i",
-    "M.e.m.l.i",
-    "MemIi",
-    "Meml1",
-    "Mem|i",
-    "Mernli",
-    "Mémlì",
-    "M\u0435mli",
-    "\u041C\u0435\u043Cli",
-    "Ｍｅｍｌｉ",
-    "𝐌𝐞𝐦𝐥𝐢",
-    "ᴍᴇᴍʟɪ",
-    "Mem\u200Bli",
+    "LingoBlack",
+    "LINGOBLACK",
+    "lingoblack",
+    "Lingo Black",
+    "LingoBlack Team",
+    "The LingoBlack team",
+    "lingoblack_official",
+    "L.i.n.g.o.B.l.a.c.k",
+    "LingoBIack",
+    "Ling0Black",
+    "LingoB1ack",
+    "L\u0456ngoBlack",
+    "ＬｉｎｇｏＢｌａｃｋ",
+    "𝐋𝐢𝐧𝐠𝐨𝐁𝐥𝐚𝐜𝐤",
+    "Lingo\u200BBlack",
+    "Klopo",
+    "KLOPODO",
+    "Klopodo the smith",
+    "Kl0po",
+    "K l o p o",
   ])("refuses %s", (name) => {
     expect(isReservedDisplayName(name)).toBe(true)
   })
 
   it.each([
     "Ana",
-    "Emily",
-    "Emilia",
-    "Mel",
-    "Mimi",
-    "Melissa",
-    "Lemli",
-    "memo",
+    "Lingo",
+    "Black",
+    "Jack Black",
+    "Blackwell",
+    "Lingoda",
+    "Klop",
+    "Kloe",
+    "Polo",
   ])("allows %s", (name) => {
     expect(isReservedDisplayName(name)).toBe(false)
   })
@@ -112,11 +114,11 @@ describe("displayNameSchema", () => {
     ])
   })
 
-  it("says a name is kept for the Memli team", () => {
-    const result = displayNameSchema.safeParse("Memli Team")
+  it("says a name is kept for the LingoBlack team", () => {
+    const result = displayNameSchema.safeParse("LingoBlack Team")
 
     expect(result.error?.issues.map((issue) => issue.message)).toEqual([
-      "That name is kept for the Memli team. Choose another one.",
+      "That name is kept for the LingoBlack team. Choose another one.",
     ])
   })
 

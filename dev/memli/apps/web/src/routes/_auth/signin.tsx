@@ -24,6 +24,7 @@ import {
 import { FormField } from "./-components/FormField"
 import { refusalMessage } from "./-components/auth-messages"
 import { useAuthForm, validateWith } from "./-components/use-auth-form"
+import { BRAND } from "@workspace/schemas/brand"
 
 type AuthSearch = {
   /** Where to go once signed in: a path on this site, checked by `safeReturnPath`. */
@@ -55,7 +56,7 @@ const messages = {
   password: "Password",
   submit: "Sign in",
   submitting: "Signing in…",
-  noAccount: "New to Memli?",
+  noAccount: `New to ${BRAND.name}?`,
   createAccount: "Create an account",
 } as const
 

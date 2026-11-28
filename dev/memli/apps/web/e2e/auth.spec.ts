@@ -215,7 +215,7 @@ test.describe("sign up", () => {
     ).toBeHidden()
   })
 
-  test("says a name that passes for Memli's is taken, before any request", async ({
+  test("says a name that passes for LingoBlack's is taken, before any request", async ({
     page,
   }) => {
     let sent = false
@@ -223,12 +223,12 @@ test.describe("sign up", () => {
       if (request.url().includes("/api/auth/")) sent = true
     })
     await fillSignUp(page, "Correct-horse-battery")
-    await page.getByLabel("Display name").fill("Memli Team")
+    await page.getByLabel("Display name").fill("LingoBlack Team")
     await page.getByRole("button", { name: "Create account" }).click()
 
     await expect(page.getByLabel("Display name")).toBeFocused()
     await expect(page.getByLabel("Display name")).toHaveAccessibleDescription(
-      /That name is kept for the Memli team\. Choose another one\./
+      /That name is kept for the LingoBlack team\. Choose another one\./
     )
     expect(sent).toBe(false)
   })
@@ -416,9 +416,9 @@ for (const [label, signUpRefusal, message] of [
     "Check the box to accept the Terms of Service.",
   ],
   [
-    "a name that passes for Memli's",
+    "a name that passes for LingoBlack's",
     { status: 400, code: "NAME_RESERVED" },
-    "That name is kept for the Memli team. Choose another one.",
+    "That name is kept for the LingoBlack team. Choose another one.",
   ],
   [
     "a code this app does not know",

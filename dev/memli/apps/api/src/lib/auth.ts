@@ -32,6 +32,7 @@ import {
   releaseInvite,
 } from "./invites"
 import { isTrustedOrigin } from "./same-origin"
+import { BRAND } from "@workspace/schemas/brand"
 
 type Auth = ReturnType<typeof betterAuth<BetterAuthOptions>>
 
@@ -79,8 +80,8 @@ function newName(body: unknown): unknown {
 }
 
 /**
- * A name Memli can save: tidied, not blank, and not one that looks like
- * Memli's own (`@workspace/schemas/auth/display-name`). Otherwise `null`.
+ * A name LingoBlack can save: tidied, not blank, and not one that passes for
+ * the product's or Klopo's (`@workspace/schemas/auth/display-name`). Otherwise `null`.
  */
 function savableName(name: string): string | null {
   const tidy = tidyDisplayName(name)
@@ -98,7 +99,7 @@ function authOptions(env: Env): BetterAuthOptions {
   const claims = new WeakMap<Request, { hash: string; claimedAt: Date }>()
 
   return {
-    appName: "Memli",
+    appName: BRAND.name,
     // The trusted origin, and `https` is what marks cookies `Secure`.
     baseURL: BETTER_AUTH_URL,
     // Locally, also the dev server opened from a phone (`isTrustedOrigin`).
@@ -109,7 +110,7 @@ function authOptions(env: Env): BetterAuthOptions {
     secret: BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
       provider: "sqlite",
-      // Memli's tables are plural: `users`, `sessions`, `accounts`.
+      // Our tables are plural: `users`, `sessions`, `accounts`.
       usePlural: true,
       schema: { users, sessions, accounts, verifications, rateLimits },
     }),
@@ -172,8 +173,8 @@ function authOptions(env: Env): BetterAuthOptions {
       },
     },
     hooks: {
-      // Memli's own rules on top of Better Auth's: the current Terms, no name that
-      // passes for Memli's, a password with a capital, lowercase and symbol, and an invite.
+      // Our own rules on top of Better Auth's: the current Terms, no name that
+      // passes for LingoBlack's, a password with a capital, lowercase and symbol, and an invite.
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-up/email" && !acceptsTerms(ctx.body)) {
           throw new APIError("BAD_REQUEST", {
@@ -187,7 +188,7 @@ function authOptions(env: Env): BetterAuthOptions {
         if (naming && typeof name === "string" && isReservedDisplayName(name)) {
           throw new APIError("BAD_REQUEST", {
             code: "NAME_RESERVED",
-            message: "That name is kept for the Memli team",
+            message: `That name is kept for the ${BRAND.name} team`,
           })
         }
         const password = newPassword(ctx.path, ctx.body)

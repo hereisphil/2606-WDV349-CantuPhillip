@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { SiteFooterNav } from "@/components/site-footer-nav"
+import { BRAND } from "@workspace/schemas/brand"
 
 export function Footer(): JSX.Element {
   return (
@@ -14,7 +15,7 @@ export function Footer(): JSX.Element {
           </h2>
           <p className="mt-4 max-w-md text-lg text-pretty text-brand-surface/75">
             Join other language learners optimizing their brains and learning
-            with Memli.
+            with {BRAND.name}.
           </p>
           {/* Every sign-up starts from a course (#198), so "start" opens the
               catalog. Not amber: the header's amber button is on screen here. */}

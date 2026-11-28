@@ -196,8 +196,8 @@ describe("POST /api/auth/sign-up/email", () => {
     expect(await api.db.select().from(users)).toHaveLength(0)
   })
 
-  it.each(["Memli", "Memli Team", "M\u0435mli", "Mem\u200Bli"])(
-    "refuses %s, which passes for Memli's own name",
+  it.each(["LingoBlack", "Lingo Black", "Ling\u043EBlack", "Klopo"])(
+    "refuses %s, which passes for the product's or Klopo's name",
     async (name) => {
       const res = await post("/sign-up/email", { ...learner, name })
 
@@ -510,10 +510,10 @@ describe("a signed-in learner changing their account", () => {
     expect(user?.name).toBe("M".repeat(64))
   })
 
-  it("can't rename themselves to a name that passes for Memli's", async () => {
+  it("can't rename themselves to a name that passes for LingoBlack's", async () => {
     const res = await post(
       "/update-user",
-      { name: "MEMLI" },
+      { name: "LINGOBLACK" },
       { Cookie: cookie }
     )
 

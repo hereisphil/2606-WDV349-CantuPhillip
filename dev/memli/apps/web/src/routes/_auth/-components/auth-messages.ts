@@ -1,3 +1,5 @@
+import { BRAND } from "@workspace/schemas/brand"
+
 /**
  * Copy for each code the auth routes can refuse with. The API sends codes,
  * never sentences, so this is the one place to translate (docs/i18n.md).
@@ -13,13 +15,13 @@ const refusals: Partial<Record<string, string>> = {
   PASSWORD_TOO_WEAK: "Add a capital letter, a lowercase letter and a symbol.",
   PASSWORD_TOO_SHORT: "Password must be at least 8 characters.",
   PASSWORD_TOO_LONG: "Use 128 characters or fewer.",
-  NAME_RESERVED: "That name is kept for the Memli team. Choose another one.",
+  NAME_RESERVED: `That name is kept for the ${BRAND.name} team. Choose another one.`,
   TERMS_NOT_ACCEPTED: "Check the box to accept the Terms of Service.",
   // One sentence for unknown, used and revoked codes, as the API sends one code.
   INVITE_INVALID:
     "That invite code doesn't work. Check it against your invitation.",
   RATE_LIMITED: "Too many tries. Wait a moment, then try again.",
-  NETWORK_ERROR: "We couldn't reach Memli. Check your connection.",
+  NETWORK_ERROR: `We couldn't reach ${BRAND.name}. Check your connection.`,
 }
 
 const fallback = "Something went wrong. Try again."

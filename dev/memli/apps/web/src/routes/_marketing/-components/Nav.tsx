@@ -256,13 +256,13 @@ export function Nav(): JSX.Element {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 lg:hidden">
         <Link
           to="/"
-          className="text-xl font-semibold"
+          className="flex min-h-11 items-center"
           onClick={() => {
             scrollWindowToTop()
             setMobileOpen(false)
           }}
         >
-          Memli
+          <BrandMark />
         </Link>
 
         <div className="flex items-center gap-1">

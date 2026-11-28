@@ -1,4 +1,4 @@
-const REALM = "Memli Staging"
+const REALM = "LingoBlack Staging"
 
 function unauthorized(message: string): Response {
   return new Response(message, {
