@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <title>LingoBlack</title>
+  <defs>
+    <radialGradient id="ground" cx="24%" cy="50%" r="80%">
+      <stop offset="0" stop-color="#252932" />
+      <stop offset="0.45" stop-color="#101319" />
+      <stop offset="1" stop-color="#030407" />
+    </radialGradient>
+    <filter id="wide" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2.2" />
+    </filter>
+    <filter id="rim" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="0.3" />
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ground)" />
+  <g transform="translate(120 155) scale(10)">
+    <path fill="#a5c5ff" fill-opacity="0.5" filter="url(#wide)" d="M16 1 28 16 16 31 4 16Z" />
+    <path fill="none" stroke="#f9fafd" stroke-opacity="0.55" stroke-width="0.4" filter="url(#rim)" d="M16 1 28 16 16 31 4 16Z" />
+    <path fill="#030407" d="M16 1 28 16 16 31 4 16Z" />
+    <path fill="#424854" d="M16 1 4 16 16 12.5Z" />
+    <path fill="#424854" fill-opacity="0.55" d="M16 1 16 12.5 28 16Z" />
+    <path fill="#424854" fill-opacity="0.28" d="M4 16 16 31 16 12.5Z" />
+    <path fill="#fec71d" d="M4 16 16 1 28 16 16 3.6Z" />
+  </g>
+  <text x="470" y="318" font-family="Inter Variable, Inter, sans-serif" font-size="128" letter-spacing="-3" fill="#f9fafd"><tspan font-weight="500">Lingo</tspan><tspan font-weight="900">Black</tspan></text>
+  <text x="476" y="398" font-family="Inter Variable, Inter, sans-serif" font-size="40" font-weight="500" fill="#cdd4e3">Stop Brute-Forcing Your Vocabulary.</text>
+</svg>
