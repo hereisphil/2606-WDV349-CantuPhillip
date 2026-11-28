@@ -102,7 +102,7 @@ Answered by the owner on 2026-11-28.
 | 6 | Where is the proverb hidden? | **The 404 page,** with a link to where the proverb comes from | The not-found screen in `apps/web/src/routes/__root.tsx` |
 | 7 | Which domains? | **`lingoblack.com`, bought 2026-11-28** through Cloudflare Registrar, in the same account as the Workers | 11.17 USD a year, renews 2027-11-28, auto-renew on. No other domain was bought |
 
-Still open, and both the owner's: one handle to use everywhere, and the read-aloud test. The trademark search, the Facebook page and the handles were checked the same day ([decision.md](./decision.md)).
+Still open, and the owner's: the read-aloud test. The trademark search, the Facebook page and the handles were checked the same day, and the handle is `lingoblackapp` ([decision.md](./decision.md)).
 
 ---
 
@@ -114,12 +114,12 @@ Nothing here needs code, and nothing after it should start until the first item 
 
 1. **Trademark.** Search the USPTO trademark database for LINGOBLACK, LINGO BLACK and KLOPODO in classes 9 (software) and 41 (education). Done 2026-11-28: no exact match. A live mark with this name for language-learning software would have stopped this plan.
 2. **The Facebook page.** Open "Lingo Black- SA" (@LingoBlackOfficial) and record what it is. Done 2026-11-28: a South African musician.
-3. **Handles.** Check X, LinkedIn, Instagram, YouTube and GitHub. Checked 2026-11-28: `LingoBlack` is taken on X. Still to do: pick one fallback (`lingoblackapp`, `getlingoblack`) that is free on all of them, and use it everywhere.
+3. **Handles.** Check X, LinkedIn, Instagram, YouTube and GitHub. Done 2026-11-28: `LingoBlack` is taken on X, so the handle is `lingoblackapp` everywhere. Each network is confirmed when it is claimed in Stage 6.
 4. **Say it aloud.** Ask five people to read "LingoBlack" and "Klopodo" cold. Mnemno failed this test.
 5. **Buy `lingoblack.com`** and add it to Cloudflare. Done 2026-11-28. This was also the first task of #175.
 6. **Answer the open questions** and record the answers in this file. Done 2026-11-28, see above.
 
-Exit: the trademark result is written down, the domain is owned, and the seven questions have answers. All three are done. What is left of Stage 0 is the handle and the read-aloud test, and neither blocks the build.
+Exit: the trademark result is written down, the domain is owned, and the seven questions have answers. All three are done. What is left of Stage 0 is the read-aloud test, which does not block the build.
 
 ### Stage 1: docs
 
@@ -212,7 +212,7 @@ Exit: `https://lingoblack.com` serves production from `lingoblack-production`, s
 
 ### Stage 6: off the site
 
-1. **Claim the handle** on each network, make the LinkedIn Page, and set the repository description.
+1. **Claim `lingoblackapp`** on each network, make the LinkedIn Page, and set the repository description.
 2. **Update the open issues** that wait on "the brand decision" (#212, #213, #214) or name Memli in their titles (#211, #212, #214). Change the wording, not the scope.
 3. **Search engines.** Add `lingoblack.com` to Google Search Console and Bing Webmaster Tools as #212 plans.
 4. **Answer engines.** Run the four branded prompts from [aeo.md](../aeo.md) with the new name, with web search on and off, and log what each assistant says "LingoBlack" is. On day one the honest expectation is that they describe something else or nothing.

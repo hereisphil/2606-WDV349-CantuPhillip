@@ -89,7 +89,7 @@ Phases can **overlap lightly** (e.g. i18n schema habits during Phase 1), but **d
 - [x] Domain bought: `lingoblack.com` (2026-11-28)
 - [x] Trademark searched: no exact match for LINGOBLACK or KLOPODO in classes 9 and 41 (2026-11-28)
 - [x] Logo drawn: the black diamond mark (#215, Stage 2)
-- [ ] One handle picked for every network (`LingoBlack` is taken on X)
+- [x] One handle picked for every network: `lingoblackapp` (`LingoBlack` is taken on X)
 - [ ] README + marketing chrome + Cursor brand section updated together
 - [ ] This roadmap’s brand note refreshed
 

@@ -322,7 +322,7 @@ Four stages. Each waits on the gate named in its heading.
 
 ### Stage 0: set up (now, 0 USD)
 
-- **The brand is decided: LingoBlack** (2026-11-28, #215). Still to do: check the trademark, and the handle on X and LinkedIn ([rebranding/decision.md](./rebranding/decision.md)).
+- **The brand is decided: LingoBlack** (2026-11-28, #215). The trademark search found no exact match, and the handle is `lingoblackapp` on every network, because `LingoBlack` is taken on X ([rebranding/decision.md](./rebranding/decision.md)).
 - **Tidy the owner's X and LinkedIn profiles:** one line on what Memli is, and the link.
 - **Write a bank of posts:** twelve words of the week, taken from the two courses, and four building-in-public posts, taken from the R-notes.
 - **Request a SCORE mentor** and send this plan.
@@ -405,7 +405,7 @@ Small on purpose. Memli is invite-only, and the first goal is to learn which cha
 
 | When | Target |
 | --- | --- |
-| End of Stage 0 | The trademark and the handle are checked for LingoBlack, 16 posts are written, and a mentor has read this plan |
+| End of Stage 0 | `lingoblackapp` is claimed on X and LinkedIn, 16 posts are written, and a mentor has read this plan |
 | 30 days into Stage 1 | 12 posts on X and 4 on LinkedIn. Every link tagged. 25 invite codes handed out in labeled batches |
 | 90 days into Stage 1 | 100 visits with a known source. 25 sign-ups. 10 learners who finished a session. One channel named as the best by learners per hour |
 | 30 days into Stage 2 | 100 cards given out and at least 10 scans. One class pack accepted. The AlternativeTo listing submitted |

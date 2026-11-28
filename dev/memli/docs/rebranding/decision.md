@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [research.md](./research.md) · [plan.md](./plan.md) · issue #215
 
-**Status:** decided by the owner on 2026-11-28. `lingoblack.com` was bought the same day, and the owner ran the trademark and social checks (see Checks done on 2026-11-28). Nothing found stops the name. Still open: one handle to use everywhere, and the read-aloud test.
+**Status:** decided by the owner on 2026-11-28. `lingoblack.com` was bought the same day, and the owner ran the trademark and social checks (see Checks done on 2026-11-28). Nothing found stops the name. Still open: the read-aloud test.
 
 ---
 
@@ -116,7 +116,6 @@ The full list, with availability, is in [research.md](./research.md).
 
 | Question | Who | Blocks |
 | --- | --- | --- |
-| Which handle is used everywhere? `LingoBlack` is taken on X, and the musician uses `lingoblack_official`. A fallback such as `lingoblackapp` has not been checked on any network | Owner | The LinkedIn Page and printed cards in #213 |
 | Is LingoBlack too close to one of the live LINGO marks to register as a trademark? A search can't answer that | A trademark attorney, if and when the owner wants to register the name. It costs money and is not planned | Registering the name. Not using it |
 | Can five people read "LingoBlack" and "Klopodo" aloud, cold, and get them right? | Owner | Nothing, but Mnemno failed this test |
 | Who draws Klopo, and when? The diamond is drawn in SVG now and Klopo comes later | Owner | Klopo appearing anywhere |
@@ -163,7 +162,7 @@ USPTO Trademark Search (`tmsearch.uspto.gov`), filtered to classes 009 (software
 **What follows.**
 
 1. **Lingo Black is a performer's name, not a product.** It is a different field, in another country, with no US registration found.
-2. **The plain handle is gone on X,** so one handle everywhere needs a fallback, and it should not use "official".
+2. **The plain handle is gone on X,** so the owner chose `lingoblackapp` for every network.
 3. **"LB" stays shorthand** (naming rule 6).
 
 ---
@@ -178,6 +177,8 @@ USPTO Trademark Search (`tmsearch.uspto.gov`), filtered to classes 009 (software
 | Where is the proverb? | On the 404 page, with a link to its source |
 | Who are the starter mnemonics credited to? | Klopo, and the author's id becomes `usr_klopo` |
 | Where does "Memli" remain when this is done? | Only in git history and a few dated documents that record how the product evolved. Not in the app, the code, the data or Cloudflare. The owner: the domain is bought, the name is settled, and there are no plans to pivot |
+| The handle | `lingoblackapp`, on every network. `LingoBlack` is taken on X, and the musician uses `lingoblack_official`. GitHub had `lingoblackapp` free on 2026-11-28. The other networks are confirmed as each one is claimed (Stage 6) |
+| "LB" | Shorthand in text only, never a logo (naming rule 6) |
 
 The rest of the owner's answers are engineering decisions and live in [plan.md](./plan.md).
 
