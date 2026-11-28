@@ -262,7 +262,8 @@ export function Nav(): JSX.Element {
             setMobileOpen(false)
           }}
         >
-          <BrandMark />
+          {/* Under 400 px the word would push "Sign in" onto two lines. The hero shows it in full. */}
+          <BrandMark wordClassName="sr-only min-[25rem]:not-sr-only" />
         </Link>
 
         <div className="flex items-center gap-1">
