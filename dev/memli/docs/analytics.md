@@ -1,6 +1,6 @@
 # Analytics
 
-**Related:** [roadmap.md](./roadmap.md) · [security.md](./security.md) · [mobile.md](./mobile.md) · [architecture.md](./architecture.md) · [seo.md](./seo.md) · issue #211
+**Related:** [roadmap.md](./roadmap.md) · [security.md](./security.md) · [mobile.md](./mobile.md) · [architecture.md](./architecture.md) · [seo.md](./seo.md) · [marketing.md](./marketing.md) · issue #211 · issue #213
 
 **Status:** decided 2026-11-27, not built yet. The work is tracked in #211.
 

@@ -1,6 +1,6 @@
 # SEO
 
-**Related:** [analytics.md](./analytics.md) · [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md) · [i18n.md](./i18n.md) · [product-ux.md](./product-ux.md) · issue #212 · issue #178
+**Related:** [analytics.md](./analytics.md) · [marketing.md](./marketing.md) · [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md) · [i18n.md](./i18n.md) · [product-ux.md](./product-ux.md) · issue #212 · issue #178 · issue #213
 
 **Status:** decided 2026-11-27, not built yet. The work is tracked in #212.
 

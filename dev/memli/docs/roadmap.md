@@ -314,6 +314,7 @@ Today `apps/web` and `apps/api` exist among the apps; that is expected.
 | Reactotron | Dev-only; lean toward RN timing | Always-on in production | Zero user impact; DX only |
 | Analytics | PostHog Cloud (EU, free plan) in cookieless mode, production only (#211, 2026-11-27) | Plausible (9 USD a month), Google Analytics (needs a cookie banner) | Free, no banner, and an official Expo SDK for Phase 4. Detail: [analytics.md](./analytics.md) |
 | SEO | 14 specific keywords, one page each, with metadata in one table and no keywords meta tag. Google, the Bing family and Brave (#212, 2026-11-27) | Generic keywords ("learn Spanish"), Google only, paid keyword tools | A new site can't win generic terms, Bing's index also feeds Yahoo, DuckDuckGo and Copilot, and the budget is 0 USD. Rendering stays with #178. Detail: [seo.md](./seo.md) |
+| Marketing | X and LinkedIn first, posted by the owner. Reddit and Discord in a small dose. Offline: meetups, mnemonic cards with a QR code, class packs. Experts hired to advise, not to post (#213, 2026-11-27) | Facebook and Instagram, paid ads, ad pixels, a hired social media manager | The owner will keep those two channels up, a pixel would break the no-cookies promise, and the budget starts at 0 USD. Detail: [marketing.md](./marketing.md) |
 
 When a major decision flips, update this table and the relevant deep-dive in the same PR.
 
