@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stage 1 and Stage 2 are done, apart from Klopo's art. Stage 3 is next. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1, 2 and 3 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app. Stage 4 (internal names) is next. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/memli/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 

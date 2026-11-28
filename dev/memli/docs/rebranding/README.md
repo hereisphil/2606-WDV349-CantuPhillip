@@ -2,11 +2,11 @@
 
 **Related:** [roadmap.md](../roadmap.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [architecture.md](../architecture.md) · issue #215 · issue #175
 
-**Status:** decided 2026-11-28, and the domain was bought the same day. Being built in #215: Stage 1 (docs) and Stage 2 (identity) are done, apart from Klopo's art.
+**Status:** decided 2026-11-28, and the domain was bought the same day. Being built in #215: the docs, the identity and the name in the app are done, apart from Klopo's art. Internal names and Cloudflare are next.
 
 The product's name changes from Memli to **LingoBlack**. Its mascot is **Klopodo**, "Klopo" for short, a blacksmith. This folder holds the research behind that choice, the decision itself, and the plan to carry it through the app, the code, Cloudflare and the docs.
 
-Until the rename ships, the app, the code and the addresses still say Memli. That is expected. The other docs name the decision and point here.
+On the `215-branding-lingoblack_rebrand` branch, everything a learner sees says LingoBlack. The code's internal names, the Cloudflare Workers and the addresses still say Memli until Stages 4 and 5, and the live beta keeps the old name until this work is deployed.
 
 ---
 
