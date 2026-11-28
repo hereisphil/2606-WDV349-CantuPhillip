@@ -73,7 +73,7 @@ Rules:
 
 ## Klopo: the rules so far
 
-A full character brief is a Stage 2 task in [plan.md](./plan.md). These hold until it is written:
+The full character brief is [`docs/designs/identity/klopo.md`](../../../../docs/designs/identity/klopo.md). The short version:
 
 - **He is a blacksmith.** Not an animal, not an anvil with a face.
 - **He is on the learner's side.** He never mocks a wrong answer, a missed day or another app's users.
@@ -106,7 +106,7 @@ The full list, with availability, is in [research.md](./research.md).
 
 1. **The name is ambiguous in search today.** Google answers "lingoblack" with "Did you mean" and calls it ambiguous: gloves, a speaker and boots in a colour called "Lingo Black", a song, and a Facebook page. None is a language product. A real site at `lingoblack.com` should take the one-word search in time. That is a judgment, not a measurement, and #212 measures it.
 2. **"Lingo" is a crowded word.** More than a dozen language apps use it, and several unrelated owners hold LINGO by itself as a US trademark in software and entertainment (see Checks done). It costs nothing in search ranking, but it makes the name less distinctive.
-3. **The interface may need work.** A black brand does not need a black interface, but the owner expects a real pass on colours that still meets accessibility and translation rules. [plan.md](./plan.md) keeps that as its own stage, separate from the rename.
+3. **The interface needed work.** The owner expected a real pass on colours that still meets accessibility and translation rules. It turned out to be a token change: the hero and the dark theme moved from navy to black with no component edits, and every contrast pairing still passes.
 4. **A rename resets brand search.** Every brand search and every title starts again ([seo.md](../seo.md)). It is cheap now, with a small invite-only beta, and gets dearer with every month.
 5. **Someone else is called Lingo Black.** A musician in South Africa performs under the name and holds the "official" handles, and an old personal account holds @LingoBlack on X. Neither is a product. A search or an assistant may still answer about the musician, which is one more reason the product is always written as one word.
 
@@ -118,7 +118,7 @@ The full list, with availability, is in [research.md](./research.md).
 | --- | --- | --- |
 | Is LingoBlack too close to one of the live LINGO marks to register as a trademark? A search can't answer that | A trademark attorney, if and when the owner wants to register the name. It costs money and is not planned | Registering the name. Not using it |
 | Can five people read "LingoBlack" and "Klopodo" aloud, cold, and get them right? | Owner | Nothing, but Mnemno failed this test |
-| Who draws Klopo, and when? The diamond is drawn in SVG now and Klopo comes later | Owner | Klopo appearing anywhere |
+| Who draws Klopo, and when? He has a [character brief](../../../../docs/designs/identity/klopo.md) and no art. The brief recommends hiring an illustrator when there is a budget | Owner | Klopo appearing anywhere |
 
 ---
 
@@ -172,8 +172,8 @@ USPTO Trademark Search (`tmsearch.uspto.gov`), filtered to classes 009 (software
 | Question | Answer |
 | --- | --- |
 | The domain | `lingoblack.com`, bought through Cloudflare Registrar in the account that runs the Workers. 11.17 USD a year, renews 2027-11-28. `klopodo.com` and `lingoblack.app` were not bought |
-| Does the app go black? | Only the mark, for now. A darker palette is a later design task |
-| Who draws the mark? | It is drawn in SVG, in the repository. The brief: luxury, premium, and it should feel difficult |
+| Does the app go black? | Yes, where it was navy. The hero is black in both themes and the dark theme runs on a near-black ramp. The light theme's page stays light, amber stays the one main action, and blue stays for links and progress. Done 2026-11-28 |
+| Who draws the mark? | It is drawn in SVG, in the repository. The brief: luxury, premium, and it should feel difficult. Done 2026-11-28: [`docs/designs/identity/`](../../../../docs/designs/identity/README.md) |
 | Where is the proverb? | On the 404 page, with a link to its source |
 | Who are the starter mnemonics credited to? | Klopo, and the author's id becomes `usr_klopo` |
 | Where does "Memli" remain when this is done? | Only in git history and a few dated documents that record how the product evolved. Not in the app, the code, the data or Cloudflare. The owner: the domain is bought, the name is settled, and there are no plans to pivot |

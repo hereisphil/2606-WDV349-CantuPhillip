@@ -49,6 +49,14 @@ These are floors, not a style guide. Each one exists because a real screen broke
 - Add a `?preview=` state for each case worth looking at: empty, long text, large numbers. Add its name to `dashboard-previews.ts` or `study-previews.ts` and the axe, floors and pseudo-localization specs pick it up. A new route adds its path to those three specs in `apps/web/e2e/`.
 - A DEV-only tool is gated with `import.meta.env.DEV`, carries `data-dev-only` on its root, and is listed in the lint exemption in `apps/web/eslint.config.js`.
 
+## Brand
+
+- The logo is `BrandMark`: the black diamond and "LingoBlack" in two weights. Never a stock icon, never an outline around the diamond, never "LB" as a logo. The drawing and its colors: `docs/designs/identity/README.md` in the repository root.
+- The mark's colors are the `mark-*` tokens. On a dark surface it is the same stone with lighter facets and `mark-halo`, not a different logo.
+- Black comes from the ink ramp through roles (`bg-hero`, `bg-background`, `bg-card`). Never `bg-black` or a hex value.
+- The hero is black in both themes, and the amber button is still the one main action on it.
+- Klopo has no art yet. Do not add a placeholder character, an icon or an emoji in his place. His voice and where he may appear: `docs/designs/identity/klopo.md`.
+
 ## Enforcement
 
 | Floor | Checked by |

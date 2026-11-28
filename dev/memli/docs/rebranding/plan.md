@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stage 1 is done, Stage 2 has started. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stage 1 and Stage 2 are done, apart from Klopo's art. Stage 3 is next. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/memli/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 
@@ -97,7 +97,7 @@ Answered by the owner on 2026-11-28.
 | 1 | Rename the D1 databases? | **Yes.** `lingoblack-production` and `lingoblack-staging` | The recommendation was to keep the old names. The owner chose a clean rename. No rename command was found, so the data is exported and imported into new databases during the cutover, with the old ones kept for 30 days (Stage 5) |
 | 2 | Who are the starter mnemonics credited to? | **Klopo**, and the id changes too | The author row becomes id `usr_klopo`, name "Klopo", email `authors@lingoblack.invalid`. The recommendation was to leave the id, since nobody sees it. The owner chose to rename it: nothing in the data keeps the old name |
 | 3 | Keep reading the old course format tag? | **No. Rename outright** to `lingoblack-course/1` | The only course files are the two in this repository |
-| 4 | Does the app go black? | **Only the mark, for now.** The tokens stay for the rename. Moving the navy hero and dark background toward black is a Stage 2 design task | Stage 3 is not blocked by design |
+| 4 | Does the app go black? | **Yes, where it was navy,** as a Stage 2 design task | Done 2026-11-28. The hero is black in both themes and the dark theme uses a near-black ramp. Only tokens changed, so Stage 3 was never blocked |
 | 5 | Draw the identity or hire? | **Draw the diamond as SVG now. Klopo comes later** | The owner's brief for the mark: far more luxury and premium than a stock icon, and it should feel difficult. It also becomes the first real favicon |
 | 6 | Where is the proverb hidden? | **The 404 page,** with a link to where the proverb comes from | The not-found screen in `apps/web/src/routes/__root.tsx` |
 | 7 | Which domains? | **`lingoblack.com`, bought 2026-11-28** through Cloudflare Registrar, in the same account as the Workers | 11.17 USD a year, renews 2027-11-28, auto-renew on. No other domain was bought |
@@ -140,7 +140,7 @@ Exit: no doc calls FluentVine the planned brand, and each one that touches the b
 6. **Klopo's art.** At least one pose that works small.
 7. **Write it down.** Update `.cursor/rules/ui-design.mdc` and add the identity to `docs/designs/`.
 
-Exit: the mark, the icons and the palette decision exist. Klopo's art can follow later, because nothing ships with a placeholder character.
+Exit: the mark, the icons and the palette decision exist. Klopo's art can follow later, because nothing ships with a placeholder character. Reached 2026-11-28. The result is documented in [`docs/designs/identity/`](../../../../docs/designs/identity/README.md).
 
 Stage 2 and Stage 3 can run side by side, because the rename ships on today's colours (decision 4).
 

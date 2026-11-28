@@ -2,7 +2,7 @@
 
 **Related:** [roadmap.md](../roadmap.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [architecture.md](../architecture.md) · issue #215 · issue #175
 
-**Status:** decided 2026-11-28, and the domain was bought the same day. Being built in #215.
+**Status:** decided 2026-11-28, and the domain was bought the same day. Being built in #215: Stage 1 (docs) and Stage 2 (identity) are done, apart from Klopo's art.
 
 The product's name changes from Memli to **LingoBlack**. Its mascot is **Klopodo**, "Klopo" for short, a blacksmith. This folder holds the research behind that choice, the decision itself, and the plan to carry it through the app, the code, Cloudflare and the docs.
 
@@ -16,7 +16,7 @@ Until the rename ships, the app, the code and the addresses still say Memli. Tha
 | --- | --- |
 | Product name | **LingoBlack**. One word, capital L and capital B. Short form "LB" |
 | What "Black" means | The black diamond: the sign for an expert run on a ski trail. Green is the easy run |
-| The mark | A black diamond |
+| The mark | A black diamond, drawn and in the app. The identity is documented in [`docs/designs/identity/`](../../../../docs/designs/identity/README.md) |
 | Mascot | **Klopodo**, "Klopo". A blacksmith. *Klopodo* is Esperanto for effort |
 | Easter egg | Zamenhof's proverb "Forĝu feron dum ĝi estas varmega": forge the iron while it is hot |
 | Who it is for | Serious learners who accept that recall is hard work. The name sets the standard, Klopo makes it welcoming |
