@@ -15,7 +15,7 @@ beforeEach(() => {
   db = migratedDatabase()
   db.exec(`
     INSERT INTO users (id, name, email)
-      VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.memli.test');
+      VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
     INSERT INTO courses (id, title, learning_language, answer_language)
       VALUES ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en');
     INSERT INTO cards (id, course_id, position, term, part_of_speech, gender,
@@ -242,7 +242,7 @@ describe("enrollments", () => {
 
     db.exec(`
       INSERT INTO users (id, name, email)
-        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.memli.test')`)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test')`)
     db.exec(enrollmentRow)
     db.exec("DELETE FROM courses WHERE id = 'spanish-core-1000'")
     expect(count("enrollments")).toBe(0)
@@ -365,7 +365,7 @@ describe("language columns", () => {
       column: "users.ui_locale",
       insert: (tag: string) => `
         INSERT INTO users (id, name, email, ui_locale)
-          VALUES ('usr_2', 'Ana', 'ana@memli.test', ${tag})`,
+          VALUES ('usr_2', 'Ana', 'ana@lingoblack.test', ${tag})`,
       update: (tag: string) =>
         `UPDATE users SET ui_locale = ${tag} WHERE id = 'usr_prototype_01'`,
     },

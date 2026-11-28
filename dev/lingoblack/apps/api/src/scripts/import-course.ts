@@ -133,7 +133,7 @@ const statements = importStatements(file, {
   now: new Date(),
   removeMissing: options.removeMissing,
 })
-const dir = mkdtempSync(join(tmpdir(), "memli-import-"))
+const dir = mkdtempSync(join(tmpdir(), "lingoblack-import-"))
 const sqlPath = join(dir, `${file.course.courseId}.sql`)
 try {
   writeFileSync(sqlPath, `${statements.join(";\n")};\n`)

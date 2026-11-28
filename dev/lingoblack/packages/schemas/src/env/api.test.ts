@@ -4,7 +4,7 @@ import { apiEnvSchema } from "./api"
 
 const valid = {
   BETTER_AUTH_SECRET: "0123456789abcdef0123456789abcdef",
-  BETTER_AUTH_URL: "https://memli.example",
+  BETTER_AUTH_URL: "https://lingoblack.example",
 }
 
 describe("apiEnvSchema", () => {
@@ -25,8 +25,11 @@ describe("apiEnvSchema", () => {
     ["a missing secret", { BETTER_AUTH_SECRET: undefined }],
     ["a short secret", { BETTER_AUTH_SECRET: "too-short" }],
     ["a missing origin", { BETTER_AUTH_URL: undefined }],
-    ["plain http on a real host", { BETTER_AUTH_URL: "http://memli.example" }],
-    ["something that is not a URL", { BETTER_AUTH_URL: "memli.example" }],
+    [
+      "plain http on a real host",
+      { BETTER_AUTH_URL: "http://lingoblack.example" },
+    ],
+    ["something that is not a URL", { BETTER_AUTH_URL: "lingoblack.example" }],
   ])("refuses %s", (_label, change) => {
     expect(apiEnvSchema.safeParse({ ...valid, ...change }).success).toBe(false)
   })

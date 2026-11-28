@@ -45,8 +45,8 @@ async function tableExists(table: string): Promise<boolean> {
  */
 const firstMigrationRows = [
   `INSERT INTO users (id, name, email) VALUES
-     ('usr_prototype_01', 'Phillip', 'learner@prototype.memli.test'),
-     ('usr_seed_lucia_m', 'lucia_m', 'lucia_m@seed.memli.test')`,
+     ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test'),
+     ('usr_seed_lucia_m', 'lucia_m', 'lucia_m@seed.lingoblack.test')`,
   `INSERT INTO courses (id, title, learning_language, answer_language) VALUES
      ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en'),
      ('french-travel-phrases', 'French Travel Phrases', 'fr', 'en')`,

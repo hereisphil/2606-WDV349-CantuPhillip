@@ -35,7 +35,7 @@ import { stubBreachedPasswords, stubBreachListOutage } from "./test-breach-list"
 
 const learner = {
   name: "Ana",
-  email: "ana@memli.test",
+  email: "ana@lingoblack.test",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
   inviteCode: testInviteCode(),
@@ -97,7 +97,7 @@ describe("POST /api/auth/sign-up/email", () => {
     const [user] = await api.db.select().from(users)
     expect(user).toMatchObject({
       name: "Ana",
-      email: "ana@memli.test",
+      email: "ana@lingoblack.test",
       emailVerified: false,
       uiLocale: "en",
     })
@@ -285,7 +285,7 @@ describe("invite codes", () => {
 
     const res = await post("/sign-up/email", {
       ...learner,
-      email: "ben@memli.test",
+      email: "ben@lingoblack.test",
     })
 
     expect(res.status).toBe(400)
@@ -304,7 +304,7 @@ describe("invite codes", () => {
 
   it("makes exactly one account when two sign-ups race with one code", async () => {
     const results = await Promise.all(
-      ["ana@memli.test", "ben@memli.test"].map((email) =>
+      ["ana@lingoblack.test", "ben@lingoblack.test"].map((email) =>
         post("/sign-up/email", { ...learner, email })
       )
     )
@@ -404,7 +404,7 @@ describe("POST /api/auth/sign-in/email", () => {
       password: "not the password",
     })
     const unknownEmail = await post("/sign-in/email", {
-      email: "nobody@memli.test",
+      email: "nobody@lingoblack.test",
       password: learner.password,
     })
 

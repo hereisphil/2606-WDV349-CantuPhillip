@@ -3,7 +3,7 @@
  * survives a detour through the catalog before sign-up. Never sent anywhere else.
  */
 
-const STORAGE_KEY = "memli.invite"
+const STORAGE_KEY = "lingoblack.invite"
 
 /** Keeps `code` for this tab, when it is a non-blank string. */
 export function keepInvite(code: unknown): void {

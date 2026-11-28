@@ -134,7 +134,7 @@ describe("what the check leaves alone", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: "Ana",
-          email: "ana@memli.test",
+          email: "ana@lingoblack.test",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
           inviteCode: testInviteCode(),
@@ -167,7 +167,10 @@ describe("the local network", () => {
   })
 
   it("is never trusted once Memli is deployed", () => {
-    for (const appUrl of ["https://memli.app", "https://localhost.memli.app"]) {
+    for (const appUrl of [
+      "https://lingoblack.app",
+      "https://localhost.lingoblack.app",
+    ]) {
       expect(isTrustedOrigin("http://192.168.1.105:5173", appUrl)).toBe(false)
       expect(isTrustedOrigin("http://192.168.1.105", appUrl)).toBe(false)
     }
@@ -184,7 +187,7 @@ describe("the local network", () => {
         },
         body: JSON.stringify({
           name: "Ana",
-          email: "ana@memli.test",
+          email: "ana@lingoblack.test",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
           inviteCode: testInviteCode(),
@@ -195,7 +198,10 @@ describe("the local network", () => {
 
     expect(res.status).toBe(200)
     expect(
-      await api.db.select().from(users).where(eq(users.email, "ana@memli.test"))
+      await api.db
+        .select()
+        .from(users)
+        .where(eq(users.email, "ana@lingoblack.test"))
     ).toHaveLength(1)
   })
 
@@ -210,7 +216,7 @@ describe("the local network", () => {
         },
         body: JSON.stringify({
           name: "Ana",
-          email: "ana@memli.test",
+          email: "ana@lingoblack.test",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
           inviteCode: testInviteCode(),

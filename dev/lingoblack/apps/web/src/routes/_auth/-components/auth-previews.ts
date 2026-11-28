@@ -21,7 +21,7 @@ export type AuthPreview = {
 const filled = {
   inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6YD",
   name: "Ana",
-  email: "ana@memli.test",
+  email: "ana@lingoblack.test",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
 }

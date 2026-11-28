@@ -178,8 +178,8 @@ export const AUTHOR_ID = "usr_author"
 /** The viewer and one mnemonic author. */
 export async function addUsers(db: Database): Promise<void> {
   await db.insert(users).values([
-    { id: VIEWER_ID, name: "Phillip", email: "learner@memli.test" },
-    { id: AUTHOR_ID, name: "lucia_m", email: "lucia_m@memli.test" },
+    { id: VIEWER_ID, name: "Phillip", email: "learner@lingoblack.test" },
+    { id: AUTHOR_ID, name: "lucia_m", email: "lucia_m@lingoblack.test" },
   ])
 }
 

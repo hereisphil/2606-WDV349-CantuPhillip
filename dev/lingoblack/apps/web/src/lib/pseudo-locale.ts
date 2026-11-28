@@ -5,7 +5,7 @@
 
 type PseudoMode = "long" | "rtl" | "cjk"
 
-const STORAGE_KEY = "memli:pseudo"
+const STORAGE_KEY = "lingoblack:pseudo"
 const MODES: readonly PseudoMode[] = ["long", "rtl", "cjk"]
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE"])
 

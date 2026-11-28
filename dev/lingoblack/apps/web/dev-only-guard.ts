@@ -22,7 +22,7 @@ function source(id: string): string {
  */
 export function devOnlyGuard(): Plugin {
   return {
-    name: "memli:dev-only-guard",
+    name: "lingoblack:dev-only-guard",
     apply: "build",
     generateBundle(_options, bundle) {
       const chunks = Object.values(bundle).filter(

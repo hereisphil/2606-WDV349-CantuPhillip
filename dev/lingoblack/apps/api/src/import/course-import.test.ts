@@ -69,7 +69,7 @@ function cardsInOrder(): { id: string; position: number }[] {
 
 function addProgress(cardId: string): void {
   db.exec(`
-    INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@memli.test')
+    INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@lingoblack.test')
       ON CONFLICT DO NOTHING;
     INSERT INTO user_progress (user_id, card_id, state, due, last_review,
       stability, stability_fast, difficulty, reps, lapses, learning_step,
@@ -212,7 +212,7 @@ describe("importing again", () => {
   it("drops a starter mnemonic the file no longer has, never a learner's", () => {
     load(example)
     db.exec(`
-      INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@memli.test');
+      INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@lingoblack.test');
       INSERT INTO mnemonics (id, card_id, author_id, content_locale, story)
         VALUES ('mn-ana-1', 'es-kitchen-cocinar', 'usr_ana', 'en',
           '[{"kind":"plain","text":"Ana''s story"}]')`)
@@ -278,7 +278,7 @@ describe("before importing", () => {
       })
     )
     db.exec(`
-      INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@memli.test');
+      INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@lingoblack.test');
       INSERT INTO mnemonics (id, card_id, author_id, content_locale, story)
         VALUES ('mn-es-kitchen-cocinar-1', 'es-kitchen-cocinar', 'usr_ana', 'en',
           '[{"kind":"plain","text":"Mine"}]')`)

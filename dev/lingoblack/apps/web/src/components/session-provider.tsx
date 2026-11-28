@@ -9,7 +9,7 @@ const previewViewer: Viewer | null = import.meta.env.DEV
   ? {
       id: "usr_preview",
       displayName: "Phillip",
-      email: "preview@memli.test",
+      email: "preview@lingoblack.test",
       plan: "pro",
       uiLocale: "en",
     }

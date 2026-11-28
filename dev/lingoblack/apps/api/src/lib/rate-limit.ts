@@ -48,7 +48,7 @@ export async function consume(
 function addressKey(c: Context<AppEnv>, route: string): string {
   // Cloudflare sets this itself. Locally there is none, so one count is shared.
   const address = c.req.header("cf-connecting-ip") ?? "local"
-  return `memli|${route}|address:${address}`
+  return `lingoblack|${route}|address:${address}`
 }
 
 /** `429 RATE_LIMITED` with `Retry-After`, or `null` when every limit allowed it. */
@@ -80,7 +80,7 @@ export function limitRequests(
     const decisions = await Promise.all([
       consume(
         db,
-        `memli|${route}|learner:${viewerId(c)}`,
+        `lingoblack|${route}|learner:${viewerId(c)}`,
         limits.perLearner,
         now
       ),

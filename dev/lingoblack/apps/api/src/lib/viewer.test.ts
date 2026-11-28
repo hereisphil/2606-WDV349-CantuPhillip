@@ -161,7 +161,7 @@ describe("with a real sign-in", () => {
         headers: { "Content-Type": "application/json", Origin: TEST_ORIGIN },
         body: JSON.stringify({
           name: "Ana",
-          email: "ana@memli.test",
+          email: "ana@lingoblack.test",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
           inviteCode: testInviteCode(),

@@ -9,7 +9,7 @@ import { expect, test } from "./api"
 test.use({ api: { signedOut: true } })
 
 async function fillSignIn(page: Page): Promise<void> {
-  await page.getByLabel("Email address").fill("ana@memli.test")
+  await page.getByLabel("Email address").fill("ana@lingoblack.test")
   await page.getByLabel("Password").fill("Correct-horse-battery")
 }
 
@@ -24,7 +24,7 @@ const inCourse = (url: URL): boolean =>
 async function fillSignUp(page: Page, password: string): Promise<void> {
   await page.getByLabel("Invite code").fill(INVITE)
   await page.getByLabel("Display name").fill("Ana")
-  await page.getByLabel("Email address").fill("ana@memli.test")
+  await page.getByLabel("Email address").fill("ana@lingoblack.test")
   await page.getByLabel("Password").fill(password)
   await termsBox(page).check()
 }
@@ -66,7 +66,7 @@ test.describe("sign in", () => {
     await page.getByRole("button", { name: "Sign in" }).click()
 
     expect((await request).postDataJSON()).toEqual({
-      email: "ana@memli.test",
+      email: "ana@lingoblack.test",
       password: "Correct-horse-battery",
     })
   })
@@ -133,7 +133,9 @@ test.describe("a refused sign-in", () => {
     )
     await expect(page).toHaveURL(/\/signin$/)
     // What the learner typed is still there to correct.
-    await expect(page.getByLabel("Email address")).toHaveValue("ana@memli.test")
+    await expect(page.getByLabel("Email address")).toHaveValue(
+      "ana@lingoblack.test"
+    )
   })
 })
 
@@ -164,7 +166,7 @@ test.describe("sign up", () => {
     expect((await request).postDataJSON()).toEqual({
       inviteCode: INVITE,
       name: "Ana",
-      email: "ana@memli.test",
+      email: "ana@lingoblack.test",
       password: "Correct-horse-battery",
       acceptedTermsVersion: TERMS_VERSION,
     })
@@ -312,7 +314,7 @@ test.describe("an invite link", () => {
 
     const request = page.waitForRequest("**/api/auth/sign-up/email")
     await page.getByLabel("Display name").fill("Ana")
-    await page.getByLabel("Email address").fill("ana@memli.test")
+    await page.getByLabel("Email address").fill("ana@lingoblack.test")
     await page.getByLabel("Password").fill("Correct-horse-battery")
     await termsBox(page).check()
     await page.getByRole("button", { name: "Create account" }).click()
@@ -378,7 +380,7 @@ test.describe("an invite link whose code no longer works", () => {
   test("is not offered again after the API refuses it", async ({ page }) => {
     await page.goto(`${SIGNUP}&invite=${INVITE}`, { waitUntil: "networkidle" })
     await page.getByLabel("Display name").fill("Ana")
-    await page.getByLabel("Email address").fill("ana@memli.test")
+    await page.getByLabel("Email address").fill("ana@lingoblack.test")
     await page.getByLabel("Password").fill("Correct-horse-battery")
     await termsBox(page).check()
     await page.getByRole("button", { name: "Create account" }).click()

@@ -27,7 +27,7 @@ const STAGING_ORIGIN = "https://memli-staging.thereisphil.workers.dev"
 
 const learner = {
   name: "Ana",
-  email: "ana@memli.test",
+  email: "ana@lingoblack.test",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
   inviteCode: testInviteCode(),
@@ -151,7 +151,7 @@ describe("rate limiting", () => {
         "/sign-up/email",
         {
           ...learner,
-          email: `ana${String(attempt)}@memli.test`,
+          email: `ana${String(attempt)}@lingoblack.test`,
           inviteCode: testInviteCode(attempt + 1),
         },
         fromOneAddress

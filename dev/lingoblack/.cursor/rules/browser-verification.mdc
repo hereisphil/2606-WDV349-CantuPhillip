@@ -45,7 +45,7 @@ If Playwright's browser is not installed (`bunx playwright install chromium`), d
 ```bash
 "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" \
   --headless=new --disable-gpu \
-  --user-data-dir=/tmp/memli-brave-verify \
+  --user-data-dir=/tmp/lingoblack-brave-verify \
   --remote-debugging-port=9222 \
   about:blank
 ```

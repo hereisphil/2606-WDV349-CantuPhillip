@@ -25,12 +25,12 @@
 
 INSERT INTO users (id, name, email, email_verified, ui_locale)
 VALUES
-  ('usr_prototype_01', 'Phillip', 'learner@prototype.memli.test', 1, 'en'),
-  ('usr_seed_lucia_m', 'lucia_m', 'lucia_m@seed.memli.test', 1, 'en'),
-  ('usr_seed_kenji_k', 'kenji.k', 'kenji.k@seed.memli.test', 1, 'en'),
-  ('usr_seed_sam_studies', 'sam_studies', 'sam_studies@seed.memli.test', 1, 'en'),
-  ('usr_seed_dan_learns', 'dan.learns', 'dan.learns@seed.memli.test', 1, 'en'),
-  ('usr_seed_profe_ana', 'profe_ana', 'profe_ana@seed.memli.test', 1, 'en')
+  ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test', 1, 'en'),
+  ('usr_seed_lucia_m', 'lucia_m', 'lucia_m@seed.lingoblack.test', 1, 'en'),
+  ('usr_seed_kenji_k', 'kenji.k', 'kenji.k@seed.lingoblack.test', 1, 'en'),
+  ('usr_seed_sam_studies', 'sam_studies', 'sam_studies@seed.lingoblack.test', 1, 'en'),
+  ('usr_seed_dan_learns', 'dan.learns', 'dan.learns@seed.lingoblack.test', 1, 'en'),
+  ('usr_seed_profe_ana', 'profe_ana', 'profe_ana@seed.lingoblack.test', 1, 'en')
 ON CONFLICT (id) DO UPDATE SET
   name = excluded.name,
   email = excluded.email,

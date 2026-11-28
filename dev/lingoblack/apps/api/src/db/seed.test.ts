@@ -84,7 +84,7 @@ describe("the seeded prototype learner", () => {
       {
         id: "usr_prototype_01",
         name: "Phillip",
-        email: "learner@prototype.memli.test",
+        email: "learner@prototype.lingoblack.test",
         ui_locale: "en",
       },
     ])

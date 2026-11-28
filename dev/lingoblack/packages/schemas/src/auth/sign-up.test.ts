@@ -9,7 +9,7 @@ import {
 
 const valid = {
   name: "Ana",
-  email: "ana@memli.test",
+  email: "ana@lingoblack.test",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
   inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6YD",

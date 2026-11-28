@@ -24,7 +24,7 @@ const c = "c".repeat(64)
 beforeEach(() => {
   db = migratedDatabase()
   db.exec(
-    "INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@memli.test')"
+    "INSERT INTO users (id, name, email) VALUES ('usr_ana', 'Ana', 'ana@lingoblack.test')"
   )
 })
 
@@ -67,7 +67,7 @@ describe("inviteReport", () => {
       claimed: 1,
       revoked: 1,
       lines: [
-        "aaaaaaaa  claimed 2026-11-21 by ana@memli.test",
+        "aaaaaaaa  claimed 2026-11-21 by ana@lingoblack.test",
         "bbbbbbbb  revoked 2026-11-22",
       ],
     })

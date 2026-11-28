@@ -133,7 +133,7 @@ describe("GET /api/catalog", () => {
 
   it("refuses an address past the minute's limit", async () => {
     // Stands in for 300 requests: the count the limiter would have reached.
-    const key = "memli|catalog|address:local"
+    const key = "lingoblack|catalog|address:local"
     await api.db.insert(rateLimits).values({
       id: key,
       key,

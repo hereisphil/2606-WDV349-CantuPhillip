@@ -238,7 +238,7 @@ describe("guards", () => {
 
   it("refuses a learner past the minute's limit", async () => {
     // Stands in for 60 requests: the count the limiter would have reached.
-    const key = `memli|enrollment|learner:${VIEWER_ID}`
+    const key = `lingoblack|enrollment|learner:${VIEWER_ID}`
     await api.db.insert(rateLimits).values({
       id: key,
       key,

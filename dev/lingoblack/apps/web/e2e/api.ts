@@ -156,7 +156,7 @@ function refusal({ status, code }: AuthRefusal): {
 const learner = {
   id: "usr_e2e_01",
   name: "Ana",
-  email: "ana@memli.test",
+  email: "ana@lingoblack.test",
   emailVerified: false,
   image: null,
   uiLocale: "en",
