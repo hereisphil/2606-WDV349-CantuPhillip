@@ -27,9 +27,10 @@ import {
   isCatalogPreviewName,
   type CatalogPreviewName,
 } from "../-components/catalog-previews"
+import { BRAND } from "@workspace/schemas/brand"
 
 const messages = {
-  title: "Courses · Memli",
+  title: `Courses · ${BRAND.name}`,
   heading: "Courses",
   intro: "Pick a course to start learning. Each word comes with a story.",
   filterLabel: "Language",

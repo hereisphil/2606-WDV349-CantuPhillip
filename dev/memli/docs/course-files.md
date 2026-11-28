@@ -28,7 +28,7 @@ Always `"memli-course/1"`. A later version of the format gets a new value, so an
 | `answerLanguage` | What the meanings and translations are written in. A language tag |
 | `description` | A sentence or two for the catalog, in `answerLanguage`. Up to 280 characters |
 | `published` | `true` lists it in the catalog. `false` imports it as a hidden draft |
-| `source` | Who wrote the words, or the dataset they came from: `Written for Memli`, `Tatoeba Project, tatoeba.org` |
+| `source` | Who wrote the words, or the dataset they came from: `Written for LingoBlack`, `Tatoeba Project, tatoeba.org` |
 | `license` | The license, as learners see it: `CC BY 4.0`, `CC BY-SA 4.0`, `All rights reserved` |
 | `attribution` | The credit line the license asks for. Leave it out when the license asks none |
 
@@ -81,6 +81,6 @@ Order matters too. A course is learned in file order, so the first words should 
 
 ## Where course content can come from
 
-- **Written for Memli.** Ours to license as we choose.
+- **Written for LingoBlack.** Ours to license as we choose.
 - **Openly licensed sources** whose license allows it, with `source`, `license` and `attribution` filled in as that license asks: for example CC BY or CC BY-SA datasets.
 - **Not shared Anki decks.** AnkiWeb's terms allow personal study only, so republishing a deck as a course is redistribution. See "Out of scope" in #174.

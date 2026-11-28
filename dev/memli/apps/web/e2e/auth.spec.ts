@@ -465,7 +465,7 @@ test.describe("pages that need a learner", () => {
     await page.goto("/signin", { waitUntil: "networkidle" })
     await page.getByRole("link", { name: "Create an account" }).click()
     await expect(page).toHaveURL(/\/courses\?welcome=true$/)
-    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(page.locator("main h1")).toHaveText("Welcome to LingoBlack!")
   })
 
   test("sends a visitor who signs up instead to pick a course first", async ({
@@ -544,7 +544,7 @@ test.describe("pages that need a learner", () => {
     }) => {
       await page.goto(path, { waitUntil: "networkidle" })
       await expect(page).toHaveURL(/\/courses\?welcome=true$/)
-      await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+      await expect(page.locator("main h1")).toHaveText("Welcome to LingoBlack!")
     })
   }
 

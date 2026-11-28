@@ -184,7 +184,7 @@ The course overview: everything in the list, plus where the words came from and 
   "wordCount": 5,
   "added": true,
   "publishedAt": "2026-11-17T12:26:40.000Z",
-  "source": "Written for Memli",
+  "source": "Written for LingoBlack",
   "license": "All rights reserved",
   "attribution": null,
   "sampleWords": [
@@ -512,7 +512,7 @@ When a Better Auth plugin needs a new table or column (passkeys in #107, say), a
 | Table           | Seeded rows                                                                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`         | `usr_prototype_01`, the learner `useViewer()` has stood in for since MS 1, plus five mnemonic authors (`usr_seed_*`)                                 |
-| `courses`       | Spanish Core 1000, Japanese Hiragana & Katakana, French Travel Phrases, Portuguese Essentials. All published, with `Written for Memli` as the source |
+| `courses`       | Spanish Core 1000, Japanese Hiragana & Katakana, French Travel Phrases, Portuguese Essentials. All published, with `Written for LingoBlack` as the source |
 | `cards`         | 16 words: 5 Spanish, 4 Japanese, 4 French, 3 Portuguese                                                                                              |
 | `mnemonics`     | 6 stories on three Spanish cards, two with a picture                                                                                                 |
 | `enrollments`   | `usr_prototype_01` in all four courses                                                                                                               |

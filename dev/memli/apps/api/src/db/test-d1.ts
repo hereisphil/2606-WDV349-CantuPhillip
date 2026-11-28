@@ -233,7 +233,7 @@ export async function publishCourse(
       ...(details.title !== undefined && { title: details.title }),
       description: `Words for ${courseId}.`,
       publishedAt: new Date("2026-11-01T00:00:00.000Z"),
-      source: "Written for Memli",
+      source: "Written for LingoBlack",
       license: "CC BY-SA 4.0",
       attribution: details.attribution ?? null,
     })

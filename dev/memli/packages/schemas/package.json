@@ -28,6 +28,7 @@
     "./api/history": "./src/api/history.ts",
     "./api/study": "./src/api/study.ts",
     "./auth/display-name": "./src/auth/display-name.ts",
+    "./brand": "./src/brand.ts",
     "./auth/invite": "./src/auth/invite.ts",
     "./auth/sign-in": "./src/auth/sign-in.ts",
     "./auth/session": "./src/auth/session.ts",

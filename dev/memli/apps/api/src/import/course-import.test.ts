@@ -88,9 +88,9 @@ describe("importing a course file", () => {
       learning_language: "es",
       answer_language: "en",
       published_at: first.getTime(),
-      source: "Written for Memli",
+      source: "Written for LingoBlack",
       license: "CC BY 4.0",
-      attribution: "Spanish in the Kitchen, by Memli, under CC BY 4.0.",
+      attribution: "Spanish in the Kitchen, by LingoBlack, under CC BY 4.0.",
     })
   })
 

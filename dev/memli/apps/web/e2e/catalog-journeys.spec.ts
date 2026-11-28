@@ -119,7 +119,7 @@ test.describe("signed out, a visitor", () => {
     await page.goto(`/signin?invite=${INVITE}`, { waitUntil: "networkidle" })
     await page.getByRole("link", { name: "Create an account" }).click()
     await expect(page).toHaveURL(/\/courses\?welcome=true$/)
-    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(page.locator("main h1")).toHaveText("Welcome to LingoBlack!")
     await expect(
       page.getByText("Your invite code is saved for step 2.")
     ).toBeVisible()

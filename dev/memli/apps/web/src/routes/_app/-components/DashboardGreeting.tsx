@@ -1,6 +1,7 @@
 import type { JSX } from "react"
 import { Heading } from "@workspace/ui/components/heading"
 import { useFormatters } from "@/lib/formatters"
+import { BRAND } from "@workspace/schemas/brand"
 
 type TimeOfDay = "morning" | "afternoon" | "evening"
 
@@ -10,7 +11,7 @@ const messages = {
     afternoon: "Good afternoon, {name}",
     evening: "Good evening, {name}",
   },
-  welcome: "Welcome to Memli, {name}",
+  welcome: `Welcome to ${BRAND.name}, {name}`,
 } as const
 
 function timeOfDay(date: Date): TimeOfDay {

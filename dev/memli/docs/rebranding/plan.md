@@ -155,6 +155,8 @@ Stage 2 and Stage 3 can run side by side, because the rename ships on today's co
 7. **READMEs and docs.** Now the docs can say LingoBlack where they describe the product.
 8. **Tests and a look.** Update the unit and Playwright tests that assert on the name, then verify in the browser at phone and desktop widths, in both themes.
 
+**Course text already in a database.** The two starter courses' `source` and `attribution` now say LingoBlack in their files. Rows already imported keep the old words until the import runs again, and deploys don't import. The import updates both fields on a course that exists, so Stage 5 re-runs it on staging and production.
+
 Exit: a learner sees "LingoBlack" on every screen, in the tab title and in the legal pages, and "Memli" nowhere.
 
 ### Stage 4: internal names
@@ -202,11 +204,12 @@ Staging goes first and proves every step, the database move included.
 14. Attach `lingoblack.com` to the gate Worker as a custom domain, set `BETTER_AUTH_URL` to `https://lingoblack.com`, and verify with a real account: sign in, see the dashboard's numbers, finish a session.
 15. **Redirect the old address.** Replace the "moving" page with a permanent redirect to `lingoblack.com`, keeping the path. Leave it for 30 days.
 16. Remove the old production API Worker's cron.
-17. **Tell the beta learners:** the new address, and that they sign in again with the same email and password. There is no email service yet (#175), so this goes out the way the invites did.
+17. **Re-import the two starter courses** on staging and production, so their stored source and attribution say LingoBlack.
+18. **Tell the beta learners:** the new address, and that they sign in again with the same email and password. There is no email service yet (#175), so this goes out the way the invites did.
 
 **After 30 days**
 
-18. Delete the four old Workers and the two old databases.
+19. Delete the four old Workers and the two old databases.
 
 Exit: `https://lingoblack.com` serves production from `lingoblack-production`, staging is on its new address and database, the old address redirects, and no cron runs twice.
 

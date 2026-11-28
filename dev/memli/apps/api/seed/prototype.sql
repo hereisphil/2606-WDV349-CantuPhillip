@@ -55,16 +55,16 @@ INSERT INTO courses (id, title, learning_language, answer_language,
 VALUES
   ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en',
     'Everyday Spanish words you will hear first, each with a story to help it stick.',
-    1794700000000, 'Written for Memli', 'All rights reserved', NULL),
+    1794700000000, 'Written for LingoBlack', 'All rights reserved', NULL),
   ('japanese-kana', 'Japanese Hiragana & Katakana', 'ja', 'en',
     'Your first Japanese words, written in hiragana and katakana.',
-    1794700000000, 'Written for Memli', 'All rights reserved', NULL),
+    1794700000000, 'Written for LingoBlack', 'All rights reserved', NULL),
   ('french-travel-phrases', 'French Travel Phrases', 'fr', 'en',
     'The French you need on a trip: greetings, train stations and paying the bill.',
-    1794700000000, 'Written for Memli', 'All rights reserved', NULL),
+    1794700000000, 'Written for LingoBlack', 'All rights reserved', NULL),
   ('portuguese-essentials', 'Portuguese Essentials', 'pt', 'en',
     'A few Portuguese words for saying thanks, ordering food and starting to talk.',
-    1794700000000, 'Written for Memli', 'All rights reserved', NULL)
+    1794700000000, 'Written for LingoBlack', 'All rights reserved', NULL)
 ON CONFLICT (id) DO UPDATE SET
   title = excluded.title,
   learning_language = excluded.learning_language,

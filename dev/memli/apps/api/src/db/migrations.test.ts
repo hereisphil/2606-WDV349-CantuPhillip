@@ -126,7 +126,7 @@ describe("courses, cards and mnemonics", () => {
 describe("course catalog details", () => {
   const details = {
     description: "'Everyday Spanish words.'",
-    source: "'Written for Memli'",
+    source: "'Written for LingoBlack'",
     license: "'CC BY-SA 4.0'",
   }
   type Detail = keyof typeof details

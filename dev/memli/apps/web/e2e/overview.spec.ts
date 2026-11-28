@@ -81,7 +81,7 @@ test.describe("a visitor", () => {
     await expect(words.locator('[lang="es"]').first()).toHaveText("gato")
     await expect(
       page.getByRole("region", { name: "About this course" })
-    ).toContainText("Written for Memli")
+    ).toContainText("Written for LingoBlack")
   })
 
   test("is told when a course doesn't exist", async ({ page }) => {

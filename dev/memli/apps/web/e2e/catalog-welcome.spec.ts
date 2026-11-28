@@ -12,7 +12,7 @@ test.describe("a visitor", () => {
   }) => {
     await page.goto("/courses?welcome=true", { waitUntil: "networkidle" })
 
-    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(page.locator("main h1")).toHaveText("Welcome to LingoBlack!")
     const steps = page.getByRole("list", { name: "How to start" })
     await expect(steps.getByRole("listitem")).toHaveText([
       "1Pick a course below",
@@ -22,7 +22,9 @@ test.describe("a visitor", () => {
     await expect(steps.locator("[aria-current=step]")).toContainText(
       "Pick a course below"
     )
-    await expect(page.getByText("Memli is invite-only for now.")).toBeVisible()
+    await expect(
+      page.getByText("LingoBlack is invite-only for now.")
+    ).toBeVisible()
     // The courses are still all there, under the welcome.
     await expect(
       page.getByRole("link", { name: "Spanish Core 1000" })
@@ -44,14 +46,14 @@ test.describe("a visitor", () => {
     await page.goto("/courses?welcome=true&language=ja", {
       waitUntil: "networkidle",
     })
-    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(page.locator("main h1")).toHaveText("Welcome to LingoBlack!")
 
     // A language no course teaches is dropped, and the welcome stays.
     await page.goto("/courses?welcome=true&language=xx", {
       waitUntil: "networkidle",
     })
     await expect(page).toHaveURL(/\/courses\?welcome=true$/)
-    await expect(page.locator("main h1")).toHaveText("Welcome to Memli!")
+    await expect(page.locator("main h1")).toHaveText("Welcome to LingoBlack!")
   })
 
   test("without the param, sees the normal catalog", async ({ page }) => {

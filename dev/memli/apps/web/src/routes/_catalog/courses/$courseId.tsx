@@ -40,10 +40,11 @@ import {
   overviewPreviews,
   type OverviewPreviewName,
 } from "../-components/overview-previews"
+import { BRAND } from "@workspace/schemas/brand"
 
 const messages = {
-  title: "{course} · Memli",
-  fallbackTitle: "Course · Memli",
+  title: `{course} · ${BRAND.name}`,
+  fallbackTitle: `Course · ${BRAND.name}`,
   loading: "Loading the course",
   notFound: {
     heading: "We couldn't find that course",

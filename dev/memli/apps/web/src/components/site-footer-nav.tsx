@@ -1,6 +1,7 @@
 import type { JSX } from "react"
 import { cn } from "@workspace/ui/lib/utils"
 import { footerNav, MarketingLink } from "@/components/site-nav"
+import { BRAND } from "@workspace/schemas/brand"
 
 type Tone = "onLight" | "onDark"
 
@@ -35,7 +36,7 @@ export function SiteFooterNav({
       </nav>
 
       <p className={cn("mt-8 text-center text-sm", copyright)}>
-        &copy; 2026 Memli. Learn faster, remember forever.
+        &copy; 2026 {BRAND.name}. Learn faster, remember forever.
       </p>
     </>
   )

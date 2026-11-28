@@ -170,7 +170,7 @@ describe("GET /api/catalog/:courseId", () => {
       wordCount: 7,
       added: false,
       publishedAt: "2026-11-01T00:00:00.000Z",
-      source: "Written for Memli",
+      source: "Written for LingoBlack",
       license: "CC BY-SA 4.0",
       attribution: "Example sentences from Tatoeba, CC BY 2.0 FR",
     })

@@ -41,9 +41,10 @@ import { ProgressDisclosure } from "./-components/ProgressDisclosure"
 import { StudyHero } from "./-components/StudyHero"
 import { ThisWeek } from "./-components/ThisWeek"
 import { TipCard } from "./-components/TipCard"
+import { BRAND } from "@workspace/schemas/brand"
 
 const messages = {
-  title: "Dashboard · Memli",
+  title: `Dashboard · ${BRAND.name}`,
   loading: "Loading your courses",
   error: {
     heading: "We couldn't load your courses",

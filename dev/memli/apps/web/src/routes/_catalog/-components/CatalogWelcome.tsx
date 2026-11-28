@@ -3,14 +3,15 @@ import { Check, Info } from "lucide-react"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
+import { BRAND } from "@workspace/schemas/brand"
 
 const messages = {
-  heading: "Welcome to Memli!",
+  heading: `Welcome to ${BRAND.name}!`,
   intro: "Every account starts with a course, so you can learn right away.",
   stepsLabel: "How to start",
   steps: ["Pick a course below", "Make your account", "Learn your first words"],
   inviteKept: "Your invite code is saved for step 2.",
-  inviteNeeded: "Memli is invite-only for now. Have your invite code ready.",
+  inviteNeeded: `${BRAND.name} is invite-only for now. Have your invite code ready.`,
 } as const
 
 /**

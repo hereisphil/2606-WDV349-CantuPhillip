@@ -23,7 +23,7 @@ const spanish: CatalogCourseDetail = {
   wordCount: 1000,
   added: false,
   publishedAt: "2026-11-17T12:26:40.000Z",
-  source: "Written for Memli",
+  source: "Written for LingoBlack",
   license: "All rights reserved",
   attribution: null,
   sampleWords: [
