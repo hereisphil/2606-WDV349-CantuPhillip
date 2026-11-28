@@ -70,7 +70,6 @@
   --color-cta-edge: var(--cta-edge);
   --color-mark: var(--mark);
   --color-mark-facet: var(--mark-facet);
-  --color-mark-outline: var(--mark-outline);
   --color-mark-gleam: var(--mark-gleam);
   --color-success: var(--success);
   --color-success-container: var(--success-container);
@@ -146,6 +145,7 @@
   --navy-950: oklch(0.16 0.038 266); /* #060c1d */
 
   /* Ink: the blacks of the brand mark (docs/rebranding/decision.md). */
+  --ink-700: oklch(0.42 0.025 266); /* #474d5b */
   --ink-800: oklch(0.3 0.02 266); /* #292e38 */
   --ink-950: oklch(0.13 0.012 266); /* #05070c */
 
@@ -272,11 +272,11 @@
     0 4px 0 0 var(--cta-edge), 0 7px 14px -3px oklch(0.2 0.06 265 / 0.4);
   --cta-shadow-active: 0 1px 0 0 var(--cta-edge);
 
-  /* The brand mark, a black diamond. The outline is the part that must show on a surface. */
+  /* The brand mark, a black diamond: the same stone in both themes, lit differently. */
   --mark: var(--ink-950);
   --mark-facet: var(--ink-800);
-  --mark-outline: var(--ink-950);
   --mark-gleam: var(--amber-500);
+  --mark-halo: none;
 
   /* Status. Text on a tint uses the matching *-container pair, never an alpha tint. */
   --success: var(--green-700);
@@ -382,11 +382,14 @@
     0 0 28px -6px color-mix(in oklab, var(--cta) 65%, transparent);
   --cta-shadow-active: 0 1px 0 0 var(--cta-edge);
 
-  /* Black disappears on navy, so the dark mark is outlined in gold. */
+  /* Black disappears on navy, so the facets catch more light and a soft backlight sets the stone apart. */
   --mark: var(--ink-950);
-  --mark-facet: var(--ink-800);
-  --mark-outline: var(--amber-500);
+  --mark-facet: var(--ink-700);
   --mark-gleam: var(--amber-400);
+  --mark-halo: drop-shadow(
+      0 0 1px color-mix(in oklab, var(--neutral-50) 55%, transparent)
+    )
+    drop-shadow(0 0 7px color-mix(in oklab, var(--blue-300) 40%, transparent));
 
   --success: var(--green-300);
   --success-container: var(--green-950);
@@ -460,6 +463,11 @@
   p {
     line-height: 1.65;
   }
+}
+
+/* The brand mark's backlight. It is `none` in the light theme. */
+@utility mark-halo {
+  filter: var(--mark-halo);
 }
 
 /* WCAG 2.2 SC 2.5.8 Target Size (Minimum) — Level AA: 24×24 CSS pixels.

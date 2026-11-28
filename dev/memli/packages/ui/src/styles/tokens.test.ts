@@ -108,10 +108,8 @@ const pairings: readonly Pairing[] = [
     "labelPressed",
   ],
 
-  // The brand mark
-  ["Mark outline on page", "mark-outline", "background", "nonText"],
-  ["Mark outline on card", "mark-outline", "card", "nonText"],
-  ["Mark outline on sidebar", "mark-outline", "sidebar", "nonText"],
+  // The brand mark. Its body is not paired with a surface: a logo is exempt from
+  // contrast rules (WCAG 1.4.11), and on navy a backlight sets it apart (--mark-halo).
   ["Mark gleam on the mark", "mark-gleam", "mark", "nonText"],
 
   // Borders and focus
@@ -204,7 +202,7 @@ const notChecked: Readonly<Record<string, string>> = {
   "warning-container-border":
     "The tip card's outline. Decoration: the fill already sets it apart.",
   "mark-facet":
-    "Shading inside the brand mark. Decoration: the outline and the gleam carry the shape.",
+    "Shading inside the brand mark. Decoration: the body and the gleam carry the shape.",
   "brand-primary": marketing,
   "brand-sky": marketing,
   "brand-charcoal": marketing,

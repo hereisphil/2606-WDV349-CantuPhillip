@@ -17,7 +17,7 @@ function BlackDiamond({ className }: { className?: string }): JSX.Element {
   return (
     <svg
       viewBox="0 0 32 32"
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0 mark-halo", className)}
       aria-hidden="true"
       focusable="false"
     >
@@ -33,12 +33,6 @@ function BlackDiamond({ className }: { className?: string }): JSX.Element {
         className="fill-mark-facet"
         fillOpacity="0.28"
         d="M4 16 16 31 16 12.5Z"
-      />
-      <path
-        className="fill-none stroke-mark-outline"
-        strokeWidth="1"
-        strokeLinejoin="round"
-        d="M16 1 28 16 16 31 4 16Z"
       />
       {/* A gold ridge on the two upper edges, widest at the peak: it reads as a summit. */}
       <path className="fill-mark-gleam" d="M4 16 16 1 28 16 16 3.6Z" />
