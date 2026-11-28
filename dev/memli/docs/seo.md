@@ -1,6 +1,6 @@
 # SEO
 
-**Related:** [analytics.md](./analytics.md) · [marketing.md](./marketing.md) · [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md) · [i18n.md](./i18n.md) · [product-ux.md](./product-ux.md) · issue #212 · issue #178 · issue #213
+**Related:** [analytics.md](./analytics.md) · [marketing.md](./marketing.md) · [aeo.md](./aeo.md) · [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md) · [i18n.md](./i18n.md) · [product-ux.md](./product-ux.md) · issue #212 · issue #178 · issue #213 · issue #214
 
 **Status:** decided 2026-11-27, not built yet. The work is tracked in #212.
 
@@ -351,6 +351,8 @@ None of this needs a special file. Google says it doesn't use `llms.txt`, and a 
 
 What these engines do need is the same thing Bing needs: **the content in the HTML, without running JavaScript.** That is #178.
 
+Being named, cited and described correctly in those answers has its own plan: [aeo.md](./aeo.md) (#214).
+
 ### Off the site
 
 - **Reddit.** The audience's own search engine. Reddit reported over 75 million people a week using its search (Q3 2025), and its threads fill Google's "Discussions and forums" block. The plan is to take part as a learner, answer questions about mnemonics and spaced repetition, and say plainly that I build Memli when it comes up. Each subreddit's self-promotion rule gets read in its sidebar first. r/languagelearning, the largest, is reported to allow a creator's own content less than once a month.
@@ -455,7 +457,7 @@ Monthly, with the analytics review. Compare the keyword list against the real qu
 | --- | --- |
 | Does Search Console verify a `workers.dev` URL-prefix property? | Try it in Stage 4 |
 | Is "Memli" free of a bigger brand in search results? | Search the name on Google, Bing and DuckDuckGo before Stage 4. Not checked in this research |
-| Block the training-only AI crawlers (GPTBot, ClaudeBot) in `robots.txt`? | Owner's call. The course content is CC BY 4.0, which already allows reuse with credit |
+| Block the training-only AI crawlers (GPTBot, ClaudeBot) in `robots.txt`? | Owner's call. The course content is CC BY 4.0, which already allows reuse with credit. [aeo.md](./aeo.md) recommends allowing them |
 | Does the "Education Q&A" flashcard markup produce a result for a course page? | Rich Results Test in Stage 2, then watch Search Console |
 | Should `/courses?language=fr` become a real page ("French vocabulary courses")? | When a language has three or more courses. Until then it canonicals to `/courses` |
 | How does AlternativeTo accept a new app? | Read its submission rules before Stage 4 |

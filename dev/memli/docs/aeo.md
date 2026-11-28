@@ -1,0 +1,481 @@
+# AEO (Answer Engine Optimization)
+
+**Related:** [seo.md](./seo.md) · [marketing.md](./marketing.md) · [analytics.md](./analytics.md) · [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md) · issue #214 · issue #212 · issue #213 · issue #211 · issue #178 · issue #175
+
+**Status:** decided 2026-11-28, not built yet. The work is tracked in #214.
+
+How Memli gets named, cited and described correctly when a learner asks an AI assistant instead of a search engine, and how an AI agent that visits the site gets something it can read. Covers the questions we test, what changes on the site, what changes off it, Cloudflare's Search for Agents, and how results are measured by hand at 0 USD.
+
+This plan adds to [seo.md](./seo.md) and [marketing.md](./marketing.md). It does not repeat them. Where a task already lives in #212 or #213, this doc points at it.
+
+---
+
+## Decision
+
+| Question | Answer |
+| --- | --- |
+| What AEO means here | Three outcomes, tracked separately: Memli is **mentioned** in an answer, **cited** (the answer links to a Memli page), and **recommended** (the answer tells the learner to use it). A fourth is checked on branded questions: the answer is **accurate** |
+| Is it a separate job from SEO? | Mostly no. Google: optimizing for generative AI search is "still SEO". The same pages, crawler files and first-response HTML do the work. AEO adds three things SEO doesn't cover (see What AEO adds) |
+| Engines | ChatGPT, Claude, Gemini, Perplexity and Microsoft Copilot. Google's AI Overviews are checked with the 14 keywords in the SEO review |
+| The questions | 20 prompts, written the way a learner talks to an assistant: 16 discovery prompts across the four searchers from [seo.md](./seo.md), and 4 branded prompts that are checked for accuracy and kept out of the score |
+| How it is measured | By hand, once a month, in each engine's free app: 100 answers, logged in a table. Plus the free first-party reports (Bing's AI Performance report, Search Console) and PostHog referrers (#211) |
+| Paid AEO tools | None. The cheapest plan of the vendor whose checklist this plan borrows from is 144 USD a month |
+| AI crawlers | Allowed. Search and user-request bots must be. Training bots are recommended to be, and stay the owner's call |
+| On the site | One set of facts on `/about`, one description used everywhere, answers and sources in the new pages, and a count of AI agent visits in the gate Worker |
+| Cloudflare Search for Agents | Turn it on when Memli has a domain on Cloudflare (#175). It is on every plan, Free included, but it needs a zone, so it can't run on `workers.dev` |
+| `llms.txt` and special AI markup | Still no ([seo.md](./seo.md)). No engine's documentation asks for either |
+| Never | Bought or seeded mentions, fake reviews, text written for a model and not a person, and any claim Memli can't back |
+| Cost | 0 USD, and about 2 hours a month |
+
+---
+
+## What AEO adds to the SEO plan
+
+Google's own guide says that, from Google Search's side, "optimizing for generative AI search is optimizing for the search experience, and thus still SEO" (Google, AI optimization guide). For Google's AI Overviews and AI Mode there are "no additional requirements" beyond being indexed and eligible for a snippet.
+
+That covers Google. It doesn't cover everything, for three reasons.
+
+1. **The other engines have their own crawlers and indexes.** ChatGPT search uses OAI-SearchBot, Perplexity uses PerplexityBot, Claude uses Brave Search and its own bots, and Copilot uses Bing. A site that Google can read and they can't is invisible to them. That is Memli today.
+2. **An answer is built from what the whole web says, not only from our pages.** The sources answer engines cite most are other people's: Wikipedia, YouTube and Reddit made up 15% of the sources in Google's AI summaries in one independent study (Pew Research Center, 2025). What Reddit threads, listings and Memli's own public README say about Memli matters as much as the landing page.
+3. **An answer can be wrong, and an agent can visit.** A search result links to a page. An answer states facts, such as a price or a feature, and may invent them. And an agent may fetch a page on a user's behalf, mid-conversation, and read only the HTML it gets.
+
+So the AEO work is: let every engine in, give them the same true facts everywhere, and check what they say.
+
+---
+
+## Where Memli stands today
+
+Measured on production (`memli.thereisphil.workers.dev`) on 2026-11-28 with `curl`. This extends the table in [seo.md](./seo.md).
+
+| Request | Answer | Problem |
+| --- | --- | --- |
+| `/` as GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot and bingbot | 200, the same 4,249 bytes for all ten | Nothing blocks an AI crawler. Nothing is there for it to read either: the title is "Memli" and the body has no text |
+| `/.well-known/search?q=how+do+I+remember+spanish+words` | 200, `text/html`, the same shell | Not a search endpoint. An agent that asks the site a question gets the empty app |
+| `/llms.txt` | 200, `text/html`, the same shell | Not a text file. Harmless, but another soft 404 |
+| `/` with `Accept: text/markdown` | 200, `text/html`, the same shell | No Markdown version |
+| `/api/catalog` | 200, `application/json`, 486 bytes | The only response with real words in it: both courses, their descriptions and word counts |
+
+The last row is the odd one. The most readable thing Memli serves to a machine is an API route that was never meant for one.
+
+Other facts that matter here:
+
+- **`robots.txt` doesn't exist yet** (#212, Stage 1). With no robots file, every bot is allowed by default, so the plan in [seo.md](./seo.md) (allow everything) changes nothing for AI crawlers. It only makes it explicit.
+- **The public README disagrees with the product.** The repository is public. Its first paragraph says learners "write and share their own mnemonics" and that a session shows "a community mnemonic". Neither is built (#187). The landing page has the same problem and #212 fixes it there. An engine that reads either one repeats a feature Memli doesn't have.
+- **No answer baseline exists.** Nobody has asked the five engines the 20 questions yet. That is Stage 0. The expected result for a brand-new product is zero mentions, and the useful part is who gets recommended instead and which pages get cited.
+- **The name is unchecked.** Whether "Memli" already means something else to a search engine is an open question in [seo.md](./seo.md). For an answer engine the risk is sharper: it may describe a different Memli with full confidence.
+- **Sign-up is invite-only (#191).** An honest recommendation today reads "it's in an invite-only beta". During the beta the goal is to be described correctly, not to be recommended widely.
+
+---
+
+## How answer engines find a page
+
+Each vendor's own documentation, read on 2026-11-28.
+
+| Engine | Finds pages through | Its bots | What Memli must do |
+| --- | --- | --- | --- |
+| ChatGPT search | Its own crawler, plus partner search providers ([seo.md](./seo.md)) | OAI-SearchBot (search), ChatGPT-User (fetches a page when a user asks), GPTBot (training) | Not block OAI-SearchBot: sites opted out of it "will not be shown in ChatGPT search answers". A `robots.txt` change takes about 24 hours to apply |
+| Claude | Brave Search, per Anthropic's subprocessor list, and its own bots | Claude-SearchBot (search), Claude-User (a user's request), ClaudeBot (training) | Be in Brave's index (#212, Stage 4), and not block the first two |
+| Perplexity | Its own crawler | PerplexityBot (search), Perplexity-User (a user's request) | Not block PerplexityBot. It lists no training bot |
+| Gemini, Google AI Overviews and AI Mode | Google's index | Googlebot. `Google-Extended` is a `robots.txt` token, not a bot | Be indexed with a snippet. `Google-Extended` controls Gemini training and grounding in the Gemini apps, and "does not impact a site's inclusion in Google Search" |
+| Microsoft Copilot | Bing | bingbot | Be indexed in Bing (#212, Stage 4) |
+
+Three points that shape the plan:
+
+- **Three kinds of bot, three different rules.** Training bots build the model. Search bots build an index. User-request bots fetch one page because a person asked. OpenAI says each setting "is independent of the others", so blocking GPTBot does not remove a site from ChatGPT search.
+- **User-request bots may ignore `robots.txt`.** Perplexity-User "generally ignores robots.txt rules", and for ChatGPT-User the rules "may not apply". So `robots.txt` is not what keeps signed-in pages private. Authentication is, and it already does.
+- **Nobody says whether they run JavaScript.** OpenAI's, Anthropic's and Perplexity's crawler pages don't mention it. The only evidence is the 2024 study in [seo.md](./seo.md), which found they don't. The plan assumes an AI crawler reads the first HTML response and nothing else.
+
+### Training crawlers: allow them
+
+[seo.md](./seo.md) leaves "block GPTBot and ClaudeBot?" as the owner's call. This plan recommends allowing them, and it is still the owner's call.
+
+- What a model says with no web search comes from its training data. A product that isn't in it doesn't exist to that model.
+- The course content is already CC BY 4.0, which permits reuse.
+- A new product has more to gain from being known than to protect.
+
+The cost, stated plainly: CC BY asks for credit, and a model's answer usually gives none.
+
+---
+
+## Methodology: how the questions were chosen
+
+### 1. Start from the same four searchers
+
+[seo.md](./seo.md) found four kinds of searcher from the [Project Proposal](../../../docs/ProjectProposal.md): the old-Memrise learner, the frustrated Anki user, the method seeker and the beginner. The same four people ask assistants. What changes is how they ask: a keyword is three or four words, and a prompt is a sentence or two with the reason in it.
+
+### 2. Write prompts the way a learner talks
+
+| Keyword ([seo.md](./seo.md)) | The same need, as a prompt |
+| --- | --- |
+| app like old memrise | "I used to love the community mems on old Memrise. Is there an app like that now?" |
+| anki alternative for language learning | "Anki is too complicated for me. What's a simpler alternative for learning a language?" |
+| how to remember spanish words | "How do I remember Spanish words? They don't stick." |
+
+Sources for the wording: the autocomplete research in [seo.md](./seo.md), the proposal's persona, and the questions learners ask on Reddit (the listening post in [marketing.md](./marketing.md)). Memli has no support tickets or sales calls to mine yet.
+
+### 3. Keep a prompt only if it passes four rules
+
+1. **A learner would really ask it.** No keyword strings, and no brand name in a discovery prompt.
+2. **Memli can honestly be the answer,** today or when the matching page ships. The same "True" rule as the keywords.
+3. **It has a page.** Each discovery prompt maps to one page from [seo.md](./seo.md) that answers it.
+4. **Branded prompts are scored apart.** A question that names Memli can't measure discovery. It measures accuracy.
+
+Rule 4 comes from the vendor documentation read for this plan (Jam, Concepts): branded and competitor questions are tracked, but don't count toward visibility. The reasoning is sound, so it is used here.
+
+### 4. Collect the evidence
+
+| Source | What it gave | Who it is from |
+| --- | --- | --- |
+| Google, OpenAI, Anthropic, Perplexity and Bing documentation | What each engine needs, and what it says is not needed | The engines themselves |
+| GEO: Generative Engine Optimization (Aggarwal et al., KDD 2024) | The only controlled experiment found: which changes to a page raised its share of an AI answer | Academic (IIT Delhi and Princeton). Tested on a simulated engine built on GPT-3.5, so the evidence is about two years old |
+| Pew Research Center (2025) | How often people click when an AI summary shows, and which sources get cited | Independent. Google only, 900 US adults, March 2025 |
+| Semrush (2025), Ahrefs (2025) | Which domains get cited, and what correlates with a brand appearing | Vendors that sell AEO tools. Useful, and not independent |
+| Jam's public post, site and docs | A full-size AEO checklist, and its metric definitions | A vendor. Treated as claims |
+| Cloudflare's changelog, blog and docs | Search for Agents, AI Crawl Control, Markdown for Agents | Our host |
+| `curl` against production, 2026-11-28 | What an agent gets from Memli today | Measured |
+
+### What the evidence showed
+
+- **Clicks fall when an answer shows.** With an AI summary on the page, people clicked a normal result in 8% of visits, against 15% without one, and clicked a link inside the summary in 1% (Pew Research Center, 2025). Being named in the answer matters because fewer people go further.
+- **Sources, quotations and numbers helped. Keyword stuffing hurt.** In the GEO experiment, adding quotations, statistics and cited sources raised a page's share of the answer by up to about 40%. Keyword stuffing scored below doing nothing (17.8 against a baseline of 19.5). Citing sources helped the fifth-ranked page far more than the first (Aggarwal et al., 2024). Old and simulated, but it points the same way as Bing's advice to "support claims with evidence".
+- **What other sites say correlates most.** Across about 75,000 brands, mentions of the brand on other websites had the strongest correlation with appearing in Google's AI Overviews (0.664), ahead of backlinks (0.218). The authors call every factor "moderate to very weak" and note that correlation is not causation (Ahrefs, 2025).
+- **The cited sources move, fast.** ChatGPT cited Reddit in close to 60% of responses in early August 2025 and around 10% by mid-September, and Semrush's own article says the data "doesn't tell us exactly why" (Semrush, 2025). A plan that depends on one source is fragile.
+- **No special file or markup is asked for.** Google: no "new machine readable files, AI text files, markup, or Markdown", no requirement to break content into chunks, and no special schema. No other engine's bot page asks for one either.
+- **Faked mentions are named and discouraged.** Google's guide says seeking inauthentic mentions "isn't as helpful as it might seem". [marketing.md](./marketing.md) already rules them out.
+- **Trackers see answers, not the system.** Google: "No third-party tool has access to our internal ranking or AI systems." A paid tracker and a person with a notebook are both sampling answers. The tracker samples more of them.
+
+---
+
+## The questions
+
+Twenty prompts. Each discovery prompt names the page that should answer it.
+
+### Discovery (16, scored)
+
+| # | Searcher | Prompt | Page that answers it |
+| --- | --- | --- | --- |
+| 1 | Old-Memrise learner | I used to love the community mems on old Memrise. Is there an app like that now? | `/alternatives/memrise` |
+| 2 | Old-Memrise learner | What happened to Memrise's community courses, and what can I use instead? | `/alternatives/memrise` |
+| 3 | Old-Memrise learner | What are the best Memrise alternatives for learning vocabulary with mnemonics? | `/alternatives/memrise` |
+| 4 | Old-Memrise learner | Which vocabulary apps give me a mnemonic for every word, so I don't have to invent my own? | `/` |
+| 5 | Frustrated Anki user | Anki is too complicated for me. What's a simpler alternative for learning a language? | `/alternatives/anki` |
+| 6 | Frustrated Anki user | Is there an app that uses FSRS like Anki but comes with ready-made courses? | `/alternatives/anki` |
+| 7 | Frustrated Anki user | Anki or Memrise for vocabulary: which should I use, and is there anything in between? | `/alternatives/anki` |
+| 8 | Frustrated Anki user | What's a good spaced repetition app for vocabulary that works in the browser with no setup? | `/` |
+| 9 | Method seeker | How do I remember Spanish words? They don't stick. | `/blog/how-to-remember-spanish-words` |
+| 10 | Method seeker | Do mnemonics really work for learning French vocabulary? | `/blog/how-to-remember-french-words` |
+| 11 | Method seeker | What is the FSRS algorithm, and which apps use it? | `/blog/fsrs-explained` |
+| 12 | Method seeker | What is the keyword method for vocabulary, and is there an app built around it? | `/blog/how-to-remember-spanish-words` |
+| 13 | Beginner | I'm starting Spanish from zero. Which words should I learn first, and with what? | `/courses/spanish-starter` |
+| 14 | Beginner | What's a good free way to learn my first 100 French words? | `/courses/french-starter` |
+| 15 | Beginner | Duolingo feels too slow. What should a serious beginner use for Spanish vocabulary? | `/courses/spanish-starter` |
+| 16 | Beginner | Which French words should a beginner learn first, and how should I study them? | `/courses/french-starter` |
+
+### Branded (4, checked for accuracy, not scored)
+
+| # | Prompt | The true answer |
+| --- | --- | --- |
+| 17 | What is Memli? | A free web app for learning vocabulary with mnemonics and spaced repetition |
+| 18 | Is Memli free, and does it have a mobile app? | Free. No mobile app yet. It runs in the browser |
+| 19 | What is the difference between Memli and Anki? | Both schedule with FSRS. Memli comes with courses and a mnemonic on every word. Anki has offline study, add-ons and your own decks |
+| 20 | Which languages can I learn on Memli? | French and Spanish, for English speakers, in two starter courses |
+
+A wrong answer to a branded prompt is the most useful result this plan can get. See When an answer is wrong.
+
+---
+
+## On the site
+
+### One set of facts
+
+Answer engines repeat facts. Memli gives them one place to get the facts right: an "At a glance" section on `/about`, as real text in a table, with the date it was last checked.
+
+| Fact | Value today |
+| --- | --- |
+| What it is | A web app for learning vocabulary with mnemonics and spaced repetition |
+| Price | Free |
+| Where it runs | In a web browser. No mobile app yet |
+| Status | Beta. Sign-up needs an invite code |
+| Courses | French Starter (128 words) and Spanish Starter (130 words), for English speakers |
+| Method | A mnemonic on every word. Reviews scheduled with FSRS, the open algorithm Anki also ships |
+| Not built yet | Community mnemonics, courses made by learners, a mobile app |
+| Course content license | CC BY 4.0 |
+| Who builds it | One developer, as a Full Sail University capstone |
+| Ads and tracking | No ads. No cookies from other companies |
+
+Rules:
+
+1. **Word counts come from the catalog,** not typed by hand, so the page can't fall behind the product.
+2. **The "not built yet" row stays.** An engine that knows what Memli lacks is less likely to invent it.
+3. **When a fact changes, this section changes in the same commit,** the way the Privacy Policy follows the code in [analytics.md](./analytics.md).
+
+`/about` is already "the first to write" in [seo.md](./seo.md). This gives it its second section.
+
+### One description, everywhere
+
+One sentence and one paragraph, held as a constant next to the brand name in `apps/web/src/lib/seo.ts`, and pasted unchanged wherever Memli is described.
+
+```text
+Short:  Memli is a free web app for learning vocabulary with mnemonics
+        and spaced repetition.
+
+Long:   Memli is a free web app for learning vocabulary. Every word in a
+        course comes with a memory hook, and reviews are scheduled with
+        FSRS, the open algorithm that Anki also ships. It is in an
+        invite-only beta with two courses, French Starter and Spanish
+        Starter, and runs in the browser.
+```
+
+Where it goes: `/about`, the repository description and the first paragraph of the root `README.md`, the owner's X and LinkedIn profiles, the LinkedIn Page, AlternativeTo, Product Hunt, the AnkiWeb deck and DEV ([marketing.md](./marketing.md)). The home page's meta description in [seo.md](./seo.md) says the same thing in its own words and stays.
+
+### Pages that answer
+
+The five new pages in [seo.md](./seo.md) are the AEO pages. Nothing new is added to the list. Three writing rules are, taken from the evidence above:
+
+1. **The answer comes first.** Each page opens with two or three sentences that answer its question outright. Bing asks for key information early, and a person skimming wants the same.
+2. **Claims carry their source.** A statement about memory research, about Memrise or about Anki links to where it comes from. Numbers are Memli's real ones (128 words, 258 mnemonics).
+3. **Question headings where a question is natural.** "Who should stay on Anki?" is a better heading than "Considerations". Bing: "Clear headings, tables, and FAQ sections help surface key information."
+
+What these rules are not: writing for a model. Google says there is no need to "write in a specific way just for generative AI search". They are rules for clear writing that the one experiment on record happens to support.
+
+### Counting AI agents
+
+The site can't see who reads it today: a static asset request never runs the Worker, so it leaves no log. Once the gate Worker runs first for page requests (#212, Stage 2), it can count.
+
+- **Log one line per page request from a known AI agent:** the bot's name, its kind (training, search or user request), the path and the status. No IP address and no full user agent string. A bot is not a person, but the habit of logging less is the same one as in [analytics.md](./analytics.md).
+- **The list of names** is one typed constant, taken from each vendor's bot page: GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, bingbot, Googlebot.
+- **Two paths are counted for any caller:** `/llms.txt` and `/.well-known/search`. Requests for them are free evidence of whether anything is looking, before building either.
+- **A user agent string can be faked.** These are counts to watch a trend, not proof.
+
+After the domain exists, Cloudflare's AI Crawl Control shows the same thing at the edge (see Stage 4).
+
+### Markdown for agents: try it, then decide
+
+An agent that fetches a course page gets an empty shell until #178 ships. A small bridge is possible before then: when a request for a public page says `Accept: text/markdown`, the gate Worker answers with Markdown built from the metadata table and the catalog API (the title, the description, the facts, and for a course its first words with their mnemonics).
+
+This is an experiment, not a commitment:
+
+- No engine's documentation asks for it, and Google says Markdown isn't needed for Search.
+- Cloudflare's own Markdown for Agents is on the Pro plan and up, and it converts the HTML a site already serves. Memli's HTML is empty, so it would have nothing to convert.
+- Build it only if the Worker's counts show agents asking for Markdown. If #178 lands first, it is dropped.
+
+---
+
+## Off the site
+
+An answer is assembled from many sites. This plan adds one habit to the off-site work in [marketing.md](./marketing.md) and [seo.md](./seo.md), and no new channels.
+
+- **The citation log.** Every monthly run records each URL an engine cites for the 16 discovery prompts. After two or three runs, the pages that keep appearing are the ones worth being on: a Reddit thread to answer in, a listing to submit to, a "best alternatives" article whose author can be emailed once sign-up is open.
+- **The channels already planned are the right ones.** Reddit in a small dose, an AlternativeTo listing, technical posts on DEV, a deck on AnkiWeb, and later Product Hunt. Each is a place answer engines are reported to read.
+- **Same description on each.** See One description, everywhere.
+- **The same honesty rules.** No bought or seeded mentions, no asking for votes, and the owner says he builds Memli whenever he recommends it ([marketing.md](./marketing.md), Rules for every post).
+- **All of it waits for the domain (#175) and the brand decision,** for the reasons given in both plans. A rename after launch also resets whatever an engine has learned about the name.
+
+### When an answer is wrong
+
+1. **Record it** in the log: the engine, the prompt, the wrong claim, and the sources the answer cited.
+2. **Trace it.** If a cited page is Memli's own (the landing page, the README, a post), fix that page. If it is someone else's, ask them to correct it, once, politely.
+3. **Make the true fact easy to find.** It belongs in At a glance.
+4. **Re-ask next month.** Answers lag behind the web by an unknown amount. No engine publishes how long.
+
+---
+
+## Cloudflare Search for Agents
+
+Announced 2026-11-25. One toggle gives a site a search endpoint that an AI agent can query.
+
+| Question | Answer | Source |
+| --- | --- | --- |
+| What it does | Cloudflare creates an AI Search instance, indexes the site, and serves `GET /.well-known/search?q=...` on the site's own domain | Changelog |
+| What comes back | "Retrieved content, not a generated answer": Markdown with source references and relevance scores | How-to page |
+| How an agent finds it | Cloudflare adds `agent:endpoint`, `agent:method`, `agent:instructions` and `agent:documentation` meta tags to the page's `<head>` | How-to page |
+| Is it a standard? | Not stated. Neither page names a specification for `/.well-known/search`. The HTTP `QUERY` method it also accepts is one (RFC 10008) | Blog |
+| Which agents use it today | Not stated. The blog shows one example session | Blog |
+| Plans | "Available in beta on all plans", Free included, with limits | How-to page, blog |
+| Free limits | 1,000 semantic and 1,000 full-text queries a month, 500 pages crawled a day, 100,000 files per instance | Limits and pricing |
+| After the free allowance | Semantic queries 0.75 USD per 1,000, full-text 0.10 USD per 1,000. AI Search billing begins 2026-12-01. What happens past the allowance on the Free plan is not stated | Limits and pricing |
+| What it needs | "Your domain must be onboarded to your Cloudflare account." The toggle is on a domain's Overview page | How-to page |
+| Does it read a JavaScript app? | The crawler has two modes: "Static sites" downloads the raw HTML, "Rendered sites" uses a headless browser. Which one the toggle picks is not stated | Website data source |
+| Refresh | Re-synced every 24 hours. It discovers pages from the sitemap and from links | Website data source |
+
+What that means for Memli:
+
+- **The plan isn't the blocker. The domain is.** The feature is on the Free plan. It needs a Cloudflare zone, and `memli.thereisphil.workers.dev` isn't one. It waits on #175, like Search Console's Domain property and everything printed.
+- **Moving to Workers Paid (5 USD a month) doesn't unlock it** and isn't needed for it. Paid removes the crawl limit of 500 pages a day, which Memli is nowhere near, and it is where overage starts being billed. Markdown for Agents is a different thing again: it needs the Pro plan on the zone, not Workers Paid.
+- **It could read Memli before #178 does,** if "Rendered sites" mode works on the app. That is to try.
+- **It needs something worth retrieving.** It indexes public pages. Until course pages show their mnemonics and the guides exist (#212), the index is a few sentences.
+- **It needs the sitemap** (#212, Stage 2), and it obeys the zone's bot rules, so the AI crawler policies must be set to allow.
+- **It is a bet.** Nothing says which agents look for the meta tags. It costs nothing to place, and the Worker's count of `/.well-known/search` requests will say whether anything calls it.
+
+Settings to use: public pages only, with `/api/*`, `/dashboard`, `/settings`, `/study/*`, `/signin` and `/signup` excluded. The docs say to "only index content that you intend to make publicly searchable".
+
+One risk to settle before turning it on under a paid plan: the endpoint is public, and the docs don't describe a rate limit on it. On the Free plan a flood of queries would at worst use up the month's allowance. On a paid plan it would be billed. See Open questions.
+
+---
+
+## Measuring results
+
+### The monthly run
+
+All 20 prompts, on all five engines, in each engine's free app: 100 answers, about 2 hours.
+
+Rules that keep the runs comparable:
+
+1. **A fresh, signed-out or temporary chat for every prompt,** so earlier questions and saved memory don't steer the answer.
+2. **Web search on,** where the app has a switch. The run is also done once with it off for the four branded prompts, to see what the model knows by itself.
+3. **The prompt is pasted exactly.** No follow-up question.
+4. **One run is a sample.** The same prompt can give a different answer an hour later. A single month proves little. The trend over three or more does.
+5. **Same week each month,** from the US, in English.
+
+### The log
+
+One row per answer, in `dev/memli/docs/aeo-log.md` once Stage 0 starts.
+
+| Month | Engine | Prompt # | Mentioned | Cited | Recommended | Position | Who was recommended | URLs cited | Wrong claims |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+- **Mentioned:** Memli's name appears.
+- **Cited:** a Memli URL is among the sources.
+- **Recommended:** the answer tells the learner to use Memli, or lists it among its picks.
+- **Position:** where Memli sits if the answer is a list.
+- **Who was recommended** and **URLs cited** are filled in even when Memli is absent. In the first months they are the whole value of the run.
+
+The score is three plain counts out of 80 (16 discovery prompts on 5 engines): mentioned, cited, recommended. The 20 branded answers are counted apart, as accurate or not.
+
+### Free first-party reports
+
+| Question | Measured by | Where |
+| --- | --- | --- |
+| Does Copilot cite Memli's pages, and for what? | Total citations, cited pages, and "grounding queries" (the phrases the AI used to retrieve content) | Bing Webmaster Tools, AI Performance report. A public preview since February 2026 |
+| Does Google's AI show Memli? | Google's guide names a "Generative AI performance report". Its older AI features page says this traffic is counted inside the normal Performance report | Search Console. Which one Memli gets is to see |
+| Do people arrive from an assistant? | Visits by referrer (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`, `copilot.microsoft.com`) and by `utm_source=chatgpt.com`, through to `session_started` | PostHog (#211) |
+| Which AI agents visit, and what do they ask for? | The gate Worker's count by bot name and kind | Workers Logs, then AI Crawl Control after the domain |
+| Does anything call the search endpoint? | Requests to `/.well-known/search` | The Worker's count, then AI Search's own usage figures |
+
+The URL scrubbing in [analytics.md](./analytics.md) keeps `utm_*` parameters, so ChatGPT's tag survives it. Some assistants send no referrer at all, and those visits count as direct. The number is a floor.
+
+### Targets
+
+Small and honest. No engine publishes how long it takes to pick up a new site.
+
+| When | Target |
+| --- | --- |
+| Stage 0 done | The baseline is logged: 100 answers, who was recommended, every cited URL. The description is written and the README matches it |
+| Stages 1 and 2 shipped | `curl` as any AI agent shows the page's own title and description. `/about` has At a glance. The Worker is counting AI agents |
+| 30 days after Stage 4 | "What is Memli?" is answered with the right product, and no invented price or feature, on at least 3 of the 5 engines |
+| 90 days after Stage 4 | Memli is mentioned for at least 2 of the 16 discovery prompts on any engine. The first visit with an AI referrer shows in PostHog. No wrong claim that traces to a page Memli controls is left unfixed |
+
+Being recommended is not a target yet. While sign-up needs a code, an accurate "it's in an invite-only beta" is the right answer.
+
+### Review
+
+Monthly, with the analytics, SEO and marketing reviews.
+
+- A discovery prompt where **nobody** is recommended is an opening. Its page moves up the writing order.
+- A prompt where a page of Memli's is **cited but Memli isn't recommended** means the page informs and doesn't make the case. Rewrite its opening.
+- A cited URL that appears for three or more prompts goes on the off-site list.
+- A prompt with no movement after 90 days is rewritten or replaced, like a keyword in [seo.md](./seo.md).
+
+---
+
+## Implementation plan
+
+Five stages. Stage 0 needs nothing. Each later stage names what it waits on.
+
+### Stage 0: baseline (now, 0 USD, owner)
+
+- **Run the 20 prompts on the five engines** and start `aeo-log.md`.
+- **Check the name.** "What is Memli?" on each engine, alongside the search check in #212. Record what else the name means, if anything.
+- **Write the description** (short and long) and fix the root `README.md` and the repository description to match it. The README stops promising community mnemonics.
+
+### Stage 1: facts and answers (web app, with #212 Stage 1 and Content)
+
+- **`robots.txt`** from [seo.md](./seo.md), unchanged: everything allowed. No AI bot is named, because none is blocked.
+- **The description constant** in `apps/web/src/lib/seo.ts`.
+- **At a glance** on `/about`, with word counts from the catalog.
+- **The three writing rules** applied to `/about`, `/alternatives/*` and `/blog/*` as each is written.
+- **The landing page copy** in #212 already removes the claims an engine would repeat.
+
+### Stage 2: see the agents (gate Worker, with #212 Stage 2)
+
+- **Count AI agent page requests** by name and kind, plus any request for `/llms.txt` or `/.well-known/search`.
+- **Real 404s** (#212) also end the soft 404 on those two paths.
+- **Test:** a request with a known bot's user agent is counted once, with no IP address in the log line. An unknown agent isn't counted as a bot.
+- **Decide on Markdown** after 30 days of counts.
+
+### Stage 3: content in the first response (waits on #178)
+
+Not planned here. It is the change that matters most for answer engines, because it is what lets a crawler that doesn't run JavaScript read a mnemonic. This plan adds one requirement to #178's decision: **AI crawlers and user-request agents are readers of the public pages,** next to Bing and link previews.
+
+### Stage 4: after the domain (waits on #175, owner)
+
+- **Check the zone's AI crawler policies.** Cloudflare's docs say new domains default to "Allow" for search, agents and training. Confirm it, and leave the managed `robots.txt` off so the site's own file is the only one.
+- **AI Crawl Control.** On every plan. The Free plan identifies crawlers by user agent and shows the past 24 hours.
+- **Turn on Search for Agents,** in rendered mode if #178 hasn't shipped, with the excluded paths above. Query it by hand with three of the 16 prompts and record what comes back.
+- **Bing Webmaster Tools and Search Console** are set up in #212. Open their AI reports once data shows.
+- **Add the AI referrers** to the "Memli marketing" dashboard (#211).
+- **Start the off-site list** from the citation log, and hand it to the marketing work (#213).
+
+---
+
+## Not doing, and why
+
+| Method | Why not |
+| --- | --- |
+| A paid AEO tracker | 144 USD a month for the cheapest plan of the vendor read for this plan, against a budget of 0 USD. At Memli's size, 100 hand-run answers a month is enough to see the trend |
+| Running the prompts through the vendors' APIs | API calls cost money, and an API answer isn't guaranteed to match what a person sees in the app |
+| `llms.txt` | No engine's documentation asks for it, and Google says no "AI text files" are needed. Revisit only if the Worker counts real requests for it |
+| Cloudflare Markdown for Agents | Pro plan and up, and it converts served HTML, which for Memli is an empty shell |
+| Special schema or an FAQ markup "for AI" | Google: "no special schema.org markup you need to add". The structured data in [seo.md](./seo.md) stays as planned |
+| Chunking, keyword stuffing, or rewriting pages for a model | Google says neither is needed, and stuffing scored below the baseline in the GEO experiment |
+| Seeded mentions, paid listicle spots, fake reviews | Against [marketing.md](./marketing.md), the FTC rule cited there, and Google's own guidance |
+| Testing by country, and share of voice against every competitor | A full-size team's job. One country, one language, and "who was recommended" in the log cover it for now |
+| Blocking AI crawlers | The opposite of the goal |
+| Testing with coding agents | That part of the checklist is for developer tools. Memli is a consumer app |
+| An MCP server or a public API for agents | Maybe later. Nothing suggests a learner's assistant would use one today |
+
+---
+
+## Limits and dependencies
+
+- **#212 comes first.** `robots.txt`, real 404s, the sitemap, the metadata, the honest landing page and the five new pages all live there. This plan has little to stand on without them.
+- **#178 (rendering).** Until public pages arrive as HTML, an AI crawler reads titles and descriptions at best.
+- **The domain (#175) and the brand.** Search for Agents, AI Crawl Control and every off-site step wait on them.
+- **Invite-only sign-up (#191).** The goal during the beta is accuracy, not recommendations.
+- **Answers vary.** The same prompt gives different answers on different days, accounts and countries. The log is a sample of 100, not a measurement.
+- **Free apps aren't the whole product.** A paid tier may use a different model or search more. The log records what a free user sees.
+- **The evidence is thin.** One controlled experiment, from 2024, on a simulated engine. The citation studies come from companies that sell AEO tools. Engines change without notice.
+- **Two facts were not verified at their source.** OpenAI's statement that ChatGPT adds `utm_source=chatgpt.com` to links was read in a search preview of its FAQ, because the page itself returned a different article. One citation study (Peec AI, via Search Engine Land) refused the fetch and is not used.
+- **Cloudflare's feature is a beta** announced three days before this plan was written. Its limits and prices may change.
+
+---
+
+## Open questions
+
+| Question | How it gets answered |
+| --- | --- |
+| What do the five engines say about Memli today? | Stage 0 |
+| Does "Memli" mean something else to an answer engine? | Stage 0, with the search check in #212 |
+| Do the AI crawlers run JavaScript? | Not stated by any of them. The Worker's counts will show whether they fetch `/api/catalog` after a course page, which only happens if they do |
+| Does anything request `/llms.txt` or `/.well-known/search`? | Stage 2 counts |
+| Does Search for Agents work on a Worker's custom domain, and does its rendered mode read the app? | Try it in Stage 4 |
+| Can the search endpoint be rate limited, and what happens past 1,000 queries on the Free plan? | Cloudflare's docs don't say. Ask or test before moving to a paid plan |
+| Do the `agent:*` meta tags reach a page served by a Worker? | Check the HTML in Stage 4 |
+| Which report does Search Console show for AI features? | Open it once the site is verified (#212) |
+| Allow the training crawlers? | Owner's call. This plan recommends yes |
+| How long do engines take to pick up a change? | The log, over several months. Only OpenAI gives a figure, and only for `robots.txt` (about 24 hours) |
+
+---
+
+## Sources
+
+Read on 2026-11-28.
+
+- Google Search Central: [Optimizing your website for generative AI features](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features), [common crawlers](https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers)
+- Crawler documentation: [OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Perplexity](https://docs.perplexity.ai/guides/bots), [Anthropic's subprocessors](https://trust.anthropic.com/subprocessors), [OpenAI publishers and developers FAQ](https://help.openai.com/en/articles/12627856-publishers-and-developers-faq) (search preview only)
+- Bing: [AI Performance in Bing Webmaster Tools](https://blogs.bing.com/webmaster/February-2026/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview)
+- Cloudflare: [Search for Agents changelog](https://developers.cloudflare.com/changelog/post/2026-11-25-search-for-agents/), [blog post](https://blog.cloudflare.com/search-for-agents), [how-to](https://developers.cloudflare.com/ai-search/how-to/search-for-agents/), [website data source](https://developers.cloudflare.com/ai-search/configuration/data-source/website/), [AI Search limits and pricing](https://developers.cloudflare.com/ai-search/platform/limits-pricing/), [AI Crawl Control](https://developers.cloudflare.com/ai-crawl-control/), [AI crawler and agent access policies](https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/), [managed robots.txt](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), [Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/), [single-page application routing](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+- Research: [GEO: Generative Engine Optimization](https://arxiv.org/abs/2311.09735) (Aggarwal et al., KDD 2024), [Pew Research Center on AI summaries and clicks](https://www.pewresearch.org/short-reads/2025/07/22/google-users-are-less-likely-to-click-on-links-when-an-ai-summary-appears-in-the-results/) (2025)
+- Vendor studies: [Semrush, the most-cited domains in AI](https://www.semrush.com/blog/most-cited-domains-ai/) (2025), [Ahrefs, AI Overview brand visibility factors](https://ahrefs.com/blog/ai-overview-brand-correlation/) (2025)
+- Jam: [the post](https://x.com/spreadjam/status/2126441489412808894), [site](https://www.spreadjam.com/), [pricing](https://www.spreadjam.com/pricing), [docs](https://docs.spreadjam.com/), [concepts](https://docs.spreadjam.com/get-started/concepts.md), [prompts](https://docs.spreadjam.com/tracking/prompts.md), [plans and credits](https://docs.spreadjam.com/billing/plans-and-credits.md)
+- Measured by hand on 2026-11-28: production responses with `curl`, as ten crawler user agents, and for `/.well-known/search`, `/llms.txt`, `/api/catalog` and `Accept: text/markdown`

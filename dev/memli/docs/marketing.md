@@ -1,6 +1,6 @@
 # Marketing
 
-**Related:** [analytics.md](./analytics.md) · [seo.md](./seo.md) · [roadmap.md](./roadmap.md) · [product-ux.md](./product-ux.md) · [security.md](./security.md) · issue #213 · issue #211 · issue #212 · issue #175
+**Related:** [analytics.md](./analytics.md) · [seo.md](./seo.md) · [aeo.md](./aeo.md) · [roadmap.md](./roadmap.md) · [product-ux.md](./product-ux.md) · [security.md](./security.md) · issue #213 · issue #211 · issue #212 · issue #175 · issue #214
 
 **Status:** planned 2026-11-27, nothing started. The work is tracked in #213.
 
