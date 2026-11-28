@@ -3,11 +3,9 @@ import type { QueryClient } from "@tanstack/react-query"
 import {
   createRootRouteWithContext,
   HeadContent,
-  Link,
   Outlet,
 } from "@tanstack/react-router"
-import { buttonVariants } from "@workspace/ui/components/button"
-import { cn } from "@workspace/ui/lib/utils"
+import { NotFound } from "@/components/not-found"
 
 // Hidden in production and during the axe audit (VITE_A11Y_AUDIT), so CI only
 // judges product UI — not the floating TanStack Router Devtools button.
@@ -44,12 +42,5 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       </Suspense>
     </>
   ),
-  notFoundComponent: () => (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-bold">404: Page not found.</h1>
-      <Link to="/" className={cn(buttonVariants())}>
-        Go to home
-      </Link>
-    </div>
-  ),
+  notFoundComponent: NotFound,
 })
