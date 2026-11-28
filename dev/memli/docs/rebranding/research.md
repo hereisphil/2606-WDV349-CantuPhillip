@@ -19,7 +19,7 @@ What was checked to choose the new name: how the candidates were found and scree
 | Which finalists search cleanly? | IronLingo, FlintLingo and Klopodo. LingoBlack does not, yet |
 | Why choose LingoBlack anyway? | It is the only finalist that says premium and difficult, the owner's stated positioning. See [decision.md](./decision.md) |
 | Are "-lang" names a good substitute? | No. They read as programming languages and most are taken |
-| What is unchecked? | Trademarks, social handles, and one Facebook page. See What was not checked |
+| What was left unchecked? | Trademarks, social handles, and one Facebook page. The owner checked all three later that day ([decision.md](./decision.md)) |
 
 ---
 
@@ -195,11 +195,13 @@ All checked on 2026-11-28.
 
 ---
 
-## What was not checked
+## What was not checked in this research
 
-1. **Trademarks.** No USPTO search, for any name. This is the first task of Stage 0 in [plan.md](./plan.md).
-2. **Handles** on X, LinkedIn, Instagram and YouTube.
-3. **The "Lingo Black- SA" Facebook page.** What it sells, and whether it holds the name elsewhere.
+The owner ran the first three later the same day. The results are in [decision.md](./decision.md), under Checks done on 2026-11-28.
+
+1. **Trademarks.** Checked by the owner: no exact match for LINGOBLACK or KLOPODO in classes 9 and 41.
+2. **Handles** on X, LinkedIn, Instagram and YouTube. Checked by the owner: @LingoBlack is taken on X.
+3. **The "Lingo Black- SA" Facebook page.** Checked by the owner: a South African musician.
 4. **What assistants say.** Nobody has asked ChatGPT, Claude, Gemini, Perplexity or Copilot what "LingoBlack" is. [aeo.md](../aeo.md) already has the four branded prompts for this.
 5. **How people say the names.** A cold read-aloud test with five people was suggested and not done.
 6. **Search volume.** None was measured, as in [seo.md](../seo.md).

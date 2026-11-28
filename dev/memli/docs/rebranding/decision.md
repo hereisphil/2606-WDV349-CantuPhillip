@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [research.md](./research.md) · [plan.md](./plan.md) · issue #215
 
-**Status:** decided by the owner on 2026-11-28, and `lingoblack.com` was bought the same day. Three checks are still open (see Open questions). A bad result on the trademark check is the one thing that reopens this decision.
+**Status:** decided by the owner on 2026-11-28. `lingoblack.com` was bought the same day, and the owner ran the trademark and social checks (see Checks done on 2026-11-28). Nothing found stops the name. Still open: one handle to use everywhere, and the read-aloud test.
 
 ---
 
@@ -27,7 +27,7 @@ The brief was a brand for serious language learners: people who have, or want, a
 2. **"Black" has a meaning people already know: the black diamond.** On North American ski trails a green circle marks the easy run, a blue square the intermediate run, and a black diamond the expert run. Duolingo is green. LingoBlack is the black run. Nobody has to be told this twice.
 3. **The mark is simple.** A black diamond can be drawn in one shape, works at favicon size, and needs no illustrator.
 4. **It leaves room to grow.** Trail ratings are a ready-made difficulty scale for courses and, later, for ranks.
-5. **It abbreviates.** "LB" works as a short form and as an app icon.
+5. **It abbreviates.** "LB" works as a short form in text.
 6. **The owner kept coming back to it.** It survived four rounds of alternatives and every objection in [research.md](./research.md). A name has to be said for years, so that counts.
 
 "Black" also reads as black coffee: nothing added to make it easier. That is a line for copy, not the meaning of the name.
@@ -57,7 +57,7 @@ The first is the easter egg. The second is spare, and free to use in copy. Both 
 | Name | Written | Said | Never |
 | --- | --- | --- | --- |
 | Product | LingoBlack | LING-go-black | "Lingo Black", "Lingoblack", "LINGOBLACK" in running text, "Lingo-Black" |
-| Short form | LB | el-bee | "L.B.", "Lb" |
+| Short form | LB | el-bee | "L.B.", "Lb", and never as a logo (see rule 6) |
 | Mascot, full | Klopodo | klo-PO-do | "Klopado", "Clopodo" |
 | Mascot, short | Klopo | KLO-po | "Klopp", "Clopo" |
 | Domain | `lingoblack.com` | | |
@@ -69,6 +69,7 @@ Rules:
 3. **The proverb is shown in Esperanto.** Its translation comes from the message catalog in each language. Mark the Esperanto text `lang="eo"` so a screen reader pronounces it correctly.
 4. **No em dashes in customer-facing copy,** as everywhere else in the product.
 5. **"Black" is a difficulty, never a description of people.** Copy uses "the black run", "the black diamond" and "LingoBlack". It does not use "black" as a loose adjective for the product's users or community.
+6. **"LB" is shorthand in text, not a logo.** A South African musician who performs as Lingo Black uses a gold "LB" on black. The mark is the diamond.
 
 ## Klopo: the rules so far
 
@@ -104,9 +105,10 @@ The full list, with availability, is in [research.md](./research.md).
 ## Risks accepted
 
 1. **The name is ambiguous in search today.** Google answers "lingoblack" with "Did you mean" and calls it ambiguous: gloves, a speaker and boots in a colour called "Lingo Black", a song, and a Facebook page. None is a language product. A real site at `lingoblack.com` should take the one-word search in time. That is a judgment, not a measurement, and #212 measures it.
-2. **"Lingo" is a crowded word.** More than a dozen language apps use it. It costs nothing in search ranking, but it makes the name less distinctive and may matter in a trademark check.
+2. **"Lingo" is a crowded word.** More than a dozen language apps use it, and several unrelated owners hold LINGO by itself as a US trademark in software and entertainment (see Checks done). It costs nothing in search ranking, but it makes the name less distinctive.
 3. **The interface may need work.** A black brand does not need a black interface, but the owner expects a real pass on colours that still meets accessibility and translation rules. [plan.md](./plan.md) keeps that as its own stage, separate from the rename.
 4. **A rename resets brand search.** Every brand search and every title starts again ([seo.md](../seo.md)). It is cheap now, with a small invite-only beta, and gets dearer with every month.
+5. **Someone else is called Lingo Black.** A musician in South Africa performs under the name and holds the "official" handles, and an old personal account holds @LingoBlack on X. Neither is a product. A search or an assistant may still answer about the musician, which is one more reason the product is always written as one word.
 
 ---
 
@@ -114,10 +116,55 @@ The full list, with availability, is in [research.md](./research.md).
 
 | Question | Who | Blocks |
 | --- | --- | --- |
-| Is LINGOBLACK, LINGO BLACK or KLOPODO a registered trademark in software or education? | Owner, with the USPTO search. No search has been run. The domain was bought before it, so this is now the first thing to do | Everything a learner sees: Stage 3 onward |
-| What is the "Lingo Black- SA" Facebook page (@LingoBlackOfficial, about 1,000 followers)? A web search could not tell | Owner | Picking a handle |
-| Which handle is free on X, LinkedIn, Instagram, YouTube and GitHub? Only GitHub was checked (`lingoblack` and `klopodo` were free on 2026-11-28) | Owner | The LinkedIn Page and printed cards in #213 |
+| Which handle is used everywhere? `LingoBlack` is taken on X, and the musician uses `lingoblack_official`. A fallback such as `lingoblackapp` has not been checked on any network | Owner | The LinkedIn Page and printed cards in #213 |
+| Is LingoBlack too close to one of the live LINGO marks to register as a trademark? A search can't answer that | A trademark attorney, if and when the owner wants to register the name. It costs money and is not planned | Registering the name. Not using it |
+| Can five people read "LingoBlack" and "Klopodo" aloud, cold, and get them right? | Owner | Nothing, but Mnemno failed this test |
 | Who draws Klopo, and when? The diamond is drawn in SVG now and Klopo comes later | Owner | Klopo appearing anywhere |
+
+---
+
+## Checks done on 2026-11-28
+
+Run by the owner, by hand, and shared as screenshots.
+
+### Trademarks
+
+USPTO Trademark Search (`tmsearch.uspto.gov`), filtered to classes 009 (software) and 041 (education and entertainment).
+
+| Search | Mode | Result |
+| --- | --- | --- |
+| `lingoblack` | Wordmark | No results found |
+| `KLOPODO` | Wordmark | No results found |
+| `lingoblack` | General search | 378 results, lookalikes only: LINKUP, LINGOBLOOM, LANGBOSS, LINGPEI and others. None is the name |
+| `KLOPODO` | General search | 429 results, lookalikes only: CLIPPD, CLIPT, KLEPTOCATS and others. None is the name |
+| `lingo black` | Wordmark | 6,675 results, because it matches either word. The first page is LINGO by itself: live registrations held by The Noun Project (software), ID-TV Film en Video Productions (computer games, quiz shows) and Lingo Management (telephony), and several dead ones |
+| `lingo black` | General search, class 009 | 1,527 results, 703 of them live. The first page: EARLY LINGO, BIOLINGO, LINGO GO TALK, LINGOZING! and LEX LINGO, all dead, and LINGO ON THE GO, live, for language interpreter services |
+
+**What this shows.** Nobody has registered or applied for LINGOBLACK or KLOPODO in these two classes. The plan's stop condition, a live mark with this name for language-learning software, is not met, so the work goes on.
+
+**What it does not show.**
+
+- Whether LingoBlack is close enough to a live LINGO mark to be refused or challenged. That is a legal judgment about likelihood of confusion, and a search can't make it. LINGO being held by several unrelated owners suggests no single one controls the word, but that is a reading, not legal advice.
+- Anything past the first page of the two large result sets.
+- Marks outside the United States, and names in use without a registration.
+
+### Who else is called Lingo Black
+
+| Where | What was found |
+| --- | --- |
+| Facebook | "Lingo Black- SA" (@LingoBlackOfficial): a musician's page from South Africa, about 1,000 followers. Its recent posts are about a role-play game server |
+| Instagram | @lingoblack_official: the same musician ("Singer, songwriter, keyboard player"), 492 followers. The logo is a gold "LB" on black |
+| TikTok | @lingoblack_official1 exists. Not looked at |
+| YouTube | A "LINGO BLACK OSRP" channel (@LINGO.BLACKOSRP), a six-year-old song called "LINGO - BLACK", and a small "Black Lingo" channel |
+| X | @LingoBlack is taken: a personal account that joined in 2011 and last posted in 2015, 417 followers |
+| LinkedIn | No company called lingoblack |
+| GitHub | No repositories, and the account name is free |
+
+**What follows.**
+
+1. **Lingo Black is a performer's name, not a product.** It is a different field, in another country, with no US registration found.
+2. **The plain handle is gone on X,** so one handle everywhere needs a fallback, and it should not use "official".
+3. **"LB" stays shorthand** (naming rule 6).
 
 ---
 
@@ -129,7 +176,8 @@ The full list, with availability, is in [research.md](./research.md).
 | Does the app go black? | Only the mark, for now. A darker palette is a later design task |
 | Who draws the mark? | It is drawn in SVG, in the repository. The brief: luxury, premium, and it should feel difficult |
 | Where is the proverb? | On the 404 page, with a link to its source |
-| Who are the starter mnemonics credited to? | Klopo |
+| Who are the starter mnemonics credited to? | Klopo, and the author's id becomes `usr_klopo` |
+| Where does "Memli" remain when this is done? | Only in git history and a few dated documents that record how the product evolved. Not in the app, the code, the data or Cloudflare. The owner: the domain is bought, the name is settled, and there are no plans to pivot |
 
 The rest of the owner's answers are engineering decisions and live in [plan.md](./plan.md).
 

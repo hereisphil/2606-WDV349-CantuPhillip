@@ -19,7 +19,8 @@ How Memli becomes LingoBlack everywhere: what carries the old name today, what t
 | Are the databases renamed? | Yes, the owner's decision. D1 has no rename, so the data is copied to new databases during the cutover (Stage 5) |
 | Are old course documents rewritten? | No. `docs/research/`, `docs/designs/`, the postmortem and the changelog keep the name they were written under |
 | Is the GitHub repository renamed? | No. It is the Full Sail course repository |
-| What can go wrong? | A trademark conflict (stops the plan), a lost secret at cutover (signs everyone out for good), and a nightly job running twice. See Risks |
+| Where does "Memli" remain at the end? | Only in git history and the dated course documents. Not in the app, the code, the data or Cloudflare (the owner, 2026-11-28) |
+| What can go wrong? | A lost secret at cutover (signs everyone out for good), and a nightly job running twice. See Risks |
 | Cost | The domain: 11.17 USD a year at Cloudflare Registrar, bought 2026-11-28. Everything else is 0 USD |
 
 ---
@@ -94,14 +95,14 @@ Answered by the owner on 2026-11-28.
 | # | Question | Decision | What it means |
 | --- | --- | --- | --- |
 | 1 | Rename the D1 databases? | **Yes.** `lingoblack-production` and `lingoblack-staging` | The recommendation was to keep the old names. The owner chose a clean rename. No rename command was found, so the data is exported and imported into new databases during the cutover, with the old ones kept for 30 days (Stage 5) |
-| 2 | Who are the starter mnemonics credited to? | **Klopo** | The author row's display name becomes "Klopo" and its email `authors@lingoblack.invalid`. The id `usr_memli` stays, because it is stored on every starter mnemonic and nobody sees it |
+| 2 | Who are the starter mnemonics credited to? | **Klopo**, and the id changes too | The author row becomes id `usr_klopo`, name "Klopo", email `authors@lingoblack.invalid`. The recommendation was to leave the id, since nobody sees it. The owner chose to rename it: nothing in the data keeps the old name |
 | 3 | Keep reading the old course format tag? | **No. Rename outright** to `lingoblack-course/1` | The only course files are the two in this repository |
 | 4 | Does the app go black? | **Only the mark, for now.** The tokens stay for the rename. Moving the navy hero and dark background toward black is a Stage 2 design task | Stage 3 is not blocked by design |
 | 5 | Draw the identity or hire? | **Draw the diamond as SVG now. Klopo comes later** | The owner's brief for the mark: far more luxury and premium than a stock icon, and it should feel difficult. It also becomes the first real favicon |
 | 6 | Where is the proverb hidden? | **The 404 page,** with a link to where the proverb comes from | The not-found screen in `apps/web/src/routes/__root.tsx` |
 | 7 | Which domains? | **`lingoblack.com`, bought 2026-11-28** through Cloudflare Registrar, in the same account as the Workers | 11.17 USD a year, renews 2027-11-28, auto-renew on. No other domain was bought |
 
-Still open, and all the owner's: the trademark search, the "Lingo Black- SA" Facebook page, the social handles, and the read-aloud test (Stage 0).
+Still open, and both the owner's: one handle to use everywhere, and the read-aloud test. The trademark search, the Facebook page and the handles were checked the same day ([decision.md](./decision.md)).
 
 ---
 
@@ -111,14 +112,14 @@ Still open, and all the owner's: the trademark search, the "Lingo Black- SA" Fac
 
 Nothing here needs code, and nothing after it should start until the first item is clean.
 
-1. **Trademark.** Search the USPTO trademark database for LINGOBLACK, LINGO BLACK and KLOPODO. The classes that matter are 9 (software) and 41 (education). Record what was searched, the date and the result in [decision.md](./decision.md). A live mark for language-learning software stops this plan.
-2. **The Facebook page.** Open "Lingo Black- SA" (@LingoBlackOfficial) and record what it is.
-3. **Handles.** Check X, LinkedIn, Instagram, YouTube and GitHub. Pick one handle that is free on all of them. If `lingoblack` is not, decide the fallback once (`lingoblackapp`, `getlingoblack`) and use it everywhere.
+1. **Trademark.** Search the USPTO trademark database for LINGOBLACK, LINGO BLACK and KLOPODO in classes 9 (software) and 41 (education). Done 2026-11-28: no exact match. A live mark with this name for language-learning software would have stopped this plan.
+2. **The Facebook page.** Open "Lingo Black- SA" (@LingoBlackOfficial) and record what it is. Done 2026-11-28: a South African musician.
+3. **Handles.** Check X, LinkedIn, Instagram, YouTube and GitHub. Checked 2026-11-28: `LingoBlack` is taken on X. Still to do: pick one fallback (`lingoblackapp`, `getlingoblack`) that is free on all of them, and use it everywhere.
 4. **Say it aloud.** Ask five people to read "LingoBlack" and "Klopodo" cold. Mnemno failed this test.
 5. **Buy `lingoblack.com`** and add it to Cloudflare. Done 2026-11-28. This was also the first task of #175.
 6. **Answer the open questions** and record the answers in this file. Done 2026-11-28, see above.
 
-Exit: the trademark result is written down, the domain is owned, and the seven questions have answers. The last two are done. The domain was bought before the trademark search, so that search is now the first thing to do.
+Exit: the trademark result is written down, the domain is owned, and the seven questions have answers. All three are done. What is left of Stage 0 is the handle and the read-aloud test, and neither blocks the build.
 
 ### Stage 1: docs
 
@@ -147,14 +148,14 @@ Stage 2 and Stage 3 can run side by side, because the rename ships on today's co
 
 1. **One constant.** Add the brand name, the short name and the mascot's name next to each other in `apps/web/src/lib/`. [seo.md](../seo.md) and [aeo.md](../aeo.md) already plan a brand constant in `seo.ts`, so this is the same one.
 2. **Replace the literals** in `apps/web`: the marketing pages, the catalog, the dashboard greeting, the auth screens and their messages, the footer and the preview switchers. `index.html` gets the new title.
-3. **Legal pages.** Privacy Policy, Terms and Code of Conduct name the service. Each gets the new name, one sentence saying it was formerly Memli, and a new effective date.
+3. **Legal pages.** Privacy Policy, Terms and Code of Conduct name the service. Each gets the new name and a new effective date. The rename is announced in the message to beta learners (Stage 5), not in the pages.
 4. **The staging gate's realm** in `src/index.ts`.
 5. **Translations.** Every changed message changes in `es-419` too. The name and "Klopo" are not translated. Lines that rely on an English pun ("served black") get a real translation, not a literal one.
 6. **The easter egg.** On the 404 page: the proverb in Esperanto, marked `lang="eo"`, with its translation from the message catalog and a link to its source, the *Proverbaro Esperanta*.
 7. **READMEs and docs.** Now the docs can say LingoBlack where they describe the product.
 8. **Tests and a look.** Update the unit and Playwright tests that assert on the name, then verify in the browser at phone and desktop widths, in both themes.
 
-Exit: a learner sees "LingoBlack" on every screen, in the tab title and in the legal pages, and "Memli" only in the "formerly" sentence.
+Exit: a learner sees "LingoBlack" on every screen, in the tab title and in the legal pages, and "Memli" nowhere.
 
 ### Stage 4: internal names
 
@@ -166,10 +167,10 @@ One pull request, opened when no other feature branch is in flight, because it m
 4. **Rename** the root package, `eslint-plugin-memli` and its six rules (with every `eslint-disable` that names one), and `.cursor/rules/memli-stack.mdc` with its import in `CLAUDE.md`.
 5. **Rename the mechanical strings:** test fixture domains, the two storage keys, the Vite plugin name `memli:dev-only-guard`, and the import script's temp folder prefix.
 6. **The course format tag** (decision 3): `packages/schemas`, both starter courses, `docs/course-files.md` and `docs/course-file.example.json`.
-7. **The starter mnemonic author** (decision 2): a migration that changes the display name to "Klopo" and the email to `authors@lingoblack.invalid`, and the constant in `apps/api/src/import/course-import.ts`. The id stays `usr_memli`.
+7. **The starter mnemonic author** (decision 2): a migration that moves the author to id `usr_klopo`, name "Klopo" and email `authors@lingoblack.invalid`, and points every starter mnemonic at the new id. Check how the foreign key is declared first: without `ON UPDATE CASCADE`, the migration adds the new row, repoints the mnemonics, then deletes the old row. The constant in `apps/api/src/import/course-import.ts` changes to match.
 8. **Verify:** `bun install`, `bun run cf-typegen`, typecheck, lint, knip, the unit tests and the Playwright tests. Then `git grep -i memli` and account for every remaining match.
 
-Exit: the only matches left for "memli" are the Cloudflare names (Stage 5), the "formerly Memli" sentences, `usr_memli`, and the course documents.
+Exit: the only matches left for "memli" are the Cloudflare names, which go in Stage 5, and the course documents.
 
 A scheduled dependency update pull request touches paths under the app folder. Merge or close it before this stage, and expect the next one to be clean.
 
@@ -265,7 +266,7 @@ If the dashboard does offer a rename that keeps a Worker's secrets, Stage 5 gets
 
 | Risk | How likely | What limits it |
 | --- | --- | --- |
-| A live trademark for LingoBlack in software or education | Unknown. Not searched | Stage 0, before any money or code |
+| A trademark problem | Searched 2026-11-28: no mark is exactly LINGOBLACK or KLOPODO in classes 9 and 41. Whether the name is too close to a live LINGO mark is a legal question nobody has answered | A trademark attorney, before applying to register the name |
 | `BETTER_AUTH_SECRET` is set to a new value on the new Worker | Easy to do by accident | Every existing session and anything else signed with it stops working. The plan says "same value" at both places it is set, and staging proves the step first |
 | The nightly cron runs on the old and the new API Worker | Certain, unless steps 10 and 16 are done | Stop the old cron the day the new Worker is verified |
 | Rows are lost or changed in the database move | Low, and serious | Writes are stopped before the export, every table's row count is compared, staging does it first, and the old databases stay for 30 days |

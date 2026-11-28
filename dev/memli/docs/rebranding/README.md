@@ -22,7 +22,8 @@ Until the rename ships, the app, the code and the addresses still say Memli. Tha
 | Who it is for | Serious learners who accept that recall is hard work. The name sets the standard, Klopo makes it welcoming |
 | Names dropped | Mnemno (2026), Memli, FluentVine (planned, never used), and the runners-up IronLingo and Klopodo as the product name |
 | Domain | `lingoblack.com`, bought 2026-11-28 through Cloudflare Registrar |
-| Not checked yet | Trademarks, social handles, and a Facebook page called "Lingo Black- SA" |
+| Checked 2026-11-28 | No trademark for LINGOBLACK or KLOPODO in classes 9 and 41. A South African musician performs as Lingo Black, and @LingoBlack is taken on X ([decision.md](./decision.md)) |
+| Still open | One handle to use everywhere, and the read-aloud test |
 | Cost | The domain, 11.17 USD a year. Everything else is 0 USD |
 
 ---
