@@ -62,6 +62,7 @@ Weekly research notes covering class assignments and independent study:
 * [R10 — Beta Release, Staging & Clean Code](./docs/research/R10-Notes.md)
 * [R11 — Analytics: Picking a Tool Without a Cookie Banner](./docs/research/R11-Notes.md)
 * [R12 — SEO: Specific Keywords for a Site Search Engines Can Barely Read](./docs/research/R12-Notes.md)
+* [R13 — Marketing: Getting the Word Out When I'm Not a Marketer](./docs/research/R13-Notes.md)
 
 ---
 

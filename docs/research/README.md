@@ -107,3 +107,11 @@ What Memli needs to measure now that the beta is live, the analytics tools out t
 **Due:** Nov 29, 2026
 
 How I picked 14 specific keywords with free tools (autocomplete on Google, Bing and DuckDuckGo), the titles and descriptions for every public page, why Memli won't have a keywords meta tag, and why Bing matters more than its share suggests. The personal research is what a crawler actually gets from a single-page app: on Memli, the same 4,249 bytes for every address, `robots.txt` included.
+
+---
+
+## [R13 — Marketing: Getting the Word Out When I'm Not a Marketer](R13-Notes.md)
+
+**Due:** Nov 29, 2026
+
+Who Memli is for (learners first, developers and employers second), why the plan leans on X and LinkedIn even though Pew's numbers put them at the bottom, Reddit in a small dose, and the offline ideas: mnemonic cards with a QR code, meetups, class packs and a free Anki deck. The personal research is hiring a marketer on Upwork or Fiverr: the real fees, what the FTC says you can't buy, and why I'd hire for advice and keep the posting myself.
