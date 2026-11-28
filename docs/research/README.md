@@ -91,3 +91,11 @@ What's actually new about Memli, then the OWASP Top 10 and the EFF against the r
 **Due:** Nov 23, 2026
 
 Checking the sunny and rainy paths, the four screen states (default, loading, blank, error), comments and CSS organization, and linters. Most of it is how Memli really ships: branches, protection, PRs, issue tasks, board sync, staging, production, and the squash merge that made the beta release conflict.
+
+---
+
+## [R11 — Analytics: Picking a Tool Without a Cookie Banner](R11-Notes.md)
+
+**Due:** Nov 30, 2026
+
+What Memli needs to measure now that the beta is live, the analytics tools out there, and why Google Analytics isn't the pick. Plausible was the best fit and PostHog (free, in cookieless mode) is the one I can start with at $0. The personal research is what actually makes a cookie banner required, and how a tool counts visitors without one.

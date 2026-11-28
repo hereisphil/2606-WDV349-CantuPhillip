@@ -60,6 +60,7 @@ Weekly research notes covering class assignments and independent study:
 * [R8 — Metrics, Analysis & Making the Business Case](./docs/research/R8-Notes.md)
 * [R9 — Innovation, Compliance & Security](./docs/research/R9-Notes.md)
 * [R10 — Beta Release, Staging & Clean Code](./docs/research/R10-Notes.md)
+* [R11 — Analytics: Picking a Tool Without a Cookie Banner](./docs/research/R11-Notes.md)
 
 ---
 
