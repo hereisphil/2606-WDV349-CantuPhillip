@@ -1,10 +1,10 @@
 # Memli
 
-> **Memli is being renamed LingoBlack.** The research, the decision and the plan are in [`dev/memli/docs/rebranding/`](./dev/memli/docs/rebranding/README.md) (#215). Until that ships, the app and its addresses still say Memli.
+> **Memli is being renamed LingoBlack.** The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./dev/lingoblack/docs/rebranding/README.md) (#215). Until that ships, the app and its addresses still say Memli.
 
 **Memli** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
 
-I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/memli/`](./dev/memli/).
+I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/lingoblack/`](./dev/lingoblack/).
 
 
 ---
@@ -81,7 +81,7 @@ Weekly research notes covering class assignments and independent study:
 │   ├── designs/               # Wireframes, Figma prototypes, and style tile
 │   └── research/              # Weekly R#-Notes.md research files
 └── dev/
-    └── memli/                 # Memli Turborepo + Bun monorepo
+    └── lingoblack/            # LingoBlack Turborepo + Bun monorepo
         ├── apps/web/          # Vite + React frontend (TanStack Router)
         ├── apps/api/          # Hono API on a Cloudflare Worker, Drizzle + D1
         ├── packages/core/     # Pure domain: Evaluator, FSRS-7 (ts-fsrs), session reducer (#132)
@@ -94,20 +94,20 @@ Weekly research notes covering class assignments and independent study:
 
 ## Local Development
 
-The web app lives in [`dev/memli/`](./dev/memli/) — a Turborepo monorepo managed with Bun.
+The web app lives in [`dev/lingoblack/`](./dev/lingoblack/) — a Turborepo monorepo managed with Bun.
 
-**Prerequisites:** [Bun](https://bun.com/) 1.3+ and Node.js 26 LTS. CI reads the version from [`dev/memli/.nvmrc`](./dev/memli/.nvmrc); locally, Vite+ or nvm pick it up from that file or from `engines.node`.
+**Prerequisites:** [Bun](https://bun.com/) 1.3+ and Node.js 26 LTS. CI reads the version from [`dev/lingoblack/.nvmrc`](./dev/lingoblack/.nvmrc); locally, Vite+ or nvm pick it up from that file or from `engines.node`.
 
 **First run:**
 
 1. Install everything (this also installs the Lefthook git hooks):
 
    ```bash
-   cd dev/memli
+   cd dev/lingoblack
    bun install
    ```
 
-2. In `dev/memli/apps/api`, copy the local secrets file and put a random value in it (`openssl rand -base64 32`). It is gitignored:
+2. In `dev/lingoblack/apps/api`, copy the local secrets file and put a random value in it (`openssl rand -base64 32`). It is gitignored:
 
    ```bash
    cp .dev.vars.example .dev.vars
@@ -125,13 +125,13 @@ The web app lives in [`dev/memli/`](./dev/memli/) — a Turborepo monorepo manag
    bun run db:create-invites --count 1
    ```
 
-5. From `dev/memli`, start the web app (`http://localhost:5173`) and the API (`:8787`) together:
+5. From `dev/lingoblack`, start the web app (`http://localhost:5173`) and the API (`:8787`) together:
 
    ```bash
    bun run dev
    ```
 
-The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The API's [README](./dev/memli/apps/api/README.md) covers secrets, importing courses, and invite codes in detail.
+The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The API's [README](./dev/lingoblack/apps/api/README.md) covers secrets, importing courses, and invite codes in detail.
 
 **Checks** (the same ones CI runs):
 

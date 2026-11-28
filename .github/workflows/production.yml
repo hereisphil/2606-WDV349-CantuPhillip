@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "dev/memli/**"
+      - "dev/lingoblack/**"
       - ".github/workflows/*.yml"
   workflow_dispatch:
 
@@ -33,7 +33,7 @@ jobs:
     # Force the runner container to execute commands directly inside the monorepo subfolder
     defaults:
       run:
-        working-directory: dev/memli
+        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout Repository Code
@@ -43,7 +43,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version-file: dev/memli/.nvmrc
+          node-version-file: dev/lingoblack/.nvmrc
 
       - name: Install Bun Toolchain
         uses: oven-sh/setup-bun@v2
@@ -57,13 +57,13 @@ jobs:
       # it, and memli-api-production before the gate Worker, whose API binding
       # needs it. The token needs Workers Scripts Edit and D1 Edit.
       - name: Apply D1 Migrations (memli-production)
-        working-directory: dev/memli/apps/api
+        working-directory: dev/lingoblack/apps/api
         run: bun run db:migrate:production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Deploy API Worker (memli-api-production)
-        working-directory: dev/memli/apps/api
+        working-directory: dev/lingoblack/apps/api
         run: bun run deploy:production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

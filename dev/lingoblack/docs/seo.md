@@ -1,0 +1,480 @@
+# SEO
+
+**Related:** [analytics.md](./analytics.md) · [marketing.md](./marketing.md) · [aeo.md](./aeo.md) · [architecture.md](./architecture.md) · [roadmap.md](./roadmap.md) · [i18n.md](./i18n.md) · [product-ux.md](./product-ux.md) · issue #212 · issue #178 · issue #213 · issue #214
+
+**Status:** decided 2026-11-27, not built yet. The work is tracked in #212.
+
+How Memli gets found by the people it is built for: serious adult language learners who want mnemonics and spaced repetition. Covers the keywords, the metadata, the content changes, and how results are measured, on more than one search engine.
+
+---
+
+## Decision
+
+| Question | Answer |
+| --- | --- |
+| Who we want to reach | Learners who miss old Memrise's mems, find Anki too much work, or search for a way to make words stick |
+| Keywords | 14 specific phrases, each owned by one page (see Keywords). No generic terms like "learn Spanish" |
+| Where keywords go | Titles, descriptions, headings and body copy. **No `<meta name="keywords">` tag** |
+| Metadata | One typed table in the web app: a title and a description per public page, plus link-preview tags |
+| First technical rule | **Metadata is in the first HTML response.** Today it is not (see Where Memli stands today) |
+| Search engines | Google, the Bing family (Bing, Yahoo, DuckDuckGo, Ecosia, Copilot), and Brave. Not Yandex, Baidu or Naver |
+| Measuring | Google Search Console and Bing Webmaster Tools for search, PostHog (#211) for what visitors do next |
+| Cost | 0 USD. Every tool in this plan is free at Memli's size |
+| Rendering | Not decided here. #178 decides how public pages are rendered. This plan says what the pages must contain |
+
+---
+
+## Where Memli stands today
+
+Measured on production (`memli.thereisphil.workers.dev`) on 2026-11-27 with `curl`, which sees what a crawler sees before any JavaScript runs.
+
+| Request | Answer | Problem |
+| --- | --- | --- |
+| `/` | 200, 4,249 bytes, `<title>Memli</title>`, empty `<div id="root">` | No description, no link-preview tags, no content |
+| `/courses`, `/courses/french-starter` | The same 4,249 bytes | Every page looks identical until JavaScript runs |
+| `/robots.txt` | 200, `text/html`, the same shell | Not a robots file |
+| `/sitemap.xml` | 200, `text/html`, the same shell | Not a sitemap |
+| `/vite.svg` (the favicon) | 200, `text/html`, the same shell | The icon file does not exist |
+| `/this-page-does-not-exist` | 200, the same shell | A "soft 404": a missing page that says it is fine |
+
+The cause is one line in `wrangler.jsonc`: `"not_found_handling": "single-page-application"` answers every unknown path with `index.html` and status 200.
+
+In the app itself:
+
+- Only three routes set a title (`/courses`, `/courses/$courseId`, `/dashboard`), through TanStack Router's `head`. The landing page is just "Memli".
+- No route sets a description.
+- `/about`, `/pricing`, `/blog`, `/community` and `/contact` are one-line "coming soon" placeholders.
+- Sign-up is invite-only (#191). A visitor from search can browse courses but can't make an account without a code.
+
+### Who runs our JavaScript
+
+This decides how much of the above matters.
+
+| Reader | Runs JavaScript? | Source |
+| --- | --- | --- |
+| Googlebot | Yes. Pages with status 200 are queued for rendering, which takes "a few seconds, but it can take longer" | Google, JavaScript SEO basics |
+| Bingbot | Not reliably. "Content that cannot be reliably rendered may not be indexed" | Bing Webmaster Guidelines |
+| DuckDuckGo, Yahoo, Ecosia, Copilot | They use Bing's results, so the same as Bing | Each engine's own help page |
+| AI crawlers (OAI-SearchBot, PerplexityBot, ClaudeBot) | No, according to one third-party study from December 2024. Their own docs don't say | Vercel and MERJ |
+| Discord and iMessage link previews | No. Discord: "No code is executed" | Discord and Apple developer docs |
+| Slack, WhatsApp, LinkedIn link previews | Not stated. Each fetches the page once and reads the `<head>` | Their developer docs |
+
+Google can see Memli today. Almost nothing else can. A link to a course pasted in Discord shows a blank card.
+
+---
+
+## Methodology: how the keywords were chosen
+
+### 1. Start from the learner, not the product
+
+The [Project Proposal](../../../docs/ProjectProposal.md) names the audience: motivated, independent adult learners, polyglots and exam students, 18 to 35, on Reddit and Discord. Its persona used to love old Memrise for the community "mems", finds Duolingo too slow and Anki "complicated and boring".
+
+That gives four kinds of searcher, each with a different intent:
+
+| Searcher | Intent | What they type |
+| --- | --- | --- |
+| The old-Memrise learner | Commercial: comparing options | "app like old memrise" |
+| The frustrated Anki user | Commercial | "anki alternative for language learning" |
+| The method seeker | Informational: wants an answer | "how to remember spanish words" |
+| The beginner picking a first course | Informational, close to acting | "first french words to learn" |
+
+### 2. Collect what people really type, on three engines
+
+Budget is 0 USD, and the paid tools start at 29 USD a month (Ahrefs Starter) or 139 USD (Semrush). So the evidence comes from free sources:
+
+| Source | What it proves | Used |
+| --- | --- | --- |
+| Autocomplete on Google, Bing and DuckDuckGo | A phrase is typed often enough to be suggested. It is not a search volume | Yes: 50 seed phrases on each engine, 2026-11-27 |
+| Competitors' own titles and descriptions | Which words they claim, and which they leave free | Yes: 10 sites (Quizlet answered with a CAPTCHA) |
+| Who ranks today | Whether a new site has a chance | One query only. DuckDuckGo blocked the rest as automated |
+| Bing Webmaster Tools Keyword Research | Real Bing search volumes, free | After the site is verified |
+| Google Search Console | The queries Memli actually shows up for | After the site is verified. This becomes the source of truth |
+| Google Keyword Planner | Google volume estimates | Not used. It needs a Google Ads account with billing details |
+| Google Trends | Interest in one phrase against another, on a 0 to 100 scale | Optional, for comparing two candidates |
+
+**No search volumes are quoted in this plan, because none were measured.** Autocomplete shows that demand exists. The volumes come later from Bing and Search Console, and the keyword list gets reviewed against them (see Measuring results).
+
+### 3. Keep a phrase only if it passes four rules
+
+1. **Specific.** Three words or more, or it names a competitor or a language. "Flashcards" fails. "Spanish mnemonics app" passes.
+2. **Seen.** At least one engine's autocomplete suggested it.
+3. **True.** Memli can honestly answer it today, or will when the page ships. "Anki alternative ios" fails: there is no iOS app.
+4. **One page.** Each phrase belongs to exactly one page, so two pages never compete for it.
+
+### What the evidence showed
+
+- **The Memrise story is real demand, and mostly a Google one.** Google suggests "app like old memrise", "what happened to the old memrise", "memrise community courses alternative" and "memrise alternative reddit". Bing and DuckDuckGo only offer "memrise alternatives".
+- **Bare "anki alternative" is the wrong fight.** Its suggestions are "ios", "iphone", "ipad" and "android". Those searchers want a mobile app. "Anki alternative for language learning" and "anki is too complicated" fit Memli.
+- **Mnemonics plus a language is open ground.** Google suggests "learn spanish vocabulary with mnemonics", "spanish mnemonics app" and "french visual mnemonics". Of the 10 competitor sites read, only WaniKani (Japanese kanji) and Drops use "mnemonic" in their description.
+- **"How to remember..." is on every engine.** "How to remember spanish words" and "how to remember french words" are suggested by Google, Bing and DuckDuckGo alike.
+- **DuckDuckGo's suggestions are Bing's.** For almost every seed, DuckDuckGo returned Bing's list cut to eight. One piece of work serves both.
+- **People add "reddit".** "Memrise alternative reddit", "anki alternative reddit" and "spaced repetition app reddit" all appear. The audience trusts threads over listicles.
+- **Listicles own "memrise alternative".** On DuckDuckGo the first page is AlternativeTo, G2, FluentU and seven more "best alternatives" lists. Memli won't outrank them soon. Being listed on them is the realistic route (see Off the site).
+- **Nobody ranks with the keywords meta tag.** Google: it "has no effect on indexing and ranking at all". Bing's current guidelines don't mention it. Duolingo, WaniKani and Drops still ship one. Anki, Memrise and Brainscape don't.
+
+---
+
+## Keywords
+
+Each phrase has one home. "G", "B" and "D" mark which engine's autocomplete suggested it (Google, Bing, DuckDuckGo).
+
+| # | Keyword | Seen on | Intent | Page that owns it |
+| --- | --- | --- | --- | --- |
+| 1 | learn vocabulary with mnemonics | G (as "learn spanish vocabulary with mnemonics", "mnemonics for vocabulary learning") | Informational | `/` |
+| 2 | spaced repetition vocabulary app | G | Commercial | `/` |
+| 3 | spanish mnemonics app | G | Commercial | `/courses/spanish-starter` |
+| 4 | first spanish words to learn | G, B, D | Informational | `/courses/spanish-starter` |
+| 5 | beginner spanish vocabulary | G, B, D | Informational | `/courses/spanish-starter` |
+| 6 | french visual mnemonics | G (also "french mnemonics") | Informational | `/courses/french-starter` |
+| 7 | first french words to learn | G | Informational | `/courses/french-starter` |
+| 8 | beginner french vocabulary | G, B, D | Informational | `/courses/french-starter` |
+| 9 | app like old memrise | G | Commercial | `/alternatives/memrise` (new) |
+| 10 | memrise community courses alternative | G | Commercial | `/alternatives/memrise` (new) |
+| 11 | anki alternative for language learning | G | Commercial | `/alternatives/anki` (new) |
+| 12 | how to remember spanish words | G, B, D | Informational | `/blog/how-to-remember-spanish-words` (new) |
+| 13 | how to remember french words | G, B, D | Informational | `/blog/how-to-remember-french-words` (new) |
+| 14 | fsrs algorithm | G, B | Informational | `/blog/fsrs-explained` (new) |
+
+Brand searches ("memli", "memli app", "memli login") belong to `/` and `/signin`. They need no copy, only a site that is indexed with the right name. After the rename (#215) they become "lingoblack", "lingoblack app" and "lingoblack login".
+
+### Not targeting, and why
+
+| Keyword | Why not |
+| --- | --- |
+| "learn spanish", "learn french", "language learning app", "flashcards" | Generic. Owned by Duolingo, Babbel and Quizlet. Nobody typing these is asking for mnemonics |
+| "duolingo alternative" | Wrong audience. The proposal says casual Duolingo learners are not Memli's market |
+| "anki alternative" (bare) | Its searchers want a phone app. Memli has none until Phase 4 |
+| "spaced repetition app" (bare) | Anki, Brainscape and Mochi lead with it. Memli uses the longer forms: "for vocabulary", "spanish", "french" |
+| "most common spanish words" | People want a list, a PDF or an Anki deck. A future public word list could answer it. No page does today |
+| "memrise alternative" (bare) | Ten listicles hold the first page. Memli targets the two longer Memrise phrases and gets listed on the listicles |
+
+### What the keyword research says about the product
+
+Bing suggests "how to memorize japanese vocabulary" and "how to memorize korean vocabulary". Google suggests "hiragana mnemonic flashcards". The proposal's persona is learning Korean. Memli has French and Spanish. Search demand is a reason to make Japanese or Korean the next course.
+
+---
+
+## Metadata
+
+### Rules
+
+1. **One table.** A typed map in the web app (`apps/web/src/lib/seo.ts`) holds every public page's title and description. Routes read it in `head`. Nothing types a title into a component.
+2. **Every public page has its own title and description.** No two are the same.
+3. **Title:** the page's main keyword first, the brand last, joined by " · " (the separator the app already uses). 60 characters or fewer.
+4. **Description:** one or two plain sentences that say what the page gives the visitor. 155 characters or fewer.
+5. **No em dashes, and no claims Memli can't back.** Titles and descriptions are customer-facing copy.
+6. **No keywords meta tag.**
+7. **The brand is one constant.** Memli is being renamed LingoBlack (#215), and with one constant that is one line.
+
+The 60 and 155 are display rules of thumb, not limits. Google says "there's no limit" on either and cuts them to fit the screen. Google also rewrites titles and snippets when it thinks it can do better, so these are requests, not guarantees.
+
+### Site-wide tags, in `index.html`
+
+These are the same on every page, so they can ship in the shell today.
+
+```html
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta property="og:site_name" content="Memli" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://{host}/og/default.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Memli: learn vocabulary with mnemonics and spaced repetition" />
+<meta name="twitter:card" content="summary_large_image" />
+```
+
+- **Favicon.** Today's `/vite.svg` doesn't exist. Google wants a square icon, recommends larger than 48 by 48 pixels, and doesn't list SVG among its formats, so the `.ico` or a PNG is the one Google uses. Exported from the brand mark.
+- **Link-preview image.** 1200 by 630 pixels (Meta's recommendation, and wide enough for iMessage's 900 pixel minimum), under 600 KB (WhatsApp's limit). One default image now: the logo, the home title, amber on navy.
+- **`og:image` must be an absolute URL,** so it changes when the domain does.
+
+### Per-page tags
+
+Set per route: `<title>`, `<meta name="description">`, `<link rel="canonical">`, `og:title`, `og:description`, `og:url`. The Open Graph title and description reuse the page's own.
+
+**Pages that exist today**
+
+| Page | Title | Description |
+| --- | --- | --- |
+| `/` | Memli: Learn Vocabulary with Mnemonics and Spaced Repetition | Memli pairs every new word with a memory hook, then brings it back with spaced repetition right before you forget. Browse the courses, no account needed. |
+| `/courses` | Vocabulary Courses with Mnemonics · Memli | Pick a vocabulary course and see its first words before you sign up. Every word comes with a mnemonic story and spaced repetition reviews. |
+| `/courses/french-starter` | French Starter: French Vocabulary with Mnemonics · Memli | Your first French words: people, food, home, getting around, and the verbs to use them. 128 words, each with a mnemonic and spaced repetition reviews. |
+| `/courses/spanish-starter` | Spanish Starter: Spanish Vocabulary with Mnemonics · Memli | Your first Spanish words: people, food, home, getting around, and the verbs to use them. 130 words, each with a mnemonic and spaced repetition reviews. |
+| `/signin` | Sign In · Memli | Sign in to Memli to pick up your reviews where you left off. |
+| `/privacy` | Privacy Policy · Memli | What Memli collects, why, who else sees it, and how to delete it. Written in plain language. |
+| `/terms` | Terms of Service · Memli | The rules for using Memli, in plain language. |
+| `/code-of-conduct` | Community Code of Conduct · Memli | What kind of mnemonics are welcome on Memli, where the line is, and how to report one. |
+
+Course pages come from a template, because courses come from the database:
+
+```text
+Title:        {course title}: {language} Vocabulary with Mnemonics · Memli
+Description:  {course description} {word count} words, each with a mnemonic and spaced repetition reviews.
+```
+
+If a course's own description is long, the template drops the second sentence before it cuts the first.
+
+**Pages this plan adds**
+
+| Page | Title | Description |
+| --- | --- | --- |
+| `/alternatives/memrise` | A Memrise Alternative Built Around Mnemonics · Memli | Miss the mems from old Memrise? Memli puts a memory hook on every word and schedules reviews with FSRS. See what it has today and what is still coming. |
+| `/alternatives/anki` | An Anki Alternative for Language Learners · Memli | Memli uses FSRS, the scheduler Anki users know, with courses and mnemonics ready to study in the browser. No decks to build, no settings to tune. |
+| `/blog/how-to-remember-spanish-words` | How to Remember Spanish Words: Mnemonics That Stick · Memli | Why Spanish words slip away, and how a mnemonic story plus spaced repetition makes them stay. With worked examples from the Spanish Starter course. |
+| `/blog/how-to-remember-french-words` | How to Remember French Words: Mnemonics That Stick · Memli | Why French words slip away, and how a mnemonic story plus spaced repetition makes them stay. With worked examples from the French Starter course. |
+| `/blog/fsrs-explained` | FSRS Explained: When to Review a Word So It Sticks · Memli | What the FSRS algorithm is, how it decides when a word comes back, and why Memli uses it instead of a fixed review schedule. |
+
+### Canonical URLs
+
+- Every public page names itself as canonical, as an absolute URL with no query string. That drops `?invite=`, `?welcome`, `?language=` and `utm_*`, so one page never counts as several.
+- Until metadata is in the first response (Stage 2), the canonical is set with JavaScript only. Google's rule: if the canonical can't be right in the HTML source, leave it out there. A fixed canonical in the shell would tell every page it is the home page.
+
+### What stays out of the index
+
+| Page | How | Why |
+| --- | --- | --- |
+| `/dashboard`, `/settings`, `/study/*` | `noindex`, set in the route's `head` | Signed-in pages. A crawler only ever sees the sign-in redirect |
+| `/signup` | `noindex` | The only way in is a course's **Start learning** (#198) |
+| `/about`, `/pricing`, `/blog`, `/community`, `/contact` | `noindex` until each has real content | One-line placeholders are thin pages |
+| "Page not found" and "We couldn't find that course" | `noindex` now, a real 404 status in Stage 2 | Google's documented fix for soft 404s in a single-page app |
+| `/api/*` | `X-Robots-Tag: noindex` response header | JSON should never be a search result |
+| Staging | Already behind basic auth (401) | Nothing to do |
+
+Two traps to avoid:
+
+- **Never put `noindex` in `index.html`.** Google may not render a page whose source says `noindex`, so removing it with JavaScript "may not work as expected".
+- **Never block `/api/` in `robots.txt`.** Googlebot renders the course pages by running our JavaScript, which calls `/api/catalog`. Block that and every course page renders as an error. `robots.txt` controls crawling, not indexing, on both Google and Bing.
+
+### `robots.txt`
+
+```text
+User-agent: *
+Allow: /
+
+Sitemap: https://{host}/sitemap.xml
+```
+
+Everything is allowed, including the AI search crawlers (OAI-SearchBot, PerplexityBot, Claude-SearchBot). Whether to block the training-only crawlers (GPTBot, ClaudeBot) is an open question below.
+
+### `sitemap.xml`
+
+Lists only pages that should be indexed: `/`, `/courses`, each published course, `/privacy`, `/terms`, `/code-of-conduct`, and each new page as it ships. Absolute URLs, with `lastmod` only where it is accurate (a course's last import). No `priority` or `changefreq`: Google ignores both.
+
+Google says a small, well-linked site may not need a sitemap, but that one helps when "your site is new and has few external links". That is Memli.
+
+### Structured data (JSON-LD)
+
+| Type | Where | Why | Status |
+| --- | --- | --- | --- |
+| `WebSite` (`name`, `url`) | `/` only | Tells Google the site's name is "Memli", not the hostname | Ship |
+| `Organization` (`name`, `url`, `logo`) | `/` only | Logo in results. The logo must be at least 112 by 112 pixels | Ship |
+| `BreadcrumbList` | Course pages (Courses, then the course) | A readable path in the result | Ship |
+| `Quiz` with flashcard `Question`s (Google's "Education Q&A") | Course pages, for the public "First words" sample | Google lists it for flashcard pages that need no login. English pages qualify | Try it, and check with the Rich Results Test |
+| `Course` list | Nowhere | Needs three or more courses that are instructor-led with a roster. Memli is self-study | Not eligible |
+| `FAQPage` | Nowhere | Google stopped showing FAQ results on 2026-05-07. Memrise and Brainscape still ship the markup | Skip |
+
+---
+
+## Content updates
+
+### The landing page
+
+| Now | Proposed | Why |
+| --- | --- | --- |
+| `<title>Memli</title>` | The home title above | The title is the strongest on-page signal, and today it has no keywords |
+| H1 "Stop Brute-Forcing Your Vocabulary." | Keep it | It is the brand's voice. Google reads the H1 as one source for the title link, so the subhead below carries the keywords |
+| Subhead "Spaced repetition meets crowdsourced visual memory hooks..." | "Learn vocabulary with mnemonics and spaced repetition. Every new word comes with a memory hook, so it sticks the first time you meet it." | Puts keywords 1 and 2 in the first paragraph. Bing asks for key information early. Drops "crowdsourced", which is not true yet |
+| Section "The Mnemonic Magic": "The community votes on the memory hooks that actually work" | "A mnemonic ties a new word to a picture or a story you already know. Here is one from the Spanish course." | Community voting isn't built. Defines "mnemonic" in plain words for the method seeker |
+| Feature "Dynamic SRS: Our proprietary algorithm schedules your reviews..." | "Spaced repetition with FSRS: Memli schedules each review with FSRS, the open algorithm that Anki also ships, right before you'd forget." | It isn't proprietary: Memli runs FSRS through `ts-fsrs`. "FSRS" is also a term this audience searches (keyword 14) |
+| Feature "Crowdsourced Hooks: Access thousands of community-generated images and stories" | "A memory hook on every word: each word in a Memli course comes with a mnemonic. Community mnemonics are on the way." | The beta has two courses with mnemonics written for Memli. No thousands, no community yet |
+| Feature "Verified Accuracy: Content is vetted by native speakers and top contributors" | Replace with what is true: "See before you sign up: browse every course and its first words with no account." | No vetting process exists. The public catalog is a real difference from Anki and Memrise |
+
+Half of these are SEO and half are honesty, and they are the same job. Google's guidance is to write for people first, and Bing lists "quality and credibility" second among its ranking factors. A page that promises thousands of community mnemonics and delivers two courses loses the visitor the keyword brought in.
+
+### Course pages
+
+- Add one sentence under the H1 that uses the course's keywords: "128 first French words for beginners, each with a mnemonic."
+- The "First words" sample is the most valuable content Memli has: real words with real mnemonic stories that exist nowhere else. Show the mnemonic story for each sample word, not only the word and its meaning. That is what "french visual mnemonics" is looking for.
+- Link each course to the matching guide (below), and each guide back to its course.
+
+### New pages
+
+| Page | What it says | Rule |
+| --- | --- | --- |
+| `/alternatives/memrise` | What old Memrise's mems were, what Memli has today (a mnemonic on every word, two starter courses, FSRS), and what it doesn't have yet (community mems, user-made courses, a mobile app) | Every claim about Memrise links to a source. No Memrise logo, and no hint of affiliation |
+| `/alternatives/anki` | Same scheduler family (FSRS), without building decks or tuning settings. Says plainly who should stay on Anki: anyone who needs offline study, add-ons, or their own decks today | Honest in both directions. That is what earns a Reddit link |
+| `/blog/how-to-remember-spanish-words` | The keyword method with five worked examples from the Spanish Starter course, then spaced repetition, then a link to the course | Written by hand, 800 to 1,200 words. Google says length alone "doesn't matter" |
+| `/blog/how-to-remember-french-words` | The same shape with French examples | Different examples and different advice. Not a find-and-replace of the Spanish one |
+| `/blog/fsrs-explained` | What FSRS is, in plain language, and how Memli uses it | Lowest priority of the three |
+
+### Placeholders
+
+`/about`, `/pricing`, `/community` and `/contact` stay out of the index until they are written. `/about` is the first to write: who builds Memli and why is exactly what a searcher checks before trusting a new app.
+
+### Later: a public page per word
+
+Every card already has a term, a meaning, a pronunciation, an example sentence and a mnemonic story, 258 of them today, licensed CC BY 4.0. A public page per word ("How to remember *bonjour*") would be content no competitor has. It waits on #178 (these pages must arrive as real HTML) and on a quality bar: only words with a full story and example get a page, because both Google and Bing treat mass-produced thin pages as abuse.
+
+---
+
+## Search engines
+
+"Don't restrict yourself to one search engine." Here is how each forms its results, and what that means for Memli.
+
+| Engine | US share (StatCounter, October 2026) | Where results come from | What Memli does |
+| --- | --- | --- | --- |
+| Google | 85.45% | Its own index. Renders JavaScript | Search Console, sitemap, everything in this plan |
+| Bing | 9.78% | Its own index. Ranks by relevance, quality and credibility, user engagement, freshness, location and language, and page load time, "in general order of importance" | Bing Webmaster Tools, IndexNow, metadata in the first response |
+| Yahoo | 2.54% | Bing's results | Covered by Bing |
+| DuckDuckGo | 1.74% | "Largely" Bing, plus its own crawler. No webmaster tools of its own | Covered by Bing |
+| Ecosia | 0.11% | Bing for all users, Google in some regions | Covered by Bing and Google |
+| Brave Search | Not listed | Its own independent index, partly built from pages its opted-in users visit | Submit the URL once. Real visitors using Brave do the rest |
+| Kagi | Not listed | Its own small indexes plus paid calls to the major engines | Nothing specific |
+| Yandex, Baidu, Naver | 0.32%, not listed, not listed | Their own indexes, for Russian, Chinese and Korean speakers | Not targeted. Memli's learners search in English, including the ones learning Korean |
+
+Worldwide, Google is at 91.05% and Bing at 4.8%. In Mexico, Bing is at 10.66%, which matters for the Latin American Spanish version in [i18n.md](./i18n.md).
+
+**The Bing family is about 14% of US search** (Bing, Yahoo and DuckDuckGo together), and one free tool reaches all of it. It is also likely the easier place to rank: fewer sites bother to submit to it. This audience leans technical, so DuckDuckGo and Brave are probably above their national share among Memli's visitors. PostHog's referrer data will say for sure.
+
+### AI answer engines
+
+| Product | Finds pages through | What it needs |
+| --- | --- | --- |
+| Google AI Overviews and AI Mode | Google's own index | "No additional requirements". Being indexed is enough |
+| Microsoft Copilot | Bing | Being indexed in Bing |
+| ChatGPT search | Its own crawler, OAI-SearchBot, and partner search providers | Not blocking OAI-SearchBot in `robots.txt` |
+| Perplexity | Its own crawler, PerplexityBot | Not blocking it |
+| Claude | Brave Search, per Anthropic's subprocessor list | Being in Brave's index |
+
+None of this needs a special file. Google says it doesn't use `llms.txt`, and a 2026 Ahrefs study of 137,210 domains found about 97% of `llms.txt` files were never requested. Memli won't ship one.
+
+What these engines do need is the same thing Bing needs: **the content in the HTML, without running JavaScript.** That is #178.
+
+Being named, cited and described correctly in those answers has its own plan: [aeo.md](./aeo.md) (#214).
+
+### Off the site
+
+- **Reddit.** The audience's own search engine. Reddit reported over 75 million people a week using its search (Q3 2025), and its threads fill Google's "Discussions and forums" block. The plan is to take part as a learner, answer questions about mnemonics and spaced repetition, and say plainly that I build Memli when it comes up. Each subreddit's self-promotion rule gets read in its sidebar first. r/languagelearning, the largest, is reported to allow a creator's own content less than once a month.
+- **Listings.** AlternativeTo is the first DuckDuckGo result for "memrise alternative". Getting Memli listed there as an alternative to Memrise and Anki puts it on a page that already ranks.
+- **Both wait for the real domain.** Every link earned for `memli.thereisphil.workers.dev` has to be carried over by a redirect later.
+
+---
+
+## Implementation plan
+
+Four stages. Stage 1 needs nothing new. Stages 2 to 4 each wait on something named in their heading.
+
+### Stage 1: fix what's broken (web app only)
+
+- **`apps/web/src/lib/seo.ts`.** One typed table: path, title, description, and whether the page is indexable. A helper turns an entry into the `head` object TanStack Router expects (title, description, canonical, Open Graph, `noindex`). The brand name and the site origin are constants here.
+- **Every route gets a `head`** from that table. Course pages use the template, with the course's language and word count from the loader data they already have.
+- **`noindex`** on the routes listed under "What stays out of the index", and in the not-found and course-not-found components.
+- **Static files** in `apps/web/public`: `robots.txt`, `favicon.ico`, `icon.svg`, `apple-touch-icon.png`, `og/default.png`. Static assets are served before the single-page fallback, so these stop answering with the shell.
+- **`index.html`**: the site-wide tags above, and the home title in place of "Memli" as the default.
+- **A test** that every public route has an entry, no two titles or descriptions match, and none is over its length.
+- **Landing page copy** from Content updates.
+
+After Stage 1, Google sees a correct title and description on every page once it renders. Everyone else sees a correct home title, a favicon and a link-preview image.
+
+### Stage 2: metadata in the first response (gate Worker)
+
+The gate Worker (`dev/lingoblack/src/index.ts`) already sits in front of every request. Run it first for page requests too, and have it:
+
+- **Write the page's own tags into the shell** with `HTMLRewriter` before it leaves: title, description, canonical, `og:title`, `og:description`, `og:url`, and the JSON-LD. It reads the same table the web app does, so the two can't disagree. For a course page it asks the API (the `API` binding it already has) for the title, description and word count.
+- **Answer a real 404** for a path that matches no route, and for a course that doesn't exist. The body is still the app, so the visitor sees the same "Page not found" screen.
+- **Serve `/sitemap.xml`**, built from the list of published courses.
+- **Add `X-Robots-Tag: noindex`** to `/api/*` answers.
+
+This is a small step on purpose. It doesn't render page content, so it doesn't decide #178. If #178 lands first and public pages arrive as real HTML, the same table feeds that renderer and this step is dropped.
+
+Costs to check when building: a page request the Worker handles counts toward the Workers Free allowance (100,000 requests a day, to confirm), where a plain static asset request does not. Each course page also costs one API call, which can be cached at the edge.
+
+### Stage 3: content in the first response (waits on #178)
+
+Not planned here. #178 decides whether public pages are static, server-rendered, or prerendered, and with which tool. When it does:
+
+- Bing, the AI crawlers and every link preview can read the page, not only its tags.
+- The new pages (`/alternatives/*`, `/blog/*`) should be built on whatever #178 picks. Writing them can start now. They can ship client-rendered if #178 is far off, and Google will still read them.
+- The public word pages become possible.
+
+### Stage 4: tell the search engines (needs the owner, and best after the domain)
+
+- **Google Search Console.** A URL-prefix property can be verified with an HTML file in `apps/web/public` or a meta tag, so it likely works on the `workers.dev` address today. Google's docs don't mention `workers.dev` either way, so this is to try. A Domain property needs DNS, which waits for the real domain (#175 buys it). Then submit the sitemap and use URL Inspection to see the page as Google rendered it.
+- **Bing Webmaster Tools.** Import the site from Search Console, which verifies it and brings the sitemap. Data shows after about 48 hours.
+- **IndexNow.** A key file at the site root, and one POST to `api.indexnow.org` from the production deploy listing the changed URLs. It reaches Bing, Yandex, Seznam, Naver and Yep at once. Google doesn't take part.
+- **Brave.** Submit the home page through Brave's URL form.
+- **When the domain arrives:** 301 every `workers.dev` URL to the new one, keep the redirects at least a year (Google's guidance), update the origin constant, resubmit the sitemap, and use Search Console's Change of Address tool. Google says to expect a few weeks of movement on a small site.
+
+---
+
+## Measuring results
+
+| Question | Measured by | Where |
+| --- | --- | --- |
+| Are the pages indexed? | Indexed pages against pages in the sitemap | Search Console (Pages), Bing Webmaster Tools, and a `site:` search |
+| Do we show up for the 14 keywords? | Impressions and average position per query | Search Console (Performance), Bing (Search Performance) |
+| Do people click? | Clicks and click-through rate per page | The same reports. A page with impressions and few clicks needs a better title or description |
+| Which engine sends learners who study? | Visits by referrer (google, bing, duckduckgo, search.brave, chatgpt.com, perplexity.ai), through to `session_started` | PostHog (#211), "Memli marketing" dashboard |
+| Where do we rank elsewhere? | A monthly check of the 14 keywords on DuckDuckGo and Brave, in a private window | A table in this doc |
+| Is the page fast enough? | LCP within 2.5 s, INP under 200 ms, CLS under 0.1 | PageSpeed Insights. Lab numbers only, until there is enough traffic for field data |
+| Do link previews work? | Paste a course link in Discord, Slack and iMessage | By hand, after Stages 1 and 2 |
+| Is the structured data valid? | Google's Rich Results Test on `/` and one course page | By hand, after Stage 2 |
+
+Search Console marks its newest data as preliminary, and its 24-hour view runs a few hours behind. Bing's data shows after about 48 hours.
+
+### Targets
+
+Honest ones for a new site with no links. Google says a change takes from "a few hours" to "several months" to show.
+
+| When | Target |
+| --- | --- |
+| Stage 1 shipped | URL Inspection shows the right title and description on all 8 public pages |
+| Stage 2 shipped | `curl` shows a different title on every public page, and a 404 for a path that doesn't exist |
+| 30 days after Stage 4 | Every sitemap URL indexed on Google and on Bing. A search for "memli" shows the site on the first page of both |
+| 90 days after Stage 4 | Impressions for at least 5 of the 14 keywords. The first click from a search that isn't the brand name |
+
+### Review
+
+Monthly, with the analytics review. Compare the keyword list against the real queries in Search Console and Bing's Keyword Research volumes. A keyword with no impressions after 90 days is replaced. A query that shows up and isn't on the list gets a page or a paragraph.
+
+---
+
+## Limits and dependencies
+
+- **#178 (rendering).** Until public pages arrive as HTML, only Google reads Memli's content. Stage 2 gets the metadata out, not the page.
+- **The domain (#175).** `memli.thereisphil.workers.dev` can be indexed, but it isn't the address to promote. Off-site work waits.
+- **The brand.** Decided on 2026-11-28: LingoBlack (#215). Google answers "lingoblack" with "Did you mean" today and lists unrelated products, so the brand search is not ours yet ([rebranding/research.md](./rebranding/research.md)). The rename ships before Stage 4's off-site work.
+- **Invite-only sign-up (#191).** Search visitors can browse but not join. During the beta, the goal of SEO is to be indexed and to learn which keywords work, not sign-ups. #193 (study a course's first words before signing up) would give a search visitor something to do.
+- **No volumes yet.** The keyword list is built on autocomplete, not numbers. The first monthly review may change it.
+- **Third-party facts.** That AI crawlers don't run JavaScript comes from one 2024 study, not from the crawlers' own docs. The subreddit rules come from aggregator sites, because Reddit blocked the fetch.
+
+---
+
+## Open questions
+
+| Question | How it gets answered |
+| --- | --- |
+| Does Search Console verify a `workers.dev` URL-prefix property? | Try it in Stage 4 |
+| Is "Memli" free of a bigger brand in search results? | Search the name on Google, Bing and DuckDuckGo before Stage 4. Not checked in this research |
+| Block the training-only AI crawlers (GPTBot, ClaudeBot) in `robots.txt`? | Owner's call. The course content is CC BY 4.0, which already allows reuse with credit. [aeo.md](./aeo.md) recommends allowing them |
+| Does the "Education Q&A" flashcard markup produce a result for a course page? | Rich Results Test in Stage 2, then watch Search Console |
+| Should `/courses?language=fr` become a real page ("French vocabulary courses")? | When a language has three or more courses. Until then it canonicals to `/courses` |
+| How does AlternativeTo accept a new app? | Read its submission rules before Stage 4 |
+| Does Cloudflare's Crawler Hints (automatic IndexNow) work for Memli? | It is a zone feature, so check after the domain is on Cloudflare |
+
+---
+
+## Sources
+
+Read on 2026-11-27.
+
+- Google Search Central: [JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), [title links](https://developers.google.com/search/docs/appearance/title-link), [snippets](https://developers.google.com/search/docs/appearance/snippet), [meta tags Google supports](https://developers.google.com/search/docs/crawling-indexing/special-tags), [sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview), [robots.txt](https://developers.google.com/search/docs/crawling-indexing/robots/intro), [canonical URLs](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls), [site moves](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes), [structured data gallery](https://developers.google.com/search/docs/appearance/structured-data/search-gallery), [Course list](https://developers.google.com/search/docs/appearance/structured-data/course), [Education Q&A](https://developers.google.com/search/docs/appearance/structured-data/education-qa), [site names](https://developers.google.com/search/docs/appearance/site-names), [favicons](https://developers.google.com/search/docs/appearance/favicon-in-search), [helpful content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content), [SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide), [Core Web Vitals](https://developers.google.com/search/docs/appearance/core-web-vitals), [AI features](https://developers.google.com/search/docs/appearance/ai-features), [documentation updates](https://developers.google.com/search/updates)
+- Google Search Console help: [verification](https://support.google.com/webmasters/answer/9008080), [Performance report](https://support.google.com/webmasters/answer/7576553), [Change of Address](https://support.google.com/webmasters/answer/9370220)
+- Bing: [Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a), [how Bing delivers search results](https://support.microsoft.com/en-us/topic/how-bing-delivers-search-results-d18fc815-ac37-4723-bc67-9229ce3eb6a3), [add and verify a site](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b), [IndexNow](https://www.indexnow.org/documentation)
+- Other engines: [StatCounter](https://gs.statcounter.com/search-engine-market-share/all/united-states-of-america), [DuckDuckGo sources](https://duckduckgo.com/duckduckgo-help-pages/results/sources), [Brave Search index](https://search.brave.com/help/index), [Ecosia providers](https://support.ecosia.org/article/579-search-results-providers), [Kagi sources](https://help.kagi.com/kagi/search-details/search-sources.html)
+- AI crawlers: [OpenAI bots](https://developers.openai.com/api/docs/bots), [Perplexity bots](https://docs.perplexity.ai/guides/bots), [Anthropic subprocessors](https://trust.anthropic.com/subprocessors), [Vercel and MERJ crawler study](https://vercel.com/blog/the-rise-of-the-ai-crawler), [Ahrefs llms.txt study](https://ahrefs.com/blog/llmstxt-study/)
+- Link previews: [Open Graph protocol](https://ogp.me/), [Meta image sizes](https://developers.facebook.com/docs/sharing/webmasters/images/), [Discord](https://docs.discord.com/developers/link-previews/overview), [Apple TN3156](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages), [WhatsApp](https://developers.facebook.com/docs/whatsapp/link-previews/)
+- Keyword tools: [Ahrefs pricing](https://ahrefs.com/pricing), [Semrush pricing](https://www.semrush.com/pricing/), [Keyword Planner](https://support.google.com/google-ads/answer/7337243), [Google Trends](https://support.google.com/trends/answer/4365533), [search intent (Ahrefs)](https://ahrefs.com/blog/search-intent/)
+- Reddit: [Q3 2025 shareholder letter](https://s203.q4cdn.com/380862485/files/doc_financials/2025/q3/Q3-25-Shareholder-Letter.pdf), [Ahrefs on "Discussions and forums"](https://ahrefs.com/blog/discussions-and-forums-serps/)
+- Measured by hand on 2026-11-27: production responses with `curl`. Autocomplete from `suggestqueries.google.com`, `api.bing.com/osjson.aspx` and `duckduckgo.com/ac`. Titles and descriptions of anki, memrise, duolingo, wanikani, clozemaster, lingvist, mochi, brainscape, linkword and drops

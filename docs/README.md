@@ -2,7 +2,7 @@
 
 This folder is for miscellaneous documentation.
 
-These documents were written while the product was called Memli (and, at first, Mnemno). It is being renamed LingoBlack (#215). They are a dated record, so they keep the name they were written under. The rename is documented in [`dev/memli/docs/rebranding/`](../dev/memli/docs/rebranding/README.md).
+These documents were written while the product was called Memli (and, at first, Mnemno). It is being renamed LingoBlack (#215). They are a dated record, so they keep the name they were written under. The rename is documented in [`dev/lingoblack/docs/rebranding/`](../dev/lingoblack/docs/rebranding/README.md).
 
 Use it for the following:
 

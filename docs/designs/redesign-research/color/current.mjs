@@ -1,5 +1,5 @@
 // Diagnoses the CURRENT globals.css palette (values copied verbatim from
-// dev/memli/packages/ui/src/styles/globals.css lines 68-147).
+// dev/lingoblack/packages/ui/src/styles/globals.css lines 68-147).
 import { pair, resolve, f2, f1 } from './lib.mjs'
 const L = {
   background: 'oklch(0.985 0.004 261)', foreground: 'oklch(0.236 0.025 261)', card: 'oklch(1 0 0)',

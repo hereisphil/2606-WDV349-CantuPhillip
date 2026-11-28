@@ -47,6 +47,6 @@ You can see all of the research in `docs/designs/redesign-research` and it's A L
 
 ## Results
 
-Overall, I'm quite pleased about the results and I learned a lot in the process, and a few custom ESLint rules were made to enforce several of the best practices discovered, like [no-restricted-classes](../../dev/memli/packages/eslint-config/rules/no-restricted-classes.js) throws an error whenever a restricted Tailwind class is used, like text-xs is banned, and my [pre-commit hook](../../lefthook.yml) and [CI Validation](../../.github/workflows/verify.yml).
+Overall, I'm quite pleased about the results and I learned a lot in the process, and a few custom ESLint rules were made to enforce several of the best practices discovered, like [no-restricted-classes](../../dev/lingoblack/packages/eslint-config/rules/no-restricted-classes.js) throws an error whenever a restricted Tailwind class is used, like text-xs is banned, and my [pre-commit hook](../../lefthook.yml) and [CI Validation](../../.github/workflows/verify.yml).
 
 A further mini-redesign of the marketing landing page will be done, and well as the study session.

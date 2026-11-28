@@ -1,8 +1,8 @@
 # Developing ...🚀
 
-The `dev/` directory houses the **[Memli](./memli/)** Turborepo + Bun monorepo. Memli is being renamed LingoBlack (#215), and this folder becomes `dev/lingoblack/` in Stage 4 of [the plan](./memli/docs/rebranding/plan.md).
+The `dev/` directory houses the **[LingoBlack](./lingoblack/)** Turborepo + Bun monorepo. Until 2026-11-28 the product was called Memli and this folder was `dev/memli/` ([the rebranding plan](./lingoblack/docs/rebranding/plan.md), #215).
 
-See [`dev/memli/README.md`](./memli/README.md) for setup, scripts, and workspace details, and [`dev/memli/docs/roadmap.md`](./memli/docs/roadmap.md) for product and architecture decisions.
+See [`dev/lingoblack/README.md`](./lingoblack/README.md) for setup, scripts, and workspace details, and [`dev/lingoblack/docs/roadmap.md`](./lingoblack/docs/roadmap.md) for product and architecture decisions.
 
 ![Degree Program](https://img.shields.io/badge/degree-web%20development-blue.svg)&nbsp;
 

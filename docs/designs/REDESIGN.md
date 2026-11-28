@@ -1143,7 +1143,7 @@ Each phase leaves the app working, with typecheck, lint, Knip and the axe specs 
 | 3 | **The hero.** Merge Today and Continue learning. `todayState` change. Greeting. The new words, including the five session strings. | The biggest visible change. Show it to the four respondents before going further. |
 | 4 | **The rest of the page.** This week, the course list and Studying menu, the tip card, the progress disclosure, the new grid, the page title. | Depends on the hero's final size. |
 | 5 | **Phone pass.** 44 px top-bar buttons, the first-screen budget at 320 to 422 px, a 375 px Playwright project for the axe specs. | Phones get their own pass. The desktop-only axe run never sees the phone top bar today. |
-| 6 | **Verification and docs.** axe in both themes for all states (and once with "Your progress" open), pseudo-localization, the people tests again. Update `dev/memli/docs/roadmap.md` and `docs/changelog.md`, and add a pointer at the top of `PLAN.md`. | Closes the loop. |
+| 6 | **Verification and docs.** axe in both themes for all states (and once with "Your progress" open), pseudo-localization, the people tests again. Update `dev/lingoblack/docs/roadmap.md` and `docs/changelog.md`, and add a pointer at the top of `PLAN.md`. | Closes the loop. |
 
 The decisions are settled, so every phase can go ahead in order. Phase 0 still runs the baseline tests, so there is something to compare the redesign with.
 
@@ -1363,10 +1363,10 @@ The build (14 November 2026, branch `151-web-dashboard_redesign`) followed this 
 **Project files**
 
 - [dashboards/README.md](./dashboards/README.md), [dashboards/PLAN.md](./dashboards/PLAN.md) and the five example images
-- `dev/memli/packages/ui/src/styles/globals.css`
-- `dev/memli/apps/web/src/routes/_app/dashboard.tsx` and `-components/`
-- `dev/memli/apps/web/src/components/theme-provider.tsx`
-- `dev/memli/docs/i18n.md`, `mobile.md`, `product-ux.md`
+- `dev/lingoblack/packages/ui/src/styles/globals.css`
+- `dev/lingoblack/apps/web/src/routes/_app/dashboard.tsx` and `-components/`
+- `dev/lingoblack/apps/web/src/components/theme-provider.tsx`
+- `dev/lingoblack/docs/i18n.md`, `mobile.md`, `product-ux.md`
 
 ---
 

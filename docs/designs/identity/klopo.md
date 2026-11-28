@@ -1,6 +1,6 @@
 # Klopo: character brief
 
-**Related:** [README.md](./README.md) · [the rebranding decision](../../../dev/memli/docs/rebranding/decision.md) · [REDESIGN.md](../REDESIGN.md) · issue #215
+**Related:** [README.md](./README.md) · [the rebranding decision](../../../dev/lingoblack/docs/rebranding/decision.md) · [REDESIGN.md](../REDESIGN.md) · issue #215
 
 **Status:** brief written 2026-11-28. No art exists. Until it does, Klopo is not on any screen: nothing ships with a placeholder character.
 
@@ -47,7 +47,7 @@ He follows the same copy floors as the rest of the app (`ui-design.mdc`):
 2. **No idioms.** They translate badly. This matters more for Klopo than for anyone, because forge idioms are tempting. He never says "strike while the iron is hot" in English or Spanish. **The forge is in the drawing, not in the phrasing.**
 3. **No em dashes.**
 4. **The product's own words:** course, words, to review, learned, days of study, All done.
-5. **He speaks to "you".** In `es-419` that is "tú". [i18n.md](../../../dev/memli/docs/i18n.md) does not set a register yet, so this is a proposal.
+5. **He speaks to "you".** In `es-419` that is "tú". [i18n.md](../../../dev/lingoblack/docs/i18n.md) does not set a register yet, so this is a proposal.
 6. **He rarely says "I".** The subject is the learner's work.
 
 The one exception to rule 2 is the easter egg: Zamenhof's proverb "Forĝu feron dum ĝi estas varmega", shown in Esperanto on the 404 page with its translation and a link to its source.
@@ -129,7 +129,7 @@ A blacksmith, friendly and solid, drawn simply enough to read at 32 pixels.
 
 The owner's decision on 2026-11-28: the diamond is drawn in SVG now, and Klopo comes later.
 
-A character is harder than a mark. It needs consistent proportions across poses, and an amateur character costs a brand more than no character. So the recommendation is to hire an illustrator when there is a budget, with this brief and a fixed price for the four poses. [marketing.md](../../../dev/memli/docs/marketing.md) has the notes on hiring through Upwork and Fiverr. Nothing is spent until the owner decides.
+A character is harder than a mark. It needs consistent proportions across poses, and an amateur character costs a brand more than no character. So the recommendation is to hire an illustrator when there is a budget, with this brief and a fixed price for the four poses. [marketing.md](../../../dev/lingoblack/docs/marketing.md) has the notes on hiring through Upwork and Fiverr. Nothing is spent until the owner decides.
 
 ---
 

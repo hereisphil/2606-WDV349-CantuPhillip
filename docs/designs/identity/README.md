@@ -1,6 +1,6 @@
 # LingoBlack identity
 
-**Related:** [the rebranding decision](../../../dev/memli/docs/rebranding/decision.md) · [the rebranding plan](../../../dev/memli/docs/rebranding/plan.md) · [REDESIGN.md](../REDESIGN.md) · [klopo.md](./klopo.md) · issue #215
+**Related:** [the rebranding decision](../../../dev/lingoblack/docs/rebranding/decision.md) · [the rebranding plan](../../../dev/lingoblack/docs/rebranding/plan.md) · [REDESIGN.md](../REDESIGN.md) · [klopo.md](./klopo.md) · issue #215
 
 **Status:** drawn and built on 2026-11-28 (#215, Stage 2). Klopo has a brief and no art yet.
 
@@ -103,7 +103,7 @@ Every text and control pairing is measured in both themes by `packages/ui/src/st
 
 ## Icon files
 
-In `apps/web/public`, with the names [seo.md](../../../dev/memli/docs/seo.md) planned.
+In `apps/web/public`, with the names [seo.md](../../../dev/lingoblack/docs/seo.md) planned.
 
 | File | Size | What it is | Source |
 | --- | --- | --- | --- |

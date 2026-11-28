@@ -72,7 +72,7 @@ Per Step 2 of the assignment, here are the issues I'd file from this week's rese
 
 * **Type:** Security / OWASP A02 Security Misconfiguration
 * **Description:**
-  Neither the gate Worker (`dev/memli/src/index.ts`) nor the API sets security headers today. Add them in one place so every response gets them: a strict `Content-Security-Policy` (scripts and images from our own origin, plus the future image host), `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Strict-Transport-Security`.
+  Neither the gate Worker (`dev/lingoblack/src/index.ts`) nor the API sets security headers today. Add them in one place so every response gets them: a strict `Content-Security-Policy` (scripts and images from our own origin, plus the future image host), `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Strict-Transport-Security`.
 * **Done when:** A test checks the headers on an HTML page and an `/api/*` answer, and the app still loads with no CSP errors in the console on staging.
 
 #### Issue 2 ([#169](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/169)): `[Security] Rate limiting and CSRF guards before real sign-in (Week 4)`
@@ -114,7 +114,7 @@ Most of them land in the same OWASP category: **Software Supply Chain Failures**
 
 This is the one from R1. When a popular npm package gets hijacked, the bad version usually gets caught and pulled within hours or a couple of days. Most of the damage hits people who happen to install it in that window. A **minimum release age** just means: don't install anything that brand new. Let the rest of the internet find the problem first.
 
-Back in R1, Gemini told me Bun didn't support this, which turned out to be wrong. It's built right into `bunfig.toml`. Here's what's in `dev/memli/bunfig.toml` today:
+Back in R1, Gemini told me Bun didn't support this, which turned out to be wrong. It's built right into `bunfig.toml`. Here's what's in `dev/lingoblack/bunfig.toml` today:
 
 ```toml
 [install]
@@ -126,7 +126,7 @@ exact = true
 minimumReleaseAge = 259200
 ```
 
-What I didn't know in R1 is how it shows up day to day. When I run `bun outdated`, any release that's too new is marked with a `*`, so I can see an update exists without being able to pull it yet. I wrote that down in `dev/memli/docs/dependencies.md` so future-me doesn't think something is broken.
+What I didn't know in R1 is how it shows up day to day. When I run `bun outdated`, any release that's too new is marked with a `*`, so I can see an update exists without being able to pull it yet. I wrote that down in `dev/lingoblack/docs/dependencies.md` so future-me doesn't think something is broken.
 
 `exact = true` is the other half. From now on, `bun add` saves an exact version like `"4.4.3"` instead of a range like `"^4.4.3"`. Some older packages (Zod, for one) still have `^` ranges from before I turned this on, and that's fine, because the lockfile below decides what actually installs.
 
@@ -157,7 +157,7 @@ Every dependency is another package that could get hijacked. Knip (from R6 and #
 ### 6. Secrets Never Touch the Repo
 
 * The staging password and Cloudflare tokens live only as Cloudflare secrets and GitHub Actions secrets.
-* `.gitignore` blocks `.env*`, `.dev.vars*` (Wrangler's local secrets file), and `dev/memli/.cf`.
+* `.gitignore` blocks `.env*`, `.dev.vars*` (Wrangler's local secrets file), and `dev/lingoblack/.cf`.
 * Last month I went through the repo to get it ready to go public, and made sure the README and changelog didn't point at anything sensitive.
 
 ### 7. Locked-Down Pipelines and Branches

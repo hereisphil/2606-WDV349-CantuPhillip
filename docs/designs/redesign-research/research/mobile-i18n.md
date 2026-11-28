@@ -4,7 +4,7 @@
 
 Scope: evidence for the `/dashboard` redesign plan. Research only. Nothing in the repository was edited.
 
-Paths below are relative to `dev/memli/` unless they start with `docs/designs`.
+Paths below are relative to `dev/lingoblack/` unless they start with `docs/designs`.
 
 How to read the source tags: `[M3]` and `[I2]` point to the Sources list at the end. `file:line` points to the code as it is on `dev` today.
 
@@ -956,11 +956,11 @@ i18n
 
 ### Project files (read in full)
 
-- `dev/memli/docs/mobile.md`, `dev/memli/docs/i18n.md`, `dev/memli/docs/product-ux.md`
+- `dev/lingoblack/docs/mobile.md`, `dev/lingoblack/docs/i18n.md`, `dev/lingoblack/docs/product-ux.md`
 - `docs/designs/dashboards/PLAN.md`; `docs/designs/dashboards/example-05.jpg`; the annotated feedback screenshot
-- `dev/memli/apps/web/src/routes/_app.tsx`, `_app/dashboard.tsx`, and in `_app/-components/`: `AppSidebar.tsx`, `DashboardGreeting.tsx`, `TodayPanel.tsx`, `FocusDeckCard.tsx`, `DeckList.tsx`, `LanguageBadge.tsx`, `LanguageFilter.tsx`, `LastStudied.tsx`, `ThisWeek.tsx`, `MemoryCallout.tsx`, `ProgressTrends.tsx`, `dashboard-model.ts`
-- `dev/memli/apps/web/src/lib/formatters.ts`, `apps/web/src/lib/dates.ts`, `apps/web/src/components/theme-provider.tsx`, `apps/web/index.html`
-- `dev/memli/packages/ui/src/styles/globals.css`, `packages/ui/src/components/button.tsx`, `badge.tsx`, `dropdown-menu.tsx`, `avatar.tsx`
+- `dev/lingoblack/apps/web/src/routes/_app.tsx`, `_app/dashboard.tsx`, and in `_app/-components/`: `AppSidebar.tsx`, `DashboardGreeting.tsx`, `TodayPanel.tsx`, `FocusDeckCard.tsx`, `DeckList.tsx`, `LanguageBadge.tsx`, `LanguageFilter.tsx`, `LastStudied.tsx`, `ThisWeek.tsx`, `MemoryCallout.tsx`, `ProgressTrends.tsx`, `dashboard-model.ts`
+- `dev/lingoblack/apps/web/src/lib/formatters.ts`, `apps/web/src/lib/dates.ts`, `apps/web/src/components/theme-provider.tsx`, `apps/web/index.html`
+- `dev/lingoblack/packages/ui/src/styles/globals.css`, `packages/ui/src/components/button.tsx`, `badge.tsx`, `dropdown-menu.tsx`, `avatar.tsx`
 - `@fontsource-variable/inter` 5.2.8 `index.css` and file sizes
 
 ### Mobile
