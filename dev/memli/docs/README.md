@@ -22,6 +22,7 @@ GitHub milestones and issues track *when* and *what* to build next. These docs t
 | [dx-tooling.md](./dx-tooling.md) | Dev-only tools (e.g. Reactotron), when to introduce them |
 | [security.md](./security.md) | What the API and Worker enforce today (validation, errors, origin, content), compliance plans, and the open security issues |
 | [analytics.md](./analytics.md) | What Memli measures and how: PostHog in cookieless mode, the event list, the privacy rules, and the plan to build it (#211) |
+| [seo.md](./seo.md) | How Memli gets found: the 14 keywords and how they were chosen, the title and description for every public page, the content changes, the search engines covered, and the staged plan to build it (#212) |
 | [course-files.md](./course-files.md) | The JSON format courses are written in, and what the import checks |
 | [dependencies.md](./dependencies.md) | Weekly dependency update PR, manual and major upgrades, and the holds with their reasons |
 

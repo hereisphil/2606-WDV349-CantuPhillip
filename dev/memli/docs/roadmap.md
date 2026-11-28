@@ -313,6 +313,7 @@ Today `apps/web` and `apps/api` exist among the apps; that is expected.
 | First non-English UI | `es-419` | Many regional `es-*` at once | LATAM reach without combinatorial explosion |
 | Reactotron | Dev-only; lean toward RN timing | Always-on in production | Zero user impact; DX only |
 | Analytics | PostHog Cloud (EU, free plan) in cookieless mode, production only (#211, 2026-11-27) | Plausible (9 USD a month), Google Analytics (needs a cookie banner) | Free, no banner, and an official Expo SDK for Phase 4. Detail: [analytics.md](./analytics.md) |
+| SEO | 14 specific keywords, one page each, with metadata in one table and no keywords meta tag. Google, the Bing family and Brave (#212, 2026-11-27) | Generic keywords ("learn Spanish"), Google only, paid keyword tools | A new site can't win generic terms, Bing's index also feeds Yahoo, DuckDuckGo and Copilot, and the budget is 0 USD. Rendering stays with #178. Detail: [seo.md](./seo.md) |
 
 When a major decision flips, update this table and the relevant deep-dive in the same PR.
 
