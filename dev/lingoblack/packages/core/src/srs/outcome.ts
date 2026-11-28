@@ -8,12 +8,12 @@ import {
 } from "./progress"
 
 /**
- * How a card went, in Memli's terms. Stable codes, not copy: apps map them to
+ * How a card went, in LingoBlack's terms. Stable codes, not copy: apps map them to
  * localized labels. `tough` means got there, but it was a struggle or a guess.
  */
 export type ReviewOutcome = "missed" | "tough" | "got_it" | "easy"
 
-/** The Rating Mapper: the one place a Memli outcome becomes an FSRS rating. */
+/** The Rating Mapper: the one place a LingoBlack outcome becomes an FSRS rating. */
 const RATING_FOR_OUTCOME = {
   missed: 1,
   tough: 2,

@@ -4,7 +4,7 @@
 
 **Status:** decided 2026-11-27, not built yet. The work is tracked in #212.
 
-How Memli gets found by the people it is built for: serious adult language learners who want mnemonics and spaced repetition. Covers the keywords, the metadata, the content changes, and how results are measured, on more than one search engine.
+How LingoBlack gets found by the people it is built for: serious adult language learners who want mnemonics and spaced repetition. Covers the keywords, the metadata, the content changes, and how results are measured, on more than one search engine.
 
 ---
 
@@ -16,15 +16,15 @@ How Memli gets found by the people it is built for: serious adult language learn
 | Keywords | 14 specific phrases, each owned by one page (see Keywords). No generic terms like "learn Spanish" |
 | Where keywords go | Titles, descriptions, headings and body copy. **No `<meta name="keywords">` tag** |
 | Metadata | One typed table in the web app: a title and a description per public page, plus link-preview tags |
-| First technical rule | **Metadata is in the first HTML response.** Today it is not (see Where Memli stands today) |
+| First technical rule | **Metadata is in the first HTML response.** Today it is not (see Where LingoBlack stands today) |
 | Search engines | Google, the Bing family (Bing, Yahoo, DuckDuckGo, Ecosia, Copilot), and Brave. Not Yandex, Baidu or Naver |
 | Measuring | Google Search Console and Bing Webmaster Tools for search, PostHog (#211) for what visitors do next |
-| Cost | 0 USD. Every tool in this plan is free at Memli's size |
+| Cost | 0 USD. Every tool in this plan is free at LingoBlack's size |
 | Rendering | Not decided here. #178 decides how public pages are rendered. This plan says what the pages must contain |
 
 ---
 
-## Where Memli stands today
+## Where LingoBlack stands today
 
 Measured on production (`memli.thereisphil.workers.dev`) on 2026-11-27 with `curl`, which sees what a crawler sees before any JavaScript runs.
 
@@ -59,7 +59,7 @@ This decides how much of the above matters.
 | Discord and iMessage link previews | No. Discord: "No code is executed" | Discord and Apple developer docs |
 | Slack, WhatsApp, LinkedIn link previews | Not stated. Each fetches the page once and reads the `<head>` | Their developer docs |
 
-Google can see Memli today. Almost nothing else can. A link to a course pasted in Discord shows a blank card.
+Google can see LingoBlack today. Almost nothing else can. A link to a course pasted in Discord shows a blank card.
 
 ---
 
@@ -88,7 +88,7 @@ Budget is 0 USD, and the paid tools start at 29 USD a month (Ahrefs Starter) or 
 | Competitors' own titles and descriptions | Which words they claim, and which they leave free | Yes: 10 sites (Quizlet answered with a CAPTCHA) |
 | Who ranks today | Whether a new site has a chance | One query only. DuckDuckGo blocked the rest as automated |
 | Bing Webmaster Tools Keyword Research | Real Bing search volumes, free | After the site is verified |
-| Google Search Console | The queries Memli actually shows up for | After the site is verified. This becomes the source of truth |
+| Google Search Console | The queries LingoBlack actually shows up for | After the site is verified. This becomes the source of truth |
 | Google Keyword Planner | Google volume estimates | Not used. It needs a Google Ads account with billing details |
 | Google Trends | Interest in one phrase against another, on a 0 to 100 scale | Optional, for comparing two candidates |
 
@@ -98,18 +98,18 @@ Budget is 0 USD, and the paid tools start at 29 USD a month (Ahrefs Starter) or 
 
 1. **Specific.** Three words or more, or it names a competitor or a language. "Flashcards" fails. "Spanish mnemonics app" passes.
 2. **Seen.** At least one engine's autocomplete suggested it.
-3. **True.** Memli can honestly answer it today, or will when the page ships. "Anki alternative ios" fails: there is no iOS app.
+3. **True.** LingoBlack can honestly answer it today, or will when the page ships. "Anki alternative ios" fails: there is no iOS app.
 4. **One page.** Each phrase belongs to exactly one page, so two pages never compete for it.
 
 ### What the evidence showed
 
 - **The Memrise story is real demand, and mostly a Google one.** Google suggests "app like old memrise", "what happened to the old memrise", "memrise community courses alternative" and "memrise alternative reddit". Bing and DuckDuckGo only offer "memrise alternatives".
-- **Bare "anki alternative" is the wrong fight.** Its suggestions are "ios", "iphone", "ipad" and "android". Those searchers want a mobile app. "Anki alternative for language learning" and "anki is too complicated" fit Memli.
+- **Bare "anki alternative" is the wrong fight.** Its suggestions are "ios", "iphone", "ipad" and "android". Those searchers want a mobile app. "Anki alternative for language learning" and "anki is too complicated" fit LingoBlack.
 - **Mnemonics plus a language is open ground.** Google suggests "learn spanish vocabulary with mnemonics", "spanish mnemonics app" and "french visual mnemonics". Of the 10 competitor sites read, only WaniKani (Japanese kanji) and Drops use "mnemonic" in their description.
 - **"How to remember..." is on every engine.** "How to remember spanish words" and "how to remember french words" are suggested by Google, Bing and DuckDuckGo alike.
 - **DuckDuckGo's suggestions are Bing's.** For almost every seed, DuckDuckGo returned Bing's list cut to eight. One piece of work serves both.
 - **People add "reddit".** "Memrise alternative reddit", "anki alternative reddit" and "spaced repetition app reddit" all appear. The audience trusts threads over listicles.
-- **Listicles own "memrise alternative".** On DuckDuckGo the first page is AlternativeTo, G2, FluentU and seven more "best alternatives" lists. Memli won't outrank them soon. Being listed on them is the realistic route (see Off the site).
+- **Listicles own "memrise alternative".** On DuckDuckGo the first page is AlternativeTo, G2, FluentU and seven more "best alternatives" lists. LingoBlack won't outrank them soon. Being listed on them is the realistic route (see Off the site).
 - **Nobody ranks with the keywords meta tag.** Google: it "has no effect on indexing and ranking at all". Bing's current guidelines don't mention it. Duolingo, WaniKani and Drops still ship one. Anki, Memrise and Brainscape don't.
 
 ---
@@ -135,22 +135,22 @@ Each phrase has one home. "G", "B" and "D" mark which engine's autocomplete sugg
 | 13 | how to remember french words | G, B, D | Informational | `/blog/how-to-remember-french-words` (new) |
 | 14 | fsrs algorithm | G, B | Informational | `/blog/fsrs-explained` (new) |
 
-Brand searches ("memli", "memli app", "memli login") belong to `/` and `/signin`. They need no copy, only a site that is indexed with the right name. After the rename (#215) they become "lingoblack", "lingoblack app" and "lingoblack login".
+Brand searches ("lingoblack", "lingoblack app", "lingoblack login") belong to `/` and `/signin`. They need no copy, only a site that is indexed with the right name (#215).
 
 ### Not targeting, and why
 
 | Keyword | Why not |
 | --- | --- |
 | "learn spanish", "learn french", "language learning app", "flashcards" | Generic. Owned by Duolingo, Babbel and Quizlet. Nobody typing these is asking for mnemonics |
-| "duolingo alternative" | Wrong audience. The proposal says casual Duolingo learners are not Memli's market |
-| "anki alternative" (bare) | Its searchers want a phone app. Memli has none until Phase 4 |
-| "spaced repetition app" (bare) | Anki, Brainscape and Mochi lead with it. Memli uses the longer forms: "for vocabulary", "spanish", "french" |
+| "duolingo alternative" | Wrong audience. The proposal says casual Duolingo learners are not LingoBlack's market |
+| "anki alternative" (bare) | Its searchers want a phone app. LingoBlack has none until Phase 4 |
+| "spaced repetition app" (bare) | Anki, Brainscape and Mochi lead with it. LingoBlack uses the longer forms: "for vocabulary", "spanish", "french" |
 | "most common spanish words" | People want a list, a PDF or an Anki deck. A future public word list could answer it. No page does today |
-| "memrise alternative" (bare) | Ten listicles hold the first page. Memli targets the two longer Memrise phrases and gets listed on the listicles |
+| "memrise alternative" (bare) | Ten listicles hold the first page. LingoBlack targets the two longer Memrise phrases and gets listed on the listicles |
 
 ### What the keyword research says about the product
 
-Bing suggests "how to memorize japanese vocabulary" and "how to memorize korean vocabulary". Google suggests "hiragana mnemonic flashcards". The proposal's persona is learning Korean. Memli has French and Spanish. Search demand is a reason to make Japanese or Korean the next course.
+Bing suggests "how to memorize japanese vocabulary" and "how to memorize korean vocabulary". Google suggests "hiragana mnemonic flashcards". The proposal's persona is learning Korean. LingoBlack has French and Spanish. Search demand is a reason to make Japanese or Korean the next course.
 
 ---
 
@@ -162,9 +162,9 @@ Bing suggests "how to memorize japanese vocabulary" and "how to memorize korean 
 2. **Every public page has its own title and description.** No two are the same.
 3. **Title:** the page's main keyword first, the brand last, joined by " · " (the separator the app already uses). 60 characters or fewer.
 4. **Description:** one or two plain sentences that say what the page gives the visitor. 155 characters or fewer.
-5. **No em dashes, and no claims Memli can't back.** Titles and descriptions are customer-facing copy.
+5. **No em dashes, and no claims LingoBlack can't back.** Titles and descriptions are customer-facing copy.
 6. **No keywords meta tag.**
-7. **The brand is one constant.** Memli is being renamed LingoBlack (#215), and with one constant that is one line.
+7. **The brand is one constant,** `BRAND` in `@workspace/schemas/brand` (#215). A name in a title or description reads it, never a literal.
 
 The 60 and 155 are display rules of thumb, not limits. Google says "there's no limit" on either and cuts them to fit the screen. Google also rewrites titles and snippets when it thinks it can do better, so these are requests, not guarantees.
 
@@ -176,12 +176,12 @@ These are the same on every page, so they can ship in the shell today.
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<meta property="og:site_name" content="Memli" />
+<meta property="og:site_name" content="LingoBlack" />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="https://{host}/og/default.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Memli: learn vocabulary with mnemonics and spaced repetition" />
+<meta property="og:image:alt" content="LingoBlack: learn vocabulary with mnemonics and spaced repetition" />
 <meta name="twitter:card" content="summary_large_image" />
 ```
 
@@ -197,19 +197,19 @@ Set per route: `<title>`, `<meta name="description">`, `<link rel="canonical">`,
 
 | Page | Title | Description |
 | --- | --- | --- |
-| `/` | Memli: Learn Vocabulary with Mnemonics and Spaced Repetition | Memli pairs every new word with a memory hook, then brings it back with spaced repetition right before you forget. Browse the courses, no account needed. |
-| `/courses` | Vocabulary Courses with Mnemonics · Memli | Pick a vocabulary course and see its first words before you sign up. Every word comes with a mnemonic story and spaced repetition reviews. |
-| `/courses/french-starter` | French Starter: French Vocabulary with Mnemonics · Memli | Your first French words: people, food, home, getting around, and the verbs to use them. 128 words, each with a mnemonic and spaced repetition reviews. |
-| `/courses/spanish-starter` | Spanish Starter: Spanish Vocabulary with Mnemonics · Memli | Your first Spanish words: people, food, home, getting around, and the verbs to use them. 130 words, each with a mnemonic and spaced repetition reviews. |
-| `/signin` | Sign In · Memli | Sign in to Memli to pick up your reviews where you left off. |
-| `/privacy` | Privacy Policy · Memli | What Memli collects, why, who else sees it, and how to delete it. Written in plain language. |
-| `/terms` | Terms of Service · Memli | The rules for using Memli, in plain language. |
-| `/code-of-conduct` | Community Code of Conduct · Memli | What kind of mnemonics are welcome on Memli, where the line is, and how to report one. |
+| `/` | LingoBlack: Learn Vocabulary with Mnemonics and Spaced Repetition | LingoBlack pairs every new word with a memory hook, then brings it back with spaced repetition right before you forget. Browse the courses, no account needed. |
+| `/courses` | Vocabulary Courses with Mnemonics · LingoBlack | Pick a vocabulary course and see its first words before you sign up. Every word comes with a mnemonic story and spaced repetition reviews. |
+| `/courses/french-starter` | French Starter: French Vocabulary with Mnemonics · LingoBlack | Your first French words: people, food, home, getting around, and the verbs to use them. 128 words, each with a mnemonic and spaced repetition reviews. |
+| `/courses/spanish-starter` | Spanish Starter: Spanish Vocabulary with Mnemonics · LingoBlack | Your first Spanish words: people, food, home, getting around, and the verbs to use them. 130 words, each with a mnemonic and spaced repetition reviews. |
+| `/signin` | Sign In · LingoBlack | Sign in to LingoBlack to pick up your reviews where you left off. |
+| `/privacy` | Privacy Policy · LingoBlack | What LingoBlack collects, why, who else sees it, and how to delete it. Written in plain language. |
+| `/terms` | Terms of Service · LingoBlack | The rules for using LingoBlack, in plain language. |
+| `/code-of-conduct` | Community Code of Conduct · LingoBlack | What kind of mnemonics are welcome on LingoBlack, where the line is, and how to report one. |
 
 Course pages come from a template, because courses come from the database:
 
 ```text
-Title:        {course title}: {language} Vocabulary with Mnemonics · Memli
+Title:        {course title}: {language} Vocabulary with Mnemonics · LingoBlack
 Description:  {course description} {word count} words, each with a mnemonic and spaced repetition reviews.
 ```
 
@@ -219,11 +219,11 @@ If a course's own description is long, the template drops the second sentence be
 
 | Page | Title | Description |
 | --- | --- | --- |
-| `/alternatives/memrise` | A Memrise Alternative Built Around Mnemonics · Memli | Miss the mems from old Memrise? Memli puts a memory hook on every word and schedules reviews with FSRS. See what it has today and what is still coming. |
-| `/alternatives/anki` | An Anki Alternative for Language Learners · Memli | Memli uses FSRS, the scheduler Anki users know, with courses and mnemonics ready to study in the browser. No decks to build, no settings to tune. |
-| `/blog/how-to-remember-spanish-words` | How to Remember Spanish Words: Mnemonics That Stick · Memli | Why Spanish words slip away, and how a mnemonic story plus spaced repetition makes them stay. With worked examples from the Spanish Starter course. |
-| `/blog/how-to-remember-french-words` | How to Remember French Words: Mnemonics That Stick · Memli | Why French words slip away, and how a mnemonic story plus spaced repetition makes them stay. With worked examples from the French Starter course. |
-| `/blog/fsrs-explained` | FSRS Explained: When to Review a Word So It Sticks · Memli | What the FSRS algorithm is, how it decides when a word comes back, and why Memli uses it instead of a fixed review schedule. |
+| `/alternatives/memrise` | A Memrise Alternative Built Around Mnemonics · LingoBlack | Miss the mems from old Memrise? LingoBlack puts a memory hook on every word and schedules reviews with FSRS. See what it has today and what is still coming. |
+| `/alternatives/anki` | An Anki Alternative for Language Learners · LingoBlack | LingoBlack uses FSRS, the scheduler Anki users know, with courses and mnemonics ready to study in the browser. No decks to build, no settings to tune. |
+| `/blog/how-to-remember-spanish-words` | How to Remember Spanish Words: Mnemonics That Stick · LingoBlack | Why Spanish words slip away, and how a mnemonic story plus spaced repetition makes them stay. With worked examples from the Spanish Starter course. |
+| `/blog/how-to-remember-french-words` | How to Remember French Words: Mnemonics That Stick · LingoBlack | Why French words slip away, and how a mnemonic story plus spaced repetition makes them stay. With worked examples from the French Starter course. |
+| `/blog/fsrs-explained` | FSRS Explained: When to Review a Word So It Sticks · LingoBlack | What the FSRS algorithm is, how it decides when a word comes back, and why LingoBlack uses it instead of a fixed review schedule. |
 
 ### Canonical URLs
 
@@ -261,17 +261,17 @@ Everything is allowed, including the AI search crawlers (OAI-SearchBot, Perplexi
 
 Lists only pages that should be indexed: `/`, `/courses`, each published course, `/privacy`, `/terms`, `/code-of-conduct`, and each new page as it ships. Absolute URLs, with `lastmod` only where it is accurate (a course's last import). No `priority` or `changefreq`: Google ignores both.
 
-Google says a small, well-linked site may not need a sitemap, but that one helps when "your site is new and has few external links". That is Memli.
+Google says a small, well-linked site may not need a sitemap, but that one helps when "your site is new and has few external links". That is LingoBlack.
 
 ### Structured data (JSON-LD)
 
 | Type | Where | Why | Status |
 | --- | --- | --- | --- |
-| `WebSite` (`name`, `url`) | `/` only | Tells Google the site's name is "Memli", not the hostname | Ship |
+| `WebSite` (`name`, `url`) | `/` only | Tells Google the site's name is "LingoBlack", not the hostname | Ship |
 | `Organization` (`name`, `url`, `logo`) | `/` only | Logo in results. The logo must be at least 112 by 112 pixels | Ship |
 | `BreadcrumbList` | Course pages (Courses, then the course) | A readable path in the result | Ship |
 | `Quiz` with flashcard `Question`s (Google's "Education Q&A") | Course pages, for the public "First words" sample | Google lists it for flashcard pages that need no login. English pages qualify | Try it, and check with the Rich Results Test |
-| `Course` list | Nowhere | Needs three or more courses that are instructor-led with a roster. Memli is self-study | Not eligible |
+| `Course` list | Nowhere | Needs three or more courses that are instructor-led with a roster. LingoBlack is self-study | Not eligible |
 | `FAQPage` | Nowhere | Google stopped showing FAQ results on 2026-05-07. Memrise and Brainscape still ship the markup | Skip |
 
 ---
@@ -282,12 +282,12 @@ Google says a small, well-linked site may not need a sitemap, but that one helps
 
 | Now | Proposed | Why |
 | --- | --- | --- |
-| `<title>Memli</title>` | The home title above | The title is the strongest on-page signal, and today it has no keywords |
+| `<title>LingoBlack</title>` | The home title above | The title is the strongest on-page signal, and today it has no keywords |
 | H1 "Stop Brute-Forcing Your Vocabulary." | Keep it | It is the brand's voice. Google reads the H1 as one source for the title link, so the subhead below carries the keywords |
 | Subhead "Spaced repetition meets crowdsourced visual memory hooks..." | "Learn vocabulary with mnemonics and spaced repetition. Every new word comes with a memory hook, so it sticks the first time you meet it." | Puts keywords 1 and 2 in the first paragraph. Bing asks for key information early. Drops "crowdsourced", which is not true yet |
 | Section "The Mnemonic Magic": "The community votes on the memory hooks that actually work" | "A mnemonic ties a new word to a picture or a story you already know. Here is one from the Spanish course." | Community voting isn't built. Defines "mnemonic" in plain words for the method seeker |
-| Feature "Dynamic SRS: Our proprietary algorithm schedules your reviews..." | "Spaced repetition with FSRS: Memli schedules each review with FSRS, the open algorithm that Anki also ships, right before you'd forget." | It isn't proprietary: Memli runs FSRS through `ts-fsrs`. "FSRS" is also a term this audience searches (keyword 14) |
-| Feature "Crowdsourced Hooks: Access thousands of community-generated images and stories" | "A memory hook on every word: each word in a Memli course comes with a mnemonic. Community mnemonics are on the way." | The beta has two courses with mnemonics written for Memli. No thousands, no community yet |
+| Feature "Dynamic SRS: Our proprietary algorithm schedules your reviews..." | "Spaced repetition with FSRS: LingoBlack schedules each review with FSRS, the open algorithm that Anki also ships, right before you'd forget." | It isn't proprietary: LingoBlack runs FSRS through `ts-fsrs`. "FSRS" is also a term this audience searches (keyword 14) |
+| Feature "Crowdsourced Hooks: Access thousands of community-generated images and stories" | "A memory hook on every word: each word in a LingoBlack course comes with a mnemonic. Community mnemonics are on the way." | The beta has two courses with mnemonics written for LingoBlack. No thousands, no community yet |
 | Feature "Verified Accuracy: Content is vetted by native speakers and top contributors" | Replace with what is true: "See before you sign up: browse every course and its first words with no account." | No vetting process exists. The public catalog is a real difference from Anki and Memrise |
 
 Half of these are SEO and half are honesty, and they are the same job. Google's guidance is to write for people first, and Bing lists "quality and credibility" second among its ranking factors. A page that promises thousands of community mnemonics and delivers two courses loses the visitor the keyword brought in.
@@ -295,22 +295,22 @@ Half of these are SEO and half are honesty, and they are the same job. Google's 
 ### Course pages
 
 - Add one sentence under the H1 that uses the course's keywords: "128 first French words for beginners, each with a mnemonic."
-- The "First words" sample is the most valuable content Memli has: real words with real mnemonic stories that exist nowhere else. Show the mnemonic story for each sample word, not only the word and its meaning. That is what "french visual mnemonics" is looking for.
+- The "First words" sample is the most valuable content LingoBlack has: real words with real mnemonic stories that exist nowhere else. Show the mnemonic story for each sample word, not only the word and its meaning. That is what "french visual mnemonics" is looking for.
 - Link each course to the matching guide (below), and each guide back to its course.
 
 ### New pages
 
 | Page | What it says | Rule |
 | --- | --- | --- |
-| `/alternatives/memrise` | What old Memrise's mems were, what Memli has today (a mnemonic on every word, two starter courses, FSRS), and what it doesn't have yet (community mems, user-made courses, a mobile app) | Every claim about Memrise links to a source. No Memrise logo, and no hint of affiliation |
+| `/alternatives/memrise` | What old Memrise's mems were, what LingoBlack has today (a mnemonic on every word, two starter courses, FSRS), and what it doesn't have yet (community mems, user-made courses, a mobile app) | Every claim about Memrise links to a source. No Memrise logo, and no hint of affiliation |
 | `/alternatives/anki` | Same scheduler family (FSRS), without building decks or tuning settings. Says plainly who should stay on Anki: anyone who needs offline study, add-ons, or their own decks today | Honest in both directions. That is what earns a Reddit link |
 | `/blog/how-to-remember-spanish-words` | The keyword method with five worked examples from the Spanish Starter course, then spaced repetition, then a link to the course | Written by hand, 800 to 1,200 words. Google says length alone "doesn't matter" |
 | `/blog/how-to-remember-french-words` | The same shape with French examples | Different examples and different advice. Not a find-and-replace of the Spanish one |
-| `/blog/fsrs-explained` | What FSRS is, in plain language, and how Memli uses it | Lowest priority of the three |
+| `/blog/fsrs-explained` | What FSRS is, in plain language, and how LingoBlack uses it | Lowest priority of the three |
 
 ### Placeholders
 
-`/about`, `/pricing`, `/community` and `/contact` stay out of the index until they are written. `/about` is the first to write: who builds Memli and why is exactly what a searcher checks before trusting a new app.
+`/about`, `/pricing`, `/community` and `/contact` stay out of the index until they are written. `/about` is the first to write: who builds LingoBlack and why is exactly what a searcher checks before trusting a new app.
 
 ### Later: a public page per word
 
@@ -320,9 +320,9 @@ Every card already has a term, a meaning, a pronunciation, an example sentence a
 
 ## Search engines
 
-"Don't restrict yourself to one search engine." Here is how each forms its results, and what that means for Memli.
+"Don't restrict yourself to one search engine." Here is how each forms its results, and what that means for LingoBlack.
 
-| Engine | US share (StatCounter, October 2026) | Where results come from | What Memli does |
+| Engine | US share (StatCounter, October 2026) | Where results come from | What LingoBlack does |
 | --- | --- | --- | --- |
 | Google | 85.45% | Its own index. Renders JavaScript | Search Console, sitemap, everything in this plan |
 | Bing | 9.78% | Its own index. Ranks by relevance, quality and credibility, user engagement, freshness, location and language, and page load time, "in general order of importance" | Bing Webmaster Tools, IndexNow, metadata in the first response |
@@ -331,11 +331,11 @@ Every card already has a term, a meaning, a pronunciation, an example sentence a
 | Ecosia | 0.11% | Bing for all users, Google in some regions | Covered by Bing and Google |
 | Brave Search | Not listed | Its own independent index, partly built from pages its opted-in users visit | Submit the URL once. Real visitors using Brave do the rest |
 | Kagi | Not listed | Its own small indexes plus paid calls to the major engines | Nothing specific |
-| Yandex, Baidu, Naver | 0.32%, not listed, not listed | Their own indexes, for Russian, Chinese and Korean speakers | Not targeted. Memli's learners search in English, including the ones learning Korean |
+| Yandex, Baidu, Naver | 0.32%, not listed, not listed | Their own indexes, for Russian, Chinese and Korean speakers | Not targeted. LingoBlack's learners search in English, including the ones learning Korean |
 
 Worldwide, Google is at 91.05% and Bing at 4.8%. In Mexico, Bing is at 10.66%, which matters for the Latin American Spanish version in [i18n.md](./i18n.md).
 
-**The Bing family is about 14% of US search** (Bing, Yahoo and DuckDuckGo together), and one free tool reaches all of it. It is also likely the easier place to rank: fewer sites bother to submit to it. This audience leans technical, so DuckDuckGo and Brave are probably above their national share among Memli's visitors. PostHog's referrer data will say for sure.
+**The Bing family is about 14% of US search** (Bing, Yahoo and DuckDuckGo together), and one free tool reaches all of it. It is also likely the easier place to rank: fewer sites bother to submit to it. This audience leans technical, so DuckDuckGo and Brave are probably above their national share among LingoBlack's visitors. PostHog's referrer data will say for sure.
 
 ### AI answer engines
 
@@ -347,7 +347,7 @@ Worldwide, Google is at 91.05% and Bing at 4.8%. In Mexico, Bing is at 10.66%, w
 | Perplexity | Its own crawler, PerplexityBot | Not blocking it |
 | Claude | Brave Search, per Anthropic's subprocessor list | Being in Brave's index |
 
-None of this needs a special file. Google says it doesn't use `llms.txt`, and a 2026 Ahrefs study of 137,210 domains found about 97% of `llms.txt` files were never requested. Memli won't ship one.
+None of this needs a special file. Google says it doesn't use `llms.txt`, and a 2026 Ahrefs study of 137,210 domains found about 97% of `llms.txt` files were never requested. LingoBlack won't ship one.
 
 What these engines do need is the same thing Bing needs: **the content in the HTML, without running JavaScript.** That is #178.
 
@@ -355,8 +355,8 @@ Being named, cited and described correctly in those answers has its own plan: [a
 
 ### Off the site
 
-- **Reddit.** The audience's own search engine. Reddit reported over 75 million people a week using its search (Q3 2025), and its threads fill Google's "Discussions and forums" block. The plan is to take part as a learner, answer questions about mnemonics and spaced repetition, and say plainly that I build Memli when it comes up. Each subreddit's self-promotion rule gets read in its sidebar first. r/languagelearning, the largest, is reported to allow a creator's own content less than once a month.
-- **Listings.** AlternativeTo is the first DuckDuckGo result for "memrise alternative". Getting Memli listed there as an alternative to Memrise and Anki puts it on a page that already ranks.
+- **Reddit.** The audience's own search engine. Reddit reported over 75 million people a week using its search (Q3 2025), and its threads fill Google's "Discussions and forums" block. The plan is to take part as a learner, answer questions about mnemonics and spaced repetition, and say plainly that I build LingoBlack when it comes up. Each subreddit's self-promotion rule gets read in its sidebar first. r/languagelearning, the largest, is reported to allow a creator's own content less than once a month.
+- **Listings.** AlternativeTo is the first DuckDuckGo result for "memrise alternative". Getting LingoBlack listed there as an alternative to Memrise and Anki puts it on a page that already ranks.
 - **Both wait for the real domain.** Every link earned for `memli.thereisphil.workers.dev` has to be carried over by a redirect later.
 
 ---
@@ -371,7 +371,7 @@ Four stages. Stage 1 needs nothing new. Stages 2 to 4 each wait on something nam
 - **Every route gets a `head`** from that table. Course pages use the template, with the course's language and word count from the loader data they already have.
 - **`noindex`** on the routes listed under "What stays out of the index", and in the not-found and course-not-found components.
 - **Static files** in `apps/web/public`: `robots.txt`, `favicon.ico`, `icon.svg`, `apple-touch-icon.png`, `og/default.png`. Static assets are served before the single-page fallback, so these stop answering with the shell.
-- **`index.html`**: the site-wide tags above, and the home title in place of "Memli" as the default.
+- **`index.html`**: the site-wide tags above, and the home title in place of the bare name as the default.
 - **A test** that every public route has an entry, no two titles or descriptions match, and none is over its length.
 - **Landing page copy** from Content updates.
 
@@ -415,7 +415,7 @@ Not planned here. #178 decides whether public pages are static, server-rendered,
 | Are the pages indexed? | Indexed pages against pages in the sitemap | Search Console (Pages), Bing Webmaster Tools, and a `site:` search |
 | Do we show up for the 14 keywords? | Impressions and average position per query | Search Console (Performance), Bing (Search Performance) |
 | Do people click? | Clicks and click-through rate per page | The same reports. A page with impressions and few clicks needs a better title or description |
-| Which engine sends learners who study? | Visits by referrer (google, bing, duckduckgo, search.brave, chatgpt.com, perplexity.ai), through to `session_started` | PostHog (#211), "Memli marketing" dashboard |
+| Which engine sends learners who study? | Visits by referrer (google, bing, duckduckgo, search.brave, chatgpt.com, perplexity.ai), through to `session_started` | PostHog (#211), "LingoBlack marketing" dashboard |
 | Where do we rank elsewhere? | A monthly check of the 14 keywords on DuckDuckGo and Brave, in a private window | A table in this doc |
 | Is the page fast enough? | LCP within 2.5 s, INP under 200 ms, CLS under 0.1 | PageSpeed Insights. Lab numbers only, until there is enough traffic for field data |
 | Do link previews work? | Paste a course link in Discord, Slack and iMessage | By hand, after Stages 1 and 2 |
@@ -431,7 +431,7 @@ Honest ones for a new site with no links. Google says a change takes from "a few
 | --- | --- |
 | Stage 1 shipped | URL Inspection shows the right title and description on all 8 public pages |
 | Stage 2 shipped | `curl` shows a different title on every public page, and a 404 for a path that doesn't exist |
-| 30 days after Stage 4 | Every sitemap URL indexed on Google and on Bing. A search for "memli" shows the site on the first page of both |
+| 30 days after Stage 4 | Every sitemap URL indexed on Google and on Bing. A search for "lingoblack" shows the site on the first page of both |
 | 90 days after Stage 4 | Impressions for at least 5 of the 14 keywords. The first click from a search that isn't the brand name |
 
 ### Review
@@ -442,7 +442,7 @@ Monthly, with the analytics review. Compare the keyword list against the real qu
 
 ## Limits and dependencies
 
-- **#178 (rendering).** Until public pages arrive as HTML, only Google reads Memli's content. Stage 2 gets the metadata out, not the page.
+- **#178 (rendering).** Until public pages arrive as HTML, only Google reads LingoBlack's content. Stage 2 gets the metadata out, not the page.
 - **The domain (#175).** `memli.thereisphil.workers.dev` can be indexed, but it isn't the address to promote. Off-site work waits.
 - **The brand.** Decided on 2026-11-28: LingoBlack (#215). Google answers "lingoblack" with "Did you mean" today and lists unrelated products, so the brand search is not ours yet ([rebranding/research.md](./rebranding/research.md)). The rename ships before Stage 4's off-site work.
 - **Invite-only sign-up (#191).** Search visitors can browse but not join. During the beta, the goal of SEO is to be indexed and to learn which keywords work, not sign-ups. #193 (study a course's first words before signing up) would give a search visitor something to do.
@@ -456,12 +456,12 @@ Monthly, with the analytics review. Compare the keyword list against the real qu
 | Question | How it gets answered |
 | --- | --- |
 | Does Search Console verify a `workers.dev` URL-prefix property? | Try it in Stage 4 |
-| Is "Memli" free of a bigger brand in search results? | Search the name on Google, Bing and DuckDuckGo before Stage 4. Not checked in this research |
+| Is "LingoBlack" free of a bigger brand in search results? | Search the name on Google, Bing and DuckDuckGo before Stage 4. Not checked in this research |
 | Block the training-only AI crawlers (GPTBot, ClaudeBot) in `robots.txt`? | Owner's call. The course content is CC BY 4.0, which already allows reuse with credit. [aeo.md](./aeo.md) recommends allowing them |
 | Does the "Education Q&A" flashcard markup produce a result for a course page? | Rich Results Test in Stage 2, then watch Search Console |
 | Should `/courses?language=fr` become a real page ("French vocabulary courses")? | When a language has three or more courses. Until then it canonicals to `/courses` |
 | How does AlternativeTo accept a new app? | Read its submission rules before Stage 4 |
-| Does Cloudflare's Crawler Hints (automatic IndexNow) work for Memli? | It is a zone feature, so check after the domain is on Cloudflare |
+| Does Cloudflare's Crawler Hints (automatic IndexNow) work for LingoBlack? | It is a zone feature, so check after the domain is on Cloudflare |
 
 ---
 

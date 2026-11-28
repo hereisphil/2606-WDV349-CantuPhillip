@@ -3,7 +3,7 @@ import { scheduler } from "./scheduler"
 
 /**
  * An FSRS rating, 1 (forgot) to 4 (effortless). Learners never pick this
- * directly: the Rating Mapper turns a Memli outcome into one.
+ * directly: the Rating Mapper turns a LingoBlack outcome into one.
  */
 export type FsrsRating = 1 | 2 | 3 | 4
 

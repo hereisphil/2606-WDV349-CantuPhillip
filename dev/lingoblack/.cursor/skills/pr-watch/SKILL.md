@@ -1,7 +1,7 @@
 ---
 name: pr-watch
 description: >-
-  Open a Memli feature PR into dev (or attach to an existing PR), watch the
+  Open a LingoBlack feature PR into dev (or attach to an existing PR), watch the
   validate CI check, and report pass/fail with links. Use when the user asks to
   open a PR and watch CI, wait on checks, or invokes /pr-watch — not for merging.
 ---

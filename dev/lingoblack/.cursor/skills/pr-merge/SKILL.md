@@ -1,7 +1,7 @@
 ---
 name: pr-merge
 description: >-
-  Open a Memli feature PR into dev (or attach to an existing PR), watch
+  Open a LingoBlack feature PR into dev (or attach to an existing PR), watch
   validate CI, merge with a merge commit only if checks pass and the base is
   dev, then checkout/pull dev and delete the merged local branch. Use when the
   user invokes /pr-merge or clearly asks to merge if CI is green — never from

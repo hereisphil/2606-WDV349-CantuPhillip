@@ -4,7 +4,7 @@
 
 **Status:** decided 2026-11-28, not built yet. The work is tracked in #214.
 
-How Memli gets named, cited and described correctly when a learner asks an AI assistant instead of a search engine, and how an AI agent that visits the site gets something it can read. Covers the questions we test, what changes on the site, what changes off it, Cloudflare's Search for Agents, and how results are measured by hand at 0 USD.
+How LingoBlack gets named, cited and described correctly when a learner asks an AI assistant instead of a search engine, and how an AI agent that visits the site gets something it can read. Covers the questions we test, what changes on the site, what changes off it, Cloudflare's Search for Agents, and how results are measured by hand at 0 USD.
 
 This plan adds to [seo.md](./seo.md) and [marketing.md](./marketing.md). It does not repeat them. Where a task already lives in #212 or #213, this doc points at it.
 
@@ -14,7 +14,7 @@ This plan adds to [seo.md](./seo.md) and [marketing.md](./marketing.md). It does
 
 | Question | Answer |
 | --- | --- |
-| What AEO means here | Three outcomes, tracked separately: Memli is **mentioned** in an answer, **cited** (the answer links to a Memli page), and **recommended** (the answer tells the learner to use it). A fourth is checked on branded questions: the answer is **accurate** |
+| What AEO means here | Three outcomes, tracked separately: LingoBlack is **mentioned** in an answer, **cited** (the answer links to a LingoBlack page), and **recommended** (the answer tells the learner to use it). A fourth is checked on branded questions: the answer is **accurate** |
 | Is it a separate job from SEO? | Mostly no. Google: optimizing for generative AI search is "still SEO". The same pages, crawler files and first-response HTML do the work. AEO adds three things SEO doesn't cover (see What AEO adds) |
 | Engines | ChatGPT, Claude, Gemini, Perplexity and Microsoft Copilot. Google's AI Overviews are checked with the 14 keywords in the SEO review |
 | The questions | 20 prompts, written the way a learner talks to an assistant: 16 discovery prompts across the four searchers from [seo.md](./seo.md), and 4 branded prompts that are checked for accuracy and kept out of the score |
@@ -22,9 +22,9 @@ This plan adds to [seo.md](./seo.md) and [marketing.md](./marketing.md). It does
 | Paid AEO tools | None. The cheapest plan of the vendor whose checklist this plan borrows from is 144 USD a month |
 | AI crawlers | Allowed. Search and user-request bots must be. Training bots are recommended to be, and stay the owner's call |
 | On the site | One set of facts on `/about`, one description used everywhere, answers and sources in the new pages, and a count of AI agent visits in the gate Worker |
-| Cloudflare Search for Agents | Turn it on when Memli has a domain on Cloudflare (#175). It is on every plan, Free included, but it needs a zone, so it can't run on `workers.dev` |
+| Cloudflare Search for Agents | Turn it on when LingoBlack has a domain on Cloudflare (#175). It is on every plan, Free included, but it needs a zone, so it can't run on `workers.dev` |
 | `llms.txt` and special AI markup | Still no ([seo.md](./seo.md)). No engine's documentation asks for either |
-| Never | Bought or seeded mentions, fake reviews, text written for a model and not a person, and any claim Memli can't back |
+| Never | Bought or seeded mentions, fake reviews, text written for a model and not a person, and any claim LingoBlack can't back |
 | Cost | 0 USD, and about 2 hours a month |
 
 ---
@@ -35,34 +35,34 @@ Google's own guide says that, from Google Search's side, "optimizing for generat
 
 That covers Google. It doesn't cover everything, for three reasons.
 
-1. **The other engines have their own crawlers and indexes.** ChatGPT search uses OAI-SearchBot, Perplexity uses PerplexityBot, Claude uses Brave Search and its own bots, and Copilot uses Bing. A site that Google can read and they can't is invisible to them. That is Memli today.
-2. **An answer is built from what the whole web says, not only from our pages.** The sources answer engines cite most are other people's: Wikipedia, YouTube and Reddit made up 15% of the sources in Google's AI summaries in one independent study (Pew Research Center, 2025). What Reddit threads, listings and Memli's own public README say about Memli matters as much as the landing page.
+1. **The other engines have their own crawlers and indexes.** ChatGPT search uses OAI-SearchBot, Perplexity uses PerplexityBot, Claude uses Brave Search and its own bots, and Copilot uses Bing. A site that Google can read and they can't is invisible to them. That is LingoBlack today.
+2. **An answer is built from what the whole web says, not only from our pages.** The sources answer engines cite most are other people's: Wikipedia, YouTube and Reddit made up 15% of the sources in Google's AI summaries in one independent study (Pew Research Center, 2025). What Reddit threads, listings and LingoBlack's own public README say about LingoBlack matters as much as the landing page.
 3. **An answer can be wrong, and an agent can visit.** A search result links to a page. An answer states facts, such as a price or a feature, and may invent them. And an agent may fetch a page on a user's behalf, mid-conversation, and read only the HTML it gets.
 
 So the AEO work is: let every engine in, give them the same true facts everywhere, and check what they say.
 
 ---
 
-## Where Memli stands today
+## Where LingoBlack stands today
 
 Measured on production (`memli.thereisphil.workers.dev`) on 2026-11-28 with `curl`. This extends the table in [seo.md](./seo.md).
 
 | Request | Answer | Problem |
 | --- | --- | --- |
-| `/` as GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot and bingbot | 200, the same 4,249 bytes for all ten | Nothing blocks an AI crawler. Nothing is there for it to read either: the title is "Memli" and the body has no text |
+| `/` as GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot and bingbot | 200, the same 4,249 bytes for all ten | Nothing blocks an AI crawler. Nothing is there for it to read either: the title is "LingoBlack" and the body has no text |
 | `/.well-known/search?q=how+do+I+remember+spanish+words` | 200, `text/html`, the same shell | Not a search endpoint. An agent that asks the site a question gets the empty app |
 | `/llms.txt` | 200, `text/html`, the same shell | Not a text file. Harmless, but another soft 404 |
 | `/` with `Accept: text/markdown` | 200, `text/html`, the same shell | No Markdown version |
 | `/api/catalog` | 200, `application/json`, 486 bytes | The only response with real words in it: both courses, their descriptions and word counts |
 
-The last row is the odd one. The most readable thing Memli serves to a machine is an API route that was never meant for one.
+The last row is the odd one. The most readable thing LingoBlack serves to a machine is an API route that was never meant for one.
 
 Other facts that matter here:
 
 - **`robots.txt` doesn't exist yet** (#212, Stage 1). With no robots file, every bot is allowed by default, so the plan in [seo.md](./seo.md) (allow everything) changes nothing for AI crawlers. It only makes it explicit.
-- **The public README disagrees with the product.** The repository is public. Its first paragraph says learners "write and share their own mnemonics" and that a session shows "a community mnemonic". Neither is built (#187). The landing page has the same problem and #212 fixes it there. An engine that reads either one repeats a feature Memli doesn't have.
+- **The public README disagrees with the product.** The repository is public. Its first paragraph says learners "write and share their own mnemonics" and that a session shows "a community mnemonic". Neither is built (#187). The landing page has the same problem and #212 fixes it there. An engine that reads either one repeats a feature LingoBlack doesn't have.
 - **No answer baseline exists.** Nobody has asked the five engines the 20 questions yet. That is Stage 0. The expected result for a brand-new product is zero mentions, and the useful part is who gets recommended instead and which pages get cited.
-- **The name is unchecked.** Whether "Memli" already means something else to a search engine is an open question in [seo.md](./seo.md). For an answer engine the risk is sharper: it may describe a different Memli with full confidence. The same check applies to the new name, LingoBlack (#215): nobody has asked an assistant what it is yet.
+- **The name is unchecked.** Whether "LingoBlack" already means something else to a search engine is an open question in [seo.md](./seo.md). For an answer engine the risk is sharper: it may describe a different LingoBlack with full confidence. The same check applies to the new name, LingoBlack (#215): nobody has asked an assistant what it is yet.
 - **Sign-up is invite-only (#191).** An honest recommendation today reads "it's in an invite-only beta". During the beta the goal is to be described correctly, not to be recommended widely.
 
 ---
@@ -71,7 +71,7 @@ Other facts that matter here:
 
 Each vendor's own documentation, read on 2026-11-28.
 
-| Engine | Finds pages through | Its bots | What Memli must do |
+| Engine | Finds pages through | Its bots | What LingoBlack must do |
 | --- | --- | --- | --- |
 | ChatGPT search | Its own crawler, plus partner search providers ([seo.md](./seo.md)) | OAI-SearchBot (search), ChatGPT-User (fetches a page when a user asks), GPTBot (training) | Not block OAI-SearchBot: sites opted out of it "will not be shown in ChatGPT search answers". A `robots.txt` change takes about 24 hours to apply |
 | Claude | Brave Search, per Anthropic's subprocessor list, and its own bots | Claude-SearchBot (search), Claude-User (a user's request), ClaudeBot (training) | Be in Brave's index (#212, Stage 4), and not block the first two |
@@ -111,14 +111,14 @@ The cost, stated plainly: CC BY asks for credit, and a model's answer usually gi
 | anki alternative for language learning | "Anki is too complicated for me. What's a simpler alternative for learning a language?" |
 | how to remember spanish words | "How do I remember Spanish words? They don't stick." |
 
-Sources for the wording: the autocomplete research in [seo.md](./seo.md), the proposal's persona, and the questions learners ask on Reddit (the listening post in [marketing.md](./marketing.md)). Memli has no support tickets or sales calls to mine yet.
+Sources for the wording: the autocomplete research in [seo.md](./seo.md), the proposal's persona, and the questions learners ask on Reddit (the listening post in [marketing.md](./marketing.md)). LingoBlack has no support tickets or sales calls to mine yet.
 
 ### 3. Keep a prompt only if it passes four rules
 
 1. **A learner would really ask it.** No keyword strings, and no brand name in a discovery prompt.
-2. **Memli can honestly be the answer,** today or when the matching page ships. The same "True" rule as the keywords.
+2. **LingoBlack can honestly be the answer,** today or when the matching page ships. The same "True" rule as the keywords.
 3. **It has a page.** Each discovery prompt maps to one page from [seo.md](./seo.md) that answers it.
-4. **Branded prompts are scored apart.** A question that names Memli can't measure discovery. It measures accuracy.
+4. **Branded prompts are scored apart.** A question that names LingoBlack can't measure discovery. It measures accuracy.
 
 Rule 4 comes from the vendor documentation read for this plan (Jam, Concepts): branded and competitor questions are tracked, but don't count toward visibility. The reasoning is sound, so it is used here.
 
@@ -132,7 +132,7 @@ Rule 4 comes from the vendor documentation read for this plan (Jam, Concepts): b
 | Semrush (2025), Ahrefs (2025) | Which domains get cited, and what correlates with a brand appearing | Vendors that sell AEO tools. Useful, and not independent |
 | Jam's public post, site and docs | A full-size AEO checklist, and its metric definitions | A vendor. Treated as claims |
 | Cloudflare's changelog, blog and docs | Search for Agents, AI Crawl Control, Markdown for Agents | Our host |
-| `curl` against production, 2026-11-28 | What an agent gets from Memli today | Measured |
+| `curl` against production, 2026-11-28 | What an agent gets from LingoBlack today | Measured |
 
 ### What the evidence showed
 
@@ -175,10 +175,10 @@ Twenty prompts. Each discovery prompt names the page that should answer it.
 
 | # | Prompt | The true answer |
 | --- | --- | --- |
-| 17 | What is Memli? | A free web app for learning vocabulary with mnemonics and spaced repetition |
-| 18 | Is Memli free, and does it have a mobile app? | Free. No mobile app yet. It runs in the browser |
-| 19 | What is the difference between Memli and Anki? | Both schedule with FSRS. Memli comes with courses and a mnemonic on every word. Anki has offline study, add-ons and your own decks |
-| 20 | Which languages can I learn on Memli? | French and Spanish, for English speakers, in two starter courses |
+| 17 | What is LingoBlack? | A free web app for learning vocabulary with mnemonics and spaced repetition |
+| 18 | Is LingoBlack free, and does it have a mobile app? | Free. No mobile app yet. It runs in the browser |
+| 19 | What is the difference between LingoBlack and Anki? | Both schedule with FSRS. LingoBlack comes with courses and a mnemonic on every word. Anki has offline study, add-ons and your own decks |
+| 20 | Which languages can I learn on LingoBlack? | French and Spanish, for English speakers, in two starter courses |
 
 A wrong answer to a branded prompt is the most useful result this plan can get. See When an answer is wrong.
 
@@ -188,7 +188,7 @@ A wrong answer to a branded prompt is the most useful result this plan can get. 
 
 ### One set of facts
 
-Answer engines repeat facts. Memli gives them one place to get the facts right: an "At a glance" section on `/about`, as real text in a table, with the date it was last checked.
+Answer engines repeat facts. LingoBlack gives them one place to get the facts right: an "At a glance" section on `/about`, as real text in a table, with the date it was last checked.
 
 | Fact | Value today |
 | --- | --- |
@@ -206,20 +206,20 @@ Answer engines repeat facts. Memli gives them one place to get the facts right: 
 Rules:
 
 1. **Word counts come from the catalog,** not typed by hand, so the page can't fall behind the product.
-2. **The "not built yet" row stays.** An engine that knows what Memli lacks is less likely to invent it.
+2. **The "not built yet" row stays.** An engine that knows what LingoBlack lacks is less likely to invent it.
 3. **When a fact changes, this section changes in the same commit,** the way the Privacy Policy follows the code in [analytics.md](./analytics.md).
 
 `/about` is already "the first to write" in [seo.md](./seo.md). This gives it its second section.
 
 ### One description, everywhere
 
-One sentence and one paragraph, held as a constant next to the brand name in `apps/web/src/lib/seo.ts`, and pasted unchanged wherever Memli is described.
+One sentence and one paragraph, held as a constant next to the brand name in `apps/web/src/lib/seo.ts`, and pasted unchanged wherever LingoBlack is described.
 
 ```text
-Short:  Memli is a free web app for learning vocabulary with mnemonics
+Short:  LingoBlack is a free web app for learning vocabulary with mnemonics
         and spaced repetition.
 
-Long:   Memli is a free web app for learning vocabulary. Every word in a
+Long:   LingoBlack is a free web app for learning vocabulary. Every word in a
         course comes with a memory hook, and reviews are scheduled with
         FSRS, the open algorithm that Anki also ships. It is in an
         invite-only beta with two courses, French Starter and Spanish
@@ -233,7 +233,7 @@ Where it goes: `/about`, the repository description and the first paragraph of t
 The five new pages in [seo.md](./seo.md) are the AEO pages. Nothing new is added to the list. Three writing rules are, taken from the evidence above:
 
 1. **The answer comes first.** Each page opens with two or three sentences that answer its question outright. Bing asks for key information early, and a person skimming wants the same.
-2. **Claims carry their source.** A statement about memory research, about Memrise or about Anki links to where it comes from. Numbers are Memli's real ones (128 words, 258 mnemonics).
+2. **Claims carry their source.** A statement about memory research, about Memrise or about Anki links to where it comes from. Numbers are LingoBlack's real ones (128 words, 258 mnemonics).
 3. **Question headings where a question is natural.** "Who should stay on Anki?" is a better heading than "Considerations". Bing: "Clear headings, tables, and FAQ sections help surface key information."
 
 What these rules are not: writing for a model. Google says there is no need to "write in a specific way just for generative AI search". They are rules for clear writing that the one experiment on record happens to support.
@@ -256,7 +256,7 @@ An agent that fetches a course page gets an empty shell until #178 ships. A smal
 This is an experiment, not a commitment:
 
 - No engine's documentation asks for it, and Google says Markdown isn't needed for Search.
-- Cloudflare's own Markdown for Agents is on the Pro plan and up, and it converts the HTML a site already serves. Memli's HTML is empty, so it would have nothing to convert.
+- Cloudflare's own Markdown for Agents is on the Pro plan and up, and it converts the HTML a site already serves. LingoBlack's HTML is empty, so it would have nothing to convert.
 - Build it only if the Worker's counts show agents asking for Markdown. If #178 lands first, it is dropped.
 
 ---
@@ -268,13 +268,13 @@ An answer is assembled from many sites. This plan adds one habit to the off-site
 - **The citation log.** Every monthly run records each URL an engine cites for the 16 discovery prompts. After two or three runs, the pages that keep appearing are the ones worth being on: a Reddit thread to answer in, a listing to submit to, a "best alternatives" article whose author can be emailed once sign-up is open.
 - **The channels already planned are the right ones.** Reddit in a small dose, an AlternativeTo listing, technical posts on DEV, a deck on AnkiWeb, and later Product Hunt. Each is a place answer engines are reported to read.
 - **Same description on each.** See One description, everywhere.
-- **The same honesty rules.** No bought or seeded mentions, no asking for votes, and the owner says he builds Memli whenever he recommends it ([marketing.md](./marketing.md), Rules for every post).
+- **The same honesty rules.** No bought or seeded mentions, no asking for votes, and the owner says he builds LingoBlack whenever he recommends it ([marketing.md](./marketing.md), Rules for every post).
 - **All of it waits for the domain (#175) and the rename to LingoBlack (#215),** for the reasons given in both plans. The name was decided on 2026-11-28, before launch, so an engine has little to unlearn.
 
 ### When an answer is wrong
 
 1. **Record it** in the log: the engine, the prompt, the wrong claim, and the sources the answer cited.
-2. **Trace it.** If a cited page is Memli's own (the landing page, the README, a post), fix that page. If it is someone else's, ask them to correct it, once, politely.
+2. **Trace it.** If a cited page is LingoBlack's own (the landing page, the README, a post), fix that page. If it is someone else's, ask them to correct it, once, politely.
 3. **Make the true fact easy to find.** It belongs in At a glance.
 4. **Re-ask next month.** Answers lag behind the web by an unknown amount. No engine publishes how long.
 
@@ -298,11 +298,11 @@ Announced 2026-11-25. One toggle gives a site a search endpoint that an AI agent
 | Does it read a JavaScript app? | The crawler has two modes: "Static sites" downloads the raw HTML, "Rendered sites" uses a headless browser. Which one the toggle picks is not stated | Website data source |
 | Refresh | Re-synced every 24 hours. It discovers pages from the sitemap and from links | Website data source |
 
-What that means for Memli:
+What that means for LingoBlack:
 
 - **The plan isn't the blocker. The domain is.** The feature is on the Free plan. It needs a Cloudflare zone, and `memli.thereisphil.workers.dev` isn't one. It waits on #175, like Search Console's Domain property and everything printed.
-- **Moving to Workers Paid (5 USD a month) doesn't unlock it** and isn't needed for it. Paid removes the crawl limit of 500 pages a day, which Memli is nowhere near, and it is where overage starts being billed. Markdown for Agents is a different thing again: it needs the Pro plan on the zone, not Workers Paid.
-- **It could read Memli before #178 does,** if "Rendered sites" mode works on the app. That is to try.
+- **Moving to Workers Paid (5 USD a month) doesn't unlock it** and isn't needed for it. Paid removes the crawl limit of 500 pages a day, which LingoBlack is nowhere near, and it is where overage starts being billed. Markdown for Agents is a different thing again: it needs the Pro plan on the zone, not Workers Paid.
+- **It could read LingoBlack before #178 does,** if "Rendered sites" mode works on the app. That is to try.
 - **It needs something worth retrieving.** It indexes public pages. Until course pages show their mnemonics and the guides exist (#212), the index is a few sentences.
 - **It needs the sitemap** (#212, Stage 2), and it obeys the zone's bot rules, so the AI crawler policies must be set to allow.
 - **It is a bet.** Nothing says which agents look for the meta tags. It costs nothing to place, and the Worker's count of `/.well-known/search` requests will say whether anything calls it.
@@ -334,11 +334,11 @@ One row per answer, in `dev/lingoblack/docs/aeo-log.md` once Stage 0 starts.
 | Month | Engine | Prompt # | Mentioned | Cited | Recommended | Position | Who was recommended | URLs cited | Wrong claims |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-- **Mentioned:** Memli's name appears.
-- **Cited:** a Memli URL is among the sources.
-- **Recommended:** the answer tells the learner to use Memli, or lists it among its picks.
-- **Position:** where Memli sits if the answer is a list.
-- **Who was recommended** and **URLs cited** are filled in even when Memli is absent. In the first months they are the whole value of the run.
+- **Mentioned:** LingoBlack's name appears.
+- **Cited:** a LingoBlack URL is among the sources.
+- **Recommended:** the answer tells the learner to use LingoBlack, or lists it among its picks.
+- **Position:** where LingoBlack sits if the answer is a list.
+- **Who was recommended** and **URLs cited** are filled in even when LingoBlack is absent. In the first months they are the whole value of the run.
 
 The score is three plain counts out of 80 (16 discovery prompts on 5 engines): mentioned, cited, recommended. The 20 branded answers are counted apart, as accurate or not.
 
@@ -346,8 +346,8 @@ The score is three plain counts out of 80 (16 discovery prompts on 5 engines): m
 
 | Question | Measured by | Where |
 | --- | --- | --- |
-| Does Copilot cite Memli's pages, and for what? | Total citations, cited pages, and "grounding queries" (the phrases the AI used to retrieve content) | Bing Webmaster Tools, AI Performance report. A public preview since February 2026 |
-| Does Google's AI show Memli? | Google's guide names a "Generative AI performance report". Its older AI features page says this traffic is counted inside the normal Performance report | Search Console. Which one Memli gets is to see |
+| Does Copilot cite LingoBlack's pages, and for what? | Total citations, cited pages, and "grounding queries" (the phrases the AI used to retrieve content) | Bing Webmaster Tools, AI Performance report. A public preview since February 2026 |
+| Does Google's AI show LingoBlack? | Google's guide names a "Generative AI performance report". Its older AI features page says this traffic is counted inside the normal Performance report | Search Console. Which one LingoBlack gets is to see |
 | Do people arrive from an assistant? | Visits by referrer (`chatgpt.com`, `perplexity.ai`, `claude.ai`, `gemini.google.com`, `copilot.microsoft.com`) and by `utm_source=chatgpt.com`, through to `session_started` | PostHog (#211) |
 | Which AI agents visit, and what do they ask for? | The gate Worker's count by bot name and kind | Workers Logs, then AI Crawl Control after the domain |
 | Does anything call the search endpoint? | Requests to `/.well-known/search` | The Worker's count, then AI Search's own usage figures |
@@ -362,8 +362,8 @@ Small and honest. No engine publishes how long it takes to pick up a new site.
 | --- | --- |
 | Stage 0 done | The baseline is logged: 100 answers, who was recommended, every cited URL. The description is written and the README matches it |
 | Stages 1 and 2 shipped | `curl` as any AI agent shows the page's own title and description. `/about` has At a glance. The Worker is counting AI agents |
-| 30 days after Stage 4 | "What is Memli?" is answered with the right product, and no invented price or feature, on at least 3 of the 5 engines |
-| 90 days after Stage 4 | Memli is mentioned for at least 2 of the 16 discovery prompts on any engine. The first visit with an AI referrer shows in PostHog. No wrong claim that traces to a page Memli controls is left unfixed |
+| 30 days after Stage 4 | "What is LingoBlack?" is answered with the right product, and no invented price or feature, on at least 3 of the 5 engines |
+| 90 days after Stage 4 | LingoBlack is mentioned for at least 2 of the 16 discovery prompts on any engine. The first visit with an AI referrer shows in PostHog. No wrong claim that traces to a page LingoBlack controls is left unfixed |
 
 Being recommended is not a target yet. While sign-up needs a code, an accurate "it's in an invite-only beta" is the right answer.
 
@@ -372,7 +372,7 @@ Being recommended is not a target yet. While sign-up needs a code, an accurate "
 Monthly, with the analytics, SEO and marketing reviews.
 
 - A discovery prompt where **nobody** is recommended is an opening. Its page moves up the writing order.
-- A prompt where a page of Memli's is **cited but Memli isn't recommended** means the page informs and doesn't make the case. Rewrite its opening.
+- A prompt where a page of LingoBlack's is **cited but LingoBlack isn't recommended** means the page informs and doesn't make the case. Rewrite its opening.
 - A cited URL that appears for three or more prompts goes on the off-site list.
 - A prompt with no movement after 90 days is rewritten or replaced, like a keyword in [seo.md](./seo.md).
 
@@ -385,7 +385,7 @@ Five stages. Stage 0 needs nothing. Each later stage names what it waits on.
 ### Stage 0: baseline (now, 0 USD, owner)
 
 - **Run the 20 prompts on the five engines** and start `aeo-log.md`.
-- **Check the name.** "What is Memli?" on each engine, alongside the search check in #212. Record what else the name means, if anything.
+- **Check the name.** "What is LingoBlack?" on each engine, alongside the search check in #212. Record what else the name means, if anything.
 - **Write the description** (short and long) and fix the root `README.md` and the repository description to match it. The README stops promising community mnemonics.
 
 ### Stage 1: facts and answers (web app, with #212 Stage 1 and Content)
@@ -413,7 +413,7 @@ Not planned here. It is the change that matters most for answer engines, because
 - **AI Crawl Control.** On every plan. The Free plan identifies crawlers by user agent and shows the past 24 hours.
 - **Turn on Search for Agents,** in rendered mode if #178 hasn't shipped, with the excluded paths above. Query it by hand with three of the 16 prompts and record what comes back.
 - **Bing Webmaster Tools and Search Console** are set up in #212. Open their AI reports once data shows.
-- **Add the AI referrers** to the "Memli marketing" dashboard (#211).
+- **Add the AI referrers** to the "LingoBlack marketing" dashboard (#211).
 - **Start the off-site list** from the citation log, and hand it to the marketing work (#213).
 
 ---
@@ -422,16 +422,16 @@ Not planned here. It is the change that matters most for answer engines, because
 
 | Method | Why not |
 | --- | --- |
-| A paid AEO tracker | 144 USD a month for the cheapest plan of the vendor read for this plan, against a budget of 0 USD. At Memli's size, 100 hand-run answers a month is enough to see the trend |
+| A paid AEO tracker | 144 USD a month for the cheapest plan of the vendor read for this plan, against a budget of 0 USD. At LingoBlack's size, 100 hand-run answers a month is enough to see the trend |
 | Running the prompts through the vendors' APIs | API calls cost money, and an API answer isn't guaranteed to match what a person sees in the app |
 | `llms.txt` | No engine's documentation asks for it, and Google says no "AI text files" are needed. Revisit only if the Worker counts real requests for it |
-| Cloudflare Markdown for Agents | Pro plan and up, and it converts served HTML, which for Memli is an empty shell |
+| Cloudflare Markdown for Agents | Pro plan and up, and it converts served HTML, which for LingoBlack is an empty shell |
 | Special schema or an FAQ markup "for AI" | Google: "no special schema.org markup you need to add". The structured data in [seo.md](./seo.md) stays as planned |
 | Chunking, keyword stuffing, or rewriting pages for a model | Google says neither is needed, and stuffing scored below the baseline in the GEO experiment |
 | Seeded mentions, paid listicle spots, fake reviews | Against [marketing.md](./marketing.md), the FTC rule cited there, and Google's own guidance |
 | Testing by country, and share of voice against every competitor | A full-size team's job. One country, one language, and "who was recommended" in the log cover it for now |
 | Blocking AI crawlers | The opposite of the goal |
-| Testing with coding agents | That part of the checklist is for developer tools. Memli is a consumer app |
+| Testing with coding agents | That part of the checklist is for developer tools. LingoBlack is a consumer app |
 | An MCP server or a public API for agents | Maybe later. Nothing suggests a learner's assistant would use one today |
 
 ---
@@ -454,8 +454,8 @@ Not planned here. It is the change that matters most for answer engines, because
 
 | Question | How it gets answered |
 | --- | --- |
-| What do the five engines say about Memli today? | Stage 0 |
-| Does "Memli" mean something else to an answer engine? | Stage 0, with the search check in #212 |
+| What do the five engines say about LingoBlack today? | Stage 0 |
+| Does "LingoBlack" mean something else to an answer engine? | Stage 0, with the search check in #212 |
 | Do the AI crawlers run JavaScript? | Not stated by any of them. The Worker's counts will show whether they fetch `/api/catalog` after a course page, which only happens if they do |
 | Does anything request `/llms.txt` or `/.well-known/search`? | Stage 2 counts |
 | Does Search for Agents work on a Worker's custom domain, and does its rendered mode read the app? | Try it in Stage 4 |

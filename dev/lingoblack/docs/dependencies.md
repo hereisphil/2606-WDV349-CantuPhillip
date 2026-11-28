@@ -2,7 +2,7 @@
 
 **Related:** [dx-tooling.md](./dx-tooling.md) · [roadmap.md](./roadmap.md) · issue #148
 
-How Memli keeps its packages current, and which upgrades are on hold and why.
+How LingoBlack keeps its packages current, and which upgrades are on hold and why.
 
 ---
 

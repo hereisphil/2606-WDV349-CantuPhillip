@@ -1,8 +1,8 @@
-# Memli
+# LingoBlack
 
-> **Memli is being renamed LingoBlack.** The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./dev/lingoblack/docs/rebranding/README.md) (#215). Until that ships, the app and its addresses still say Memli.
+> **Memli is now LingoBlack**, with Klopo the blacksmith as its mascot. The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./dev/lingoblack/docs/rebranding/README.md) (#215). The addresses below still say memli until the app moves to `lingoblack.com`.
 
-**Memli** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
+**LingoBlack** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
 
 I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/lingoblack/`](./dev/lingoblack/).
 
@@ -22,7 +22,7 @@ I started this as my Full Sail University Web Development capstone. Research and
 
 Open **Courses** on [production](https://memli.thereisphil.workers.dev/courses) to browse Spanish Starter and French Starter, no account needed. To study, pick a course, tap **Start learning**, and create an account. The beta is invite-only, so sign-up asks for an invite code; ask me for one.
 
-In a session you see a word, type what it means, and press Enter. Memli tells a typo apart from a miss, shows a community mnemonic when you need one, and asks how it went in plain words. FSRS decides when each word comes back, and your progress waits on the dashboard.
+In a session you see a word, type what it means, and press Enter. LingoBlack tells a typo apart from a miss, shows a community mnemonic when you need one, and asks how it went in plain words. FSRS decides when each word comes back, and your progress waits on the dashboard.
 
 **Repository:** [github.com/hereisphil/2606-WDV349-CantuPhillip](https://github.com/hereisphil/2606-WDV349-CantuPhillip)
 
@@ -34,7 +34,7 @@ In a session you see a word, type what it means, and press Enter. Memli tells a 
 
 * **[Project Proposal](./docs/ProjectProposal.md)** — Application definition, target market, user persona, use cases, problem/solution statements, competition analysis, and feature scope.
 * **[Tech Stack](./docs/TechStack.md)** — Edge-native architecture: React + Vite, TanStack Router/Query, Hono, Cloudflare D1, Drizzle ORM, Backblaze B2, Better Auth, and Bun/Turborepo monorepo tooling.
-* **[Changelog](./docs/changelog.md)** — Weekly progress log and source of truth for major changes to the Memli app.
+* **[Changelog](./docs/changelog.md)** — Weekly progress log and source of truth for major changes to the app (called Memli until 2026-11-28).
 * **[Postmortem](./docs/Postmortem.md)** — The beta: what held up, what was tight, what was cut on purpose, and what's next.
 
 ### Release Checks

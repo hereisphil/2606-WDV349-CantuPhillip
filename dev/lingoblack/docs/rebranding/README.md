@@ -2,7 +2,7 @@
 
 **Related:** [roadmap.md](../roadmap.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [architecture.md](../architecture.md) · issue #215 · issue #175
 
-**Status:** decided 2026-11-28, and the domain was bought the same day. Being built in #215: the docs, the identity and the name in the app are done, apart from Klopo's art. Internal names and Cloudflare are next.
+**Status:** decided 2026-11-28, and the domain was bought the same day. Being built in #215: the docs, the identity, the name in the app and the internal names are done, apart from Klopo's art. Cloudflare is next.
 
 The product's name changes from Memli to **LingoBlack**. Its mascot is **Klopodo**, "Klopo" for short, a blacksmith. This folder holds the research behind that choice, the decision itself, and the plan to carry it through the app, the code, Cloudflare and the docs.
 

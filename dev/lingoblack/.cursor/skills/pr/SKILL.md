@@ -1,7 +1,7 @@
 ---
 name: pr
 description: >-
-  Open a Memli feature pull request into dev with Refs #N linking, correct
+  Open a LingoBlack feature pull request into dev with Refs #N linking, correct
   hereisphil gh auth, and a Summary/Test plan body. Use when the user asks to
   open a PR, create a pull request, or invokes /pr — not for watching CI or
   merging.

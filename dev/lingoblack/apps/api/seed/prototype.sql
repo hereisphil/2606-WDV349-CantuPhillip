@@ -47,8 +47,8 @@ ON CONFLICT (id) DO UPDATE SET
 -- Catalog details (#174): `description` is written in the answer language.
 -- `published_at` lists the course in the catalog; NULL would make it a draft.
 -- A published course needs a description, a source and a license (a trigger
--- refuses one without). These were written for Memli's prototype, so they
--- name Memli as the source and need no attribution.
+-- refuses one without). These were written for LingoBlack's prototype, so they
+-- name LingoBlack as the source and need no attribution.
 
 INSERT INTO courses (id, title, learning_language, answer_language,
   description, published_at, source, license, attribution)

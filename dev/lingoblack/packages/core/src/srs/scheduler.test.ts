@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { scheduler } from "./scheduler"
 
 describe("scheduler", () => {
-  // Guards against drift when ts-fsrs is upgraded: Memli's synchronous
+  // Guards against drift when ts-fsrs is upgraded: LingoBlack's synchronous
   // scheduler must keep scheduling exactly like the library's FSRS-7 preset.
   it("schedules exactly like ts-fsrs's DefaultScheduler for FSRS-7 with fuzz", async () => {
     const reference = await DefaultScheduler({

@@ -1,4 +1,4 @@
-# Memli PR conventions
+# LingoBlack PR conventions
 
 Shared by the `pr`, `pr-watch`, and `pr-merge` skills. Read this before opening or merging a PR.
 

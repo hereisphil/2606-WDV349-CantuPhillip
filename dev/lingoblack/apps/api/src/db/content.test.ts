@@ -163,7 +163,7 @@ describe("a card row", () => {
   })
 })
 
-describe("Memli's own content", () => {
+describe("LingoBlack's own content", () => {
   it("loads every seeded card and mnemonic, with nothing left out", async () => {
     await api.reset()
     await api.seed()

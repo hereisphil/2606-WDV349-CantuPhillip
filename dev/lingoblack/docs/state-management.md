@@ -4,7 +4,7 @@
 **Related:** [roadmap.md](./roadmap.md) · [architecture.md](./architecture.md) · [mobile.md](./mobile.md) · [dx-tooling.md](./dx-tooling.md)  
 **Enforced by:** `.cursor/rules/react-state.mdc` (agent guidance) and `lingoblack/no-use-state-sprawl` in `@workspace/eslint-config/react` (lint, runs in Lefthook and `verify.yml`).
 
-This document records *why* Memli routes React state the way it does. The short, always-on version agents read while coding is the Cursor rule.
+This document records *why* LingoBlack routes React state the way it does. The short, always-on version agents read while coding is the Cursor rule.
 
 ---
 
@@ -41,7 +41,7 @@ Left to defaults, both agents and humans reach for `useState` and chain it with 
 
 A reducer separates *what happened* (`{ type: "GRADE", grade: "pass" }`) from *how state responds*, and a discriminated union makes the invalid combinations unrepresentable in the type system.
 
-### Why this fits Memli unusually well
+### Why this fits LingoBlack unusually well
 
 - **SRS grading is a pure transition.** `@workspace/core`'s `applyOutcome(progress, outcome, now)` wraps `ts-fsrs` as a pure `CardProgress → CardProgress` transition with Vitest coverage. The study-session reducer is the same idea one level up, and its `RESOLVE` branch calls it — never raw `ts-fsrs` from UI.
 - **The study flow is a state machine.** The Figma prototype already enumerates the states: prompt → typing/listening test → answer reveal → graded → next card or session complete. Issues #48, #49, #51 build exactly this. Deciding the shape *before* those land is far cheaper than refactoring after.

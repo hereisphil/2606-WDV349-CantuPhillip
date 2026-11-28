@@ -1,6 +1,6 @@
 # `apps/api`
 
-The Memli backend: a [Hono](https://hono.dev/) app that runs on Cloudflare Workers. The web app talks to it today, and the mobile app will later ([`docs/architecture.md`](../../docs/architecture.md)).
+The LingoBlack backend: a [Hono](https://hono.dev/) app that runs on Cloudflare Workers. The web app talks to it today, and the mobile app will later ([`docs/architecture.md`](../../docs/architecture.md)).
 
 So far: a health check, the error format, and a local D1 database with the tables for courses, cards, mnemonics, FSRS progress (#106) and the review log (#112). It is seeded with a learner and four starter courses, and three routes list courses, hand out a study session and save reviews (#112).
 
@@ -289,9 +289,9 @@ The web app will call these through Better Auth's client, not by hand.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
-- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in the same `rate_limits` table with keys that start `memli|`. A refusal is `429` with `RATE_LIMITED` and `Retry-After`. `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
+- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in the same `rate_limits` table with keys that start `lingoblack|`. A refusal is `429` with `RATE_LIMITED` and `Retry-After`. `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
-- **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of Memli's own routes. The web app maps the `code` to copy and never shows the English `message`.
+- **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of LingoBlack's own routes. The web app maps the `code` to copy and never shows the English `message`.
 
 Two settings come from the environment, checked by `apiEnvSchema` in `@workspace/schemas/env/api`:
 
@@ -415,7 +415,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `sessions`      | signed-in browser             | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                    |
 | `accounts`      | way a learner signs in        | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                |
 | `verifications` | short-lived token             | Better Auth's `verification`, for things like a password reset                                                                           |
-| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Memli's own limits share it, with keys that start `memli\|` |
+| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). LingoBlack's own limits share it, with keys that start `lingoblack\|` |
 | `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
 | `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
 | `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
@@ -532,7 +532,7 @@ To add a word, add a row to the `cards` insert with the next `position` in its c
 
 Real courses reach a database as course files ([`docs/course-files.md`](../../docs/course-files.md)), never through the prototype seed.
 
-The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for Memli under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first ten words of each have a starter mnemonic. [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, and a clean import beside the seed.
+The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for LingoBlack under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first ten words of each have a starter mnemonic. [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, and a clean import beside the seed.
 
 ```bash
 bun run db:import-course courses/spanish-starter.json                          # into your local database
@@ -599,7 +599,7 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `src/lib/validate.ts`       | `validate`: checks a body or query string against a schema.                                                                                  |
 | `src/lib/viewer.ts`         | `requireViewer`, which needs a session, and `viewerId`, who is asking.                                                                       |
 | `src/lib/same-origin.ts`    | `requireSameOrigin`: a write must come from the app's own origin.                                                                            |
-| `src/lib/rate-limit.ts`     | `limitRequests` and `consume`: Memli's own rate limits, counted in D1.                                                                       |
+| `src/lib/rate-limit.ts`     | `limitRequests` and `consume`: LingoBlack's own rate limits, counted in D1.                                                                       |
 | `src/lib/auth.ts`           | Better Auth's configuration: sign-up, sign-in and sessions under `/api/auth/*`.                                                              |
 | `src/test-setup.ts`         | Runs before every test. Stands in for the breached-password service.                                                                         |
 | `src/lib/review-batch.ts`   | Pure: reported reviews to new progress, on the server's clock.                                                                               |

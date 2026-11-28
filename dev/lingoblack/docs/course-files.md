@@ -60,9 +60,9 @@ The same shape a learner's mnemonic has, without what belongs to learners:
 | `mnemonicId` | Unique across every course. Start it with `mn-` and the card: `mn-es-kitchen-cocinar-1` |
 | `contentLocale` | What the story is written in. A language tag, usually `answerLanguage` |
 | `story` | Parts, never markup: `plain` text, the `term` being learned, and the `keyword` that sounds like it |
-| `image` | Optional: `{ "src": "/mnemonics/…", "alt": "…" }`. A path on Memli's own site, and a description of the picture |
+| `image` | Optional: `{ "src": "/mnemonics/…", "alt": "…" }`. A path on LingoBlack's own site, and a description of the picture |
 
-No `author` and no `upvotes`: votes come from learners. The import credits every starter mnemonic to **Memli**, so the study screen shows "By Memli" like any other author.
+No `author` and no `upvotes`: votes come from learners. The import credits every starter mnemonic to **Klopo**, the mascot, so the study screen shows "By Klopo" like any other author.
 
 ## Rules the schema enforces
 

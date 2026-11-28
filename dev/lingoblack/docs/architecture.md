@@ -254,7 +254,7 @@ Env validation belongs in `packages/schemas` (see existing `schemas` env pattern
 
 ---
 
-## Comparison: Hgraph-style vs LingoBlack (Memli)
+## Comparison: Hgraph-style vs LingoBlack
 
 | Hgraph-style (multi-product) | This product (consumer learning) |
 | --- | --- |

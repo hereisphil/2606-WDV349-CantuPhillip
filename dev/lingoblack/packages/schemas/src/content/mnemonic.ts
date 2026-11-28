@@ -11,7 +11,7 @@ const MAX_ALT_LENGTH = 250
 const MAX_DISPLAY_NAME_LENGTH = 64
 
 /**
- * A picture Memli ships in `apps/web/public/mnemonics/`, like `/mnemonics/gato.svg`.
+ * A picture LingoBlack ships in `apps/web/public/mnemonics/`, like `/mnemonics/gato.svg`.
  * No other host or folder (docs/security.md, "Community content").
  */
 export const mnemonicImageSrcSchema = z

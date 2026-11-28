@@ -18,7 +18,7 @@ import { FSRS7_DEFAULT_WEIGHTS, FSRS7Model } from "ts-fsrs/models/fsrs-7"
 const DESIRED_RETENTION = 0.9
 
 /**
- * Memli's FSRS-7 scheduler: `DefaultScheduler({ enableFuzz: true })` built
+ * LingoBlack's FSRS-7 scheduler: `DefaultScheduler({ enableFuzz: true })` built
  * synchronously so a reducer never awaits. scheduler.test.ts checks they match.
  */
 export const scheduler = defineScheduler({

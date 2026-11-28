@@ -1,7 +1,7 @@
 ---
 name: issue
 description: >-
-  Begin a Memli GitHub issue: pull fresh `dev`, open a correctly named feature
+  Begin a LingoBlack GitHub issue: pull fresh `dev`, open a correctly named feature
   branch, then implement only the first remaining task. Use when the user
   invokes /issue or /issue N (e.g. /issue 109). With no number, pick the best
   incomplete open issue by reading task checkboxes — issues stay open until

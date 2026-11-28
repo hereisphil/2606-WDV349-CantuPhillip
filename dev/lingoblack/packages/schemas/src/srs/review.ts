@@ -4,7 +4,7 @@ import { idSchema } from "../content/id"
 import { cardProgressSchema } from "./progress"
 
 /**
- * How a card went, in Memli's terms: core's `ReviewOutcome`. Stable codes,
+ * How a card went, in LingoBlack's terms: core's `ReviewOutcome`. Stable codes,
  * not copy; apps map them to labels ("Got it", "I wasn't sure", …).
  */
 export const reviewOutcomeSchema = z.enum(["missed", "tough", "got_it", "easy"])

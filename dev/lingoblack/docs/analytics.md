@@ -4,7 +4,7 @@
 
 **Status:** decided 2026-11-27, not built yet. The work is tracked in #211.
 
-How Memli measures whether its marketing reaches the right people, without a cookie banner and without knowing who a visitor is.
+How LingoBlack measures whether its marketing reaches the right people, without a cookie banner and without knowing who a visitor is.
 
 ---
 
@@ -14,9 +14,9 @@ How Memli measures whether its marketing reaches the right people, without a coo
 | --- | --- |
 | Tool | **PostHog Cloud, EU region, free plan** |
 | Mode | **Cookieless** (`cookieless_mode: "always"`): no cookies, nothing in local or session storage |
-| Cookie banner | None. Memli's only cookie is the sign-in session, which is strictly necessary |
+| Cookie banner | None. LingoBlack's only cookie is the sign-in session, which is strictly necessary |
 | Where it runs | Production only. Local, CI and staging send nothing |
-| How the browser reaches it | Through Memli's own `/api`, never a PostHog hostname |
+| How the browser reaches it | Through LingoBlack's own `/api`, never a PostHog hostname |
 | Who a visitor is | Unknown, on purpose. We never call `identify()` |
 | Cost | 0 USD. No card on file |
 
@@ -26,7 +26,7 @@ This is the vendor's and the common reading of the GDPR and ePrivacy rules, not 
 
 ## Methodology: what we measure and how
 
-The question analytics has to answer: **is Memli reaching language learners, and do the ones who arrive start studying?**
+The question analytics has to answer: **is LingoBlack reaching language learners, and do the ones who arrive start studying?**
 
 | Stage | What we need to know | Measured by |
 | --- | --- | --- |
@@ -35,9 +35,9 @@ The question analytics has to answer: **is Memli reaching language learners, and
 | Intent | Who decides to try it | Pageviews on `/signup`, `cta_clicked` |
 | Conversion | Who makes an account | `signup_completed` |
 | Activation | Who studies at least once | `session_started`, `session_completed` |
-| Retention | Who comes back | **Memli's own database** (the review log), not PostHog |
+| Retention | Who comes back | **LingoBlack's own database** (the review log), not PostHog |
 
-Retention is the one stage PostHog can't answer in cookieless mode, because a visitor has no identity that lasts. Memli already stores every review with its time, so day 1 and day 7 retention come from a query on our own data.
+Retention is the one stage PostHog can't answer in cookieless mode, because a visitor has no identity that lasts. LingoBlack already stores every review with its time, so day 1 and day 7 retention come from a query on our own data.
 
 ### Events
 
@@ -67,7 +67,7 @@ Every link we share carries UTM tags, so each channel shows up by name.
 
 ### Reading the data
 
-- One PostHog dashboard, "Memli marketing": visitors by channel, top landing pages, the funnel from landing page to `session_completed`, and sign-ups per week.
+- One PostHog dashboard, "LingoBlack marketing": visitors by channel, top landing pages, the funnel from landing page to `session_completed`, and sign-ups per week.
 - Reviewed weekly. Events show in PostHog's live view within about 30 seconds. PostHog doesn't publish an ingestion delay.
 - The funnel only connects steps made on the same day. PostHog counts cookieless visitors with a hash made on its servers, and its docs don't say how long a hash lasts. We assume one day until checked.
 
@@ -82,8 +82,8 @@ These hold for every change that touches analytics.
 3. **No typed content.** Autocapture, session replay, heatmaps and surveys are off. The Privacy Policy says we do not store the answers a learner types, and that includes sending them to someone else.
 4. **Scrubbed URLs.** An invite link keeps its code in the address (`?invite=`), and PostHog records the address of every page. Captured URLs keep only `utm_*` parameters. Everything else is dropped before the event leaves the browser.
 5. **Production only.** No project key, no analytics. Local builds, CI and staging have no key, so the analytics module does nothing there.
-6. **First-party only.** The browser talks to Memli's origin. The proxy removes the `Cookie` and `Authorization` headers before forwarding, so the sign-in cookie never reaches PostHog.
-7. **Analytics can't break Memli.** A blocked or failed load is ignored. Nothing a learner does waits on it.
+6. **First-party only.** The browser talks to LingoBlack's origin. The proxy removes the `Cookie` and `Authorization` headers before forwarding, so the sign-in cookie never reaches PostHog.
+7. **Analytics can't break LingoBlack.** A blocked or failed load is ignored. Nothing a learner does waits on it.
 8. **The Privacy Policy says so.** PostHog is named in `/privacy`, and the policy changes in the same commit as the code ([security.md](./security.md), Compliance).
 
 ---
@@ -146,7 +146,7 @@ It lives in the API, not the gate Worker, because every server route already sit
 
 - "We do not use analytics or tracking tools." becomes a plain statement of what we do: we count visits, without cookies, and without knowing who you are.
 - PostHog joins "Who else sees it", with what it receives (the page, the referrer, the device type) and where (the EU).
-- "Why we use it" gains understanding how people find and use Memli, as a legitimate interest.
+- "Why we use it" gains understanding how people find and use LingoBlack, as a legitimate interest.
 - "How long we keep it" gains PostHog's retention: 1 year on the free plan.
 - "We do not use cookies from other companies." stays, and stays true.
 - The `updated` date changes.
@@ -154,7 +154,7 @@ It lives in the API, not the gate Worker, because every server route already sit
 ### 6. Verify on production
 
 - DevTools shows no PostHog cookie and nothing new in local or session storage.
-- Every analytics request goes to Memli's own origin.
+- Every analytics request goes to LingoBlack's own origin.
 - Two devices on two networks count as two visitors. One visitor for everyone means the proxy lost the IP.
 - An invite link's code never appears in a PostHog event.
 - Note whether country data appears, and record the answer under Open questions.
@@ -168,7 +168,7 @@ Compared on 2026-11-27 against six criteria: no cookie banner, fits Vite + React
 | Tool | Outcome | Reason |
 | --- | --- | --- |
 | **PostHog** | **Chosen** | Free to 1M events a month with no card, a documented cookieless mode, an official Expo SDK, an official Cloudflare Workers proxy guide, open source, EU hosting |
-| Plausible | Runner-up | The best fit on every point except price: 9 USD a month, no free plan. A 2.6 KB script and built-in Search Console. The move to make if Memli starts paying |
+| Plausible | Runner-up | The best fit on every point except price: 9 USD a month, no free plan. A 2.6 KB script and built-in Search Console. The move to make if LingoBlack starts paying |
 | Fathom | Rejected | 15 USD a month, no free plan, closed source |
 | Umami | Not chosen | Free to 100k events and cookieless, but no React Native guidance |
 | GoatCounter | Rejected | Free, but one maintainer and route changes need manual tracking |
@@ -187,7 +187,7 @@ Accepted on 2026-11-27:
 
 ### Limits and the way out
 
-- **Free plan:** 1M events a month, one project, 1 year of data, community support. PostHog's docs don't say what happens past the allowance with no card. Memli is far below it, and with no card there is nothing to charge.
+- **Free plan:** 1M events a month, one project, 1 year of data, community support. PostHog's docs don't say what happens past the allowance with no card. LingoBlack is far below it, and with no card there is nothing to charge.
 - **Self-hosting is not the free route.** PostHog's self-host wants a 16 GB server and is officially unsupported. Open source buys the right to read the code and to leave, not free hosting.
 - **Leaving:** only `analytics.ts` and the proxy route know PostHog exists. Moving to Plausible means rewriting those two files.
 

@@ -1,6 +1,6 @@
 # `@workspace/schemas`
 
-Shared [Zod](https://zod.dev/) schemas for Memli — the FE/BE contract layer.
+Shared [Zod](https://zod.dev/) schemas for LingoBlack — the FE/BE contract layer.
 
 Use this package for validation at API boundaries, forms, and env parsing. **Do not** put Zod in `@workspace/ui`.
 

@@ -7,7 +7,7 @@ import type { CourseFile } from "@workspace/schemas/content/course-file"
  */
 
 /** Klopo, the author every starter mnemonic is credited to. Can't sign in. */
-export const STARTER_AUTHOR = {
+const STARTER_AUTHOR = {
   id: "usr_klopo",
   name: BRAND.mascotShort,
   // `.invalid` can never be a real address (RFC 2606), so no one can claim it.

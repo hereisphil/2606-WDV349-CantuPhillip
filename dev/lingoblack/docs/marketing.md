@@ -4,7 +4,7 @@
 
 **Status:** planned 2026-11-27, nothing started. The work is tracked in #213.
 
-How Memli gets in front of the people it is built for, online and offline, at a budget that starts at 0 USD. Covers the audience, the channels and what each costs, what gets posted, when to hire an expert and for what, and how every method is measured.
+How LingoBlack gets in front of the people it is built for, online and offline, at a budget that starts at 0 USD. Covers the audience, the channels and what each costs, what gets posted, when to hire an expert and for what, and how every method is measured.
 
 Sources are cited in the text as (Author, Year) and listed in full under References.
 
@@ -14,31 +14,31 @@ Sources are cited in the text as (Author, Year) and listed in full under Referen
 
 | Question | Answer |
 | --- | --- |
-| Who we want to reach | First, serious adult language learners, 18 to 35. Second, developers and employers who care how Memli was built |
+| Who we want to reach | First, serious adult language learners, 18 to 35. Second, developers and employers who care how LingoBlack was built |
 | Main channels | **X and LinkedIn.** The owner posts as himself, in the first person |
-| Reddit and Discord | A small, steady dose: answer questions as a learner, mention Memli rarely. Not a main channel |
+| Reddit and Discord | A small, steady dose: answer questions as a learner, mention LingoBlack rarely. Not a main channel |
 | Facebook, Instagram, TikTok, YouTube | Not used for now (see Not using, and why) |
 | Offline | Language exchange meetups, printed mnemonic cards with a QR code, class packs for teachers, and a short talk |
-| Out of the box | The handout teaches a word, invite codes are the campaign unit, and a free Anki deck carries Memli's mnemonics to Anki's own users |
-| Experts | Free mentoring first (SCORE). Then one paid consultation and one fixed-price plan review, on Upwork. **Experts are hired to advise, never to post as Memli** |
+| Out of the box | The handout teaches a word, invite codes are the campaign unit, and a free Anki deck carries LingoBlack's mnemonics to Anki's own users |
+| Experts | Free mentoring first (SCORE). Then one paid consultation and one fixed-price plan review, on Upwork. **Experts are hired to advise, never to post as LingoBlack** |
 | Never | Paid ads for now, ad pixels, bought followers or votes, and posts by anyone paid who doesn't say so |
 | Measuring | UTM tags on every link, PostHog (#211), Search Console (#212), invite batches, and a weekly log. Success is learners who finish a session, not followers |
 | Cost | 0 USD to start. About 22 USD for the first print run. About 64 to 330 USD for the expert review, only when the owner approves it |
 
 ---
 
-## Where Memli stands today
+## Where LingoBlack stands today
 
 Four facts shape the order of this plan. Each one is a gate.
 
 | Fact | What it blocks | Cleared by |
 | --- | --- | --- |
 | Nothing is measured. There is no analytics yet | Any campaign. A post that can't be measured can't be judged | #211 |
-| A shared link shows a blank card. Link previews read the first HTML, and Memli's has no title, description or image ([seo.md](./seo.md)) | Any post that carries a link | #212, Stage 1 for a default card, Stage 2 for one per page |
-| The address is `memli.thereisphil.workers.dev`, and the product is being renamed LingoBlack ([rebranding/](./rebranding/README.md)) | Anything printed, any listing, any handle that is hard to rename | #175 and the rename in #215 |
+| A shared link shows a blank card. Link previews read the first HTML, and LingoBlack's has no title, description or image ([seo.md](./seo.md)) | Any post that carries a link | #212, Stage 1 for a default card, Stage 2 for one per page |
+| The address is `memli.thereisphil.workers.dev` until `lingoblack.com` is live (Stage 5 of [rebranding/](./rebranding/plan.md)) | Anything printed, any listing, any handle that is hard to rename | #175 and the rename in #215 |
 | Sign-up is invite-only (#191) | Launch sites that expect anyone to be able to try the product | Opening sign-up, or #193 |
 
-So marketing starts quietly. Posts that stand on their own can begin now. Posts that send people to Memli wait for the first two gates. Print and listings wait for the third. Launch sites wait for the fourth.
+So marketing starts quietly. Posts that stand on their own can begin now. Posts that send people to LingoBlack wait for the first two gates. Print and listings wait for the third. Launch sites wait for the fourth.
 
 ---
 
@@ -48,13 +48,13 @@ So marketing starts quietly. Posts that stand on their own can begin now. Posts 
 
 The [Project Proposal](../../../docs/ProjectProposal.md) names them: motivated, independent adult language learners, polyglots and exam students, 18 to 35, tech-literate, many of them students or young professionals in tech and international business. Its persona, Alex, is a 26 year old junior software engineer who loved old Memrise's mems, finds Duolingo too slow and Anki complicated and boring.
 
-Why Memli appeals to them: it puts a mnemonic on every word and schedules reviews with FSRS, in a browser, with nothing to set up. [seo.md](./seo.md) found that people still search for exactly this ("app like old memrise", "anki alternative for language learning").
+Why LingoBlack appeals to them: it puts a mnemonic on every word and schedules reviews with FSRS, in a browser, with nothing to set up. [seo.md](./seo.md) found that people still search for exactly this ("app like old memrise", "anki alternative for language learning").
 
 ### B. Developers and employers (secondary)
 
-Memli is also the owner's capstone and the strongest piece in his portfolio. The people it appeals to on that side are developers, engineering managers and product teams that build with TypeScript, React and edge platforms such as Cloudflare Workers. They don't want a vocabulary app. They want to see how one person planned, built, secured and shipped one.
+LingoBlack is also the owner's capstone and the strongest piece in his portfolio. The people it appeals to on that side are developers, engineering managers and product teams that build with TypeScript, React and edge platforms such as Cloudflare Workers. They don't want a vocabulary app. They want to see how one person planned, built, secured and shipped one.
 
-This audience matters for channel choice. Writing about how Memli is built reaches audience B directly and audience A indirectly, because the proposal's learner is a developer too.
+This audience matters for channel choice. Writing about how LingoBlack is built reaches audience B directly and audience A indirectly, because the proposal's learner is a developer too.
 
 ### Where they are
 
@@ -82,10 +82,10 @@ Two questions decide a channel: is the audience there, and will the owner keep s
 ### 2. Keep a channel only if it passes five rules
 
 1. **Free to start.** The budget is 0 USD. A method with a cost says what it is and waits for approval.
-2. **The audience is already there.** Memli goes to learners. It does not try to gather them somewhere new.
+2. **The audience is already there.** LingoBlack goes to learners. It does not try to gather them somewhere new.
 3. **Sustainable for one person.** About three and a half hours a week in total.
 4. **Measurable without a pixel.** Every link carries UTM tags. No platform tracking script goes on the site, because [analytics.md](./analytics.md) and the Privacy Policy promise no cookies from other companies.
-5. **Honest.** No bought followers, votes or reviews. Anyone paid to talk about Memli says so.
+5. **Honest.** No bought followers, votes or reviews. Anyone paid to talk about LingoBlack says so.
 
 ### 3. Collect the evidence
 
@@ -101,7 +101,7 @@ Two questions decide a channel: is the audience there, and will the owner keep s
 
 ### What the evidence showed
 
-- **The assigned readings are half paid.** Pozin's (2012) ten methods include pay-per-click ads, retargeting and Facebook ads. Retargeting needs a tracking cookie, which Memli has ruled out. What survives the rules is search, blogging and guest posts, video, word of mouth in forums, social media and PR. Singh's (2026) low-budget advice is closer to this plan: free social posting, free directories, helpful answers in niche communities, and adding value before sharing a link.
+- **The assigned readings are half paid.** Pozin's (2012) ten methods include pay-per-click ads, retargeting and Facebook ads. Retargeting needs a tracking cookie, which LingoBlack has ruled out. What survives the rules is search, blogging and guest posts, video, word of mouth in forums, social media and PR. Singh's (2026) low-budget advice is closer to this plan: free social posting, free directories, helpful answers in niche communities, and adding value before sharing a link.
 - **By size alone, the owner's preferred channels lose.** Among 18 to 29 year olds, Instagram reaches 79% and Facebook 69%, against 41% for LinkedIn and 31% for X (Pew Research Center, 2026). This plan does not pretend otherwise.
 - **Size is not reach.** A brand page reaches a small part of its own followers: about 3.2% per post on Instagram and 1.25% on Facebook in August 2026, by one benchmark (Cucu, 2026). That study's own numbers disagree with each other in places, so it is weak evidence, but the direction matches what the platforms have become: pay to be seen.
 - **LinkedIn fits both audiences.** Half of US college graduates use it (Pew Research Center, 2026), it is where audience B looks, and LinkedIn's own guidance says Pages that post weekly see twice the engagement (LinkedIn, n.d.-b).
@@ -109,7 +109,7 @@ Two questions decide a channel: is the audience there, and will the owner keep s
 - **Reddit is where the proposal says the audience is.** It also reaches 40% of 18 to 29 year olds (Pew Research Center, 2026), and [seo.md](./seo.md) found learners add "reddit" to their searches. The owner likes it least. The answer is a small, rule-bound dose, not zero.
 - **Links are a weak post on every platform.** X's head of product said in 2025 that links are not pushed down but do draw less engagement (Bier, 2025), and outside analyses still report fewer views for link posts (Rijo, 2026). So the content has to be worth reading without a click.
 - **People trust people.** In Nielsen's (2021) study, 88% of respondents trusted recommendations from people they know more than any other channel. That is the case for meetups, classmates and invites.
-- **Most "launch" sites assume anyone can try the product.** Hacker News asks that a Show HN be something people can play with, ideally with no sign-up in the way (Y Combinator, n.d.). Memli is invite-only, so those wait.
+- **Most "launch" sites assume anyone can try the product.** Hacker News asks that a Show HN be something people can play with, ideally with no sign-up in the way (Y Combinator, n.d.). LingoBlack is invite-only, so those wait.
 
 ---
 
@@ -139,7 +139,7 @@ Costs are in USD. "Time" is the owner's time each week unless it says otherwise.
 
 - **Account.** The owner's own, not a brand account. People follow people, and a paid poster would have to disclose anyway (see Hiring an expert).
 - **What goes out.** Three posts a week from the content pillars below, and ten minutes a day replying in conversations about vocabulary, mnemonics and spaced repetition.
-- **Links.** Most posts carry none. The mnemonic is the post. The link to Memli lives in the profile and in about one post in five, with UTM tags.
+- **Links.** Most posts carry none. The mnemonic is the post. The link to LingoBlack lives in the profile and in about one post in five, with UTM tags.
 - **Cost.** 0 USD. X Premium runs 3, 8 or 40 USD a month in the US, and its paid tiers move replies up the order (X Corp., n.d.-a). That is a possible first paid step later, not now.
 - **Rules.** X bans trading engagement and paying others to inflate likes, reposts or follows (X Corp., 2025).
 
@@ -153,9 +153,9 @@ Costs are in USD. "Time" is the owner's time each week unless it says otherwise.
 ### Reddit and Discord, in a small dose
 
 - **Role.** Listening post first. The questions learners ask there become posts, guides and course ideas.
-- **How.** Two helpful comments a week, as a learner. Memli is mentioned only when it answers the question, and the owner says he builds it.
+- **How.** Two helpful comments a week, as a learner. LingoBlack is mentioned only when it answers the question, and the owner says he builds it.
 - **Limits.** Reddit's own guidance points to one self-promoting submission in ten as a rule of thumb, asks businesses to think about how often they post, and leaves the final say to each community's moderators (Reddit, 2026-b, 2026-c). Vote manipulation and asking for votes are banned (Reddit, 2026-a). Each community's rules get read first.
-- **Discord.** The same approach in existing language servers. Memli's own server waits: Discord only lists a server in discovery once it has 1,000 members and is 8 weeks old (Discord, n.d.).
+- **Discord.** The same approach in existing language servers. LingoBlack's own server waits: Discord only lists a server in discovery once it has 1,000 members and is 8 weeks old (Discord, n.d.).
 
 ### Launch and listing sites
 
@@ -171,7 +171,7 @@ Costs are in USD. "Time" is the owner's time each week unless it says otherwise.
 
 - **Language exchange meetups.** Meetup lists 1,275 language exchange groups worldwide and 496 language and culture groups in the US (Meetup, n.d.-b, n.d.-c). Mundo Lingo runs free weekly socials in 24 cities, New York and San Francisco among them (Mundo Lingo, n.d.). The owner attends as a learner, once a month, and talks about mnemonics when the subject comes up. Individual groups may charge a fee.
 - **Organizing a group is not planned.** Meetup's organizer plans start at 29.99 USD a month. A free Starter plan exists for first-time organizers, capped at two in-person events a month and ten attendees (Meetup, n.d.-a, n.d.-d).
-- **Class packs.** A one-page email to a language instructor or a university language resource center: what Memli is, a link to the public course page, and a batch of invite codes for one class. Such centers do publish lists of vocabulary tools. The University of Michigan's names Quizlet, Memrise, Anki and Brainscape (University of Michigan Language Resource Center, n.d.). That is one example, not proof that most do.
+- **Class packs.** A one-page email to a language instructor or a university language resource center: what LingoBlack is, a link to the public course page, and a batch of invite codes for one class. Such centers do publish lists of vocabulary tools. The University of Michigan's names Quizlet, Memrise, Anki and Brainscape (University of Michigan Language Resource Center, n.d.). That is one example, not proof that most do.
 - **A short talk.** "How to write a mnemonic that sticks", five minutes. The Polyglot Gathering lets attendees give lightning talks (Polyglot Gathering, 2026). Its 2027 dates were not announced when this was written. A local developer meetup takes the technical version, on FSRS and building at the edge, for audience B.
 - **Flyers and stickers.** Low priority. Fifty color flyers cost 39.99 USD at FedEx Office and fifty 2 inch stickers 36 USD at StickerApp (FedEx Office, n.d.; StickerApp, n.d.). Boards need permission: a library may offer a board but does not have to (American Library Association, 2025), and posting in public may be against a city's rules (Hsu, 2019).
 
@@ -180,7 +180,7 @@ Costs are in USD. "Time" is the owner's time each week unless it says otherwise.
 1. **The handout teaches a word.** A business card with one word and its mnemonic story on the front, and a QR code on the back. People throw away ads and keep things that are useful. This is guerrilla marketing in Levinson's (1984) sense: low cost, unconventional, built on time and imagination instead of budget. 100 standard cards cost 14.99 USD plus 6.99 USD shipping at Vistaprint (Vistaprint, n.d.). The QR code is a **static** one, which is free and never expires (QRCode Monkey, n.d.). Dynamic codes run through the vendor's servers and stop working when a trial or subscription ends (QR Code Generator, 2026). A static code prints the address forever, so cards wait for the real domain.
 2. **Invite codes are the campaign unit.** Sign-up needs a code today. That is a constraint and also a tool: scarcity made Gmail invitations something people wanted and traded in 2004 (Liedtke, 2024). Codes are made in batches, one batch per channel (a meetup, a class, an X thread), so each channel's sign-ups can be counted (see Measuring results). A card has a blank line for a handwritten code.
 3. **Learners invite learners.** Later, each learner gets a few codes to give away. Dropbox's founder reported that its referral program permanently raised sign-ups by 60% (Houston, 2010). That is the founder's own figure and was never audited, so it is a reason to try, not a forecast.
-4. **A free Anki deck.** Memli's course content is licensed CC BY 4.0. A Spanish Starter deck on AnkiWeb, with every mnemonic story included, puts Memli's best content inside the tool the "frustrated Anki user" already has open. AnkiWeb is free to share on (AnkiWeb, 2018), and its developer has said a deck's description may link to the author's website (dae, 2020). A deck with very few downloads after three months can be removed.
+4. **A free Anki deck.** LingoBlack's course content is licensed CC BY 4.0. A Spanish Starter deck on AnkiWeb, with every mnemonic story included, puts LingoBlack's best content inside the tool the "frustrated Anki user" already has open. AnkiWeb is free to share on (AnkiWeb, 2018), and its developer has said a deck's description may link to the author's website (dae, 2020). A deck with very few downloads after three months can be removed.
 5. **The mnemonic challenge.** Once a week on X: one hard word, and an open call for the best mnemonic. The winner goes into the course with credit. It rehearses the community feature (#187) before it is built.
 
 ### Not using, and why
@@ -203,12 +203,12 @@ Costs are in USD. "Time" is the owner's time each week unless it says otherwise.
 
 | Pillar | Example | Audience | Where |
 | --- | --- | --- | --- |
-| **Word of the week** | One word from a course with its mnemonic story. Memli has 258 today | A | X, cards |
+| **Word of the week** | One word from a course with its mnemonic story. LingoBlack has 258 today | A | X, cards |
 | **Building in public** | "Every page on my site answered with the same 4,249 bytes. Here is what I learned." | B, then A | X, LinkedIn, DEV |
 | **The method** | What a mnemonic is, how FSRS decides when a word comes back. Points to the guides in [seo.md](./seo.md) | A | X, LinkedIn, Reddit answers |
 | **Honest comparisons** | What old Memrise's mems were. Who should stay on Anki | A | X, LinkedIn, the `/alternatives` pages |
 
-Building in public means documenting the work openly as it happens. The evidence that it grows a product is founder stories, not studies, and one known risk is an audience of other builders instead of customers (Dixon, 2026). For Memli that risk is smaller than usual, because other builders are audience B.
+Building in public means documenting the work openly as it happens. The evidence that it grows a product is founder stories, not studies, and one known risk is an audience of other builders instead of customers (Dixon, 2026). For LingoBlack that risk is smaller than usual, because other builders are audience B.
 
 ### Weekly rhythm
 
@@ -224,9 +224,9 @@ One evening meetup and one DEV post a month sit on top of that.
 
 1. **It stands on its own.** A reader gets something without clicking.
 2. **Every link has UTM tags** (see Measuring results).
-3. **No claim Memli can't back.** The same rule as [seo.md](./seo.md): no "thousands of mnemonics" while there are two courses.
+3. **No claim LingoBlack can't back.** The same rule as [seo.md](./seo.md): no "thousands of mnemonics" while there are two courses.
 4. **Customer-facing copy has no em dashes.**
-5. **The owner says he builds Memli** whenever he recommends it. The FTC's guidance is that a connection to a company should be disclosed in the post itself, and a line in a profile is not enough (Federal Trade Commission, n.d.).
+5. **The owner says he builds LingoBlack** whenever he recommends it. The FTC's guidance is that a connection to a company should be disclosed in the post itself, and a line in a profile is not enough (Federal Trade Commission, n.d.).
 6. **Never ask for votes, likes or reposts.** It is against the rules of X, LinkedIn, Reddit, Hacker News and Product Hunt.
 
 ---
@@ -237,7 +237,7 @@ The owner is a developer, not a marketer, and would rather pay for expertise tha
 
 ### Hire for judgment, not for posting
 
-An expert reviews this plan, sharpens the positioning, and teaches. An expert does not run Memli's accounts. Three reasons:
+An expert reviews this plan, sharpens the positioning, and teaches. An expert does not run LingoBlack's accounts. Three reasons:
 
 1. **Disclosure.** Someone paid to post about a product has a connection that should be disclosed in every post, and the business is responsible for what others do on its behalf (Federal Trade Commission, n.d.). A feed of posts marked as ads is not what this audience follows.
 2. **Voice.** The content pillars are first person. A hired manager can schedule them and can't live them.
@@ -278,7 +278,7 @@ Both platforms give the same advice: write the brief first, compare several free
 ### The brief
 
 ```text
-Product:       Memli, a free web app for learning vocabulary with mnemonics
+Product:       LingoBlack, a free web app for learning vocabulary with mnemonics
                and spaced repetition. In beta, invite-only, two courses.
 Audience:      Serious adult language learners, 18 to 35. Secondary:
                developers and employers.
@@ -323,7 +323,7 @@ Four stages. Each waits on the gate named in its heading.
 ### Stage 0: set up (now, 0 USD)
 
 - **The brand is decided: LingoBlack** (2026-11-28, #215). The trademark search found no exact match, and the handle is `lingoblackapp` on every network, because `LingoBlack` is taken on X ([rebranding/decision.md](./rebranding/decision.md)).
-- **Tidy the owner's X and LinkedIn profiles:** one line on what Memli is, and the link.
+- **Tidy the owner's X and LinkedIn profiles:** one line on what LingoBlack is, and the link.
 - **Write a bank of posts:** twelve words of the week, taken from the two courses, and four building-in-public posts, taken from the R-notes.
 - **Request a SCORE mentor** and send this plan.
 - **Start the weekly log** (see Measuring results).
@@ -331,7 +331,7 @@ Four stages. Each waits on the gate named in its heading.
 
 ### Stage 1: measured posts (waits on #211 and #212 Stage 1)
 
-- **Confirm a shared link shows a card.** Paste a Memli link into an X draft and a LinkedIn draft and look at the preview.
+- **Confirm a shared link shows a card.** Paste a LingoBlack link into an X draft and a LinkedIn draft and look at the preview.
 - **Add UTM tags to every link,** from the table below.
 - **Start the weekly rhythm in full:** X, LinkedIn, and the small dose of Reddit and Discord.
 - **Make invite codes in labeled batches** and hand the first batch to classmates. This needs the small change under Measuring results.
@@ -340,7 +340,7 @@ Four stages. Each waits on the gate named in its heading.
 ### Stage 2: print and listings (waits on the domain, #175)
 
 - **Order the first 100 mnemonic cards,** with a static QR code that points at the new domain.
-- **Submit Memli to AlternativeTo** as an alternative to Memrise and Anki.
+- **Submit LingoBlack to AlternativeTo** as an alternative to Memrise and Anki.
 - **Create the LinkedIn Page.**
 - **Go to the first meetup with cards.**
 - **Send the first three class packs.**
@@ -362,10 +362,10 @@ Four stages. Each waits on the gate named in its heading.
 
 | Question | Measured by | Where |
 | --- | --- | --- |
-| Which channel sends visitors? | Visits by `utm_source` and by referrer | PostHog (#211), "Memli marketing" dashboard |
+| Which channel sends visitors? | Visits by `utm_source` and by referrer | PostHog (#211), "LingoBlack marketing" dashboard |
 | Do they do anything? | The funnel from landing page to `signup_completed` and `session_completed`, per channel | PostHog. Same-day steps only, a limit of cookieless mode ([analytics.md](./analytics.md)) |
-| Which channel's sign-ups stay? | Sign-ups, and day 7 retention, per invite batch | Memli's own database |
-| Is anyone talking about Memli? | Searches for the brand name | Google Search Console and Bing Webmaster Tools (#212) |
+| Which channel's sign-ups stay? | Sign-ups, and day 7 retention, per invite batch | LingoBlack's own database |
+| Is anyone talking about LingoBlack? | Searches for the brand name | Google Search Console and Bing Webmaster Tools (#212) |
 | Does a post land? | Impressions, replies and link clicks per post | Each platform's own post statistics |
 | Does print work? | Scans, counted as visits from `utm_medium=print` | PostHog |
 | What did it cost? | Dollars and hours per learner who finishes a session | The weekly log |
@@ -388,7 +388,7 @@ PostHog can't say which sign-ups came from which channel across days, and it nev
 
 - Add a `batch` label to `invites` (for example `meetup-2027-02` or `spanish-101-class`), set when `db:create-invites` makes the codes.
 - Count sign-ups, first sessions and day 7 retention per batch with a query.
-- Update the Privacy Policy in the same commit. A batch label on a claimed code says where an account came from, so it belongs in the list of what Memli stores.
+- Update the Privacy Policy in the same commit. A batch label on a claimed code says where an account came from, so it belongs in the list of what LingoBlack stores.
 
 This is the only code change the marketing plan asks for.
 
@@ -401,7 +401,7 @@ One row a week, kept in this folder once Stage 1 starts.
 
 ### Targets
 
-Small on purpose. Memli is invite-only, and the first goal is to learn which channel works.
+Small on purpose. LingoBlack is invite-only, and the first goal is to learn which channel works.
 
 | When | Target |
 | --- | --- |
@@ -410,7 +410,7 @@ Small on purpose. Memli is invite-only, and the first goal is to learn which cha
 | 90 days into Stage 1 | 100 visits with a known source. 25 sign-ups. 10 learners who finished a session. One channel named as the best by learners per hour |
 | 30 days into Stage 2 | 100 cards given out and at least 10 scans. One class pack accepted. The AlternativeTo listing submitted |
 
-Followers are not a target. A follower who never opens Memli is a vanity number, the same kind [R8](../../../docs/research/R8-Notes.md) set aside.
+Followers are not a target. A follower who never opens LingoBlack is a vanity number, the same kind [R8](../../../docs/research/R8-Notes.md) set aside.
 
 ### Review
 
@@ -441,7 +441,7 @@ Monthly, with the analytics and SEO reviews.
 | --- | --- |
 | Memli or FluentVine? | Answered 2026-11-28: neither. The product becomes LingoBlack (#215, [rebranding/](./rebranding/README.md)) |
 | Are language learners on X responsive to mnemonic posts? | Stage 0 and Stage 1 posts, judged in the weekly log |
-| Do X and LinkedIn previews read Memli's tags? | Paste a link into a draft on each, after #212 Stage 1 |
+| Do X and LinkedIn previews read LingoBlack's tags? | Paste a link into a draft on each, after #212 Stage 1 |
 | Is CC BY 4.0 content compatible with AnkiWeb's shared deck license? | AnkiWeb's default license is personal use, and authors may grant more rights but not add restrictions. Read the terms in full, and ask on the Anki forum, before publishing |
 | What is the owner's preferred employer type? | Owner to confirm. Audience B is written from the tech stack, as a starting point |
 | Is X Premium worth 8 USD a month? | Revisit after 90 days of Stage 1, with the log |

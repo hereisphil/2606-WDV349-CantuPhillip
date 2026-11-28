@@ -116,7 +116,7 @@ In `apps/web/public`, with the names [seo.md](../../../dev/lingoblack/docs/seo.m
 
 **How the PNG files were made.** Each SVG was opened in headless Chromium at its final size, with Inter loaded from the repository's own font package, and saved as a PNG. The `.ico` wraps the three small PNG files. Nothing was drawn or exported by hand, so changing a source and rendering again gives the same result.
 
-**Not done here.** The `og:image` tags are not in `index.html` yet. They need an absolute address, so they belong to #212 once the site is on `lingoblack.com`. The page title still says Memli until Stage 3 of the rebranding plan.
+**Not done here.** The `og:image` tags are not in `index.html` yet. They need an absolute address, so they belong to #212 once the site is on `lingoblack.com`. The page title says LingoBlack since Stage 3.
 
 **If the mark changes,** change it in four places: `BrandMark`, the tokens, the SVG sources in this folder, and the rendered files.
 

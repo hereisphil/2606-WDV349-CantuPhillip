@@ -22,7 +22,7 @@ function isPrivateIPv4(host: string): boolean {
 }
 
 /**
- * True for Memli's own origin. On a developer's machine, also for the same dev
+ * True for LingoBlack's own origin. On a developer's machine, also for the same dev
  * server opened from a phone on the local network, like `http://192.168.1.5:5173`.
  */
 export function isTrustedOrigin(
@@ -46,7 +46,7 @@ export function isTrustedOrigin(
 }
 
 /**
- * Refuses a write unless its `Origin` is Memli's own (`BETTER_AUTH_URL`), so
+ * Refuses a write unless its `Origin` is LingoBlack's own (`BETTER_AUTH_URL`), so
  * another site's page can't act with a learner's cookie (#169).
  */
 export const requireSameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {

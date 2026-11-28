@@ -148,7 +148,7 @@ describe("courseFileSchema", () => {
       problems(
         withChange((file) =>
           Object.assign(file.cards[0]?.mnemonics?.[0] ?? {}, {
-            author: { displayName: "Memli" },
+            author: { displayName: "Klopo" },
             upvotes: 100,
           })
         )

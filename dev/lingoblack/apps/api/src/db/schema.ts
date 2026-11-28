@@ -372,7 +372,7 @@ export const reviews = sqliteTable(
     cardId: text("card_id")
       .notNull()
       .references(() => cards.id, { onDelete: "cascade" }),
-    /** How it went, in Memli's terms: what the learner chose. */
+    /** How it went, in LingoBlack's terms: what the learner chose. */
     outcome: text("outcome", { enum: OUTCOMES }).notNull(),
     /** The FSRS rating the outcome became, 1 (forgot) to 4 (effortless). */
     rating: integer("rating").notNull(),

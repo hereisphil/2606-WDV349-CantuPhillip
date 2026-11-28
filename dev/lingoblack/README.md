@@ -1,8 +1,8 @@
-# Memli — community mnemonic language learning (monorepo)
+# LingoBlack — community mnemonic language learning (monorepo)
 
 Vite + React web app (`apps/web`), Hono API on Cloudflare Workers (`apps/api`), pure TypeScript domain package (`packages/core` — answer checking, FSRS-7 scheduling via `ts-fsrs`, and the study-session reducer), shared Zod schemas (`packages/schemas`), and shared web UI (`packages/ui`), managed with Turborepo + Bun.
 
-**Renaming to LingoBlack** (decided 2026-11-28, #215; see [`docs/rebranding/`](./docs/rebranding/README.md)). The code still says Memli until that work ships. Product and architecture decisions live in [`docs/`](./docs/README.md) — start with the [roadmap](./docs/roadmap.md).
+Until 2026-11-28 the product was called Memli ([`docs/rebranding/`](./docs/rebranding/README.md), #215). Only the Cloudflare Worker and database names still say it, until the cutover. Product and architecture decisions live in [`docs/`](./docs/README.md) — start with the [roadmap](./docs/roadmap.md).
 
 ## Setup
 
@@ -33,7 +33,7 @@ Config lives at the **repository root** ([`lefthook.yml`](../../lefthook.yml)) b
 
 | Hook | What runs |
 |------|-----------|
-| **pre-commit** | Prettier + ESLint on **staged** Memli files (parallel, auto-fix + re-stage) |
+| **pre-commit** | Prettier + ESLint on **staged** LingoBlack files (parallel, auto-fix + re-stage) |
 | **pre-push** | `bun run typecheck` in `dev/lingoblack` |
 
 ### Skip hooks (intentionally)
@@ -48,7 +48,7 @@ git commit --no-verify
 git push --no-verify
 ```
 
-Prefer `LEFTHOOK=0` when you only need to skip Memli quality gates. Re-install hooks after clone if needed:
+Prefer `LEFTHOOK=0` when you only need to skip LingoBlack quality gates. Re-install hooks after clone if needed:
 
 ```bash
 cd dev/lingoblack && bunx lefthook install

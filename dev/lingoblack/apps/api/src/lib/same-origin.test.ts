@@ -17,7 +17,7 @@ import {
 } from "../db/test-d1"
 import { isTrustedOrigin } from "./same-origin"
 
-/** Writes must come from Memli's own pages (#169). */
+/** Writes must come from LingoBlack's own pages (#169). */
 
 let api: TestApi
 
@@ -56,7 +56,7 @@ async function expectForbidden(res: Response): Promise<void> {
   expect(await api.db.select().from(reviews)).toHaveLength(0)
 }
 
-describe("a write to Memli's own routes", () => {
+describe("a write to LingoBlack's own routes", () => {
   it("is saved when it comes from the app's own origin", async () => {
     const res = await api.request("/api/reviews", {
       method: "POST",
@@ -166,7 +166,7 @@ describe("the local network", () => {
     expect(isTrustedOrigin(origin, "http://localhost:5173")).toBe(false)
   })
 
-  it("is never trusted once Memli is deployed", () => {
+  it("is never trusted once LingoBlack is deployed", () => {
     for (const appUrl of [
       "https://lingoblack.app",
       "https://localhost.lingoblack.app",

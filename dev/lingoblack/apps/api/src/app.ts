@@ -11,7 +11,7 @@ import { historyRoutes } from "./routes/history"
 import { reviewRoutes } from "./routes/reviews"
 
 /**
- * The Memli API. Every route lives under `/api`, so the same paths work behind
+ * The LingoBlack API. Every route lives under `/api`, so the same paths work behind
  * the Vite dev proxy and on a same-origin deploy, with no path rewriting.
  */
 export const app = new Hono<AppEnv>().basePath("/api")

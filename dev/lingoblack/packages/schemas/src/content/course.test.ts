@@ -108,7 +108,7 @@ describe("mnemonicSchema", () => {
     ["a data URL", "data:image/svg+xml,<svg onload=alert(1)>"],
     ["a relative path", "mnemonics/gato.svg"],
     ["a path with spaces", "/mnemonics/gato cat.svg"],
-    ["another folder on Memli's origin", "/api/courses"],
+    ["another folder on LingoBlack's origin", "/api/courses"],
     ["a file at the root", "/gato.svg"],
     ["a way out of the folder", "/mnemonics/../api/courses"],
     ["an encoded way out", "/mnemonics/%2e%2e/api/courses.svg"],
@@ -118,7 +118,7 @@ describe("mnemonicSchema", () => {
     ["an HTML file", "/mnemonics/gato.html"],
     ["a file with no type", "/mnemonics/gato"],
     ["a double extension", "/mnemonics/gato.svg.html"],
-  ])("only takes a picture Memli ships, not %s", (_name, src) => {
+  ])("only takes a picture LingoBlack ships, not %s", (_name, src) => {
     expect(
       mnemonicSchema.safeParse({
         ...mnemonic,

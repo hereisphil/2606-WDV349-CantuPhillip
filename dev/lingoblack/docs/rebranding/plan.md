@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1, 2 and 3 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app. Stage 4 (internal names) is next. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 4 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app, and the code says it too. Stage 5 (Cloudflare) is next. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/lingoblack/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 
@@ -174,6 +174,17 @@ One pull request, opened when no other feature branch is in flight, because it m
 
 Exit: the only matches left for "memli" are the Cloudflare names, which go in Stage 5, and the course documents.
 
+Reached 2026-11-28, in seven commits on the #215 branch. What `git grep -i memli` still finds, and why:
+
+| Where | Why it stays |
+| --- | --- |
+| Both `wrangler.jsonc` files, both `worker-configuration.d.ts` files, the `db:*` scripts in `apps/api/package.json`, `apps/api/src/scripts/d1.ts`, the staging origin in `auth-guards.test.ts`, the workflow step names | The Worker and database names. Stage 5 |
+| The addresses and Worker names in the READMEs, `security.md`, `seo.md`, `aeo.md`, `marketing.md` and the API README | True until Stage 5 moves them |
+| `0011_klopo_author.sql` and `migrations-d1.test.ts` | The migration renames the old values, so it names them |
+| The test that refuses `memli-course/1` | It proves the old tag is gone |
+| Sentences about the rename itself: this folder, the docs index, the roadmap, `course-files.md` | History |
+| `docs/` at the repository root | The dated course record (see "What does not change") |
+
 A scheduled dependency update pull request touches paths under the app folder. Merge or close it before this stage, and expect the next one to be clean.
 
 ### Stage 5: Cloudflare, with the domain (#175)
@@ -185,6 +196,7 @@ Staging goes first and proves every step, the database move included.
 1. In both `wrangler.jsonc` files: `memli` becomes `lingoblack`, `memli-staging` becomes `lingoblack-staging`, `memli-api` becomes `lingoblack-api`, and the service bindings point at `lingoblack-api-production` and `lingoblack-api-staging`.
 2. Create the new databases with `wrangler d1 create lingoblack-staging` and `wrangler d1 create lingoblack-production`, and put their names and new ids in `apps/api/wrangler.jsonc`. The local database becomes `lingoblack`.
 3. Update the step names and the `wrangler d1 migrations apply` targets in `staging.yml` and `production.yml`, and regenerate the Worker types.
+    - **The rest of the old names Stage 4 left:** the `db:*` scripts in `apps/api/package.json`, `apps/api/src/scripts/d1.ts`, the staging origin in `apps/api/src/lib/auth-guards.test.ts`, and the addresses and Worker names in the READMEs and in `security.md`, `seo.md`, `aeo.md` and `marketing.md`. Then `git grep -i memli` outside `docs/` should find only the rename's own history.
 
 **Staging cutover**
 
@@ -204,7 +216,8 @@ Staging goes first and proves every step, the database move included.
 14. Attach `lingoblack.com` to the gate Worker as a custom domain, set `BETTER_AUTH_URL` to `https://lingoblack.com`, and verify with a real account: sign in, see the dashboard's numbers, finish a session.
 15. **Redirect the old address.** Replace the "moving" page with a permanent redirect to `lingoblack.com`, keeping the path. Leave it for 30 days.
 16. Remove the old production API Worker's cron.
-17. **Re-import the two starter courses** on staging and production, so their stored source and attribution say LingoBlack.
+17. **Re-import the two starter courses** on staging and production, so their stored source and attribution say LingoBlack. Migration `0011_klopo_author` must have run first, which the deploy does: the import refuses to overwrite a mnemonic whose author is not `usr_klopo`.
+    - **Accounts made while testing.** The local database has sign-ups from browser checks at `@memli.test` (`verify-…`, `audit-…`, `invite-check`). Count any on staging and production. The owner decides whether to delete them; the migration leaves them, because an address is how someone signs in.
 18. **Tell the beta learners:** the new address, and that they sign in again with the same email and password. There is no email service yet (#175), so this goes out the way the invites did.
 
 **After 30 days**
