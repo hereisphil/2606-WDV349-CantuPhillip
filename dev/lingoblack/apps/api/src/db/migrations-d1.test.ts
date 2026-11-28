@@ -40,13 +40,14 @@ async function tableExists(table: string): Promise<boolean> {
 }
 
 /**
- * Rows in 0000's shape, not the seed's (README, "Changing the schema"). The
- * French course has no progress, so 0006 must not enroll anyone in it.
+ * Rows in 0000's shape, not the seed's (README, "Changing the schema"). 0006
+ * must not enroll anyone in French; 0011 renames the old author and addresses.
  */
 const firstMigrationRows = [
   `INSERT INTO users (id, name, email) VALUES
-     ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test'),
-     ('usr_seed_lucia_m', 'lucia_m', 'lucia_m@seed.lingoblack.test')`,
+     ('usr_prototype_01', 'Phillip', 'learner@prototype.memli.test'),
+     ('usr_seed_lucia_m', 'lucia_m', 'lucia_m@seed.memli.test'),
+     ('usr_memli', 'Memli', 'authors@memli.invalid')`,
   `INSERT INTO courses (id, title, learning_language, answer_language) VALUES
      ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en'),
      ('french-travel-phrases', 'French Travel Phrases', 'fr', 'en')`,
@@ -60,7 +61,9 @@ const firstMigrationRows = [
        '["station"]', '/ɡaʁ/', 'La gare est loin.', 'The station is far.')`,
   `INSERT INTO mnemonics (id, card_id, author_id, content_locale, story)
      VALUES ('mn-1', 'es-gato', 'usr_seed_lucia_m', 'en',
-       '[{"kind":"plain","text":"A cat at a "},{"kind":"keyword","text":"gala"}]')`,
+       '[{"kind":"plain","text":"A cat at a "},{"kind":"keyword","text":"gala"}]'),
+     ('mn-2', 'es-casa', 'usr_memli', 'en',
+       '[{"kind":"plain","text":"A house with a "},{"kind":"keyword","text":"cask"}]')`,
   `INSERT INTO user_progress (user_id, card_id, state, due, last_review,
      stability, stability_fast, difficulty, reps, lapses, learning_step,
      scheduled_days)
@@ -89,10 +92,10 @@ describe("migrations on a database that has data", () => {
     await d1.run(firstMigrationRows)
 
     expect(await counts()).toMatchObject({
-      users: 2,
+      users: 3,
       courses: 2,
       cards: 3,
-      mnemonics: 1,
+      mnemonics: 2,
       user_progress: 1,
     })
   })
@@ -121,6 +124,33 @@ describe("migrations on a database that has data", () => {
 
     expect(results).toEqual([
       { user_id: "usr_prototype_01", course_id: "spanish-core-1000" },
+    ])
+  })
+
+  it("credit the starter mnemonics to Klopo, and keep no old name", async () => {
+    const users = await d1.env.DB.prepare(
+      "SELECT id, name, email FROM users ORDER BY id"
+    ).all()
+    const mnemonics = await d1.env.DB.prepare(
+      "SELECT id, author_id FROM mnemonics ORDER BY id"
+    ).all()
+
+    expect(users.results).toEqual([
+      { id: "usr_klopo", name: "Klopo", email: "authors@lingoblack.invalid" },
+      {
+        id: "usr_prototype_01",
+        name: "Phillip",
+        email: "learner@prototype.lingoblack.test",
+      },
+      {
+        id: "usr_seed_lucia_m",
+        name: "lucia_m",
+        email: "lucia_m@seed.lingoblack.test",
+      },
+    ])
+    expect(mnemonics.results).toEqual([
+      { id: "mn-1", author_id: "usr_seed_lucia_m" },
+      { id: "mn-2", author_id: "usr_klopo" },
     ])
   })
 })

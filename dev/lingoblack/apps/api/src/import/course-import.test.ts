@@ -17,7 +17,6 @@ import {
   migrationStatements,
 } from "../db/test-database"
 import {
-  MEMLI_AUTHOR,
   importChecks,
   importStatements,
   planImport,
@@ -111,7 +110,7 @@ describe("importing a course file", () => {
     ).toEqual({ answers: '["spoon"]', gender: "feminine" })
   })
 
-  it("credits starter mnemonics to Memli, with no votes", () => {
+  it("credits starter mnemonics to Klopo, with no votes", () => {
     load(example)
 
     expect(
@@ -122,9 +121,7 @@ describe("importing a course file", () => {
         )
         .all()
         .map((row) => ({ ...row }))
-    ).toEqual([
-      { id: "mn-es-kitchen-cocinar-1", name: MEMLI_AUTHOR.name, upvotes: 0 },
-    ])
+    ).toEqual([{ id: "mn-es-kitchen-cocinar-1", name: "Klopo", upvotes: 0 }])
   })
 
   it("keeps quotes and accents as written", () => {

@@ -550,7 +550,7 @@ It runs from `apps/api` with your own Wrangler login, so only someone who can al
 
 Running it again is safe. Every row is an upsert by id, so an unchanged file changes nothing, and words keep their ids, so learners' progress and votes stay. Reordering the file reorders the course. A course keeps the date it was first published; `"published": false` hides it again.
 
-**Starter mnemonics are credited to Memli**: a `users` row, `usr_memli`, named "Memli", with an `.invalid` email and no account, so no one can sign in as it. A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
+**Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
 
 **Production** is `memli-production` (#114). Import a course to staging first and check it there; the prototype seed never goes to production.
 

@@ -1,3 +1,4 @@
+import { BRAND } from "@workspace/schemas/brand"
 import type { CourseFile } from "@workspace/schemas/content/course-file"
 
 /**
@@ -5,12 +6,12 @@ import type { CourseFile } from "@workspace/schemas/content/course-file"
  * tests run it on SQLite. How it works: apps/api/README.md, "Importing a course".
  */
 
-/** The author every starter mnemonic is credited to. It has no way to sign in. */
-export const MEMLI_AUTHOR = {
-  id: "usr_memli",
-  name: "Memli",
+/** Klopo, the author every starter mnemonic is credited to. Can't sign in. */
+export const STARTER_AUTHOR = {
+  id: "usr_klopo",
+  name: BRAND.mascotShort,
   // `.invalid` can never be a real address (RFC 2606), so no one can claim it.
-  email: "authors@memli.invalid",
+  email: "authors@lingoblack.invalid",
 } as const
 
 /** A SQL string literal. Quotes are doubled; no other character is special. */
@@ -64,7 +65,7 @@ export function importChecks(file: CourseFile): string[] {
     ),
     ...inGroups(mnemonicIds(file)).map(
       (ids) =>
-        `SELECT 'foreign-mnemonic' AS kind, m.id FROM mnemonics m JOIN cards c ON c.id = m.card_id WHERE m.id IN (${ids}) AND (m.author_id IS NOT ${text(MEMLI_AUTHOR.id)} OR c.course_id <> ${courseId})`
+        `SELECT 'foreign-mnemonic' AS kind, m.id FROM mnemonics m JOIN cards c ON c.id = m.card_id WHERE m.id IN (${ids}) AND (m.author_id IS NOT ${text(STARTER_AUTHOR.id)} OR c.course_id <> ${courseId})`
     ),
   ]
 }
@@ -112,7 +113,7 @@ export function importStatements(
 
   statements.push(
     `INSERT INTO users (id, name, email, email_verified, ui_locale)
-VALUES (${text(MEMLI_AUTHOR.id)}, ${text(MEMLI_AUTHOR.name)}, ${text(MEMLI_AUTHOR.email)}, 1, 'en')
+VALUES (${text(STARTER_AUTHOR.id)}, ${text(STARTER_AUTHOR.name)}, ${text(STARTER_AUTHOR.email)}, 1, 'en')
 ON CONFLICT (id) DO UPDATE SET name = excluded.name`
   )
 
@@ -156,7 +157,7 @@ WHERE cards.course_id = excluded.course_id`
     for (const mnemonic of card.mnemonics ?? []) {
       statements.push(
         `INSERT INTO mnemonics (id, card_id, author_id, content_locale, story, upvotes, image_src, image_alt, updated_at)
-VALUES (${text(mnemonic.mnemonicId)}, ${text(card.cardId)}, ${text(MEMLI_AUTHOR.id)}, ${text(mnemonic.contentLocale)}, ${text(JSON.stringify(mnemonic.story))}, 0, ${textOrNull(mnemonic.image?.src)}, ${textOrNull(mnemonic.image?.alt)}, ${stamp})
+VALUES (${text(mnemonic.mnemonicId)}, ${text(card.cardId)}, ${text(STARTER_AUTHOR.id)}, ${text(mnemonic.contentLocale)}, ${text(JSON.stringify(mnemonic.story))}, 0, ${textOrNull(mnemonic.image?.src)}, ${textOrNull(mnemonic.image?.alt)}, ${stamp})
 ON CONFLICT (id) DO UPDATE SET
   content_locale = excluded.content_locale,
   story = excluded.story,
@@ -170,7 +171,7 @@ WHERE mnemonics.author_id = excluded.author_id AND mnemonics.card_id = excluded.
 
   // Starter stories the file no longer has. Learners' own are never touched.
   statements.push(
-    `DELETE FROM mnemonics WHERE author_id = ${text(MEMLI_AUTHOR.id)} AND updated_at <> ${stamp} AND card_id IN (SELECT id FROM cards WHERE course_id = ${courseId})`
+    `DELETE FROM mnemonics WHERE author_id = ${text(STARTER_AUTHOR.id)} AND updated_at <> ${stamp} AND card_id IN (SELECT id FROM cards WHERE course_id = ${courseId})`
   )
 
   // Words the file no longer has are still at a negative place. Deleting one
