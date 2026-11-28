@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28, not started. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stage 1 is done, Stage 2 has started. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/memli/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 
@@ -16,11 +16,11 @@ How Memli becomes LingoBlack everywhere: what carries the old name today, what t
 | What ships first for learners? | The visible name (Stage 3). Internal names and Cloudflare follow |
 | How many times does the address change? | Once. The Worker rename and the move to `lingoblack.com` are one cutover |
 | Do learners lose anything? | No account data. They sign in again once, because the address changes |
-| Are the databases renamed? | Recommended: no. See Open questions |
+| Are the databases renamed? | Yes, the owner's decision. D1 has no rename, so the data is copied to new databases during the cutover (Stage 5) |
 | Are old course documents rewritten? | No. `docs/research/`, `docs/designs/`, the postmortem and the changelog keep the name they were written under |
 | Is the GitHub repository renamed? | No. It is the Full Sail course repository |
 | What can go wrong? | A trademark conflict (stops the plan), a lost secret at cutover (signs everyone out for good), and a nightly job running twice. See Risks |
-| Cost | The domain. Everything else is 0 USD |
+| Cost | The domain: 11.17 USD a year at Cloudflare Registrar, bought 2026-11-28. Everything else is 0 USD |
 
 ---
 
@@ -30,7 +30,7 @@ How Memli becomes LingoBlack everywhere: what carries the old name today, what t
 2. **One coordinated pass per layer.** The roadmap's Phase 0 rule stands: no brand renames scattered through unrelated pull requests.
 3. **Visible first.** A learner sees a title and a logo, never a package name. The name they see changes first.
 4. **Change the address once.** Every address change signs learners out and breaks bookmarks, so the Worker rename waits for the domain.
-5. **Keep what nobody sees, if changing it risks data.** A database's label is not worth a migration.
+5. **Move data by copying.** The old databases stay untouched until the new ones are verified, and for 30 days after.
 6. **Leave the record alone.** A research note from September describes Memli because that was its name.
 7. **Rename is not redesign.** The name can ship on today's colours. The black diamond and the palette are their own stage.
 
@@ -63,7 +63,7 @@ Counted on 2026-11-28 with `git grep -i memli`: **998 matches in 164 files**. "F
 | The app folder | `dev/memli/` | Four workflows, `lefthook.yml`, `.gitignore` and both `CLAUDE.md` files hard-code the path |
 | Gate Workers | `memli` (production), `memli-staging` | The name is the address: `memli.thereisphil.workers.dev` |
 | API Workers | `memli-api-production`, `memli-api-staging` | Reached only through a service binding that names them. Each has a nightly cron |
-| D1 databases | `memli-production`, `memli-staging`, and `memli` locally | They hold every learner's account and progress |
+| D1 databases | `memli-production`, `memli-staging`, and `memli` locally | They hold every learner's account and progress. Renaming means new databases with new ids |
 | Secrets | `BETTER_AUTH_SECRET` on each API Worker. `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` on the staging gate | Secrets belong to a Worker. A new Worker starts with none |
 | `BETTER_AUTH_URL` | The `workers.dev` address, per environment | Sign-in breaks if it does not match the address the browser is on |
 | Staging gate realm | `"Memli Staging"` in `src/index.ts` | Shown in the browser's password prompt |
@@ -82,25 +82,26 @@ Counted on 2026-11-28 with `git grep -i memli`: **998 matches in 164 files**. "F
 - **The GitHub repository,** `hereisphil/2606-WDV349-CantuPhillip`.
 - **The `@workspace/*` packages** and the `web` and `api` app names. None carries the brand.
 - **Doc file names.** `seo.md` stays `seo.md`, so links and issues don't rot.
-- **The D1 database ids,** whatever is decided about their names.
 - **Course documents at the repository root:** `docs/research/` (R1 to R14), `docs/designs/`, `Postmortem.md`, `BetaReleaseAudit.md`, `StagingVerification.md`, `TechStack.md`, `ProjectProposal.md` and `changelog.md`. They are a dated record. `docs/README.md` gets one line saying the product was called Memli when they were written.
 - **Closed issues and merged pull requests.**
 
 ---
 
-## Open questions
+## Decisions on the open questions
 
-Each has a recommendation. The owner decides in Stage 0.
+Answered by the owner on 2026-11-28.
 
-| # | Question | Options | Recommendation |
+| # | Question | Decision | What it means |
 | --- | --- | --- | --- |
-| 1 | Rename the D1 databases? | **Keep** `memli-production` and `memli-staging`. Or **move** the data: create new databases, export, import, verify, switch the binding | Keep. No learner or search engine ever sees the name. No rename command was found: the documented route is export and import, and the export can make the database unavailable while it runs (see Cloudflare notes). Add a comment in `apps/api/wrangler.jsonc` saying the name is historical |
-| 2 | Who are the starter mnemonics credited to? | "LingoBlack", or **"Klopo"** | Klopo. It gives the mascot a first job at no cost. Either way the display name and email change with a migration, and the id `usr_memli` stays, because it is stored on every starter mnemonic and nobody sees it |
-| 3 | Keep reading the old course format tag? | **Rename outright** to `lingoblack-course/1`. Or accept both | Rename outright. The only course files that exist are the two in this repository, and learner-made courses are not built (#187) |
-| 4 | Does the app go black? | **A:** only the mark is black, the tokens stay. **B:** the navy hero and dark background move toward black, amber stays the main button. **C:** a black and white interface with amber as the one accent | A for the rename, so Stage 3 is not blocked. Then B as the Stage 2 design task, measured against WCAG 2.2 AA in both themes |
-| 5 | Draw the identity or hire? | The owner draws the diamond and the wordmark, and hires for Klopo. Or hires for all of it | Draw the diamond and wordmark: it is one shape and one typeface. Klopo is a character and is worth a designer when there is a budget. [marketing.md](../marketing.md) has the notes on hiring through Upwork and Fiverr |
-| 6 | Where is the proverb hidden? | The 404 page, the browser console, the page a learner sees after a long streak, or the About page's last line | Owner's choice. It should be found, not announced |
-| 7 | Which other domains? | `lingoblack.app`, `klopodo.com` | None yet. The budget is 0 USD and `lingoblack.com` is the one that matters |
+| 1 | Rename the D1 databases? | **Yes.** `lingoblack-production` and `lingoblack-staging` | The recommendation was to keep the old names. The owner chose a clean rename. No rename command was found, so the data is exported and imported into new databases during the cutover, with the old ones kept for 30 days (Stage 5) |
+| 2 | Who are the starter mnemonics credited to? | **Klopo** | The author row's display name becomes "Klopo" and its email `authors@lingoblack.invalid`. The id `usr_memli` stays, because it is stored on every starter mnemonic and nobody sees it |
+| 3 | Keep reading the old course format tag? | **No. Rename outright** to `lingoblack-course/1` | The only course files are the two in this repository |
+| 4 | Does the app go black? | **Only the mark, for now.** The tokens stay for the rename. Moving the navy hero and dark background toward black is a Stage 2 design task | Stage 3 is not blocked by design |
+| 5 | Draw the identity or hire? | **Draw the diamond as SVG now. Klopo comes later** | The owner's brief for the mark: far more luxury and premium than a stock icon, and it should feel difficult. It also becomes the first real favicon |
+| 6 | Where is the proverb hidden? | **The 404 page,** with a link to where the proverb comes from | The not-found screen in `apps/web/src/routes/__root.tsx` |
+| 7 | Which domains? | **`lingoblack.com`, bought 2026-11-28** through Cloudflare Registrar, in the same account as the Workers | 11.17 USD a year, renews 2027-11-28, auto-renew on. No other domain was bought |
+
+Still open, and all the owner's: the trademark search, the "Lingo Black- SA" Facebook page, the social handles, and the read-aloud test (Stage 0).
 
 ---
 
@@ -114,10 +115,10 @@ Nothing here needs code, and nothing after it should start until the first item 
 2. **The Facebook page.** Open "Lingo Black- SA" (@LingoBlackOfficial) and record what it is.
 3. **Handles.** Check X, LinkedIn, Instagram, YouTube and GitHub. Pick one handle that is free on all of them. If `lingoblack` is not, decide the fallback once (`lingoblackapp`, `getlingoblack`) and use it everywhere.
 4. **Say it aloud.** Ask five people to read "LingoBlack" and "Klopodo" cold. Mnemno failed this test.
-5. **Buy `lingoblack.com`** and add it to Cloudflare. This is also the first task of #175. Check the price at purchase.
-6. **Answer the open questions** above and record the answers in this file.
+5. **Buy `lingoblack.com`** and add it to Cloudflare. Done 2026-11-28. This was also the first task of #175.
+6. **Answer the open questions** and record the answers in this file. Done 2026-11-28, see above.
 
-Exit: the trademark result is written down, the domain is owned, and the seven questions have answers.
+Exit: the trademark result is written down, the domain is owned, and the seven questions have answers. The last two are done. The domain was bought before the trademark search, so that search is now the first thing to do.
 
 ### Stage 1: docs
 
@@ -130,17 +131,17 @@ Exit: no doc calls FluentVine the planned brand, and each one that touches the b
 
 ### Stage 2: identity
 
-1. **The mark.** A black diamond and the word "LingoBlack", as SVG. It must read at 16 pixels, in one colour, on light and on dark.
+1. **The mark.** A black diamond and the word "LingoBlack", as SVG. It must read at 16 pixels, in one colour, on light and on dark. The owner's brief: far more luxury and premium than a stock icon, and it should feel difficult.
 2. **`BrandMark`.** Replace the book icon and the word. Keep `translate="no"`.
 3. **Icons and images.** A favicon to replace `/vite.svg`, an app icon, a social share image, and the `theme-color` values in `index.html`.
-4. **The palette (open question 4).** Whatever is chosen, both themes are checked: 4.5:1 for body text, 3:1 for large text and for the edges of controls, and a visible focus ring. The amber main button on a navy hero was chosen in #151 after testing with four respondents, so a change to it needs a reason.
+4. **The palette (decision 4).** The tokens stay for the rename. If the hero and dark background later move toward black, both themes are checked: 4.5:1 for body text, 3:1 for large text and for the edges of controls, and a visible focus ring. The amber main button on a navy hero was chosen in #151 after testing with four respondents, so a change to it needs a reason.
 5. **Klopo's brief.** Who he is, how he talks, where he appears and where he never does, with example lines in `en` and `es-419`. The rules in [decision.md](./decision.md) are the start.
 6. **Klopo's art.** At least one pose that works small.
 7. **Write it down.** Update `.cursor/rules/ui-design.mdc` and add the identity to `docs/designs/`.
 
 Exit: the mark, the icons and the palette decision exist. Klopo's art can follow later, because nothing ships with a placeholder character.
 
-Stage 2 and Stage 3 can run side by side if question 4 is answered "A".
+Stage 2 and Stage 3 can run side by side, because the rename ships on today's colours (decision 4).
 
 ### Stage 3: the name in the app
 
@@ -149,7 +150,7 @@ Stage 2 and Stage 3 can run side by side if question 4 is answered "A".
 3. **Legal pages.** Privacy Policy, Terms and Code of Conduct name the service. Each gets the new name, one sentence saying it was formerly Memli, and a new effective date.
 4. **The staging gate's realm** in `src/index.ts`.
 5. **Translations.** Every changed message changes in `es-419` too. The name and "Klopo" are not translated. Lines that rely on an English pun ("served black") get a real translation, not a literal one.
-6. **The easter egg.** The proverb in Esperanto, marked `lang="eo"`, with its translation from the message catalog.
+6. **The easter egg.** On the 404 page: the proverb in Esperanto, marked `lang="eo"`, with its translation from the message catalog and a link to its source, the *Proverbaro Esperanta*.
 7. **READMEs and docs.** Now the docs can say LingoBlack where they describe the product.
 8. **Tests and a look.** Update the unit and Playwright tests that assert on the name, then verify in the browser at phone and desktop widths, in both themes.
 
@@ -164,30 +165,49 @@ One pull request, opened when no other feature branch is in flight, because it m
 3. **Fix the paths:** `verify.yml`, `staging.yml`, `production.yml`, `dependency-update.yml`, `lefthook.yml`, `.gitignore`, the root `CLAUDE.md`, `dev/README.md`, the root `README.md`, and the links from `docs/` into the app folder.
 4. **Rename** the root package, `eslint-plugin-memli` and its six rules (with every `eslint-disable` that names one), and `.cursor/rules/memli-stack.mdc` with its import in `CLAUDE.md`.
 5. **Rename the mechanical strings:** test fixture domains, the two storage keys, the Vite plugin name `memli:dev-only-guard`, and the import script's temp folder prefix.
-6. **The course format tag** (open question 3): `packages/schemas`, both starter courses, `docs/course-files.md` and `docs/course-file.example.json`.
-7. **The starter mnemonic author** (open question 2): a migration that changes the display name and email, and the constant in `apps/api/src/import/course-import.ts`.
+6. **The course format tag** (decision 3): `packages/schemas`, both starter courses, `docs/course-files.md` and `docs/course-file.example.json`.
+7. **The starter mnemonic author** (decision 2): a migration that changes the display name to "Klopo" and the email to `authors@lingoblack.invalid`, and the constant in `apps/api/src/import/course-import.ts`. The id stays `usr_memli`.
 8. **Verify:** `bun install`, `bun run cf-typegen`, typecheck, lint, knip, the unit tests and the Playwright tests. Then `git grep -i memli` and account for every remaining match.
 
-Exit: the only matches left for "memli" are the Cloudflare names (Stage 5), the "formerly Memli" sentences, `usr_memli`, the database names if kept, and the course documents.
+Exit: the only matches left for "memli" are the Cloudflare names (Stage 5), the "formerly Memli" sentences, `usr_memli`, and the course documents.
 
 A scheduled dependency update pull request touches paths under the app folder. Merge or close it before this stage, and expect the next one to be clean.
 
 ### Stage 5: Cloudflare, with the domain (#175)
 
-Staging goes first and proves every step.
+Staging goes first and proves every step, the database move included.
 
-1. **Config.** In both `wrangler.jsonc` files: `memli` becomes `lingoblack`, `memli-staging` becomes `lingoblack-staging`, `memli-api` becomes `lingoblack-api`, and the service bindings point at `lingoblack-api-production` and `lingoblack-api-staging`. Update the step names in `staging.yml` and `production.yml`, and regenerate the Worker types.
-2. **Deploy staging.** The API Worker first, then the gate, as the workflow already orders them. This creates new Workers. It does not rename the old ones.
-3. **Set the staging secrets again:** `BETTER_AUTH_SECRET` on the API Worker (the **same value** as before), and `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` on the gate.
-4. **Point `BETTER_AUTH_URL`** at the new staging address and verify: the password prompt, sign-up, sign-in, a study session, and the security checks in `docs/StagingVerification.md`.
-5. **Stop the old staging API Worker's cron,** or delete that Worker, so the nightly job does not run twice on one database.
-6. **Production,** the same way, in a quiet hour: deploy the API Worker, set `BETTER_AUTH_SECRET` to the same value, deploy the gate, attach `lingoblack.com` as a custom domain, and set `BETTER_AUTH_URL` to `https://lingoblack.com`.
-7. **Redirect the old address.** Replace the old `memli` Worker's code with a permanent redirect to `lingoblack.com`, keeping the path. Leave it for 30 days.
-8. **Tell the beta learners:** the new address, and that they sign in again with the same email and password. There is no email service yet (#175), so this goes out the way the invites did.
-9. **Apply the D1 decision** (open question 1). If the names are kept, add the comment and stop.
-10. **After 30 days,** delete `memli`, `memli-staging`, `memli-api-production` and `memli-api-staging`.
+**Config, in one pull request**
 
-Exit: `https://lingoblack.com` serves production, staging is on its new address, the old address redirects, and no cron runs twice.
+1. In both `wrangler.jsonc` files: `memli` becomes `lingoblack`, `memli-staging` becomes `lingoblack-staging`, `memli-api` becomes `lingoblack-api`, and the service bindings point at `lingoblack-api-production` and `lingoblack-api-staging`.
+2. Create the new databases with `wrangler d1 create lingoblack-staging` and `wrangler d1 create lingoblack-production`, and put their names and new ids in `apps/api/wrangler.jsonc`. The local database becomes `lingoblack`.
+3. Update the step names and the `wrangler d1 migrations apply` targets in `staging.yml` and `production.yml`, and regenerate the Worker types.
+
+**Staging cutover**
+
+4. Export the old database: `wrangler d1 export memli-staging --remote --output=staging.sql`. Keep the file out of the repository: it holds accounts.
+5. Import it: `wrangler d1 execute lingoblack-staging --remote --file=staging.sql`.
+6. Compare the two: the row count of every table, and `wrangler d1 migrations list` showing nothing pending on the new one. If the migrations table did not come across, stop and work out why before going further.
+7. Deploy the API Worker, then the gate, as the workflow already orders them. This creates new Workers. It does not rename the old ones.
+8. Set the secrets again: `BETTER_AUTH_SECRET` on the API Worker (the **same value** as before), and `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` on the gate.
+9. Point `BETTER_AUTH_URL` at the new staging address and verify: the password prompt, sign-in with an existing account, a study session that shows earlier progress, and the security checks in `docs/StagingVerification.md`.
+10. Delete the old staging API Worker, or remove its cron, so the nightly job does not run twice.
+
+**Production cutover, in a quiet hour**
+
+11. **Stop writes.** Replace the old `memli` gate Worker's code with a short "we are moving, back in a few minutes" page. From here no learner can change the old database.
+12. Export `memli-production`, import into `lingoblack-production`, and compare as in step 6.
+13. Deploy `lingoblack-api-production`, set `BETTER_AUTH_SECRET` to the same value, then deploy `lingoblack`.
+14. Attach `lingoblack.com` to the gate Worker as a custom domain, set `BETTER_AUTH_URL` to `https://lingoblack.com`, and verify with a real account: sign in, see the dashboard's numbers, finish a session.
+15. **Redirect the old address.** Replace the "moving" page with a permanent redirect to `lingoblack.com`, keeping the path. Leave it for 30 days.
+16. Remove the old production API Worker's cron.
+17. **Tell the beta learners:** the new address, and that they sign in again with the same email and password. There is no email service yet (#175), so this goes out the way the invites did.
+
+**After 30 days**
+
+18. Delete the four old Workers and the two old databases.
+
+Exit: `https://lingoblack.com` serves production from `lingoblack-production`, staging is on its new address and database, the old address redirects, and no cron runs twice.
 
 ### Stage 6: off the site
 
@@ -214,7 +234,7 @@ Read on 2026-11-28. Check each against Cloudflare's current documentation before
 | How is a D1 database copied? | `wrangler d1 export <name> --remote --output=<file>`, then `wrangler d1 execute <new> --remote --file=<file>` into a database created first | Cloudflare D1 docs, Wrangler commands |
 | Is the database usable during an export? | The API reference says it may be unavailable to serve queries while the export runs | Cloudflare API reference, D1 export |
 
-If the dashboard does offer a rename that keeps a Worker's secrets, Stage 5 gets simpler: steps 3 and 7 change, and the rest stands.
+If the dashboard does offer a rename that keeps a Worker's secrets, Stage 5 gets simpler: the secrets steps go away, and the rest stands.
 
 ---
 
@@ -237,7 +257,7 @@ If the dashboard does offer a rename that keeps a Worker's secrets, Stage 5 gets
 | 2 | The old `BrandMark` is one revert away |
 | 5, before the redirect | The old Workers are still running on the old address with their secrets. Point the workflows back and redeploy |
 | 5, after the redirect | Redeploy the old gate Worker's real code from the commit before step 7. This is why the old Workers stay for 30 days |
-| 5, if D1 data was moved | The old databases are untouched until deleted. Switch the binding back. Anything written to the new database since the move is lost, which is the reason to recommend keeping the names |
+| 5, the database move | The old databases are untouched until deleted. Point the binding back at them and redeploy. Anything written to the new database since the move is lost, so decide within the first hour, while the only writes are the verification account's |
 
 ---
 
@@ -247,12 +267,14 @@ If the dashboard does offer a rename that keeps a Worker's secrets, Stage 5 gets
 | --- | --- | --- |
 | A live trademark for LingoBlack in software or education | Unknown. Not searched | Stage 0, before any money or code |
 | `BETTER_AUTH_SECRET` is set to a new value on the new Worker | Easy to do by accident | Every existing session and anything else signed with it stops working. The plan says "same value" at both places it is set, and staging proves the step first |
-| The nightly cron runs on the old and the new API Worker | Certain, unless step 5 is done | Stop the old cron the day the new Worker is verified |
+| The nightly cron runs on the old and the new API Worker | Certain, unless steps 10 and 16 are done | Stop the old cron the day the new Worker is verified |
+| Rows are lost or changed in the database move | Low, and serious | Writes are stopped before the export, every table's row count is compared, staging does it first, and the old databases stay for 30 days |
+| The export fails or blocks the database | Unknown. The API reference says a database may be unavailable during an export, and exports don't support virtual tables | Staging shows how long it takes. Production is already showing the "moving" page |
 | Learners don't find the new address | Low. The beta is small and invite-only | The 30-day redirect and a message to each learner |
 | The folder move collides with open branches | Likely if timing is ignored | Stage 4 runs alone, right after a merge to `dev` |
 | The name stays ambiguous in search | Possible | One word everywhere, a real site on the exact domain, and the brand search check in #212 |
 | A half-renamed product: new name on screen, old name in an email or a legal page | Likely without a final sweep | The `git grep` at the end of Stage 4, and the exit line of each stage |
-| The redesign grows and delays the rename | Likely if they are tied together | Open question 4, option A: the rename ships on today's colours |
+| The redesign grows and delays the rename | Likely if they are tied together | Decision 4: the rename ships on today's colours |
 
 ---
 

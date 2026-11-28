@@ -187,7 +187,7 @@ All checked on 2026-11-28.
 
 | Name | `.com` | `.app` | GitHub | App Store app of that name |
 | --- | --- | --- | --- | --- |
-| lingoblack | Unregistered | Unregistered | Free | None found |
+| lingoblack | Unregistered when checked. Bought by the owner later that day | Unregistered | Free | None found |
 | klopodo | Unregistered | Unregistered | Free | None found |
 | klopo | Registered | Not checked | Not checked | Not checked |
 | memli | Registered | Not checked | Not checked | Not checked |

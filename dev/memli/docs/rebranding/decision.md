@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [research.md](./research.md) · [plan.md](./plan.md) · issue #215
 
-**Status:** decided by the owner on 2026-11-28. Three checks are still open (see Open questions). A bad result on the trademark check is the one thing that reopens this decision.
+**Status:** decided by the owner on 2026-11-28, and `lingoblack.com` was bought the same day. Three checks are still open (see Open questions). A bad result on the trademark check is the one thing that reopens this decision.
 
 ---
 
@@ -114,12 +114,24 @@ The full list, with availability, is in [research.md](./research.md).
 
 | Question | Who | Blocks |
 | --- | --- | --- |
-| Is LINGOBLACK, LINGO BLACK or KLOPODO a registered trademark in software or education? | Owner, with the USPTO search. No search has been run | Buying the domain |
+| Is LINGOBLACK, LINGO BLACK or KLOPODO a registered trademark in software or education? | Owner, with the USPTO search. No search has been run. The domain was bought before it, so this is now the first thing to do | Everything a learner sees: Stage 3 onward |
 | What is the "Lingo Black- SA" Facebook page (@LingoBlackOfficial, about 1,000 followers)? A web search could not tell | Owner | Picking a handle |
 | Which handle is free on X, LinkedIn, Instagram, YouTube and GitHub? Only GitHub was checked (`lingoblack` and `klopodo` were free on 2026-11-28) | Owner | The LinkedIn Page and printed cards in #213 |
-| Buy `klopodo.com` and `lingoblack.app` as well? Both were unregistered on 2026-11-28. `klopo.com` is taken | Owner. The budget so far is 0 USD | Nothing |
-| Does the app go black, or only the mark? | Owner, in Stage 2 | Stage 2 |
-| Draw the mark and Klopo, or hire a designer? | Owner | Stage 2 |
+| Who draws Klopo, and when? The diamond is drawn in SVG now and Klopo comes later | Owner | Klopo appearing anywhere |
+
+---
+
+## Answered on 2026-11-28
+
+| Question | Answer |
+| --- | --- |
+| The domain | `lingoblack.com`, bought through Cloudflare Registrar in the account that runs the Workers. 11.17 USD a year, renews 2027-11-28. `klopodo.com` and `lingoblack.app` were not bought |
+| Does the app go black? | Only the mark, for now. A darker palette is a later design task |
+| Who draws the mark? | It is drawn in SVG, in the repository. The brief: luxury, premium, and it should feel difficult |
+| Where is the proverb? | On the 404 page, with a link to its source |
+| Who are the starter mnemonics credited to? | Klopo |
+
+The rest of the owner's answers are engineering decisions and live in [plan.md](./plan.md).
 
 ---
 

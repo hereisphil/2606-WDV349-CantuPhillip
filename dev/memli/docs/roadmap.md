@@ -86,7 +86,8 @@ Phases can **overlap lightly** (e.g. i18n schema habits during Phase 1), but **d
 ### Exit criteria
 
 - [x] Public name decided: LingoBlack, with Klopo as mascot (2026-11-28)
-- [ ] Trademark and handles checked, domain bought, logo drawn (#215, Stage 0 and Stage 2)
+- [x] Domain bought: `lingoblack.com` (2026-11-28)
+- [ ] Trademark and handles checked, logo drawn (#215, Stage 0 and Stage 2)
 - [ ] README + marketing chrome + Cursor brand section updated together
 - [ ] This roadmap’s brand note refreshed
 
