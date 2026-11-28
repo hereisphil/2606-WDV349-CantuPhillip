@@ -7,7 +7,7 @@ import touchButtonSize from "./rules/touch-button-size.js"
 
 const plugin = {
   meta: {
-    name: "eslint-plugin-memli",
+    name: "eslint-plugin-lingoblack",
     version: "0.0.0",
   },
   rules: {

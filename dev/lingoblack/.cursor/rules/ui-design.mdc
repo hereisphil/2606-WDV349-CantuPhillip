@@ -61,8 +61,8 @@ These are floors, not a style guide. Each one exists because a real screen broke
 
 | Floor | Checked by |
 | --- | --- |
-| Text size, logical properties, `order-*`, raw colors | `memli/no-restricted-classes` (`bun run lint`) |
-| Button sizes | `memli/touch-button-size` |
+| Text size, logical properties, `order-*`, raw colors | `lingoblack/no-restricted-classes` (`bun run lint`) |
+| Button sizes | `lingoblack/touch-button-size` |
 | Em dashes in strings | `no-restricted-syntax` in `apps/web/eslint.config.js` |
 | Rendered text size, target height, capitals, retired words, em dashes | `apps/web/e2e/floors.spec.ts` |
 | Contrast of every token, in both themes | `packages/ui/src/styles/tokens.test.ts` |

@@ -87,10 +87,10 @@ tester.run("no-literal-ui-strings", rule, {
       name: "allowed brand text",
       code: `
         function Brand() {
-          return <span title="Memli">Memli</span>
+          return <span title="LingoBlack">LingoBlack</span>
         }
       `,
-      options: [{ allow: ["Memli"] }],
+      options: [{ allow: ["LingoBlack"] }],
     },
   ],
   invalid: [

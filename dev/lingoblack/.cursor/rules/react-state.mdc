@@ -5,7 +5,7 @@ alwaysApply: true
 
 # React state (always-on)
 
-Full detail and rationale: `docs/state-management.md`. Lint enforcement: `memli/no-use-state-sprawl` in `@workspace/eslint-config/react`.
+Full detail and rationale: `docs/state-management.md`. Lint enforcement: `lingoblack/no-use-state-sprawl` in `@workspace/eslint-config/react`.
 
 Goal: make impossible states unrepresentable and keep "what happened" (events) separate from "how state responds" (reducer). The agent should not be able to write boolean soup (`isRevealed`, `isGraded`, `isComplete`…) without a lint error.
 

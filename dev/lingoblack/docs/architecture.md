@@ -288,5 +288,5 @@ Record the outcome here when chosen:
 
 - `.cursor/rules/architecture-guardrails.mdc` — do not introduce `app.` subdomain UX or premature Astro split
 - `.cursor/rules/product-ux.mdc` — homepage and nav behavior
-- `.cursor/rules/memli-stack.mdc` — current implementation stack
+- `.cursor/rules/lingoblack-stack.mdc` — current implementation stack
 - `.cursor/rules/react-state.mdc` — state ownership and reducer-first conventions ([state-management.md](./state-management.md))

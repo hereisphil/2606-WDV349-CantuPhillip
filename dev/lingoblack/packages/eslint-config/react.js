@@ -4,7 +4,7 @@ import reactRefresh from "eslint-plugin-react-refresh"
 import globals from "globals"
 import { defineConfig } from "eslint/config"
 import base from "./base.js"
-import memli from "./plugin.js"
+import lingoblack from "./plugin.js"
 
 /** State owner rules: `docs/state-management.md`. */
 export default defineConfig([
@@ -16,7 +16,7 @@ export default defineConfig([
       reactRefresh.configs.vite,
       jsxA11y.configs.recommended,
     ],
-    plugins: { memli },
+    plugins: { lingoblack },
     languageOptions: {
       globals: globals.browser,
     },
@@ -37,8 +37,8 @@ export default defineConfig([
         "warn",
         { allowConstantExport: true },
       ],
-      "memli/button-link": "error",
-      "memli/no-use-state-sprawl": ["error", { max: 1 }],
+      "lingoblack/button-link": "error",
+      "lingoblack/no-use-state-sprawl": ["error", { max: 1 }],
     },
   },
 ])

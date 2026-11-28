@@ -1,6 +1,6 @@
 /**
  * Navigation is a link styled with `buttonVariants`: a Button rendering a Link is announced
- * as a button, and `asChild` is Radix. See ../README.md and `.cursor/rules/memli-stack.mdc`.
+ * as a button, and `asChild` is Radix. See ../README.md and `.cursor/rules/lingoblack-stack.mdc`.
  */
 
 function isButtonElement(node) {

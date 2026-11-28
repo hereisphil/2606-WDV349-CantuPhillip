@@ -45,7 +45,7 @@ export default defineConfig([
       "src/routes/_catalog/**/*.tsx",
     ],
     rules: {
-      "memli/no-literal-ui-strings": "error",
+      "lingoblack/no-literal-ui-strings": "error",
     },
   },
   // Numbers and dates are formatted for the UI locale with `Intl` (docs/i18n.md).
@@ -85,8 +85,8 @@ export default defineConfig([
     // Marketing chrome keeps its own look until it gets a design pass.
     ignores: ["src/components/site-*.tsx"],
     rules: {
-      "memli/no-restricted-classes": "error",
-      "memli/touch-button-size": "error",
+      "lingoblack/no-restricted-classes": "error",
+      "lingoblack/touch-button-size": "error",
     },
   },
   // DEV-only tools never reach learners, so they stay small and out of the way.
@@ -99,8 +99,8 @@ export default defineConfig([
       "src/routes/_catalog/-components/OverviewPreviewSwitcher.tsx",
     ],
     rules: {
-      "memli/no-restricted-classes": "off",
-      "memli/touch-button-size": "off",
+      "lingoblack/no-restricted-classes": "off",
+      "lingoblack/touch-button-size": "off",
     },
   },
   // No em dashes in copy: they read as a pause only in English, and screen readers skip them.
@@ -124,7 +124,7 @@ export default defineConfig([
   {
     files: ["src/routes/_marketing/**/*.{ts,tsx}"],
     rules: {
-      "memli/no-use-state-sprawl": "off",
+      "lingoblack/no-use-state-sprawl": "off",
     },
   },
 ])

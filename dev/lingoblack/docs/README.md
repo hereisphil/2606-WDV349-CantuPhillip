@@ -41,7 +41,7 @@ GitHub milestones and issues track *when* and *what* to build next. These docs t
 
 | Concern | Where it lives instead |
 | --- | --- |
-| Day-to-day stack conventions (TanStack Router, shadcn, Bun) | `.cursor/rules/memli-stack.mdc`, root [README.md](../README.md) |
+| Day-to-day stack conventions (TanStack Router, shadcn, Bun) | `.cursor/rules/lingoblack-stack.mdc`, root [README.md](../README.md) |
 | Commit / branch / GitHub auth workflow | `.cursor/rules/*` |
 | Executable work items | GitHub issues & milestones (to be linked from the roadmap) |
 | API endpoint catalogs | Future `apps/api` docs once the Hono service exists |

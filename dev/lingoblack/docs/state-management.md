@@ -2,7 +2,7 @@
 
 **Status:** decided (2026-10, [#121](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/121)).  
 **Related:** [roadmap.md](./roadmap.md) · [architecture.md](./architecture.md) · [mobile.md](./mobile.md) · [dx-tooling.md](./dx-tooling.md)  
-**Enforced by:** `.cursor/rules/react-state.mdc` (agent guidance) and `memli/no-use-state-sprawl` in `@workspace/eslint-config/react` (lint, runs in Lefthook and `verify.yml`).
+**Enforced by:** `.cursor/rules/react-state.mdc` (agent guidance) and `lingoblack/no-use-state-sprawl` in `@workspace/eslint-config/react` (lint, runs in Lefthook and `verify.yml`).
 
 This document records *why* Memli routes React state the way it does. The short, always-on version agents read while coding is the Cursor rule.
 
@@ -58,7 +58,7 @@ Matt Pocock's framing ("pit of success" → "black hole of success"): a prose ru
 
 | Layer | Mechanism | Where |
 | --- | --- | --- |
-| Lint | `memli/no-use-state-sprawl`: max one `useState` per component/hook; `useState({ a, b })` with 2+ keys is also an error | `packages/eslint-config/rules/no-use-state-sprawl.js`, on by default in `react.js` |
+| Lint | `lingoblack/no-use-state-sprawl`: max one `useState` per component/hook; `useState({ a, b })` with 2+ keys is also an error | `packages/eslint-config/rules/no-use-state-sprawl.js`, on by default in `react.js` |
 | Lint | `react-hooks/exhaustive-deps` → `error`; React Compiler rules (`set-state-in-effect`, `set-state-in-render`, `purity`, `refs`) already `error` via `recommended` | `packages/eslint-config/react.js` |
 | Tests | Reducers in `packages/core` ship with a `.test.ts` covering every event from every `status` | `packages/core` (Vitest lives there for domain — intentional pull) |
 | Types | `status`-discriminated unions; exhaustive `switch` on `state.status` then `event.type` | reducer files |
@@ -207,5 +207,5 @@ The decision applies **going forward**. Existing components are not refactored f
 ## Related rules
 
 - `.cursor/rules/react-state.mdc` — the always-on summary agents read while coding
-- `.cursor/rules/memli-stack.mdc` — stack conventions; its State section points here
+- `.cursor/rules/lingoblack-stack.mdc` — stack conventions; its State section points here
 - `.cursor/rules/architecture-guardrails.mdc` — `packages/core` stays free of React/DOM/RN

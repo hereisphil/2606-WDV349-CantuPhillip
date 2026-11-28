@@ -1,6 +1,6 @@
 # `@workspace/typescript-config`
 
-Shared TypeScript `tsconfig` bases for the Memli monorepo.
+Shared TypeScript `tsconfig` bases for the LingoBlack monorepo.
 
 ## Exports
 

@@ -1,9 +1,9 @@
 ---
-description: Memli monorepo stack, packages, and UI conventions
+description: LingoBlack monorepo stack, packages, and UI conventions
 alwaysApply: true
 ---
 
-# Memli Stack
+# LingoBlack Stack
 
 - App lives under `dev/lingoblack/`.
   - `apps/web`: Vite + React frontend (`TanStack Router`).
@@ -15,11 +15,11 @@ alwaysApply: true
 - Styling: **Tailwind CSS** + `cn()` from `@workspace/ui/lib/utils`.
 - Components: **shadcn/ui** (Base UI primitives). Import from `@workspace/ui/components/*`.
 - Icons: **lucide-react**.
-- Links as links: anything that navigates is a TanStack `<Link>` styled with `className={cn(buttonVariants({ variant, size }), …)}`, never a `Button` that renders a `Link`, which screen readers announce as a button. `render={<Link ... />}` stays only on Base UI parts that need it, such as `DropdownMenuItem`. A `Button` is for actions (submit, open a menu, play audio). Never `asChild` (this is Base UI, not Radix). Enforced by `memli/button-link`.
+- Links as links: anything that navigates is a TanStack `<Link>` styled with `className={cn(buttonVariants({ variant, size }), …)}`, never a `Button` that renders a `Link`, which screen readers announce as a button. `render={<Link ... />}` stays only on Base UI parts that need it, such as `DropdownMenuItem`. A `Button` is for actions (submit, open a menu, play audio). Never `asChild` (this is Base UI, not Radix). Enforced by `lingoblack/button-link`.
 
 ## Brand
 
-- Product name in the code today: **Memli**. Decided public name: **LingoBlack** (one word), with the mascot **Klopodo**, "Klopo", a blacksmith (2026-11-28, #215). Rename only as a stage of `docs/rebranding/plan.md`. New copy follows the naming rules in `docs/rebranding/decision.md`.
+- Product name: **LingoBlack** (one word), with the mascot **Klopodo**, "Klopo", a blacksmith (2026-11-28, #215). In code, read the names from `BRAND` in `@workspace/schemas/brand`. The product was called Memli before; only the Cloudflare names still say it, until Stage 5 of `docs/rebranding/plan.md`. New copy follows the naming rules in `docs/rebranding/decision.md`.
 - Logo: `BrandMark` (`apps/web/src/components/brand-mark.tsx`). A black diamond drawn in SVG from the `mark-*` tokens, then "Lingo" at weight 500 and "Black" at weight 900. Never a stock icon. The identity is documented in `docs/designs/identity/` in the repository root, and the rules are in `ui-design.mdc` under Brand.
 - Role tokens only (`bg-card`, `text-muted-foreground`, `bg-cta`), never palette classes or hex values. Design floors for learner-facing screens (14 px text, 44 px targets, logical properties, copy): `ui-design.mdc`.
 
@@ -27,7 +27,7 @@ alwaysApply: true
 
 - A comment is at most two lines and says *why*, not *what*. Delete comments that restate the code.
 - For the long version, link a doc, an issue or a URL. Longer explanations go in chat or `docs/`, not in code.
-- Enforced by `memli/max-comment-lines` in every JS/TS file (#146). SQL files are exempt.
+- Enforced by `lingoblack/max-comment-lines` in every JS/TS file (#146). SQL files are exempt.
 
 ## Product & architecture docs
 
@@ -37,7 +37,7 @@ alwaysApply: true
 ## State
 
 - Follow `react-state.mdc`: server data → TanStack Query, URL-worthy → Router search params, lifecycle/coupled → `useReducer` + discriminated union (pure transitions in `packages/core`), `useState` only for one uncoupled primitive.
-- Enforced by `memli/no-use-state-sprawl` (max one `useState` per component in `apps/web`, outside `_marketing` / `_auth`).
+- Enforced by `lingoblack/no-use-state-sprawl` (max one `useState` per component in `apps/web`, outside `_marketing` / `_auth`).
 
 ## Prefer composition over new packages
 

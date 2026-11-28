@@ -1,4 +1,4 @@
-/* eslint-disable memli/no-literal-ui-strings -- development-only tool, never shown to learners */
+/* eslint-disable lingoblack/no-literal-ui-strings -- development-only tool, never shown to learners */
 import type { JSX } from "react"
 import { Link } from "@tanstack/react-router"
 import {

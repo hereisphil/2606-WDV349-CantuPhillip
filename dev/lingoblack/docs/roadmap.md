@@ -346,6 +346,6 @@ Always-on coding guardrails (short form of the principles above):
 - `.cursor/rules/product-ux.mdc`
 - `.cursor/rules/i18n-foundations.mdc`
 - `.cursor/rules/architecture-guardrails.mdc`
-- `.cursor/rules/memli-stack.mdc` (stack + brand)
+- `.cursor/rules/lingoblack-stack.mdc` (stack + brand)
 
 If a rule and a doc disagree, **fix the mismatch** — docs win for intent; rules win for “what the agent must not do in this PR.”

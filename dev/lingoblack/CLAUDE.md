@@ -2,7 +2,7 @@
 
 The rules for this project live in `.cursor/rules/` so Cursor and Claude Code share one source of truth. Edit the `.mdc` files there, not copies here. Each one is always-on: follow all of them.
 
-@.cursor/rules/memli-stack.mdc
+@.cursor/rules/lingoblack-stack.mdc
 @.cursor/rules/architecture-guardrails.mdc
 @.cursor/rules/product-ux.mdc
 @.cursor/rules/ui-design.mdc
