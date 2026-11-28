@@ -24,6 +24,7 @@ Full detail: `docs/i18n.md`.
 - Logical CSS properties only (`ms-`, `pe-`, `start-`, `text-start`), so layouts flip in right-to-left languages. Enforced by `memli/no-restricted-classes` (`ui-design.mdc`).
 - Check layout changes with `?pseudo=long`, `?pseudo=cjk` and `?pseudo=rtl` (`docs/i18n.md` section 8). `apps/web/e2e/pseudo.spec.ts` runs them in CI.
 - No em dashes in copy, and no sentence over 12 words: both translate badly (`ui-design.mdc`).
+- The product and mascot names come from `BRAND` (`@workspace/schemas/brand`) and are never translated (`docs/i18n.md` section 9).
 
 ## Do not
 
