@@ -10,7 +10,7 @@ export const PASSWORD_MAX_LENGTH = 128
  * The Terms of Service a learner accepts at sign-up: their "last updated"
  * date. Change it whenever the Terms change in a way that matters (#170).
  */
-export const TERMS_VERSION = "2026-11-20"
+export const TERMS_VERSION = "2026-11-28"
 
 /**
  * What a password needs besides its length. Unicode classes, so "É" is a

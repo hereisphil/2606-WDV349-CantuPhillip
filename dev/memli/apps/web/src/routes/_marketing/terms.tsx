@@ -2,6 +2,7 @@ import type { JSX } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { LegalPage } from "./-components/LegalPage"
+import { BRAND } from "@workspace/schemas/brand"
 
 export const Route = createFileRoute("/_marketing/terms")({
   component: Terms,
@@ -15,28 +16,28 @@ const messages = {
   title: "Terms of Service",
   updated: TERMS_VERSION,
   intro: [
-    "These terms are the rules for using Memli. Please read them before you sign up.",
-    "By creating an account or using Memli, you agree to them.",
+    `These terms are the rules for using ${BRAND.name}. Please read them before you sign up.`,
+    `By creating an account or using ${BRAND.name}, you agree to them.`,
   ],
   sections: [
     {
       id: "who-we-are",
       title: "Who we are",
       body: [
-        "Memli is a language learning app. Phillip Cantu runs it from Arizona, USA.",
-        "In these terms, “we” and “us” mean Memli. “You” means the person using Memli.",
-        "Memli is in beta. Features may change, and some things may break.",
-        "Memli is free during the beta. We will tell you before anything costs money.",
+        `${BRAND.name} is a language learning app. Phillip Cantu runs it from Arizona, USA.`,
+        `In these terms, “we” and “us” mean ${BRAND.name}. “You” means the person using ${BRAND.name}.`,
+        `${BRAND.name} is in beta. Features may change, and some things may break.`,
+        `${BRAND.name} is free during the beta. We will tell you before anything costs money.`,
       ],
     },
     {
       id: "age",
-      title: "Who can use Memli",
+      title: `Who can use ${BRAND.name}`,
       body: [
-        "You must be 13 or older to use Memli.",
+        `You must be 13 or older to use ${BRAND.name}.`,
         "If you are under 18, a parent or guardian must also agree.",
         "We do not knowingly collect data from children under 13. We delete any account we learn belongs to a child under 13.",
-        "Think a child under 13 is using Memli? Email <email>{email}</email>.",
+        `Think a child under 13 is using ${BRAND.name}? Email <email>{email}</email>.`,
       ],
     },
     {
@@ -60,27 +61,27 @@ const messages = {
       title: "Your mnemonics",
       body: [
         "Mnemonics are stories or images that help you remember words.",
-        "You own the mnemonics you write or upload. To show them in Memli, we need your permission.",
-        "When you share a mnemonic, you give Memli a license to:",
+        `You own the mnemonics you write or upload. To show them in ${BRAND.name}, we need your permission.`,
+        `When you share a mnemonic, you give ${BRAND.name} a license to:`,
         {
           list: [
-            "Store it, copy it and show it to other learners in Memli",
+            `Store it, copy it and show it to other learners in ${BRAND.name}`,
             "Resize or reformat it so it fits any screen",
           ],
         },
         "This license is free, worldwide and not exclusive. You can still use your mnemonics anywhere else.",
         "The license ends when you delete the mnemonic. Backup copies may stay for a short time.",
-        "Deleting your account does not delete mnemonics you shared. They stay in Memli without your name. Other learners may be studying with them. Ask us, and we will remove them too.",
+        `Deleting your account does not delete mnemonics you shared. They stay in ${BRAND.name} without your name. Other learners may be studying with them. Ask us, and we will remove them too.`,
         "Only share what you have the right to share. Do not upload images or text you copied from someone else. This includes memes, movie stills and song lyrics.",
       ],
     },
     {
       id: "our-content",
-      title: "Memli’s content",
+      title: `${BRAND.name}’s content`,
       body: [
-        "Courses, words and Memli’s own mnemonics belong to us or our partners.",
+        `Courses, words and ${BRAND.name}’s own mnemonics belong to us or our partners.`,
         "You may use them to learn for yourself. Do not copy, sell or republish them without our permission.",
-        "Do not use the Memli name or logo to pose as us.",
+        `Do not use the ${BRAND.name} name or logo to pose as us.`,
       ],
     },
     {
@@ -95,7 +96,7 @@ const messages = {
             "Harasses, threatens or bullies someone",
             "Is sexually explicit, or sexualizes a minor in any way",
             "Shares someone’s private information, like an address or phone number",
-            "Pretends to be another person, or to be Memli",
+            `Pretends to be another person, or to be ${BRAND.name}`,
             "Breaks the law, or helps someone else break it",
             "Is spam, an ad or a link to a scam",
             "Copies someone else’s work without permission",
@@ -117,12 +118,12 @@ const messages = {
       id: "copyright",
       title: "Copyright complaints",
       body: [
-        "Think something in Memli copies your work? Send a notice to <email>{email}</email>. Your notice needs:",
+        `Think something in ${BRAND.name} copies your work? Send a notice to <email>{email}</email>. Your notice needs:`,
         {
           list: [
             "Your name, address, phone number and email",
             "The work you own, or a link to it",
-            "Where the copy is in Memli: the course and the word",
+            `Where the copy is in ${BRAND.name}: the course and the word`,
             "A statement that, in good faith, you believe the use is unauthorized",
             "A statement that the information in your notice is accurate",
             "A statement, under penalty of perjury, that you act for the owner",
@@ -137,19 +138,19 @@ const messages = {
     },
     {
       id: "ending",
-      title: "Ending your use of Memli",
+      title: `Ending your use of ${BRAND.name}`,
       body: [
-        "You can stop using Memli at any time.",
+        `You can stop using ${BRAND.name} at any time.`,
         "We may suspend or close an account that breaks these terms. We will tell you why, unless the law forbids it.",
-        "We may also end the beta or shut Memli down. We will email you before that happens.",
+        `We may also end the beta or shut ${BRAND.name} down. We will email you before that happens.`,
       ],
     },
     {
       id: "no-guarantees",
       title: "No guarantees",
       body: [
-        "We work hard to keep Memli running and your data safe.",
-        "Still, we provide Memli “as is,” without warranties of any kind. We do not promise it will always work, or work without errors.",
+        `We work hard to keep ${BRAND.name} running and your data safe.`,
+        `Still, we provide ${BRAND.name} “as is,” without warranties of any kind. We do not promise it will always work, or work without errors.`,
         "We do not promise you will reach any level in a language.",
         "Mnemonics from other learners belong to them, not to us. We do not check each one before it appears.",
       ],
@@ -167,9 +168,9 @@ const messages = {
       id: "changes",
       title: "Changes to these terms",
       body: [
-        "We may update these terms as Memli grows. The date at the top shows the latest version.",
+        `We may update these terms as ${BRAND.name} grows. The date at the top shows the latest version.`,
         "We will email you about important changes before they take effect.",
-        "If you keep using Memli after that, you accept the new terms.",
+        `If you keep using ${BRAND.name} after that, you accept the new terms.`,
       ],
     },
     {

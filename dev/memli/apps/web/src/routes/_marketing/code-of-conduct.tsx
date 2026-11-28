@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { LegalPage } from "./-components/LegalPage"
+import { BRAND } from "@workspace/schemas/brand"
 
 export const Route = createFileRoute("/_marketing/code-of-conduct")({
   component: CodeOfConduct,
@@ -12,9 +13,9 @@ export const Route = createFileRoute("/_marketing/code-of-conduct")({
  */
 const messages = {
   title: "Community Code of Conduct",
-  updated: "2026-11-20",
+  updated: "2026-11-28",
   intro: [
-    "Memli learners share mnemonics to help each other remember words. These rules keep that space useful and kind.",
+    `${BRAND.name} learners share mnemonics to help each other remember words. These rules keep that space useful and kind.`,
     "They add detail to the community rules in our <terms>Terms of Service</terms>.",
   ],
   sections: [
@@ -46,14 +47,14 @@ const messages = {
             "Slurs, even as a sound-alike for a word",
             "Jokes that put down a group of people",
             "Stereotypes about the people who speak a language",
-            "Sexual jokes or images. Memli is for learners 13 and up.",
+            `Sexual jokes or images. ${BRAND.name} is for learners 13 and up.`,
             "Gore, self-harm, or threats against anyone",
             "Content that promotes illegal drugs or weapons",
             "Real private people, like a classmate, a teacher or an ex",
             "Anyone’s address, phone number or other private information",
             "Memes, movie stills, logos or song lyrics you did not make",
             "Ads, spam or links to scams",
-            "Anything that pretends to be from Memli",
+            `Anything that pretends to be from ${BRAND.name}`,
           ],
         },
         "A Spanish mnemonic should never mock Spanish speakers. The same goes for every language.",

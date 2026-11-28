@@ -1,6 +1,7 @@
 import type { JSX } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { LegalPage } from "./-components/LegalPage"
+import { BRAND } from "@workspace/schemas/brand"
 
 export const Route = createFileRoute("/_marketing/privacy")({
   component: Privacy,
@@ -12,10 +13,10 @@ export const Route = createFileRoute("/_marketing/privacy")({
  */
 const messages = {
   title: "Privacy Policy",
-  updated: "2026-11-22",
+  updated: "2026-11-28",
   intro: [
-    "This page explains what Memli stores about you, why, and how long.",
-    "We collect only what Memli needs to work. We never sell your data.",
+    `This page explains what ${BRAND.name} stores about you, why, and how long.`,
+    `We collect only what ${BRAND.name} needs to work. We never sell your data.`,
   ],
   sections: [
     {
@@ -28,7 +29,7 @@ const messages = {
             "The name you choose. Other learners see it under mnemonics you share.",
             "Your email address",
             "Your password, only as a scrambled hash. We never see the password itself.",
-            "The language you use Memli in",
+            `The language you use ${BRAND.name} in`,
             "When you used your invite code. The code itself is stored only as a hash.",
           ],
         },
@@ -74,15 +75,15 @@ const messages = {
             "To keep accounts safe and stop attacks",
           ],
         },
-        "Under the GDPR, we need the first three to provide Memli.",
-        "Keeping Memli safe is our legitimate interest.",
+        `Under the GDPR, we need the first three to provide ${BRAND.name}.`,
+        `Keeping ${BRAND.name} safe is our legitimate interest.`,
       ],
     },
     {
       id: "who-else",
       title: "Who else sees it",
       body: [
-        "<strong>Cloudflare</strong> hosts Memli’s servers and database. It handles your data only to run Memli for us.",
+        `<strong>Cloudflare</strong> hosts ${BRAND.name}’s servers and database. It handles your data only to run ${BRAND.name} for us.`,
         "<strong>Have I Been Pwned</strong> checks new passwords against known data breaches. We send only the first five characters of a hash of it. The service never learns your password or your email.",
         "<strong>Other learners</strong> see your name and the mnemonics you share. They never see your email or your study history.",
         "We share data with the authorities only when the law requires it.",
@@ -126,7 +127,7 @@ const messages = {
       id: "children",
       title: "Children",
       body: [
-        "Memli is for people 13 and older. We do not knowingly collect data from children under 13.",
+        `${BRAND.name} is for people 13 and older. We do not knowingly collect data from children under 13.`,
         "Think a child under 13 has an account? Email <email>{email}</email>, and we will delete it.",
       ],
     },
@@ -134,7 +135,7 @@ const messages = {
       id: "security",
       title: "Keeping your data safe",
       body: [
-        "Memli only works over an encrypted connection. Passwords are stored as hashes, never as text.",
+        `${BRAND.name} only works over an encrypted connection. Passwords are stored as hashes, never as text.`,
         "Your sign-in cookie cannot be read by scripts on the page.",
         "No system is perfectly safe. If a breach affects you, we will tell you.",
       ],
@@ -151,7 +152,7 @@ const messages = {
       id: "changes",
       title: "Changes to this policy",
       body: [
-        "We may update this policy as Memli changes. The date at the top shows the latest version.",
+        `We may update this policy as ${BRAND.name} changes. The date at the top shows the latest version.`,
         "We will email you about important changes before they take effect.",
       ],
     },
@@ -160,7 +161,7 @@ const messages = {
       title: "Contact us",
       body: [
         "Questions about your privacy? Email <email>{email}</email>.",
-        "Memli is run by Phillip Cantu in Arizona, USA. Our <terms>Terms of Service</terms> apply too.",
+        `${BRAND.name} is run by Phillip Cantu in Arizona, USA. Our <terms>Terms of Service</terms> apply too.`,
       ],
     },
   ],
