@@ -69,7 +69,7 @@ Exact UI library is an implementation decision; record it here when chosen:
 
 ### Visual parity goal
 
-**Same brand language**, not pixel-identical components. A native `Button` should feel like FluentVine/Memli; it does not need to import `@workspace/ui/components/button`.
+**Same brand language**, not pixel-identical components. A native `Button` should feel like LingoBlack; it does not need to import `@workspace/ui/components/button`.
 
 ---
 

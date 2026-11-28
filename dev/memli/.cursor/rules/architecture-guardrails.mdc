@@ -35,5 +35,5 @@ Full detail: `docs/architecture.md`, `docs/roadmap.md`, `docs/mobile.md`, `docs/
 
 ## Brand
 
-- Product may rebrand to **FluentVine**; keep package churn out of unrelated PRs until a branding pass.
+- The product is being renamed **LingoBlack** (#215). Keep renames out of unrelated PRs: rename only as a stage of `docs/rebranding/plan.md`.
 - User-facing copy/logo updates belong in a coordinated branding change.

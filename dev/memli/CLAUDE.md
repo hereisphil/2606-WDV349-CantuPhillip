@@ -22,3 +22,4 @@ The rules for this project live in `.cursor/rules/` so Cursor and Claude Code sh
 
 - Paths in the rules (`docs/…`, `apps/web/…`, `packages/…`) are relative to `dev/memli/`. Course documentation (proposal, designs, research) lives in the repository root `docs/`.
 - When a new rule file is added to `.cursor/rules/`, add an `@` import for it above.
+- The product is being renamed LingoBlack, with Klopo the blacksmith as mascot (#215). `docs/rebranding/` holds the decision and the plan. Rename nothing outside a stage of that plan, and write the names as `docs/rebranding/decision.md` says.

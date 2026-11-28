@@ -2,7 +2,7 @@
 
 Vite + React web app (`apps/web`), Hono API on Cloudflare Workers (`apps/api`), pure TypeScript domain package (`packages/core` — answer checking, FSRS-7 scheduling via `ts-fsrs`, and the study-session reducer), shared Zod schemas (`packages/schemas`), and shared web UI (`packages/ui`), managed with Turborepo + Bun.
 
-**Planned public brand:** FluentVine (see docs). Product and architecture decisions live in [`docs/`](./docs/README.md) — start with the [roadmap](./docs/roadmap.md).
+**Renaming to LingoBlack** (decided 2026-11-28, #215; see [`docs/rebranding/`](./docs/rebranding/README.md)). The code still says Memli until that work ships. Product and architecture decisions live in [`docs/`](./docs/README.md) — start with the [roadmap](./docs/roadmap.md).
 
 ## Setup
 

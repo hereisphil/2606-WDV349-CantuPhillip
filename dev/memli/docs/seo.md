@@ -135,7 +135,7 @@ Each phrase has one home. "G", "B" and "D" mark which engine's autocomplete sugg
 | 13 | how to remember french words | G, B, D | Informational | `/blog/how-to-remember-french-words` (new) |
 | 14 | fsrs algorithm | G, B | Informational | `/blog/fsrs-explained` (new) |
 
-Brand searches ("memli", "memli app", "memli login") belong to `/` and `/signin`. They need no copy, only a site that is indexed with the right name.
+Brand searches ("memli", "memli app", "memli login") belong to `/` and `/signin`. They need no copy, only a site that is indexed with the right name. After the rename (#215) they become "lingoblack", "lingoblack app" and "lingoblack login".
 
 ### Not targeting, and why
 
@@ -164,7 +164,7 @@ Bing suggests "how to memorize japanese vocabulary" and "how to memorize korean 
 4. **Description:** one or two plain sentences that say what the page gives the visitor. 155 characters or fewer.
 5. **No em dashes, and no claims Memli can't back.** Titles and descriptions are customer-facing copy.
 6. **No keywords meta tag.**
-7. **The brand is one constant.** If Memli is renamed (the roadmap lists FluentVine as a planned brand), one line changes.
+7. **The brand is one constant.** Memli is being renamed LingoBlack (#215), and with one constant that is one line.
 
 The 60 and 155 are display rules of thumb, not limits. Google says "there's no limit" on either and cuts them to fit the screen. Google also rewrites titles and snippets when it thinks it can do better, so these are requests, not guarantees.
 
@@ -444,7 +444,7 @@ Monthly, with the analytics review. Compare the keyword list against the real qu
 
 - **#178 (rendering).** Until public pages arrive as HTML, only Google reads Memli's content. Stage 2 gets the metadata out, not the page.
 - **The domain (#175).** `memli.thereisphil.workers.dev` can be indexed, but it isn't the address to promote. Off-site work waits.
-- **The brand.** The roadmap lists FluentVine as a planned brand. A rename after launch resets every brand search and every title. Decide the name before Stage 4's off-site work.
+- **The brand.** Decided on 2026-11-28: LingoBlack (#215). Google answers "lingoblack" with "Did you mean" today and lists unrelated products, so the brand search is not ours yet ([rebranding/research.md](./rebranding/research.md)). The rename ships before Stage 4's off-site work.
 - **Invite-only sign-up (#191).** Search visitors can browse but not join. During the beta, the goal of SEO is to be indexed and to learn which keywords work, not sign-ups. #193 (study a course's first words before signing up) would give a search visitor something to do.
 - **No volumes yet.** The keyword list is built on autocomplete, not numbers. The first monthly review may change it.
 - **Third-party facts.** That AI crawlers don't run JavaScript comes from one 2024 study, not from the crawlers' own docs. The subreddit rules come from aggregator sites, because Reddit blocked the fetch.

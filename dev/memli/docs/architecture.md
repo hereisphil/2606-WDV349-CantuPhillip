@@ -8,7 +8,7 @@ This document describes the **target system shape** and the rules for evolving t
 
 ## Goals
 
-1. **One mental model for learners:** “I go to FluentVine / Memli on the web.”
+1. **One mental model for learners:** “I go to LingoBlack on the web.”
 2. **Separate deployables when they earn their keep** (SEO/perf, release cadence, native runtimes) — not for subdomain theater.
 3. **One backend** for web and mobile.
 4. **Share TypeScript domain and contracts** across clients; do not share web DOM UI with native.
@@ -254,7 +254,7 @@ Env validation belongs in `packages/schemas` (see existing `schemas` env pattern
 
 ---
 
-## Comparison: Hgraph-style vs FluentVine/Memli
+## Comparison: Hgraph-style vs LingoBlack (Memli)
 
 | Hgraph-style (multi-product) | This product (consumer learning) |
 | --- | --- |

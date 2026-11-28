@@ -19,7 +19,7 @@ alwaysApply: true
 
 ## Brand
 
-- Product name today: **Memli** (planned public rebrand: **FluentVine** — coordinate renames in a branding pass).
+- Product name in the code today: **Memli**. Decided public name: **LingoBlack** (one word), with the mascot **Klopodo**, "Klopo", a blacksmith (2026-11-28, #215). Rename only as a stage of `docs/rebranding/plan.md`. New copy follows the naming rules in `docs/rebranding/decision.md`.
 - Desktop logo: BookOpen icon in a primary-colored rounded square + "Memli" text.
 - Role tokens only (`bg-card`, `text-muted-foreground`, `bg-cta`), never palette classes or hex values. Design floors for learner-facing screens (14 px text, 44 px targets, logical properties, copy): `ui-design.mdc`.
 

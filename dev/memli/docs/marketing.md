@@ -35,7 +35,7 @@ Four facts shape the order of this plan. Each one is a gate.
 | --- | --- | --- |
 | Nothing is measured. There is no analytics yet | Any campaign. A post that can't be measured can't be judged | #211 |
 | A shared link shows a blank card. Link previews read the first HTML, and Memli's has no title, description or image ([seo.md](./seo.md)) | Any post that carries a link | #212, Stage 1 for a default card, Stage 2 for one per page |
-| The address is `memli.thereisphil.workers.dev`, and the brand may change to FluentVine ([roadmap.md](./roadmap.md)) | Anything printed, any listing, any handle that is hard to rename | #175 and the brand decision |
+| The address is `memli.thereisphil.workers.dev`, and the product is being renamed LingoBlack ([rebranding/](./rebranding/README.md)) | Anything printed, any listing, any handle that is hard to rename | #175 and the rename in #215 |
 | Sign-up is invite-only (#191) | Launch sites that expect anyone to be able to try the product | Opening sign-up, or #193 |
 
 So marketing starts quietly. Posts that stand on their own can begin now. Posts that send people to Memli wait for the first two gates. Print and listings wait for the third. Launch sites wait for the fourth.
@@ -146,7 +146,7 @@ Costs are in USD. "Time" is the owner's time each week unless it says otherwise.
 ### LinkedIn
 
 - **Profile first.** One post a week from the owner's profile: what was built, what went wrong, what the research found. The R-notes in this repository are a ready supply.
-- **A free Page.** A LinkedIn Page costs nothing to create (LinkedIn, n.d.-a). It gives the product a home that the profile can point to. It is made after the brand decision.
+- **A free Page.** A LinkedIn Page costs nothing to create (LinkedIn, n.d.-a). It gives the product a home that the profile can point to. It is made once the handle is checked and the rename has shipped (#215).
 - **Cadence.** Weekly, which is the point where LinkedIn's guidance reports the engagement lift (LinkedIn, n.d.-b).
 - **Rules.** LinkedIn's policies forbid artificially increasing engagement, which includes agreeing in advance to like or share each other's posts (LinkedIn, n.d.-d).
 
@@ -322,7 +322,7 @@ Four stages. Each waits on the gate named in its heading.
 
 ### Stage 0: set up (now, 0 USD)
 
-- **Decide the brand:** Memli or FluentVine. Check the name and the handle on X and LinkedIn first.
+- **The brand is decided: LingoBlack** (2026-11-28, #215). Still to do: check the trademark, and the handle on X and LinkedIn ([rebranding/decision.md](./rebranding/decision.md)).
 - **Tidy the owner's X and LinkedIn profiles:** one line on what Memli is, and the link.
 - **Write a bank of posts:** twelve words of the week, taken from the two courses, and four building-in-public posts, taken from the R-notes.
 - **Request a SCORE mentor** and send this plan.
@@ -405,7 +405,7 @@ Small on purpose. Memli is invite-only, and the first goal is to learn which cha
 
 | When | Target |
 | --- | --- |
-| End of Stage 0 | The brand is decided, 16 posts are written, and a mentor has read this plan |
+| End of Stage 0 | The trademark and the handle are checked for LingoBlack, 16 posts are written, and a mentor has read this plan |
 | 30 days into Stage 1 | 12 posts on X and 4 on LinkedIn. Every link tagged. 25 invite codes handed out in labeled batches |
 | 90 days into Stage 1 | 100 visits with a known source. 25 sign-ups. 10 learners who finished a session. One channel named as the best by learners per hour |
 | 30 days into Stage 2 | 100 cards given out and at least 10 scans. One class pack accepted. The AlternativeTo listing submitted |
@@ -439,7 +439,7 @@ Monthly, with the analytics and SEO reviews.
 
 | Question | How it gets answered |
 | --- | --- |
-| Memli or FluentVine? | Owner's call, before any handle, Page or print |
+| Memli or FluentVine? | Answered 2026-11-28: neither. The product becomes LingoBlack (#215, [rebranding/](./rebranding/README.md)) |
 | Are language learners on X responsive to mnemonic posts? | Stage 0 and Stage 1 posts, judged in the weekly log |
 | Do X and LinkedIn previews read Memli's tags? | Paste a link into a draft on each, after #212 Stage 1 |
 | Is CC BY 4.0 content compatible with AnkiWeb's shared deck license? | AnkiWeb's default license is personal use, and authors may grant more rights but not add restrictions. Read the terms in full, and ask on the Anki forum, before publishing |

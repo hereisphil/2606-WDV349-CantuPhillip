@@ -8,6 +8,16 @@
 
 Each week, and/or each major change, I will update this file by summarizing activity and progress made. This changelog is the source of truth for all changes to the app.
 
+## 28 November 2026
+
+### `BRANDING` Memli becomes LingoBlack
+
+The product has a new name: **LingoBlack**, with **Klopodo** ("Klopo"), a blacksmith, as its mascot. "Black" is the black diamond, the sign for an expert run on a ski trail. FluentVine, the earlier planned name, is dropped. Nothing in the app has changed yet: the beta still says Memli until the rename ships.
+
+* The research, the decision record and the six-stage plan are in [`dev/memli/docs/rebranding/`](../dev/memli/docs/rebranding/README.md)
+* Not checked yet: trademarks and social handles. The domain is not bought
+* Refs [#215](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/215)
+
 ## 23 November 2026
 
 ### `RELEASE` The Memli beta is live

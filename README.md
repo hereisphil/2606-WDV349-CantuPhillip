@@ -1,5 +1,7 @@
 # Memli
 
+> **Memli is being renamed LingoBlack.** The research, the decision and the plan are in [`dev/memli/docs/rebranding/`](./dev/memli/docs/rebranding/README.md) (#215). Until that ships, the app and its addresses still say Memli.
+
 **Memli** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
 
 I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/memli/`](./dev/memli/).

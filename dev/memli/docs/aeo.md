@@ -62,7 +62,7 @@ Other facts that matter here:
 - **`robots.txt` doesn't exist yet** (#212, Stage 1). With no robots file, every bot is allowed by default, so the plan in [seo.md](./seo.md) (allow everything) changes nothing for AI crawlers. It only makes it explicit.
 - **The public README disagrees with the product.** The repository is public. Its first paragraph says learners "write and share their own mnemonics" and that a session shows "a community mnemonic". Neither is built (#187). The landing page has the same problem and #212 fixes it there. An engine that reads either one repeats a feature Memli doesn't have.
 - **No answer baseline exists.** Nobody has asked the five engines the 20 questions yet. That is Stage 0. The expected result for a brand-new product is zero mentions, and the useful part is who gets recommended instead and which pages get cited.
-- **The name is unchecked.** Whether "Memli" already means something else to a search engine is an open question in [seo.md](./seo.md). For an answer engine the risk is sharper: it may describe a different Memli with full confidence.
+- **The name is unchecked.** Whether "Memli" already means something else to a search engine is an open question in [seo.md](./seo.md). For an answer engine the risk is sharper: it may describe a different Memli with full confidence. The same check applies to the new name, LingoBlack (#215): nobody has asked an assistant what it is yet.
 - **Sign-up is invite-only (#191).** An honest recommendation today reads "it's in an invite-only beta". During the beta the goal is to be described correctly, not to be recommended widely.
 
 ---
@@ -269,7 +269,7 @@ An answer is assembled from many sites. This plan adds one habit to the off-site
 - **The channels already planned are the right ones.** Reddit in a small dose, an AlternativeTo listing, technical posts on DEV, a deck on AnkiWeb, and later Product Hunt. Each is a place answer engines are reported to read.
 - **Same description on each.** See One description, everywhere.
 - **The same honesty rules.** No bought or seeded mentions, no asking for votes, and the owner says he builds Memli whenever he recommends it ([marketing.md](./marketing.md), Rules for every post).
-- **All of it waits for the domain (#175) and the brand decision,** for the reasons given in both plans. A rename after launch also resets whatever an engine has learned about the name.
+- **All of it waits for the domain (#175) and the rename to LingoBlack (#215),** for the reasons given in both plans. The name was decided on 2026-11-28, before launch, so an engine has little to unlearn.
 
 ### When an answer is wrong
 
