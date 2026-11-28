@@ -8,7 +8,7 @@ The schema is `courseFileSchema` in [`@workspace/schemas/content/course-file`](.
 
 ```json
 {
-  "format": "memli-course/1",
+  "format": "lingoblack-course/1",
   "course": { "courseId": "spanish-kitchen", "title": "…", "…": "…" },
   "cards": [{ "cardId": "es-kitchen-cocinar", "term": "cocinar", "…": "…" }]
 }
@@ -16,7 +16,7 @@ The schema is `courseFileSchema` in [`@workspace/schemas/content/course-file`](.
 
 ### `format`
 
-Always `"memli-course/1"`. A later version of the format gets a new value, so an old file is never read as a new one.
+Always `"lingoblack-course/1"`. A later version of the format gets a new value, so an old file is never read as a new one. Until 2026-11-28 the tag was `"memli-course/1"`, and the importer no longer reads it (#215).
 
 ### `course`
 

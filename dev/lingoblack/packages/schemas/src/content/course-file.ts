@@ -10,7 +10,7 @@ import { mnemonicSchema } from "./mnemonic"
  */
 
 /** Names the format and its version, so a later version can be told apart. */
-export const COURSE_FILE_FORMAT = "memli-course/1"
+export const COURSE_FILE_FORMAT = "lingoblack-course/1"
 
 /** Words in one course. A large frequency list, with room to spare. */
 export const MAX_COURSE_WORDS = 5_000
