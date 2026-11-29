@@ -193,7 +193,7 @@ A scheduled dependency update pull request touches paths under the app folder. M
 
 Staging goes first and proves every step, the database move included.
 
-**Where it stands, 2026-11-28.** Steps 1 to 7 are done: the config is on the #215 branch, the secrets are set, and `lingoblack-staging` holds a copy of staging's data that matches table by table. Nothing is deployed. CI deploys when the branch reaches `stage` (staging) or `main` (production), and the owner reviews it before that. Everything from step 4 is the cutover.
+**Where it stands, 2026-11-28.** Steps 1 to 9 are done, apart from the signed-in checks in step 9. Staging runs as `lingoblack-staging` on its copied data: `0011` ran at the deploy, Klopo holds the 20 starter mnemonics, both starter courses were re-imported, and no row says Memli. Production is untouched. CI deploys when the branch reaches `stage` (staging) or `main` (production), and the owner reviews it before that. Everything from step 4 is the cutover.
 
 **One rule for the cutover.** CI applies migrations to the new database on every deploy. So each environment's data is copied in *before* its merge: into an empty database, never into one CI has already set up.
 
