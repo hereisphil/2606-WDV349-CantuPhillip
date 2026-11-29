@@ -6,8 +6,6 @@ on:
       - dev
       - stage
       - main
-  # Lets staging.yml / production.yml reuse this exact gate before deploying.
-  workflow_call:
   # dependency-update.yml starts this on its own PR branch (GITHUB_TOKEN PRs
   # don't fire pull_request).
   workflow_dispatch:
@@ -29,7 +27,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: dev/memli
+        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout Code
@@ -40,7 +38,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version-file: dev/memli/.nvmrc
+          node-version-file: dev/lingoblack/.nvmrc
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -61,14 +59,14 @@ jobs:
         run: |
           bun run cf-typegen
           git diff --exit-code -- worker-configuration.d.ts apps/api/worker-configuration.d.ts || {
-            echo "::error::Worker types are stale. Run 'bun run cf-typegen' in dev/memli and commit both worker-configuration.d.ts files."
+            echo "::error::Worker types are stale. Run 'bun run cf-typegen' in dev/lingoblack and commit both worker-configuration.d.ts files."
             exit 1
           }
 
       - name: Type Check
         run: bun run typecheck
 
-      # The Worker entry (dev/memli/src/index.ts) is not a Turbo workspace
+      # The Worker entry (dev/lingoblack/src/index.ts) is not a Turbo workspace
       # package, so `turbo typecheck` never sees it. Check it explicitly.
       - name: Type Check (Worker)
         run: bunx tsc --noEmit
@@ -83,7 +81,7 @@ jobs:
       # Regenerating must change nothing: a schema edit without
       # `bun run db:generate` writes a new migration here and fails the job.
       - name: Migrations Match Schema
-        working-directory: dev/memli/apps/api
+        working-directory: dev/lingoblack/apps/api
         run: |
           bun run db:generate
           git diff --exit-code -- drizzle
@@ -101,11 +99,11 @@ jobs:
       # Chromium only — axe covers rendered dashboard a11y that ESLint cannot.
       - name: Install Playwright Chromium
         run: bunx playwright install --with-deps chromium
-        working-directory: dev/memli/apps/web
+        working-directory: dev/lingoblack/apps/web
 
       - name: Accessibility (axe)
         run: bun run test:a11y
-        working-directory: dev/memli/apps/web
+        working-directory: dev/lingoblack/apps/web
         env:
           CI: true
 
@@ -115,12 +113,12 @@ jobs:
         run: bunx wrangler deploy --dry-run --env staging
 
       - name: Wrangler Dry Run (API Staging)
-        working-directory: dev/memli/apps/api
+        working-directory: dev/lingoblack/apps/api
         run: bunx wrangler deploy --dry-run --env staging --outdir "$RUNNER_TEMP/api-staging"
 
       - name: Wrangler Dry Run (Production)
         run: bunx wrangler deploy --dry-run --env=""
 
       - name: Wrangler Dry Run (API Production)
-        working-directory: dev/memli/apps/api
+        working-directory: dev/lingoblack/apps/api
         run: bunx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"

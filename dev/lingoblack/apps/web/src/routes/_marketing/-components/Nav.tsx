@@ -1,0 +1,310 @@
+import type { JSX } from "react"
+import { useState, useEffect, useRef } from "react"
+import { Link, useRouterState } from "@tanstack/react-router"
+import { LayoutDashboard } from "lucide-react"
+import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
+import { Button, buttonVariants } from "@workspace/ui/components/button"
+import { BrandMark } from "@/components/brand-mark"
+import { useHeroCtaInView } from "@/components/hero-cta"
+import { MenuGlyph } from "@/components/menu-glyph"
+import { PlanBadge } from "@/components/plan-badge"
+import { ThemeMenu } from "@/components/theme-control"
+import {
+  headerNav,
+  MarketingLink,
+  scrollWindowToTop,
+} from "@/components/site-nav"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@workspace/ui/components/dropdown-menu"
+import { cn } from "@workspace/ui/lib/utils"
+import { useOptionalViewer } from "@/components/session-provider"
+import type { Viewer } from "@/lib/queries"
+
+const navItemClass =
+  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+
+const mobileNavItemClass =
+  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+
+const NavLinks = ({
+  className,
+  onNavigate,
+}: {
+  className: string
+  onNavigate?: () => void
+}): JSX.Element[] => {
+  return headerNav.map((id) => (
+    <MarketingLink
+      key={id}
+      id={id}
+      className={className}
+      onClick={onNavigate}
+    />
+  ))
+}
+
+function ViewerMenu({
+  viewer,
+  onNavigate,
+}: {
+  viewer: Viewer
+  onNavigate?: () => void
+}): JSX.Element {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Account menu, ${viewer.displayName}`}
+        render={
+          <Button
+            variant="ghost"
+            className="size-11 rounded-full p-0 data-popup-open:bg-muted"
+          />
+        }
+      >
+        <Avatar>
+          <AvatarFallback />
+        </Avatar>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex items-center justify-between gap-2 py-1.5">
+            <span className="truncate text-sm font-medium text-foreground">
+              {viewer.displayName}
+            </span>
+            <PlanBadge plan={viewer.plan} />
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            render={<Link to="/dashboard" onClick={() => onNavigate?.()} />}
+          >
+            <LayoutDashboard aria-hidden="true" />
+            Dashboard
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/**
+ * The account menu for a signed-in learner, a sign-in link otherwise, and
+ * nothing while the session is still loading, so the header doesn't flicker.
+ */
+function AccountSlot({
+  viewer,
+  onNavigate,
+}: {
+  viewer: Viewer | null | undefined
+  onNavigate?: () => void
+}): JSX.Element | null {
+  if (viewer === undefined) return null
+  if (viewer !== null) {
+    return <ViewerMenu viewer={viewer} onNavigate={onNavigate} />
+  }
+  return (
+    <Link
+      to="/signin"
+      onClick={() => onNavigate?.()}
+      className={cn(buttonVariants({ variant: "outline", size: "touch" }))}
+    >
+      Sign in
+    </Link>
+  )
+}
+
+const messages = {
+  browseCourses: "Browse courses",
+} as const
+
+/**
+ * The amber way into the catalog, where every sign-up starts (#198).
+ * `hidden` keeps its space, so Sign in never moves when it comes and goes.
+ */
+function CoursesCta({
+  hidden = false,
+  className,
+  onNavigate,
+}: {
+  hidden?: boolean
+  className?: string
+  onNavigate?: () => void
+}): JSX.Element {
+  return (
+    <Link
+      to="/courses"
+      onClick={() => onNavigate?.()}
+      inert={hidden}
+      aria-hidden={hidden ? true : undefined}
+      className={cn(
+        buttonVariants({ variant: "cta", size: "touch" }),
+        hidden && "invisible",
+        className
+      )}
+    >
+      {messages.browseCourses}
+    </Link>
+  )
+}
+
+export function Nav(): JSX.Element {
+  const viewer = useOptionalViewer()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+  const heroCtaInView = useHeroCtaInView()
+  // One amber button per screen: the catalog and the hero have their own.
+  const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
+
+  useEffect(() => {
+    if (!mobileOpen) return
+
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") {
+        setMobileOpen(false)
+        return
+      }
+
+      if (e.key === "Tab" && headerRef.current) {
+        const focusableElements = Array.from(
+          headerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((element) => element.getClientRects().length > 0)
+
+        if (focusableElements.length === 0) return
+
+        const firstElement = focusableElements[0]
+        const lastElement = focusableElements[focusableElements.length - 1]
+
+        if (e.shiftKey && document.activeElement === firstElement) {
+          e.preventDefault()
+          lastElement.focus()
+        } else if (!e.shiftKey && document.activeElement === lastElement) {
+          e.preventDefault()
+          firstElement.focus()
+        }
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown)
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [mobileOpen])
+
+  useEffect(() => {
+    if (mobileOpen) {
+      const originalStyle = window.getComputedStyle(document.body).overflow
+      document.body.style.overflow = "hidden"
+
+      const scrollBarWidth =
+        window.innerWidth - document.documentElement.clientWidth
+      document.body.style.paddingRight = `${scrollBarWidth}px`
+
+      return () => {
+        document.body.style.overflow = originalStyle
+        document.body.style.paddingRight = ""
+      }
+    }
+  }, [mobileOpen])
+
+  return (
+    <header
+      ref={headerRef}
+      // The page keeps focused elements clear of this sticky bar (globals.css).
+      data-sticky-header=""
+      className={cn(
+        "sticky top-0 z-50 w-full",
+        mobileOpen
+          ? "h-screen overflow-y-auto overscroll-none bg-background"
+          : "bg-background/65 backdrop-blur-sm"
+      )}
+    >
+      {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174).
+          Both sides take what they need, and wrap rather than scroll (#198). */}
+      <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
+        <Link to="/" className="flex" onClick={scrollWindowToTop}>
+          <BrandMark />
+        </Link>
+
+        <div className="flex items-center justify-center gap-1">
+          <NavLinks className={navItemClass} />
+        </div>
+
+        <div className="flex items-center justify-end gap-1">
+          <ThemeMenu placement="topBar" />
+          <AccountSlot viewer={viewer} />
+          {showCoursesCta ? (
+            // Below 1280 px it wraps Sign in to two lines; Courses is in the links.
+            <CoursesCta
+              hidden={heroCtaInView}
+              className="ms-2 hidden xl:inline-flex"
+            />
+          ) : null}
+        </div>
+      </nav>
+
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 lg:hidden">
+        <Link
+          to="/"
+          className="flex min-h-11 items-center"
+          onClick={() => {
+            scrollWindowToTop()
+            setMobileOpen(false)
+          }}
+        >
+          {/* Under 400 px the word would push "Sign in" onto two lines. The hero shows it in full. */}
+          <BrandMark wordClassName="sr-only min-[25rem]:not-sr-only" />
+        </Link>
+
+        <div className="flex items-center gap-1">
+          <ThemeMenu placement="topBar" />
+          <AccountSlot
+            viewer={viewer}
+            onNavigate={() => setMobileOpen(false)}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            // Named like the app's own phone menu; the glyph alone says nothing to a screen reader.
+            aria-label="Navigation menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            <MenuGlyph open={mobileOpen} />
+          </Button>
+        </div>
+      </div>
+
+      {mobileOpen ? (
+        <nav
+          id="mobile-nav"
+          className="flex flex-col gap-1 px-6 py-4 lg:hidden"
+        >
+          <NavLinks
+            className={mobileNavItemClass}
+            onNavigate={() => setMobileOpen(false)}
+          />
+          {/* The open menu covers the hero, so its button is the only amber one. */}
+          {showCoursesCta ? (
+            <CoursesCta
+              className="mt-4 w-full"
+              onNavigate={() => setMobileOpen(false)}
+            />
+          ) : null}
+        </nav>
+      ) : null}
+    </header>
+  )
+}

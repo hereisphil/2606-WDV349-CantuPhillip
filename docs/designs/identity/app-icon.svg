@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <title>LingoBlack</title>
+  <defs>
+    <radialGradient id="ground" cx="50%" cy="46%" r="72%">
+      <stop offset="0" stop-color="#252932" />
+      <stop offset="0.55" stop-color="#101319" />
+      <stop offset="1" stop-color="#030407" />
+    </radialGradient>
+    <filter id="wide" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2.4" />
+    </filter>
+    <filter id="rim" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="0.35" />
+    </filter>
+  </defs>
+  <rect width="180" height="180" fill="url(#ground)" />
+  <g transform="translate(22.8 22.8) scale(4.2)">
+    <path fill="#a5c5ff" fill-opacity="0.5" filter="url(#wide)" d="M16 1 28 16 16 31 4 16Z" />
+    <path fill="none" stroke="#f9fafd" stroke-opacity="0.55" stroke-width="0.6" filter="url(#rim)" d="M16 1 28 16 16 31 4 16Z" />
+    <path fill="#030407" d="M16 1 28 16 16 31 4 16Z" />
+    <path fill="#424854" d="M16 1 4 16 16 12.5Z" />
+    <path fill="#424854" fill-opacity="0.55" d="M16 1 16 12.5 28 16Z" />
+    <path fill="#424854" fill-opacity="0.28" d="M4 16 16 31 16 12.5Z" />
+    <path fill="#fec71d" d="M4 16 16 1 28 16 16 3.6Z" />
+  </g>
+</svg>

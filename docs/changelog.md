@@ -8,6 +8,16 @@
 
 Each week, and/or each major change, I will update this file by summarizing activity and progress made. This changelog is the source of truth for all changes to the app.
 
+## 28 November 2026
+
+### `BRANDING` Memli becomes LingoBlack
+
+The product has a new name: **LingoBlack**, with **Klopodo** ("Klopo"), a blacksmith, as its mascot. "Black" is the black diamond, the sign for an expert run on a ski trail. FluentVine, the earlier planned name, is dropped. Nothing in the app has changed yet: the beta still says Memli until the rename ships.
+
+* The research, the decision record and the six-stage plan are in [`dev/lingoblack/docs/rebranding/`](../dev/lingoblack/docs/rebranding/README.md)
+* Not checked yet: trademarks and social handles. The domain is not bought
+* Refs [#215](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/215)
+
 ## 23 November 2026
 
 ### `RELEASE` The Memli beta is live
@@ -113,7 +123,7 @@ Progress now survives a refresh. `apps/api` is a Hono app on a Cloudflare Worker
 
 ### `SECURITY` Module 3 compliance and security audit
 
-Audited the API against the OWASP Top 10 and wrote down what it enforces in [`dev/memli/docs/security.md`](../dev/memli/docs/security.md). Research notes: [`docs/research/R9-Notes.md`](./research/R9-Notes.md).
+Audited the API against the OWASP Top 10 and wrote down what it enforces in [`dev/lingoblack/docs/security.md`](../dev/lingoblack/docs/security.md). Research notes: [`docs/research/R9-Notes.md`](./research/R9-Notes.md).
 
 * **Tighter input checks.** JSON bodies must be sent as `application/json`, which a cross-site form can't do. The `:courseId` path param goes through a schema too, and every id is capped at 64 characters.
 * **Safer mnemonics.** Story parts, alt text and names have max lengths, and a picture must be a path on Memli's own origin, so `javascript:`, `data:` and other hosts are refused.
@@ -184,7 +194,7 @@ Replaced the `359 MS 1` plan with a short summary of what landed: `Section`, `He
 
 ### `DX` Reset `@workspace/core`; adopt FSRS (`ts-fsrs`)
 
-Cleared premature hand-rolled SM-2 scaffolding from `packages/core` (nothing in `apps/web` imported it yet). Left a plan-only README: wrap [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) inside `@workspace/core` when MS 3 needs grading. Aligned `dev/memli/docs/`, root course docs, and Cursor rules.
+Cleared premature hand-rolled SM-2 scaffolding from `packages/core` (nothing in `apps/web` imported it yet). Left a plan-only README: wrap [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) inside `@workspace/core` when MS 3 needs grading. Aligned `dev/lingoblack/docs/`, root course docs, and Cursor rules.
 
 * Refs [#130](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/130)
 
@@ -198,7 +208,7 @@ Added `## Change Order` sections to [`docs/ProjectProposal.md`](./ProjectProposa
 
 * **Weeks 1–3 (`359 MS 1`–`359 MS 3`)** focus entirely on the core language-learning prototype: reusable `<Section>`, `<Heading>`, and `<Text>` primitives in `@workspace/ui` (#105), a temporary `/signin` Prototype Mode bypass with a seeded test user (`usr_prototype_01`) via `useViewer()` (#110), the `/dashboard` shell and deck grid (#45–#47), the `/study/$courseId` flashcard & mnemonic session UI (#48–#51), and persistent FSRS review tracking via Hono + Drizzle + Cloudflare D1 (#106, #112) — SRS scheduler decision later recorded as `ts-fsrs` in `@workspace/core` (#130).
 * **Week 4 (`359 MS 4`)** replaces the prototype bypass with real Better Auth Email/Password (#108) and Google OAuth / Passkeys (#107), gates `TanStackRouterDevtools` to development only (#113), and promotes the verified Beta release (`dev → stage → main`, #114–#115).
-* Removed unused WDV349 boilerplate directories (`dev/portfolio/` and `.github/ISSUE_TEMPLATE/`) and updated repository and monorepo documentation (`README.md`, `dev/memli/docs/`, `.cursor/rules/`).
+* Removed unused WDV349 boilerplate directories (`dev/portfolio/` and `.github/ISSUE_TEMPLATE/`) and updated repository and monorepo documentation (`README.md`, `dev/lingoblack/docs/`, `.cursor/rules/`).
 
 ***
 
@@ -213,7 +223,7 @@ Pull requests into `dev`, `stage`, and `main` now run a `validate` check (`.gith
 
 ### `SECURITY` Ready for a public repo
 
-The root README now leads with Memli and no longer includes a student number. Staging basic-auth credentials stay in Cloudflare only: `dev/memli/.cf` is untracked and gitignored, and this changelog no longer points at it.
+The root README now leads with Memli and no longer includes a student number. Staging basic-auth credentials stay in Cloudflare only: `dev/lingoblack/.cf` is untracked and gitignored, and this changelog no longer points at it.
 
 ***
 
@@ -237,7 +247,7 @@ Brought the hero to eye level, enlarged the type, added a secondary call to acti
 
 ### `DOCUMENTATION` Product decisions written down
 
-Added roadmap, architecture, product UX, i18n, and mobile notes under `dev/memli/docs/`, plus short Cursor rules so later work follows those decisions instead of re-deciding them in chat.
+Added roadmap, architecture, product UX, i18n, and mobile notes under `dev/lingoblack/docs/`, plus short Cursor rules so later work follows those decisions instead of re-deciding them in chat.
 
 ### `DX` Merged branches delete themselves
 
@@ -303,7 +313,7 @@ Added `@workspace/eslint-config` and applied it to `web` and `ui`, including exp
 
 Added HTTP Basic Auth in front of the **staging** environment so pre-release builds stay private. Production is unaffected and remains publicly accessible.
 
-* Added a zero-dependency Cloudflare Worker guard at `dev/memli/src/index.ts` that intercepts staging requests and prompts for credentials before serving the Vite build.
+* Added a zero-dependency Cloudflare Worker guard at `dev/lingoblack/src/index.ts` that intercepts staging requests and prompts for credentials before serving the Vite build.
 * Updated `wrangler.jsonc` to register the Worker entrypoint, add the `ASSETS` binding, and scope `run_worker_first: true` to the staging environment so the guard runs *before* static assets are served (the default serves assets first and would bypass the gate).
 * Credentials live only as Cloudflare secrets (`BASIC_AUTH_USER` / `BASIC_AUTH_PASS`). They are not stored in the repository.
 
@@ -311,7 +321,7 @@ Added HTTP Basic Auth in front of the **staging** environment so pre-release bui
 
 Rebranded the entire web app from **Mnemno** to **Memli**. The name change had been flagged as likely in the README, and this resolves it.
 
-* Renamed the monorepo directory from `dev/mnemno` to `dev/memli`.
+* Renamed the monorepo directory from `dev/mnemno` to `dev/lingoblack`.
 * Updated all user-facing brand text across the UI (nav, footer, sign-in, about page, page title, copyright).
 * Updated the root package name and Cloudflare Worker names (`memli` / `memli-staging`) in `wrangler.jsonc`. Live URLs become [memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/) and [memli-staging.thereisphil.workers.dev](https://memli-staging.thereisphil.workers.dev/) on next deploy.
 * Refreshed the root README with the new name, paths, and URLs.

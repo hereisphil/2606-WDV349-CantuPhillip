@@ -92,7 +92,7 @@ Architecturally, instead of relying on traditional slow-booting stacks, Mnemno u
 
 ### 1. Confirmation of Project Scope
 
-I confirm that this **Project Proposal** ([`docs/ProjectProposal.md`](./ProjectProposal.md)) and the companion **Tech Stack** specification ([`docs/TechStack.md`](./TechStack.md)) accurately summarize the core vision, target audience, and edge-native architecture of the application (originally drafted as **Mnemno**, rebranded in code to **Memli** under [`dev/memli/`](../dev/memli/), with a planned public release brand of **FluentVine**). To guarantee a complete, high-quality interactive **Prototype and MVP** over the next four weeks, I am proposing targeted adjustments to feature sequencing and scope as detailed in **Section 3** below.
+I confirm that this **Project Proposal** ([`docs/ProjectProposal.md`](./ProjectProposal.md)) and the companion **Tech Stack** specification ([`docs/TechStack.md`](./TechStack.md)) accurately summarize the core vision, target audience, and edge-native architecture of the application (originally drafted as **Mnemno**, rebranded in code to **Memli** under [`dev/lingoblack/`](../dev/lingoblack/), with a planned public release brand of **FluentVine**). To guarantee a complete, high-quality interactive **Prototype and MVP** over the next four weeks, I am proposing targeted adjustments to feature sequencing and scope as detailed in **Section 3** below.
 
 ### 2. Estimate of Work Remaining
 
@@ -100,7 +100,7 @@ Roughly **35% of the foundational work is complete** from Month 1 (WDV349) and p
 
 * **Already Completed (~35%):**
   * **Design & UX Foundations:** Low-fidelity wireframes ([`docs/designs/wires/wireframe.md`](./designs/wires/wireframe.md)), visual Style Tile ([`docs/designs/style-tile/StyleTile.md`](./designs/style-tile/StyleTile.md)), and high-fidelity interactive Figma prototype ([`docs/designs/prototypes/prototype.md`](./designs/prototypes/prototype.md)).
-  * **Monorepo & Deployment Pipeline:** Turborepo + Bun workspace (`dev/memli`), automated GitHub Actions verification (`.github/workflows/verify.yml`), and live Cloudflare Workers deployments for Staging (`memli-staging.thereisphil.workers.dev` behind HTTP Basic Auth) and Production (`memli.thereisphil.workers.dev`).
+  * **Monorepo & Deployment Pipeline:** Turborepo + Bun workspace (`dev/lingoblack`), automated GitHub Actions verification (`.github/workflows/verify.yml`), and live Cloudflare Workers deployments for Staging (`memli-staging.thereisphil.workers.dev` behind HTTP Basic Auth) and Production (`memli.thereisphil.workers.dev`).
   * **Marketing Site, Static Auth UI & Domain Package Plan:** Responsive marketing landing page (`/`), `/signin` form UI with shared Zod schemas (`@workspace/schemas`), and a plan-only `@workspace/core` stub documenting an FSRS (`ts-fsrs`) wrapper for MS 3 (#130) — premature hand-rolled SM-2 scaffolding was removed.
 * **Work Remaining (~65% — 4 Weekly Milestones):**
   * **Week 1 — `359 MS 1 [Design Primitives + Prototype Bypass + App Shell]` (Due Nov 2):**
@@ -129,12 +129,12 @@ Roughly **35% of the foundational work is complete** from Month 1 (WDV349) and p
    * **Change:** For the 4-week prototype/MVP, **Use Case 1** (*Studying an Existing Lesson via the SRS Loop with Visual & Story Mnemonics*) is the primary deliverable. Flashcards will ship with rich pre-seeded visual mnemonic images and association stories stored in D1/static assets ([#50](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/50), [#112](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/112)), while live client-side image compression and Backblaze B2 bucket uploads (**Use Case 2**) are deferred until after the core SRS persistence loop is complete.
    * **Rationale:** Guarantees learners can experience mnemonic-powered spaced repetition immediately without blocking the prototype on third-party object storage upload pipelines.
 4. **Brand Evolution & Repository Streamlining:**
-   * **Change:** Documented the transition from **Mnemno** to **Memli** (`dev/memli`) with a planned future rebrand to **FluentVine** ([`dev/memli/docs/roadmap.md`](../dev/memli/docs/roadmap.md)), and removed unused WDV349 boilerplate directories (`dev/portfolio/` and `.github/ISSUE_TEMPLATE/`).
+   * **Change:** Documented the transition from **Mnemno** to **Memli** (`dev/lingoblack`) with a planned future rebrand to **FluentVine** ([`dev/lingoblack/docs/roadmap.md`](../dev/lingoblack/docs/roadmap.md)), and removed unused WDV349 boilerplate directories (`dev/portfolio/` and `.github/ISSUE_TEMPLATE/`).
 
 ### Supplemental Links & Research References
 
-* **Product & Architecture Decision Docs:** [`dev/memli/docs/roadmap.md`](../dev/memli/docs/roadmap.md) · [`dev/memli/docs/architecture.md`](../dev/memli/docs/architecture.md) · [`dev/memli/docs/product-ux.md`](../dev/memli/docs/product-ux.md) · [`dev/memli/docs/i18n.md`](../dev/memli/docs/i18n.md)
+* **Product & Architecture Decision Docs:** [`dev/lingoblack/docs/roadmap.md`](../dev/lingoblack/docs/roadmap.md) · [`dev/lingoblack/docs/architecture.md`](../dev/lingoblack/docs/architecture.md) · [`dev/lingoblack/docs/product-ux.md`](../dev/lingoblack/docs/product-ux.md) · [`dev/lingoblack/docs/i18n.md`](../dev/lingoblack/docs/i18n.md)
 * **Course Research Logs:** [R1 — Feature Branch Workflow](./research/R1-Notes.md) · [R2 — Application Structure & Wireframing](./research/R2-Notes.md) · [R3 — Style & Visual Identity](./research/R3-Notes.md) · [R4 — Design Theory & UX Engineering](./research/R4-Notes.md) · [R5 — Production Planning, APIs & Components](./research/R5-Notes.md) · [R6 — Preparing for Alpha](./research/R6-Notes.md)
-* **Algorithm & Domain Reference:** FSRS (Free Spaced Repetition Scheduler) via [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs), wrapped by `@workspace/core` when MS 3 restores the package — plan in [`dev/memli/packages/core/README.md`](../dev/memli/packages/core/README.md) (#130)
+* **Algorithm & Domain Reference:** FSRS (Free Spaced Repetition Scheduler) via [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs), wrapped by `@workspace/core` when MS 3 restores the package — plan in [`dev/lingoblack/packages/core/README.md`](../dev/lingoblack/packages/core/README.md) (#130)
 * **Project Tracking:** [GitHub Milestones (`359 MS 1`–`359 MS 4`)](https://github.com/hereisphil/2606-WDV349-CantuPhillip/milestones) · [Capstone Project Board](https://github.com/users/hereisphil/projects/1/views/1) · [Changelog](./changelog.md)
 

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- The .ico is the one Google reads. The SVG follows the browser's light or dark theme. Sources: docs/designs/identity. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Both themes are supported, so the browser can style scrollbars and form controls before the CSS loads. -->
+    <meta name="color-scheme" content="light dark" />
+    <!-- Browser toolbar color. data-light and data-dark are the page background (--background) in each theme. -->
+    <meta
+      name="theme-color"
+      content="#f1f3f9"
+      data-light="#f1f3f9"
+      data-dark="#101319"
+    />
+    <title>LingoBlack</title>
+    <!--
+      Sets the theme class before the first paint, so a dark-mode visitor never
+      sees a flash of the light page. Same storage key and rules as
+      src/components/theme-provider.tsx, which takes over once React loads.
+    -->
+    <script>
+      ;(function () {
+        var stored = null
+        try {
+          stored = localStorage.getItem("theme")
+        } catch (error) {
+          // Storage can be blocked. Fall back to the device setting.
+        }
+        var prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches
+        var theme =
+          stored === "dark" || (stored !== "light" && prefersDark)
+            ? "dark"
+            : "light"
+        var root = document.documentElement
+        root.classList.add(theme)
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) {
+          meta.setAttribute("content", meta.getAttribute("data-" + theme))
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
