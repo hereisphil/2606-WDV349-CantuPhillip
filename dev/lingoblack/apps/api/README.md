@@ -399,7 +399,7 @@ A code is a contract. Adding one is safe. Renaming or removing one breaks every 
 
 ## Database: D1 + Drizzle
 
-D1 is Cloudflare's database, and it is SQLite. Locally, `wrangler` keeps it in a file under `.wrangler/state` (gitignored), and `wrangler dev` hands it to the Worker as `env.DB`. Staging uses `memli-staging` on Cloudflare (`env.staging` in [`wrangler.jsonc`](./wrangler.jsonc)). Production has no database yet.
+D1 is Cloudflare's database, and it is SQLite. Locally, `wrangler` keeps it in a file under `.wrangler/state` (gitignored), and `wrangler dev` hands it to the Worker as `env.DB`. Staging uses `lingoblack-staging` and production `lingoblack-production` on Cloudflare (`env` in [`wrangler.jsonc`](./wrangler.jsonc)). Until 2026-11-28 they were `lingoblack-staging` and `lingoblack-production` (#215).
 
 [Drizzle](https://orm.drizzle.team/) describes the tables in TypeScript ([`src/db/schema.ts`](./src/db/schema.ts)) and writes the SQL migrations from them. Wrangler applies the migrations.
 
@@ -552,7 +552,7 @@ Running it again is safe. Every row is an upsert by id, so an unchanged file cha
 
 **Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
 
-**Production** is `memli-production` (#114). Import a course to staging first and check it there; the prototype seed never goes to production.
+**Production** is `lingoblack-production` (#114). Import a course to staging first and check it there; the prototype seed never goes to production.
 
 ### Changing the schema
 
@@ -636,14 +636,14 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `bun run typecheck`          | `tsc --noEmit` with the generated Workers types                                                                        |
 | `bun run lint`               | ESLint                                                                                                                 |
 | `bun run build`              | `wrangler deploy --dry-run`: bundles the Worker and uploads nothing. It fails if an import cannot run on Workers.      |
-| `bun run db:migrate:staging` | Apply new migrations to `memli-staging`. The staging deploy runs it first                                              |
-| `bun run db:migrate:production` | Apply new migrations to `memli-production`. The production deploy runs it first |
-| `bun run db:seed:staging`    | Seed `memli-staging`. Run by hand after changing the seed; deploys don't                                               |
+| `bun run db:migrate:staging` | Apply new migrations to `lingoblack-staging`. The staging deploy runs it first                                              |
+| `bun run db:migrate:production` | Apply new migrations to `lingoblack-production`. The production deploy runs it first |
+| `bun run db:seed:staging`    | Seed `lingoblack-staging`. Run by hand after changing the seed; deploys don't                                               |
 | `bun run db:create-invites --count <n>` | Make invite codes in the local database, or `--target staging --yes`. Prints each once. See "Invite codes" |
 | `bun run db:invites` | Count the invite codes left, list who claimed which, or `--revoke <code>`. See "Invite codes" |
 | `bun run db:import-course <file>` | Import a course file into the local database, or `--target staging --yes` / `--target production --yes`. See "Importing a course" |
-| `bun run deploy:staging`     | Deploy `memli-api-staging`. The staging deploy runs it before the gate Worker                                          |
-| `bun run deploy:production` | Deploy `memli-api-production`. The production deploy runs it before the gate Worker |
+| `bun run deploy:staging`     | Deploy `lingoblack-api-staging`. The staging deploy runs it before the gate Worker                                          |
+| `bun run deploy:production` | Deploy `lingoblack-api-production`. The production deploy runs it before the gate Worker |
 
 ## Rules
 

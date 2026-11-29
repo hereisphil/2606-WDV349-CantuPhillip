@@ -35,7 +35,7 @@ Four facts shape the order of this plan. Each one is a gate.
 | --- | --- | --- |
 | Nothing is measured. There is no analytics yet | Any campaign. A post that can't be measured can't be judged | #211 |
 | A shared link shows a blank card. Link previews read the first HTML, and LingoBlack's has no title, description or image ([seo.md](./seo.md)) | Any post that carries a link | #212, Stage 1 for a default card, Stage 2 for one per page |
-| The address is `memli.thereisphil.workers.dev` until `lingoblack.com` is live (Stage 5 of [rebranding/](./rebranding/plan.md)) | Anything printed, any listing, any handle that is hard to rename | #175 and the rename in #215 |
+| The address is `lingoblack.com` from the move in Stage 5 of [rebranding/](./rebranding/plan.md); the old `workers.dev` one redirects for 30 days | Anything printed, any listing, any handle that is hard to rename | #175 and the rename in #215 |
 | Sign-up is invite-only (#191) | Launch sites that expect anyone to be able to try the product | Opening sign-up, or #193 |
 
 So marketing starts quietly. Posts that stand on their own can begin now. Posts that send people to LingoBlack wait for the first two gates. Print and listings wait for the third. Launch sites wait for the fourth.

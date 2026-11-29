@@ -300,7 +300,7 @@ Announced 2026-11-25. One toggle gives a site a search endpoint that an AI agent
 
 What that means for LingoBlack:
 
-- **The plan isn't the blocker. The domain is.** The feature is on the Free plan. It needs a Cloudflare zone, and `memli.thereisphil.workers.dev` isn't one. It waits on #175, like Search Console's Domain property and everything printed.
+- **The plan isn't the blocker. The domain is.** The feature is on the Free plan. It needs a Cloudflare zone, which `lingoblack.com` is since the move in #215. Turning it on waits on #175, like Search Console's Domain property and everything printed.
 - **Moving to Workers Paid (5 USD a month) doesn't unlock it** and isn't needed for it. Paid removes the crawl limit of 500 pages a day, which LingoBlack is nowhere near, and it is where overage starts being billed. Markdown for Agents is a different thing again: it needs the Pro plan on the zone, not Workers Paid.
 - **It could read LingoBlack before #178 does,** if "Rendered sites" mode works on the app. That is to try.
 - **It needs something worth retrieving.** It indexes public pages. Until course pages show their mnemonics and the guides exist (#212), the index is a few sentences.

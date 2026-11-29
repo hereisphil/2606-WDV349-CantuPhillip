@@ -357,7 +357,7 @@ Being named, cited and described correctly in those answers has its own plan: [a
 
 - **Reddit.** The audience's own search engine. Reddit reported over 75 million people a week using its search (Q3 2025), and its threads fill Google's "Discussions and forums" block. The plan is to take part as a learner, answer questions about mnemonics and spaced repetition, and say plainly that I build LingoBlack when it comes up. Each subreddit's self-promotion rule gets read in its sidebar first. r/languagelearning, the largest, is reported to allow a creator's own content less than once a month.
 - **Listings.** AlternativeTo is the first DuckDuckGo result for "memrise alternative". Getting LingoBlack listed there as an alternative to Memrise and Anki puts it on a page that already ranks.
-- **Both wait for the real domain.** Every link earned for `memli.thereisphil.workers.dev` has to be carried over by a redirect later.
+- **Both point at `lingoblack.com`.** The old `memli.thereisphil.workers.dev` redirects there, path and all, for 30 days after the move (#215), so no link is earned for it.
 
 ---
 
@@ -443,7 +443,7 @@ Monthly, with the analytics review. Compare the keyword list against the real qu
 ## Limits and dependencies
 
 - **#178 (rendering).** Until public pages arrive as HTML, only Google reads LingoBlack's content. Stage 2 gets the metadata out, not the page.
-- **The domain (#175).** `memli.thereisphil.workers.dev` can be indexed, but it isn't the address to promote. Off-site work waits.
+- **The domain (#175).** `lingoblack.com` is the address to promote, once the move in #215 is live.
 - **The brand.** Decided on 2026-11-28: LingoBlack (#215). Google answers "lingoblack" with "Did you mean" today and lists unrelated products, so the brand search is not ours yet ([rebranding/research.md](./rebranding/research.md)). The rename ships before Stage 4's off-site work.
 - **Invite-only sign-up (#191).** Search visitors can browse but not join. During the beta, the goal of SEO is to be indexed and to learn which keywords work, not sign-ups. #193 (study a course's first words before signing up) would give a search visitor something to do.
 - **No volumes yet.** The keyword list is built on autocomplete, not numbers. The first monthly review may change it.

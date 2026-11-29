@@ -23,7 +23,7 @@ import {
 /** The guards around sign-in from docs/security.md: limits, origin, cookies. */
 
 const now = new Date("2026-11-17T12:00:00.000Z")
-const STAGING_ORIGIN = "https://memli-staging.thereisphil.workers.dev"
+const STAGING_ORIGIN = "https://lingoblack-staging.thereisphil.workers.dev"
 
 const learner = {
   name: "Ana",

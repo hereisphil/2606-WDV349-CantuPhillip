@@ -1,6 +1,6 @@
 # LingoBlack
 
-> **Memli is now LingoBlack**, with Klopo the blacksmith as its mascot. The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./dev/lingoblack/docs/rebranding/README.md) (#215). The addresses below still say memli until the app moves to `lingoblack.com`.
+> **Memli is now LingoBlack**, with Klopo the blacksmith as its mascot. The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./dev/lingoblack/docs/rebranding/README.md) (#215). The old `memli` addresses redirect to the new ones.
 
 **LingoBlack** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
 
@@ -13,14 +13,14 @@ I started this as my Full Sail University Web Development capstone. Research and
 
 | Environment | URL |
 | --- | --- |
-| **Staging** | [memli-staging.thereisphil.workers.dev](https://memli-staging.thereisphil.workers.dev/) |
-| **Production** | [memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/) |
+| **Staging** | [lingoblack-staging.thereisphil.workers.dev](https://lingoblack-staging.thereisphil.workers.dev/) |
+| **Production** | [lingoblack.com](https://lingoblack.com/) |
 
 > **Note:** Staging asks for a password before it serves the app. Those credentials are Cloudflare secrets, not files in this repo. Production is public.
 
 ### Try the beta
 
-Open **Courses** on [production](https://memli.thereisphil.workers.dev/courses) to browse Spanish Starter and French Starter, no account needed. To study, pick a course, tap **Start learning**, and create an account. The beta is invite-only, so sign-up asks for an invite code; ask me for one.
+Open **Courses** on [production](https://lingoblack.com/courses) to browse Spanish Starter and French Starter, no account needed. To study, pick a course, tap **Start learning**, and create an account. The beta is invite-only, so sign-up asks for an invite code; ask me for one.
 
 In a session you see a word, type what it means, and press Enter. LingoBlack tells a typo apart from a miss, shows a community mnemonic when you need one, and asks how it went in plain words. FSRS decides when each word comes back, and your progress waits on the dashboard.
 

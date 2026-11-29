@@ -9,9 +9,9 @@ export const apiDir = resolve(import.meta.dirname, "../..")
 
 /** Each target's database, as `wrangler d1 execute` names it. */
 export const targets = {
-  local: ["memli", "--local"],
-  staging: ["memli-staging", "--env", "staging", "--remote"],
-  production: ["memli-production", "--env", "production", "--remote"],
+  local: ["lingoblack", "--local"],
+  staging: ["lingoblack-staging", "--env", "staging", "--remote"],
+  production: ["lingoblack-production", "--env", "production", "--remote"],
 } as const
 export type Target = keyof typeof targets
 

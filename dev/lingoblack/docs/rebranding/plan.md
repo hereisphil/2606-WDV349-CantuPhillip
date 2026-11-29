@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 4 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app, and the code says it too. Stage 5 (Cloudflare) is next. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 4 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app, and the code says it too. Stage 5's config is done and its databases exist; the cutover waits for the owner's review. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/lingoblack/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 
@@ -185,46 +185,65 @@ Reached 2026-11-28, in seven commits on the #215 branch. What `git grep -i memli
 | Sentences about the rename itself: this folder, the docs index, the roadmap, `course-files.md` | History |
 | `docs/` at the repository root | The dated course record (see "What does not change") |
 
+Stage 5's config then renamed the first two rows. What it adds instead is on purpose: `src/old-address/`, which has to deploy as the old `memli` Workers, and the cutover steps below, which name the old databases they copy from. Both go after 30 days.
+
 A scheduled dependency update pull request touches paths under the app folder. Merge or close it before this stage, and expect the next one to be clean.
 
 ### Stage 5: Cloudflare, with the domain (#175)
 
 Staging goes first and proves every step, the database move included.
 
-**Config, in one pull request**
+**Where it stands, 2026-11-28.** Steps 1 to 3 are done on the #215 branch, and the two new databases exist, empty. Nothing is deployed. CI deploys when the branch reaches `stage` (staging) or `main` (production), and the owner reviews it before that. Everything from step 4 is the cutover.
 
-1. In both `wrangler.jsonc` files: `memli` becomes `lingoblack`, `memli-staging` becomes `lingoblack-staging`, `memli-api` becomes `lingoblack-api`, and the service bindings point at `lingoblack-api-production` and `lingoblack-api-staging`.
-2. Create the new databases with `wrangler d1 create lingoblack-staging` and `wrangler d1 create lingoblack-production`, and put their names and new ids in `apps/api/wrangler.jsonc`. The local database becomes `lingoblack`.
-3. Update the step names and the `wrangler d1 migrations apply` targets in `staging.yml` and `production.yml`, and regenerate the Worker types.
-    - **The rest of the old names Stage 4 left:** the `db:*` scripts in `apps/api/package.json`, `apps/api/src/scripts/d1.ts`, the staging origin in `apps/api/src/lib/auth-guards.test.ts`, and the addresses and Worker names in the READMEs and in `security.md`, `seo.md`, `aeo.md` and `marketing.md`. Then `git grep -i memli` outside `docs/` should find only the rename's own history.
+**One rule for the cutover.** CI applies migrations to the new database on every deploy. So each environment's data is copied in *before* its merge: into an empty database, never into one CI has already set up.
+
+**Config, in the #215 pull request (done)**
+
+1. **Workers.** The gate is `lingoblack` and `lingoblack-staging`, bound to `lingoblack-api-production` and `lingoblack-api-staging`. Production answers only on `lingoblack.com`, a custom domain in `wrangler.jsonc`, with no `workers.dev` address, so sign-in has one origin. Staging stays at `lingoblack-staging.thereisphil.workers.dev`.
+2. **Databases.** `lingoblack-staging` (`9116d13f-…`) and `lingoblack-production` (`14ca7463-…`) were made with `wrangler d1 create --location enam`, the old databases' region, and are in `apps/api/wrangler.jsonc` with the new `BETTER_AUTH_URL` values. The local database is `lingoblack`, on the same local state, so nothing local is lost.
+3. **Everything that names them:** the workflow steps, the `db:*` scripts, `src/scripts/d1.ts`, the Worker types, a test, the READMEs and the docs. [`src/old-address/`](../../src/old-address/index.ts) is a small Worker that stands in for the old addresses: a "moving" page that also stops writes, then a permanent redirect that keeps the path. Each `wrangler deploy --dry-run` passes.
+
+**Before the first deploy (owner)**
+
+- **The CI token.** `CLOUDFLARE_API_TOKEN` needs **Zone, Workers Routes, Edit** on `lingoblack.com`, on top of Workers Scripts Edit and D1 Edit. Without it the production deploy can't attach the domain, and fails.
+- **The secrets are the owner's to set.** Their values never pass through the assistant. Cloudflare never shows a secret again, so "the same value" means the one in the password manager. If it is lost, a new long random value is fine: passwords are hashed without it, and a new secret only signs everyone out, which the new address does anyway.
 
 **Staging cutover**
 
-4. Export the old database: `wrangler d1 export memli-staging --remote --output=staging.sql`. Keep the file out of the repository: it holds accounts.
-5. Import it: `wrangler d1 execute lingoblack-staging --remote --file=staging.sql`.
-6. Compare the two: the row count of every table, and `wrangler d1 migrations list` showing nothing pending on the new one. If the migrations table did not come across, stop and work out why before going further.
-7. Deploy the API Worker, then the gate, as the workflow already orders them. This creates new Workers. It does not rename the old ones.
-8. Set the secrets again: `BETTER_AUTH_SECRET` on the API Worker (the **same value** as before), and `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` on the gate.
-9. Point `BETTER_AUTH_URL` at the new staging address and verify: the password prompt, sign-in with an existing account, a study session that shows earlier progress, and the security checks in `docs/StagingVerification.md`.
-10. Delete the old staging API Worker, or remove its cron, so the nightly job does not run twice.
+4. **Secrets on the new staging Workers.** `wrangler secret put` on a Worker that doesn't exist yet creates it, so this can come first:
+
+   From the repository root:
+
+   ```bash
+   (cd dev/lingoblack/apps/api && bunx wrangler secret put BETTER_AUTH_SECRET --env staging)
+   (cd dev/lingoblack && bunx wrangler secret put BASIC_AUTH_USER --env staging)
+   (cd dev/lingoblack && bunx wrangler secret put BASIC_AUTH_PASS --env staging)
+   ```
+
+5. **Export** the old database, from `dev/lingoblack/apps/api`, to a folder outside the repository, because the file holds accounts: `bunx wrangler d1 export memli-staging --remote --output=<outside>/staging.sql`.
+6. **Import** it into the empty new one: `bunx wrangler d1 execute lingoblack-staging --remote --file=<outside>/staging.sql`.
+7. **Compare.** The row count of every table on both, and `bunx wrangler d1 migrations list lingoblack-staging --remote --env staging`, which should list only `0011_klopo_author` as pending. If `d1_migrations` did not come across, stop: CI would run every migration from `0000` on top of the data.
+8. **Merge to `stage`.** CI applies `0011`, deploys `lingoblack-api-staging`, then `lingoblack-staging`. These are new Workers. The old ones keep serving.
+9. **Verify** at the new address: the password prompt, sign-in with an existing account, a study session that shows earlier progress, and the checks in `docs/StagingVerification.md`. Then re-import both starter courses (`bun run db:import-course courses/<file>.json --target staging --yes`), so their source, attribution and author say LingoBlack and Klopo.
+10. **The old staging address redirects:** `bunx wrangler deploy -c src/old-address/wrangler.jsonc --env staging`, from `dev/lingoblack`.
 
 **Production cutover, in a quiet hour**
 
-11. **Stop writes.** Replace the old `memli` gate Worker's code with a short "we are moving, back in a few minutes" page. From here no learner can change the old database.
-12. Export `memli-production`, import into `lingoblack-production`, and compare as in step 6.
-13. Deploy `lingoblack-api-production`, set `BETTER_AUTH_SECRET` to the same value, then deploy `lingoblack`.
-14. Attach `lingoblack.com` to the gate Worker as a custom domain, set `BETTER_AUTH_URL` to `https://lingoblack.com`, and verify with a real account: sign in, see the dashboard's numbers, finish a session.
-15. **Redirect the old address.** Replace the "moving" page with a permanent redirect to `lingoblack.com`, keeping the path. Leave it for 30 days.
-16. Remove the old production API Worker's cron.
-17. **Re-import the two starter courses** on staging and production, so their stored source and attribution say LingoBlack. Migration `0011_klopo_author` must have run first, which the deploy does: the import refuses to overwrite a mnemonic whose author is not `usr_klopo`.
+11. **Stop writes.** `bunx wrangler deploy -c src/old-address/wrangler.jsonc` puts the "moving" page on the old `memli` Worker. From here no learner can change the old database.
+12. **Copy the data** as in steps 5 to 7: export `memli-production`, import into `lingoblack-production`, compare.
+13. **Production's secret:** `bunx wrangler secret put BETTER_AUTH_SECRET --env production`, from `dev/lingoblack/apps/api`.
+14. **Merge to `main`.** CI applies `0011`, deploys `lingoblack-api-production`, then `lingoblack` with `lingoblack.com` attached. Verify with a real account: sign in, see the dashboard's numbers, finish a session.
+15. **Redirect the old address:** `bunx wrangler deploy -c src/old-address/wrangler.jsonc --env redirect`. Every old link lands on the same page at `lingoblack.com`.
+16. **Re-import the two starter courses** on production, as in step 9. The import refuses to overwrite a mnemonic whose author is not `usr_klopo`, so it only works after `0011`.
     - **Accounts made while testing.** The local database has sign-ups from browser checks at `@memli.test` (`verify-…`, `audit-…`, `invite-check`). Count any on staging and production. The owner decides whether to delete them; the migration leaves them, because an address is how someone signs in.
+17. **Invite links.** New invites print the new address. Codes already sent still work, because the data moved with them.
 18. **Tell the beta learners:** the new address, and that they sign in again with the same email and password. There is no email service yet (#175), so this goes out the way the invites did.
 
 **After 30 days**
 
-19. Delete the four old Workers and the two old databases.
+19. Delete the four old Workers (`memli`, `memli-staging`, `memli-api-staging`, `memli-api-production`), the two old databases, and `src/old-address/`. Until then the old API Workers' nightly crons clean only the old databases, which is harmless.
 
-Exit: `https://lingoblack.com` serves production from `lingoblack-production`, staging is on its new address and database, the old address redirects, and no cron runs twice.
+Exit: `https://lingoblack.com` serves production from `lingoblack-production`, staging is on its new address and database, and both old addresses redirect.
 
 ### Stage 6: off the site
 
@@ -273,7 +292,7 @@ If the dashboard does offer a rename that keeps a Worker's secrets, Stage 5 gets
 | 1, 3, 4 | Revert the pull request. Nothing outside the repository changed |
 | 2 | The old `BrandMark` is one revert away |
 | 5, before the redirect | The old Workers are still running on the old address with their secrets. Point the workflows back and redeploy |
-| 5, after the redirect | Redeploy the old gate Worker's real code from the commit before step 7. This is why the old Workers stay for 30 days |
+| 5, after the redirect | Redeploy the old gate Worker's real code from the last commit before Stage 5's config (`ca1dac7`). This is why the old Workers stay for 30 days |
 | 5, the database move | The old databases are untouched until deleted. Point the binding back at them and redeploy. Anything written to the new database since the move is lost, so decide within the first hour, while the only writes are the verification account's |
 
 ---
