@@ -202,9 +202,10 @@ Staging goes first and proves every step, the database move included.
 | Passwords | Copied accounts keep theirs. Better Auth stores `salt:scrypt(password, salt)`, with no part for `BETTER_AUTH_SECRET` |
 | Data | Klopo holds the 20 starter mnemonics on both, and no row on either says Memli. Neither database has `@memli.test` accounts: those were only ever local |
 
-Two things the plan didn't foresee:
+Three things the plan didn't foresee:
 
 - **`main` was ahead of `stage`.** The last two releases were merged outside a pull request, and `main` requires branches to be up to date, so the release couldn't merge. #221 merged `main` into `stage` without changing a file, as #203 had before.
+- **A custom domain doesn't force HTTPS, and `www` doesn't exist by itself.** The closing review found `http://lingoblack.com` serving the app unencrypted, and no `www`. The owner turned on Always Use HTTPS and added the `www` record and redirect rule the same day ([security.md](../security.md), "Origin and exposure").
 - **A machine that looked up `lingoblack.com` before it existed keeps the empty answer for a while.** Cloudflare and public resolvers had the address at once. On macOS, `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder` clears it.
 
 **One rule for the cutover.** CI applies migrations to the new database on every deploy. So each environment's data is copied in *before* its merge: into an empty database, never into one CI has already set up.
