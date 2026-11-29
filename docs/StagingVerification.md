@@ -15,7 +15,7 @@ Module 4 (`359 MS 4`), issue [#114](https://github.com/hereisphil/2606-WDV349-Ca
 
 ## Launch courses
 
-Staging's catalog was empty after the deploy ("No courses yet"), so there was nothing to study. Both launch courses were imported from `dev/memli/apps/api`:
+Staging's catalog was empty after the deploy ("No courses yet"), so there was nothing to study. Both launch courses were imported from `dev/lingoblack/apps/api`:
 
 ```bash
 bun run db:import-course courses/spanish-starter.json --target staging --yes
@@ -55,7 +55,7 @@ Signed out in Chrome, past the staging gate.
 | Fill in display name, email, password, tick the age and Terms box, **Create account** | → `/study/french-starter?mode=learn` | ✅ Landed in French Starter: "bonjour", 10 words left |
 | Open the dashboard | `/dashboard` | ✅ "Welcome to Memli, Beta Signup Test". The course is listed after its first saved review or **Add to my courses**, as designed. |
 
-The new test learner uses an `example.com` address. Its details are kept out of the repository, in the untracked `dev/memli/.staging-test-learners.local`.
+The new test learner uses an `example.com` address. Its details are kept out of the repository, in the untracked `dev/lingoblack/.staging-test-learners.local`.
 
 ## Fixed
 

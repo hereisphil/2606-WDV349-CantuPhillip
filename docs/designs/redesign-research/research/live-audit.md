@@ -17,7 +17,7 @@ One good surprise: axe-core 4.14.0 reports zero violations in every state and bo
 
 ## 1. Method
 
-- Browser: headless Brave (reports as Chrome/157.0.8103.79) driven over the Chrome DevTools Protocol, own profile directory and debugging port 9347, as required by `dev/memli/.cursor/rules/browser-verification.mdc`. No screen recording or computer use. The browser was stopped at the end (verified: port closed).
+- Browser: headless Brave (reports as Chrome/157.0.8103.79) driven over the Chrome DevTools Protocol, own profile directory and debugging port 9347, as required by `dev/lingoblack/.cursor/rules/browser-verification.mdc`. No screen recording or computer use. The browser was stopped at the end (verified: port closed).
 - Theme was forced by writing `localStorage.theme` before the app boots. `ThemeProvider` then sets the class on `<html>` (`apps/web/src/components/theme-provider.tsx:7,103-112`). Each capture's `<html>` class was read back to confirm.
 - Device scale factor 1. Widths of 768 and below ran with mobile and touch emulation.
 - DEV-only UI was hidden with `display:none` before measuring, so numbers match production: the Preview switcher (`PreviewSwitcher.tsx`), the red "Previews" button (`dev-previews-menu.tsx`) and the TanStack Router devtools. I confirmed `/dashboard` without `?preview` renders the same page (1520 px tall at 1280 wide).
@@ -774,9 +774,9 @@ Screenshots: `default-1280x800-dark-full.png`, `default-375x812-dark-full.png`.
 
 Project files (read, not edited):
 
-- `dev/memli/packages/ui/src/styles/globals.css` lines 68-147 (tokens), 149-186 (base layer, `touch-target` utility)
-- `dev/memli/apps/web/src/routes/_app/dashboard.tsx` lines 113-169 (layout and region order)
-- `dev/memli/apps/web/src/routes/_app.tsx` lines 9-17 (shell)
+- `dev/lingoblack/packages/ui/src/styles/globals.css` lines 68-147 (tokens), 149-186 (base layer, `touch-target` utility)
+- `dev/lingoblack/apps/web/src/routes/_app/dashboard.tsx` lines 113-169 (layout and region order)
+- `dev/lingoblack/apps/web/src/routes/_app.tsx` lines 9-17 (shell)
 - `.../routes/_app/-components/TodayPanel.tsx` lines 52, 98-158, 283-300
 - `.../routes/_app/-components/LanguageFilter.tsx` lines 11-12, 30-63
 - `.../routes/_app/-components/FocusDeckCard.tsx` lines 52-54, 66-94, 122, 152-177
@@ -786,8 +786,8 @@ Project files (read, not edited):
 - `.../routes/_app/-components/ProgressTrends.tsx` lines 30-37, 55-67, 88
 - `.../routes/_app/-components/AppSidebar.tsx` lines 78-84, 138-155, 210-238
 - `.../routes/_app/-components/DashboardGreeting.tsx` lines 9-22, 69-75
-- `dev/memli/apps/web/src/components/theme-provider.tsx` lines 7, 86-112 (storage key, provider, `applyTheme`)
-- `dev/memli/.cursor/rules/browser-verification.mdc`
+- `dev/lingoblack/apps/web/src/components/theme-provider.tsx` lines 7, 86-112 (storage key, provider, `applyTheme`)
+- `dev/lingoblack/.cursor/rules/browser-verification.mdc`
 - `docs/designs/dashboards/example-02.png` (colour sample only)
 
 Standards and tools:

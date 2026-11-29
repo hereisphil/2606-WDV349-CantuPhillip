@@ -128,7 +128,7 @@ Two smaller changes I'd add to that:
 
 ### How I'll keep moving forward
 
-None of this is started yet. It's the order I'd go in after Full Sail, from [`dev/memli/docs/roadmap.md`](../dev/memli/docs/roadmap.md).
+None of this is started yet. It's the order I'd go in after Full Sail, from [`dev/lingoblack/docs/roadmap.md`](../dev/lingoblack/docs/roadmap.md).
 
 1. **Finish the beta.** Workers Paid with email verification and password reset (#175), then open sign-up. Also security headers and a CSP (#168), pinned Actions (#171), and registering a DMCA agent and naming it in the Terms (the last box on [#170](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/170)).
 2. **Latin American Spanish UI (`es-419`).** All the UI text is already whole sentences formatted through `Intl`, and a lint rule blocks hard-coded text, so this is splitting messages by language, not a rewrite. The language of the UI and the language you're learning stay separate settings.

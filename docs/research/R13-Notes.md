@@ -10,7 +10,7 @@ The last two weeks were about being ready for visitors. `R11-Notes.md` picked a 
 
 I'll say the uncomfortable part first. **I'm a developer, not a marketer.** I can tell you why my Worker returns 4,249 bytes for every address. I can't tell you from experience what makes a post travel. So this week I researched two things side by side: the marketing itself, and how to hire someone who knows it better than I do.
 
-Same deal as the last two weeks: **nothing has started.** The assignment is the research and a written plan. The plan lives in [`dev/memli/docs/marketing.md`](../../dev/memli/docs/marketing.md) and the work is filed as [#213](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/213).
+Same deal as the last two weeks: **nothing has started.** The assignment is the research and a written plan. The plan lives in [`dev/lingoblack/docs/marketing.md`](../../dev/lingoblack/docs/marketing.md) and the work is filed as [#213](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/213).
 
 ---
 
@@ -189,7 +189,7 @@ My targets are small on purpose: in the first 90 days of measured posting, 100 v
 - [x] Pick the channels and write down why, including the numbers that argue against me
 - [x] Find offline and out-of-the-box methods, with real prices
 - [x] Decide how each method gets measured
-- [x] Write the plan: [`dev/memli/docs/marketing.md`](../../dev/memli/docs/marketing.md)
+- [x] Write the plan: [`dev/lingoblack/docs/marketing.md`](../../dev/lingoblack/docs/marketing.md)
 - [x] File the work: [#213](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/213)
 - [ ] Turn the plan into the branded PDF and submit it
 - [ ] After approval: decide the brand name, write the first sixteen posts, and ask for a mentor
@@ -221,7 +221,7 @@ A few things worth sharing with the class:
 
 **Offline**<br />[Meetup language exchange groups](https://www.meetup.com/topics/language-exchange/) · [Mundo Lingo cities](https://mundolingo.org/cities) · [Polyglot Gathering](https://www.polyglotgathering.com/2026/en/) · [Vistaprint business cards](https://www.vistaprint.com/business-cards/standard) · [QRCode Monkey](https://www.qrcode-monkey.com/) · [What happens to dynamic QR codes after a trial](https://support.qr-code-generator.com/hc/en-us/articles/7665046137613) · [University of Michigan LRC vocabulary tools](https://prod.lsa.umich.edu/lrc/language-learning/vocabulary-tools.html) · [Gmail's invite-only launch (AP, via PBS)](https://www.pbs.org/newshour/nation/20-years-ago-people-thought-googles-gmail-launch-was-an-april-fools-day-joke)
 
-**Memli Internal Documentation**<br />[Marketing plan](../../dev/memli/docs/marketing.md) · [SEO plan](../../dev/memli/docs/seo.md) · [Analytics plan](../../dev/memli/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R8: Metrics, Analysis & Making the Business Case](./R8-Notes.md) · [R11: Analytics](./R11-Notes.md) · [R12: SEO](./R12-Notes.md)
+**Memli Internal Documentation**<br />[Marketing plan](../../dev/lingoblack/docs/marketing.md) · [SEO plan](../../dev/lingoblack/docs/seo.md) · [Analytics plan](../../dev/lingoblack/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R8: Metrics, Analysis & Making the Business Case](./R8-Notes.md) · [R11: Analytics](./R11-Notes.md) · [R12: SEO](./R12-Notes.md)
 
 ---
 

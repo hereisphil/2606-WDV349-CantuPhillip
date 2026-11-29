@@ -1,0 +1,86 @@
+/**
+ * Reorders a `wrangler d1 export` so `wrangler d1 execute` can load it into an
+ * empty database (#215). Why: docs/rebranding/plan.md, Stage 5, step 6.
+ */
+
+/** Splits SQL on `;` outside single-quoted strings. Not for trigger bodies. */
+function statements(sql: string): string[] {
+  const found: string[] = []
+  let start = 0
+  let quoted = false
+  for (let index = 0; index < sql.length; index++) {
+    const char = sql[index]
+    if (char === "'") quoted = !quoted
+    else if (char === ";" && !quoted) {
+      const statement = sql.slice(start, index + 1).trim()
+      if (statement !== ";") found.push(statement)
+      start = index + 1
+    }
+  }
+  if (quoted || sql.slice(start).trim() !== "") {
+    throw new Error("The export ends inside a string or without a semicolon.")
+  }
+  return found
+}
+
+const tableName = (statement: string): string =>
+  /^(?:CREATE TABLE(?: IF NOT EXISTS)?|INSERT INTO)\s+[`"]?(\w+)/i.exec(
+    statement
+  )?.[1] ?? ""
+
+/** Tables in an order where every parent comes before its children. */
+function parentsFirst(creates: readonly string[]): string[] {
+  const parents = new Map(
+    creates.map((create) => [
+      tableName(create),
+      [...create.matchAll(/REFERENCES\s+[`"]?(\w+)/gi)].map((m) => m[1] ?? ""),
+    ])
+  )
+  const ordered: string[] = []
+  const visit = (table: string, path: readonly string[]): void => {
+    if (ordered.includes(table) || !parents.has(table)) return
+    if (path.includes(table))
+      throw new Error(`Tables refer in a loop: ${table}`)
+    for (const parent of parents.get(table) ?? []) {
+      if (parent !== table) visit(parent, [...path, table])
+    }
+    ordered.push(table)
+  }
+  for (const table of parents.keys()) visit(table, [])
+  return ordered
+}
+
+/**
+ * Pragmas, then every table, then the rows parents first, then the export's
+ * indexes and triggers as written. Rows keep their order within a table.
+ */
+export function orderExport(sql: string): string {
+  const tail = /^CREATE (?:UNIQUE )?INDEX|^CREATE TRIGGER/im.exec(sql)
+  const head = tail === null ? sql : sql.slice(0, tail.index)
+  const all = statements(head)
+
+  const pragmas = all.filter((s) => /^PRAGMA/i.test(s))
+  const creates = all.filter((s) => /^CREATE TABLE/i.test(s))
+  const rows = all.filter((s) => !pragmas.includes(s) && !creates.includes(s))
+  const unknown = rows.find(
+    (s) => !/^INSERT INTO/i.test(s) && !/^DELETE FROM sqlite_sequence/i.test(s)
+  )
+  if (unknown !== undefined) {
+    throw new Error(`Unexpected statement: ${unknown.slice(0, 60)}`)
+  }
+
+  // The sequence reset and its rows go last, after the tables they count.
+  const order = parentsFirst(creates)
+  const rank = (s: string): number => {
+    const table = tableName(s)
+    const at = order.indexOf(table)
+    return /sqlite_sequence/i.test(s) || at === -1 ? order.length : at
+  }
+  const sortedRows = rows
+    .map((statement, index) => ({ statement, index }))
+    .sort((a, b) => rank(a.statement) - rank(b.statement) || a.index - b.index)
+    .map(({ statement }) => statement)
+
+  const body = [...pragmas, ...creates, ...sortedRows].join("\n")
+  return tail === null ? `${body}\n` : `${body}\n${sql.slice(tail.index)}`
+}

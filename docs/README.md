@@ -2,6 +2,8 @@
 
 This folder is for miscellaneous documentation.
 
+These documents were written while the product was called Memli (and, at first, Mnemno). It was renamed LingoBlack on 2026-11-28 (#215). They are a dated record, so they keep the name they were written under. The rename is documented in [`dev/lingoblack/docs/rebranding/`](../dev/lingoblack/docs/rebranding/README.md).
+
 Use it for the following:
 
 ## Week 1

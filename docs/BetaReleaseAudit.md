@@ -101,7 +101,7 @@ All core views connect: home → catalog → overview → sign-up → dashboard 
 
 ## 7. Quality gates
 
-Every step of the `validate` job (`.github/workflows/verify.yml`), run locally in the same order from `dev/memli` on 21 November 2026, after the changes above.
+Every step of the `validate` job (`.github/workflows/verify.yml`), run locally in the same order from `dev/lingoblack` on 21 November 2026, after the changes above.
 
 | Gate | Result |
 | --- | --- |
@@ -124,7 +124,7 @@ Not fixed here: each needs its own decision or issue.
 | Item | Why it matters | Where |
 | --- | --- | --- |
 | Invite-only sign-up | The plan for the Free Workers tier until #175 (`docs/security.md`, #176). Needed before #114 opens sign-up on production. | [#191](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/191) |
-| Register a DMCA designated agent | The Terms describe DMCA notices, but the safe harbor needs a registered agent before sign-up opens. | `dev/memli/docs/security.md` |
+| Register a DMCA designated agent | The Terms describe DMCA notices, but the safe harbor needs a registered agent before sign-up opens. | `dev/lingoblack/docs/security.md` |
 | Security headers and a CSP | Raised on #113. Moved to Going Beyond on 20 November 2026. | [#168](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/168) |
 | Pin GitHub Actions to commit SHAs | Raised on #113. The production deploy holds the Cloudflare token. In Going Beyond. | [#171](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/171) |
 | `/settings` is a placeholder | One sentence and no controls. The Theme menu and Sign out live in the sidebar, so nothing is missing for the beta. | `apps/web/src/routes/_app/settings.tsx` |

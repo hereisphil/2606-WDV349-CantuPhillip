@@ -1,0 +1,31 @@
+// Replaces the old memli gate Workers during the move (#215). Never run by CI.
+// docs/rebranding/plan.md, Stage 5, says when to deploy each env.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "memli",
+  "main": "index.ts",
+  "compatibility_date": "2026-06-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  // The default: production shows "moving" while its data is copied (step 11).
+  "vars": { "MODE": "moving", "TARGET": "https://lingoblack.com" },
+  "env": {
+    // Production, once lingoblack.com works (step 15). Kept for 30 days.
+    "redirect": {
+      "name": "memli",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "MODE": "redirect", "TARGET": "https://lingoblack.com" }
+    },
+    // Old staging, once new staging works (step 10).
+    "staging": {
+      "name": "memli-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": {
+        "MODE": "redirect",
+        "TARGET": "https://lingoblack-staging.thereisphil.workers.dev"
+      }
+    }
+  }
+}

@@ -206,7 +206,7 @@ W3C's "Making Content Usable for People with Cognitive and Learning Disabilities
 | Sentence case for buttons, and say what they do. | GOV.UK Design System: "Write button text in sentence case, describing the action it performs." [S24] | "Start review", "Sign out". The account menu uses Title Case today (code audit 6.1). |
 | Reading age. | GOV.UK is widely reported to aim for a reading age of 9. I confirmed this only through a 2022 archived copy surfaced by search, not on the live page [S6]. | Use it as a guide: would a 9-year-old know every word on the dashboard except course names? |
 
-House rules that already exist and still apply: no em dashes in customer-facing copy (owner's standing rule), whole-sentence templates with `{placeholders}` and plural forms (`PLAN.md:111-112`, `dev/memli/docs/i18n.md` section 3), room for text that is 30 to 40% longer in `es-419` (`PLAN.md:114`).
+House rules that already exist and still apply: no em dashes in customer-facing copy (owner's standing rule), whole-sentence templates with `{placeholders}` and plural forms (`PLAN.md:111-112`, `dev/lingoblack/docs/i18n.md` section 3), room for text that is 30 to 40% longer in `es-419` (`PLAN.md:114`).
 
 ---
 
@@ -387,7 +387,7 @@ What I did not find: a peer-reviewed study that measures anxiety caused by strea
 4. **Clearing everything counts.** A day with nothing left to do keeps the streak (`PLAN.md:64`).
 5. **A broken streak gets a neutral welcome.** "Welcome back. 16 words to review." The old number can stay as a fact the learner owns: "Longest run: 12 days". No "you lost".
 6. **No "missed" labels.** Empty days are empty, not failed (section 8.3).
-7. **No comparison with other people on this page.** "Global average: 75%" goes. `dev/memli/docs/product-ux.md` already parked the Rank card for the same reason ("comparison can discourage newer learners").
+7. **No comparison with other people on this page.** "Global average: 75%" goes. `dev/lingoblack/docs/product-ux.md` already parked the Rank card for the same reason ("comparison can discourage newer learners").
 8. **Show competence.** "100 words learned" is a number that only goes up. It answers the need for competence in self-determination theory [S50] better than a streak does.
 9. **Leave the learner in charge.** A daily goal the learner sets. Later, a setting to hide the streak.
 10. **No celebration that moves without consent.** Goal-reached feedback is a calm state change. Any motion sits behind `motion-safe` (section 3, 2.3.3).
@@ -878,8 +878,8 @@ Project files
 
 - `docs/designs/dashboards/PLAN.md` (sections 3, 5, 6, 7)
 - `docs/designs/dashboards/README.md`
-- `dev/memli/docs/product-ux.md` (Parked ideas; Accessibility and inclusion baseline)
-- `dev/memli/docs/i18n.md` (section 3, sentence templates and the lint rule)
+- `dev/lingoblack/docs/product-ux.md` (Parked ideas; Accessibility and inclusion baseline)
+- `dev/lingoblack/docs/i18n.md` (section 3, sentence templates and the lint rule)
 - `scratch/research/code-audit.md` (measurements reused here, each marked "code audit")
 - Annotated feedback screenshot: `feedback-screenshots/1.png`
 - Current-page screenshots listed in the task brief (light top, light scrolled, dark top opened)

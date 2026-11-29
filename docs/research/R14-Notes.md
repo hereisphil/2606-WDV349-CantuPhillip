@@ -12,7 +12,7 @@ That's **Answer Engine Optimization**, or AEO. Some people call it GEO, for "gen
 
 Two things pushed me to do it now. Cloudflare, which hosts Memli, announced a feature three days ago called Search for Agents. And a company that sells AEO software posted a 63-line list on X of everything you'd have to do to handle AEO yourself, ending with a price: $144 a month. My budget is $0. I wanted to know how much of that list survives.
 
-Same deal as the last three weeks: **nothing is built yet.** The plan lives in [`dev/memli/docs/aeo.md`](../../dev/memli/docs/aeo.md) and the work is filed as [#214](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/214).
+Same deal as the last three weeks: **nothing is built yet.** The plan lives in [`dev/lingoblack/docs/aeo.md`](../../dev/lingoblack/docs/aeo.md) and the work is filed as [#214](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/214).
 
 ---
 
@@ -211,7 +211,7 @@ My targets are small on purpose. First, get the baseline, which I expect to be z
 - [x] Write the 20 questions, each with the page that answers it
 - [x] Find out whether Cloudflare's Search for Agents is on the free plan (it is, and that wasn't the catch)
 - [x] Measure what an AI agent gets from production today
-- [x] Write the plan: [`dev/memli/docs/aeo.md`](../../dev/memli/docs/aeo.md)
+- [x] Write the plan: [`dev/lingoblack/docs/aeo.md`](../../dev/lingoblack/docs/aeo.md)
 - [x] File the work: [#214](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/214)
 - [ ] Run the baseline: 100 answers, by hand
 - [ ] Fix my own README (see below)
@@ -246,7 +246,7 @@ A few things worth sharing with the class:
 
 **The Vendor**<br />[Jam](https://www.spreadjam.com/) · [Pricing](https://www.spreadjam.com/pricing) · [Docs](https://docs.spreadjam.com/) · [Concepts](https://docs.spreadjam.com/get-started/concepts.md) · [Plans and credits](https://docs.spreadjam.com/billing/plans-and-credits.md)
 
-**Memli Internal Documentation**<br />[AEO plan](../../dev/memli/docs/aeo.md) · [SEO plan](../../dev/memli/docs/seo.md) · [Marketing plan](../../dev/memli/docs/marketing.md) · [Analytics plan](../../dev/memli/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md) · [R12: SEO](./R12-Notes.md) · [R13: Marketing](./R13-Notes.md)
+**Memli Internal Documentation**<br />[AEO plan](../../dev/lingoblack/docs/aeo.md) · [SEO plan](../../dev/lingoblack/docs/seo.md) · [Marketing plan](../../dev/lingoblack/docs/marketing.md) · [Analytics plan](../../dev/lingoblack/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md) · [R12: SEO](./R12-Notes.md) · [R13: Marketing](./R13-Notes.md)
 
 ---
 

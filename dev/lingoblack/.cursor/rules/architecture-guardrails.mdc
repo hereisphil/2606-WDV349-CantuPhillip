@@ -1,0 +1,39 @@
+---
+description: Architecture guardrails — phased splits, shared packages, no premature platforms
+alwaysApply: true
+---
+
+# Architecture guardrails (always-on)
+
+Full detail: `docs/architecture.md`, `docs/roadmap.md`, `docs/mobile.md`, `docs/dx-tooling.md`.
+
+## Current vs future
+
+- **Today:** one `apps/web` with `_marketing`, `_auth`, `_app` route groups is correct.
+- **Do not** split Astro marketing + React app until the roadmap Phase 3 criteria are met (working learning loop + clear SEO/perf need).
+- **Do not** start React Native until the shared API and `packages/core` FSRS path are stable (Phase 4).
+- **Rendering is an open decision (#178).** The owner's position: every public page (marketing, legal, the course catalog, course overviews) should be server-rendered or static, and the web app starts at sign-in. Until #178 decides how, keep public pages client-rendered in `apps/web`, and do not add SSR, prerendering or a second frontend on the side. Detail: `docs/architecture.md`, "What gets server-rendered".
+
+## Sharing rules
+
+- Put pure domain logic in `packages/core` (no React, DOM, or RN imports). **`ts-fsrs`** is wrapped there — do not hand-roll SM-2 or import `ts-fsrs` from apps; schedule through `@workspace/core` outcomes (`packages/core/README.md`, #132).
+- Put shared contracts in `packages/schemas`.
+- `packages/ui` / shadcn is **web-only** — never assume it runs on iOS/Android.
+- New clients (API, mobile) should reuse `core` + `schemas`, not fork business rules.
+
+## Deployables (when they exist)
+
+- Marketing + web app: same learner hostname, path routing.
+- API: `api.*` subdomain (or local proxy) is appropriate.
+- Mobile: `apps/mobile` talking to the same API.
+
+## Dev-only tooling
+
+- Inspectors like Reactotron must be DEV-gated and never ship in production bundles.
+- Prefer adding Reactotron when mobile work begins; optional on web, still DEV-only.
+- Do not leave TanStack Router Devtools enabled for production users when polishing deploys.
+
+## Brand
+
+- The product is being renamed **LingoBlack** (#215). Keep renames out of unrelated PRs: rename only as a stage of `docs/rebranding/plan.md`.
+- User-facing copy/logo updates belong in a coordinated branding change.

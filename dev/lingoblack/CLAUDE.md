@@ -1,0 +1,25 @@
+# LingoBlack — Claude Code instructions
+
+The rules for this project live in `.cursor/rules/` so Cursor and Claude Code share one source of truth. Edit the `.mdc` files there, not copies here. Each one is always-on: follow all of them.
+
+@.cursor/rules/lingoblack-stack.mdc
+@.cursor/rules/architecture-guardrails.mdc
+@.cursor/rules/product-ux.mdc
+@.cursor/rules/ui-design.mdc
+@.cursor/rules/react-state.mdc
+@.cursor/rules/i18n-foundations.mdc
+@.cursor/rules/git-workflow.mdc
+@.cursor/rules/commit-messages.mdc
+@.cursor/rules/no-auto-commit.mdc
+@.cursor/rules/browser-verification.mdc
+@.cursor/rules/shadcn-components.mdc
+
+## Skills
+
+`.claude/skills` links to `.cursor/skills`, so `/issue`, `/pr`, `/pr-watch`, and `/pr-merge` work in both tools. `pr-conventions/reference.md` is shared reference for the PR skills, not a skill of its own.
+
+## Claude Code notes
+
+- Paths in the rules (`docs/…`, `apps/web/…`, `packages/…`) are relative to `dev/lingoblack/`. Course documentation (proposal, designs, research) lives in the repository root `docs/`.
+- When a new rule file is added to `.cursor/rules/`, add an `@` import for it above.
+- The product is LingoBlack, with Klopo the blacksmith as mascot. It was called Memli until #215. `docs/rebranding/` holds the decision and the plan; the Cloudflare names change only in its Stage 5. Write the names as `docs/rebranding/decision.md` says.

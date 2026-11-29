@@ -10,7 +10,7 @@ In `R11-Notes.md` I picked an analytics tool and wrote that SEO was "next, not n
 
 The honest starting point isn't great. I ran one command against production this week and found out that every page on Memli, including `/robots.txt`, `/sitemap.xml` and pages that don't exist, sends back the exact same 4,249 bytes. Same title ("Memli"), no description, empty body. JavaScript fills everything in afterwards. Google will wait for that. Almost nothing else will. That's the Personal Research section at the bottom, and it shaped the whole plan.
 
-Same deal as last week: **nothing is built yet.** The assignment is the research and a written plan, and the keywords and metadata go in after it's approved. The plan lives in [`dev/memli/docs/seo.md`](../../dev/memli/docs/seo.md) and the work is filed as [#212](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/212). These notes are how I got there.
+Same deal as last week: **nothing is built yet.** The assignment is the research and a written plan, and the keywords and metadata go in after it's approved. The plan lives in [`dev/lingoblack/docs/seo.md`](../../dev/lingoblack/docs/seo.md) and the work is filed as [#212](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/212). These notes are how I got there.
 
 ---
 
@@ -199,7 +199,7 @@ One correction to last week: in R11 I wrote that Search Console "needs a real do
 - [x] Research how several search engines build their results, not just Google
 - [x] Pick specific keywords and write down why, with what each engine suggested
 - [x] Write the actual titles and descriptions
-- [x] Write the plan: [`dev/memli/docs/seo.md`](../../dev/memli/docs/seo.md) (methodology, keywords and metadata, content updates)
+- [x] Write the plan: [`dev/lingoblack/docs/seo.md`](../../dev/lingoblack/docs/seo.md) (methodology, keywords and metadata, content updates)
 - [x] File the work: [#212](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/212)
 - [ ] Turn the plan into the branded PDF and submit it
 - [ ] After approval: add the metadata, fix the landing page copy, and verify with Search Console
@@ -231,7 +231,7 @@ A few things worth sharing with the class:
 
 **Competitors I Read**<br />[Anki](https://apps.ankiweb.net/) · [Memrise](https://www.memrise.com/) · [Duolingo](https://www.duolingo.com/) · [WaniKani](https://www.wanikani.com/) · [Clozemaster](https://www.clozemaster.com/) · [Lingvist](https://lingvist.com/) · [Mochi](https://mochi.cards/) · [Brainscape](https://www.brainscape.com/) · [Linkword](https://www.linkwordlanguages.com/) · [Drops](https://languagedrops.com/)
 
-**Memli Internal Documentation**<br />[SEO plan](../../dev/memli/docs/seo.md) · [Analytics plan](../../dev/memli/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md)
+**Memli Internal Documentation**<br />[SEO plan](../../dev/lingoblack/docs/seo.md) · [Analytics plan](../../dev/lingoblack/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md)
 
 ---
 
