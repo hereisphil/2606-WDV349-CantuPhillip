@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 4 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app, and the code says it too. Stage 5's config is done and its databases exist; the cutover waits for the owner's review. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 4 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app, and the code says it too. In Stage 5 the config, the secrets and staging's data copy are done; merging to `stage` waits for the owner's review. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/lingoblack/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 
@@ -193,7 +193,7 @@ A scheduled dependency update pull request touches paths under the app folder. M
 
 Staging goes first and proves every step, the database move included.
 
-**Where it stands, 2026-11-28.** Steps 1 to 3 are done on the #215 branch, and the two new databases exist, empty. Nothing is deployed. CI deploys when the branch reaches `stage` (staging) or `main` (production), and the owner reviews it before that. Everything from step 4 is the cutover.
+**Where it stands, 2026-11-28.** Steps 1 to 7 are done: the config is on the #215 branch, the secrets are set, and `lingoblack-staging` holds a copy of staging's data that matches table by table. Nothing is deployed. CI deploys when the branch reaches `stage` (staging) or `main` (production), and the owner reviews it before that. Everything from step 4 is the cutover.
 
 **One rule for the cutover.** CI applies migrations to the new database on every deploy. So each environment's data is copied in *before* its merge: into an empty database, never into one CI has already set up.
 
@@ -210,6 +210,8 @@ Staging goes first and proves every step, the database move included.
 
 **Staging cutover**
 
+Steps 4 to 7 were done on 2026-11-28: 19 users, 12 accounts, 274 cards, 26 mnemonics, 50 invites and 11 recorded migrations, identical on both databases, row for row. The export was deleted after. If old staging changes before step 8, run steps 5 to 7 again into a fresh, empty `lingoblack-staging`: delete it, create it again, and put the new id in `apps/api/wrangler.jsonc`.
+
 4. **Secrets on the new staging Workers.** `wrangler secret put` on a Worker that doesn't exist yet creates it, so this can come first:
 
    From the repository root, in any shell (fish included). Each asks for the value at a hidden prompt, then whether to create the Worker: yes, it holds the secret until the first deploy replaces it.
@@ -225,8 +227,15 @@ Staging goes first and proves every step, the database move included.
    Production's `BETTER_AUTH_SECRET` (step 13) can go on at the same time, from `apps/api` with `--env production`: a placeholder Worker changes nothing live.
 
 5. **Export** the old database, from `dev/lingoblack/apps/api`, to a folder outside the repository, because the file holds accounts: `bunx wrangler d1 export memli-staging --remote --output=<outside>/staging.sql`.
-6. **Import** it into the empty new one: `bunx wrangler d1 execute lingoblack-staging --remote --file=<outside>/staging.sql`.
-7. **Compare.** The row count of every table on both, and `bunx wrangler d1 migrations list lingoblack-staging --remote --env staging`, which should list only `0011_klopo_author` as pending. If `d1_migrations` did not come across, stop: CI would run every migration from `0000` on top of the data.
+6. **Reorder, then import** into the empty new one:
+
+   ```bash
+   bun run db:order-export <outside>/staging.sql <outside>/staging-ordered.sql
+   bunx wrangler d1 execute lingoblack-staging --remote --env staging --file=<outside>/staging-ordered.sql
+   ```
+
+   The export can't be loaded as it comes. It writes each table's rows right after that table, and `cards` comes before `courses`, so its rows point at a table that doesn't exist yet. And D1 doesn't hold the export's `defer_foreign_keys` across the file, so a child's rows can't come before its parent's either. `db:order-export` puts every table first, then the rows parents first, read from the export's own `REFERENCES`, and keeps the indexes and triggers as written. The import is one transaction: if it fails, the database is empty again and it can be run again.
+7. **Compare.** The row count of every table on both, a checksum of each learner table's rows, `PRAGMA foreign_key_check`, the indexes and triggers, and `bunx wrangler d1 migrations list lingoblack-staging --remote --env staging`, which should list only `0011_klopo_author` as pending. If `d1_migrations` did not come across, stop: CI would run every migration from `0000` on top of the data.
 8. **Merge to `stage`.** CI applies `0011`, deploys `lingoblack-api-staging`, then `lingoblack-staging`. These are new Workers. The old ones keep serving.
 9. **Verify** at the new address: the password prompt, sign-in with an existing account, a study session that shows earlier progress, and the checks in `docs/StagingVerification.md`. Then re-import both starter courses (`bun run db:import-course courses/<file>.json --target staging --yes`), so their source, attribution and author say LingoBlack and Klopo.
 10. **The old staging address redirects:** `bunx wrangler deploy -c src/old-address/wrangler.jsonc --env staging`, from `dev/lingoblack`.
@@ -234,7 +243,7 @@ Staging goes first and proves every step, the database move included.
 **Production cutover, in a quiet hour**
 
 11. **Stop writes.** `bunx wrangler deploy -c src/old-address/wrangler.jsonc` puts the "moving" page on the old `memli` Worker. From here no learner can change the old database.
-12. **Copy the data** as in steps 5 to 7: export `memli-production`, import into `lingoblack-production`, compare.
+12. **Copy the data** as in steps 5 to 7: export `memli-production`, reorder it with `db:order-export`, import into `lingoblack-production`, compare. Delete the export files after: they hold accounts.
 13. **Production's secret:** `bunx wrangler secret put BETTER_AUTH_SECRET --env production`, from `dev/lingoblack/apps/api`.
 14. **Merge to `main`.** CI applies `0011`, deploys `lingoblack-api-production`, then `lingoblack` with `lingoblack.com` attached. Verify with a real account: sign in, see the dashboard's numbers, finish a session.
 15. **Redirect the old address:** `bunx wrangler deploy -c src/old-address/wrangler.jsonc --env redirect`. Every old link lands on the same page at `lingoblack.com`.
