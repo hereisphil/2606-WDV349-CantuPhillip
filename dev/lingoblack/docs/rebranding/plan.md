@@ -212,13 +212,17 @@ Staging goes first and proves every step, the database move included.
 
 4. **Secrets on the new staging Workers.** `wrangler secret put` on a Worker that doesn't exist yet creates it, so this can come first:
 
-   From the repository root:
+   From the repository root, in any shell (fish included). Each asks for the value at a hidden prompt, then whether to create the Worker: yes, it holds the secret until the first deploy replaces it.
 
    ```bash
-   (cd dev/lingoblack/apps/api && bunx wrangler secret put BETTER_AUTH_SECRET --env staging)
-   (cd dev/lingoblack && bunx wrangler secret put BASIC_AUTH_USER --env staging)
-   (cd dev/lingoblack && bunx wrangler secret put BASIC_AUTH_PASS --env staging)
+   cd dev/lingoblack/apps/api
+   bunx wrangler secret put BETTER_AUTH_SECRET --env staging
+   cd ../..
+   bunx wrangler secret put BASIC_AUTH_USER --env staging
+   bunx wrangler secret put BASIC_AUTH_PASS --env staging
    ```
+
+   Production's `BETTER_AUTH_SECRET` (step 13) can go on at the same time, from `apps/api` with `--env production`: a placeholder Worker changes nothing live.
 
 5. **Export** the old database, from `dev/lingoblack/apps/api`, to a folder outside the repository, because the file holds accounts: `bunx wrangler d1 export memli-staging --remote --output=<outside>/staging.sql`.
 6. **Import** it into the empty new one: `bunx wrangler d1 execute lingoblack-staging --remote --file=<outside>/staging.sql`.
