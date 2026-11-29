@@ -64,7 +64,7 @@ Mnemonics are the one place strangers' content will reach other learners.
 | Weekly dependency update PR, through the same checks; majors and holds are written down | `.github/workflows/dependency-update.yml`, [dependencies.md](./dependencies.md) |
 | Unused dependencies fail CI | Knip in `validate` |
 | Read-only `GITHUB_TOKEN` on verify and deploy jobs | `permissions: contents: read` |
-| `stage` needs the `validate` check, signed commits and a linear history | Branch protection |
+| `stage` and `main` take only pull requests, admins included, with `validate` passed on an up-to-date branch, signed commits and no force pushes. The deploys rely on this and don't run `validate` again (#215) | Branch protection |
 | Secrets live in Cloudflare and GitHub Actions only; `.env*`, `.dev.vars*` and `.cf` are ignored | `.gitignore` |
 | Node 26 LTS everywhere | `.nvmrc`, `engines`, workflows |
 
