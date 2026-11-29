@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 4 are done, apart from Klopo's art: a learner sees LingoBlack everywhere in the app, and the code says it too. In Stage 5 the config, the secrets and staging's data copy are done; merging to `stage` waits for the owner's review. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 5 are done, apart from Klopo's art and the 30-day cleanup: LingoBlack has been live on https://lingoblack.com since 2026-11-29. Stage 6 is under way. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/lingoblack/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 
@@ -193,7 +193,19 @@ A scheduled dependency update pull request touches paths under the app folder. M
 
 Staging goes first and proves every step, the database move included.
 
-**Where it stands, 2026-11-28.** Steps 1 to 9 are done, signed-in checks included: a new account signed up, studied two words and saved both reviews with the right schedules, and the starter mnemonic read "By Klopo". Copied accounts keep their passwords: Better Auth stores `salt:scrypt(password, salt)`, with no part for `BETTER_AUTH_SECRET`, and the `accounts` rows are identical. Staging runs as `lingoblack-staging` on its copied data: `0011` ran at the deploy, Klopo holds the 20 starter mnemonics, both starter courses were re-imported, and no row says Memli. Production is untouched. CI deploys when the branch reaches `stage` (staging) or `main` (production), and the owner reviews it before that. Everything from step 4 is the cutover.
+**Done 2026-11-29: steps 1 to 17.** Step 18 is the owner's, and step 19 comes after 2026-12-29.
+
+| What | Result |
+| --- | --- |
+| Staging | Data copied and compared (identical rows and checksums). The promotion deployed `lingoblack-staging` and `0011` ran. The starter courses were re-imported. Sign-up, a study session and Klopo's credit checked in a browser. The old address redirects |
+| Production | The "moving" page was up from 02:40:13 to 02:44:37 UTC, and `lingoblack.com` was serving from 02:42. The data was copied and compared the same way, the release deploy took under a minute, and a new account signed up with the new Terms, studied and saved a review |
+| Passwords | Copied accounts keep theirs. Better Auth stores `salt:scrypt(password, salt)`, with no part for `BETTER_AUTH_SECRET` |
+| Data | Klopo holds the 20 starter mnemonics on both, and no row on either says Memli. Neither database has `@memli.test` accounts: those were only ever local |
+
+Two things the plan didn't foresee:
+
+- **`main` was ahead of `stage`.** The last two releases were merged outside a pull request, and `main` requires branches to be up to date, so the release couldn't merge. #221 merged `main` into `stage` without changing a file, as #203 had before.
+- **A machine that looked up `lingoblack.com` before it existed keeps the empty answer for a while.** Cloudflare and public resolvers had the address at once. On macOS, `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder` clears it.
 
 **One rule for the cutover.** CI applies migrations to the new database on every deploy. So each environment's data is copied in *before* its merge: into an empty database, never into one CI has already set up.
 
@@ -260,8 +272,8 @@ Exit: `https://lingoblack.com` serves production from `lingoblack-production`, s
 
 ### Stage 6: off the site
 
-1. **Claim `lingoblackapp`** on each network, make the LinkedIn Page, and set the repository description.
-2. **Update the open issues** that wait on "the brand decision" (#212, #213, #214) or name Memli in their titles (#211, #212, #214). Change the wording, not the scope.
+1. **Claim `lingoblackapp`** on each network, make the LinkedIn Page, and set the repository description. The description and website were set on 2026-11-29, with the short description from [aeo.md](../aeo.md).
+2. **Update the open issues** that wait on "the brand decision" (#212, #213, #214) or name Memli in their titles (#211, #212, #214). Change the wording, not the scope. Done 2026-11-29: #211 to #214 say LingoBlack, and #213's brand decision is ticked.
 3. **Search engines.** Add `lingoblack.com` to Google Search Console and Bing Webmaster Tools as #212 plans.
 4. **Answer engines.** Run the four branded prompts from [aeo.md](../aeo.md) with the new name, with web search on and off, and log what each assistant says "LingoBlack" is. On day one the honest expectation is that they describe something else or nothing.
 5. **Listings and print** from [marketing.md](../marketing.md) can now start: they were waiting for a name that won't change.
