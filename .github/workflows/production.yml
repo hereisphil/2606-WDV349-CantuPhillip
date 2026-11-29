@@ -18,14 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # a deploy must never run unverified code.
-  validate:
-    uses: ./.github/workflows/verify.yml
-    permissions:
-      contents: read
-
+  # A deploy never runs unverified code, without checking twice: this branch takes
+  # only pull requests (admins included) whose `validate` passed on an up-to-date
+  # branch, so the merged commit is exactly what was checked. Keep that branch
+  # protection, or bring the validate job back here (#215).
   deploy-to-production:
-    needs: validate
     if: "!contains(github.event.head_commit.message, '[skip deploy]')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
