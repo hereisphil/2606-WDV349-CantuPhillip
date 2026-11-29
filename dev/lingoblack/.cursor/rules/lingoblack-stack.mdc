@@ -19,7 +19,7 @@ alwaysApply: true
 
 ## Brand
 
-- Product name: **LingoBlack** (one word), with the mascot **Klopodo**, "Klopo", a blacksmith (2026-11-28, #215). In code, read the names from `BRAND` in `@workspace/schemas/brand`. The product was called Memli before; only the Cloudflare names still say it, until Stage 5 of `docs/rebranding/plan.md`. New copy follows the naming rules in `docs/rebranding/decision.md`.
+- Product name: **LingoBlack** (one word), with the mascot **Klopodo**, "Klopo", a blacksmith (2026-11-28, #215). In code, read the names from `BRAND` in `@workspace/schemas/brand`. The product was called Memli until 2026-11-28; nothing live says it now except the old addresses' redirect (`src/old-address/`, removed in #223). New copy follows the naming rules in `docs/rebranding/decision.md`.
 - Logo: `BrandMark` (`apps/web/src/components/brand-mark.tsx`). A black diamond drawn in SVG from the `mark-*` tokens, then "Lingo" at weight 500 and "Black" at weight 900. Never a stock icon. The identity is documented in `docs/designs/identity/` in the repository root, and the rules are in `ui-design.mdc` under Brand.
 - Role tokens only (`bg-card`, `text-muted-foreground`, `bg-cta`), never palette classes or hex values. Design floors for learner-facing screens (14 px text, 44 px targets, logical properties, copy): `ui-design.mdc`.
 

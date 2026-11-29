@@ -1,7 +1,7 @@
 # Roadmap
 
 **Status:** living plan (not a sprint board).  
-**Brand:** LingoBlack, with Klopo the blacksmith as mascot. Called Memli until 2026-11-28 (#215, [rebranding/](./rebranding/README.md)). Domain examples below use `{brand}.com`, which will be `lingoblack.com`.  
+**Brand:** LingoBlack, with Klopo the blacksmith as mascot. Called Memli until 2026-11-28 (#215, [rebranding/](./rebranding/README.md)). Domain examples below use `{brand}.com`, which is `lingoblack.com`.  
 **Last aligned with product discussion:** 2026-10.
 
 This document is the **hub**. It sequences work and points at deeper docs. It does not replace GitHub milestones/issues for tracking execution.

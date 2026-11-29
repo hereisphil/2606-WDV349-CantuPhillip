@@ -22,4 +22,4 @@ The rules for this project live in `.cursor/rules/` so Cursor and Claude Code sh
 
 - Paths in the rules (`docs/…`, `apps/web/…`, `packages/…`) are relative to `dev/lingoblack/`. Course documentation (proposal, designs, research) lives in the repository root `docs/`.
 - When a new rule file is added to `.cursor/rules/`, add an `@` import for it above.
-- The product is LingoBlack, with Klopo the blacksmith as mascot. It was called Memli until #215. `docs/rebranding/` holds the decision and the plan; the Cloudflare names change only in its Stage 5. Write the names as `docs/rebranding/decision.md` says.
+- The product is LingoBlack, with Klopo the blacksmith as mascot. It was called Memli until #215. `docs/rebranding/` holds the decision and the record of the move, live on `lingoblack.com` since 2026-11-29. Write the names as `docs/rebranding/decision.md` says.
