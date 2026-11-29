@@ -237,7 +237,7 @@ WCAG criteria that apply:
 
 - **1.4.1 Use of Color (A):** "Color is not used as the only visual means of conveying information". A lightness difference counts as a second cue only at 3:1 or more, and not when the user must identify a *specific* color [17] F.
 - **1.4.11 Non-text Contrast (AA):** parts of graphics needed to understand the content need 3:1 against adjacent colors. A chart is exempt when "labels and values convey the same information" [46] F. So a text summary and per-cell text make the low-contrast pale cells acceptable.
-- **2.5.8 Target Size (AA):** 24 x 24 px if cells are interactive (`dev/memli/docs/product-ux.md`, "Accessibility & inclusion").
+- **2.5.8 Target Size (AA):** 24 x 24 px if cells are interactive (`dev/lingoblack/docs/product-ux.md`, "Accessibility & inclusion").
 
 ### 6.4 Recommended variants for Memli
 
@@ -401,7 +401,7 @@ Every animation is off under `prefers-reduced-motion` and none loops.
 - Duolingo's characters work because a team maintains them. "There are quite a few people whose job is to help write these stories" [3].
 - A single owl clip-art in a tip card reads as stock art. It also becomes one more image competing with the mnemonic picture.
 - Memli's personality can come from the community's mnemonics, which no competitor's home screen has, and from short warm copy.
-- Revisit a mascot after the rebrand noted in `dev/memli/docs/product-ux.md` ("Brand note").
+- Revisit a mascot after the rebrand noted in `dev/lingoblack/docs/product-ux.md` ("Brand note").
 
 ### 9.5 Copy
 
@@ -529,6 +529,6 @@ Run each test on the current page first to get a real baseline. Baselines marked
 - `docs/designs/dashboards/README.md`
 - `docs/designs/dashboards/PLAN.md`
 - `docs/designs/dashboards/example-01.jpeg`, `example-02.png`, `example-04.png`, `example-05.jpg`
-- `dev/memli/docs/product-ux.md`
+- `dev/lingoblack/docs/product-ux.md`
 - Crystal's annotated screenshot and the light-theme desktop screenshot named in the brief
 - Live page `http://localhost:5173/dashboard?preview=default` at 1440 x 900 and 375 x 812

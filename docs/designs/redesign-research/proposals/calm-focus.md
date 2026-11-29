@@ -21,7 +21,7 @@ Every claim points to one of the nine research files, or to a code file and line
 | [mi] | `mobile-i18n.md` |
 | [comp] | `competitors-attention.md` |
 
-"[color] 5.2 #26" means section 5.2, row 26 of that file. Code paths are relative to `dev/memli/`. `-components/` means `apps/web/src/routes/_app/-components/`.
+"[color] 5.2 #26" means section 5.2, row 26 of that file. Code paths are relative to `dev/lingoblack/`. `-components/` means `apps/web/src/routes/_app/-components/`.
 
 Three kinds of numbers appear below. I label each one.
 
@@ -704,7 +704,7 @@ Radius: three values. 8 px for controls (`rounded-lg`). About 11 px for cards an
 
 ## 7. Component plan
 
-Paths are relative to `dev/memli/`. Rules followed: semantic tokens only, Base UI primitives, shadcn components copied by hand (`.cursor/rules/shadcn-components.mdc`), `messages` objects, discriminated unions for state (`.cursor/rules/react-state.mdc`), `Intl` formatters, and no unused exports (Knip runs in CI).
+Paths are relative to `dev/lingoblack/`. Rules followed: semantic tokens only, Base UI primitives, shadcn components copied by hand (`.cursor/rules/shadcn-components.mdc`), `messages` objects, discriminated unions for state (`.cursor/rules/react-state.mdc`), `Intl` formatters, and no unused exports (Knip runs in CI).
 
 ### 7.1 Existing files
 
@@ -884,12 +884,12 @@ Research files (read in full): the nine files listed at the top of this document
 
 Project files read for this proposal:
 
-- `dev/memli/apps/web/src/routes/_app/-components/dashboard-model.ts` (lines 5 to 12, 73 to 132, 185 to 225)
-- `dev/memli/apps/web/src/routes/_app/dashboard.tsx`
-- `dev/memli/packages/ui/src/components/button.tsx` (lines 7 to 43)
-- `dev/memli/apps/web/src/lib/formatters.ts` (lines 55 to 75)
-- `dev/memli/apps/web/index.html`
-- `dev/memli/.cursor/rules/shadcn-components.mdc`, `react-state.mdc`, `architecture-guardrails.mdc`, `i18n-foundations.mdc`, `product-ux.mdc`
+- `dev/lingoblack/apps/web/src/routes/_app/-components/dashboard-model.ts` (lines 5 to 12, 73 to 132, 185 to 225)
+- `dev/lingoblack/apps/web/src/routes/_app/dashboard.tsx`
+- `dev/lingoblack/packages/ui/src/components/button.tsx` (lines 7 to 43)
+- `dev/lingoblack/apps/web/src/lib/formatters.ts` (lines 55 to 75)
+- `dev/lingoblack/apps/web/index.html`
+- `dev/lingoblack/.cursor/rules/shadcn-components.mdc`, `react-state.mdc`, `architecture-guardrails.mdc`, `i18n-foundations.mdc`, `product-ux.mdc`
 - `docs/designs/dashboards/example-04.png`, `example-05.jpg`
 - `scratchpad/redesign/live/shots/default-375x812-light-fold.png` (current phone first screen)
 - `scratchpad/redesign/color/preview.png` (static mock of the proposed tokens, both themes)

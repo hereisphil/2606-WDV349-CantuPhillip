@@ -91,3 +91,35 @@ What's actually new about Memli, then the OWASP Top 10 and the EFF against the r
 **Due:** Nov 23, 2026
 
 Checking the sunny and rainy paths, the four screen states (default, loading, blank, error), comments and CSS organization, and linters. Most of it is how Memli really ships: branches, protection, PRs, issue tasks, board sync, staging, production, and the squash merge that made the beta release conflict.
+
+---
+
+## [R11 — Analytics: Picking a Tool Without a Cookie Banner](R11-Notes.md)
+
+**Due:** Nov 30, 2026
+
+What Memli needs to measure now that the beta is live, the analytics tools out there, and why Google Analytics isn't the pick. Plausible was the best fit and PostHog (free, in cookieless mode) is the one I can start with at $0. The personal research is what actually makes a cookie banner required, and how a tool counts visitors without one.
+
+---
+
+## [R12 — SEO: Specific Keywords for a Site Search Engines Can Barely Read](R12-Notes.md)
+
+**Due:** Nov 29, 2026
+
+How I picked 14 specific keywords with free tools (autocomplete on Google, Bing and DuckDuckGo), the titles and descriptions for every public page, why Memli won't have a keywords meta tag, and why Bing matters more than its share suggests. The personal research is what a crawler actually gets from a single-page app: on Memli, the same 4,249 bytes for every address, `robots.txt` included.
+
+---
+
+## [R13 — Marketing: Getting the Word Out When I'm Not a Marketer](R13-Notes.md)
+
+**Due:** Nov 29, 2026
+
+Who Memli is for (learners first, developers and employers second), why the plan leans on X and LinkedIn even though Pew's numbers put them at the bottom, Reddit in a small dose, and the offline ideas: mnemonic cards with a QR code, meetups, class packs and a free Anki deck. The personal research is hiring a marketer on Upwork or Fiverr: the real fees, what the FTC says you can't buy, and why I'd hire for advice and keep the posting myself.
+
+---
+
+## [R14 — AEO: Getting Named by an Answer Engine at $0](R14-Notes.md)
+
+**Due:** Not assigned. Extra research, Nov 28, 2026
+
+What Answer Engine Optimization adds to the SEO plan (other engines' crawlers, what the rest of the web says, and answers that can be wrong), a vendor's 63-line checklist cut down to what survives at $0, the 20 questions I'll ask five AI assistants by hand each month, and why Cloudflare's new Search for Agents is on the free plan but still waits for a domain. The personal research is what an AI agent gets from Memli today: ten crawlers, one empty page, and the three kinds of bot that follow different rules.

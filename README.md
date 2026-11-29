@@ -1,8 +1,10 @@
-# Memli
+# LingoBlack
 
-**Memli** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
+> **Memli is now LingoBlack**, with Klopo the blacksmith as its mascot. The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./dev/lingoblack/docs/rebranding/README.md) (#215). The old `memli` addresses redirect to the new ones.
 
-I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/memli/`](./dev/memli/).
+**LingoBlack** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
+
+I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/lingoblack/`](./dev/lingoblack/).
 
 
 ---
@@ -11,16 +13,16 @@ I started this as my Full Sail University Web Development capstone. Research and
 
 | Environment | URL |
 | --- | --- |
-| **Staging** | [memli-staging.thereisphil.workers.dev](https://memli-staging.thereisphil.workers.dev/) |
-| **Production** | [memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/) |
+| **Staging** | [lingoblack-staging.thereisphil.workers.dev](https://lingoblack-staging.thereisphil.workers.dev/) |
+| **Production** | [lingoblack.com](https://lingoblack.com/) |
 
 > **Note:** Staging asks for a password before it serves the app. Those credentials are Cloudflare secrets, not files in this repo. Production is public.
 
 ### Try the beta
 
-Open **Courses** on [production](https://memli.thereisphil.workers.dev/courses) to browse Spanish Starter and French Starter, no account needed. To study, pick a course, tap **Start learning**, and create an account. The beta is invite-only, so sign-up asks for an invite code; ask me for one.
+Open **Courses** on [production](https://lingoblack.com/courses) to browse Spanish Starter and French Starter, no account needed. To study, pick a course, tap **Start learning**, and create an account. The beta is invite-only, so sign-up asks for an invite code; ask me for one.
 
-In a session you see a word, type what it means, and press Enter. Memli tells a typo apart from a miss, shows a community mnemonic when you need one, and asks how it went in plain words. FSRS decides when each word comes back, and your progress waits on the dashboard.
+In a session you see a word, type what it means, and press Enter. LingoBlack tells a typo apart from a miss, shows a community mnemonic when you need one, and asks how it went in plain words. FSRS decides when each word comes back, and your progress waits on the dashboard.
 
 **Repository:** [github.com/hereisphil/2606-WDV349-CantuPhillip](https://github.com/hereisphil/2606-WDV349-CantuPhillip)
 
@@ -32,7 +34,7 @@ In a session you see a word, type what it means, and press Enter. Memli tells a 
 
 * **[Project Proposal](./docs/ProjectProposal.md)** — Application definition, target market, user persona, use cases, problem/solution statements, competition analysis, and feature scope.
 * **[Tech Stack](./docs/TechStack.md)** — Edge-native architecture: React + Vite, TanStack Router/Query, Hono, Cloudflare D1, Drizzle ORM, Backblaze B2, Better Auth, and Bun/Turborepo monorepo tooling.
-* **[Changelog](./docs/changelog.md)** — Weekly progress log and source of truth for major changes to the Memli app.
+* **[Changelog](./docs/changelog.md)** — Weekly progress log and source of truth for major changes to the app (called Memli until 2026-11-28).
 * **[Postmortem](./docs/Postmortem.md)** — The beta: what held up, what was tight, what was cut on purpose, and what's next.
 
 ### Release Checks
@@ -60,6 +62,10 @@ Weekly research notes covering class assignments and independent study:
 * [R8 — Metrics, Analysis & Making the Business Case](./docs/research/R8-Notes.md)
 * [R9 — Innovation, Compliance & Security](./docs/research/R9-Notes.md)
 * [R10 — Beta Release, Staging & Clean Code](./docs/research/R10-Notes.md)
+* [R11 — Analytics: Picking a Tool Without a Cookie Banner](./docs/research/R11-Notes.md)
+* [R12 — SEO: Specific Keywords for a Site Search Engines Can Barely Read](./docs/research/R12-Notes.md)
+* [R13 — Marketing: Getting the Word Out When I'm Not a Marketer](./docs/research/R13-Notes.md)
+* [R14 — AEO: Getting Named by an Answer Engine at $0](./docs/research/R14-Notes.md)
 
 ---
 
@@ -75,7 +81,7 @@ Weekly research notes covering class assignments and independent study:
 │   ├── designs/               # Wireframes, Figma prototypes, and style tile
 │   └── research/              # Weekly R#-Notes.md research files
 └── dev/
-    └── memli/                 # Memli Turborepo + Bun monorepo
+    └── lingoblack/            # LingoBlack Turborepo + Bun monorepo
         ├── apps/web/          # Vite + React frontend (TanStack Router)
         ├── apps/api/          # Hono API on a Cloudflare Worker, Drizzle + D1
         ├── packages/core/     # Pure domain: Evaluator, FSRS-7 (ts-fsrs), session reducer (#132)
@@ -88,20 +94,20 @@ Weekly research notes covering class assignments and independent study:
 
 ## Local Development
 
-The web app lives in [`dev/memli/`](./dev/memli/) — a Turborepo monorepo managed with Bun.
+The web app lives in [`dev/lingoblack/`](./dev/lingoblack/) — a Turborepo monorepo managed with Bun.
 
-**Prerequisites:** [Bun](https://bun.com/) 1.3+ and Node.js 26 LTS. CI reads the version from [`dev/memli/.nvmrc`](./dev/memli/.nvmrc); locally, Vite+ or nvm pick it up from that file or from `engines.node`.
+**Prerequisites:** [Bun](https://bun.com/) 1.3+ and Node.js 26 LTS. CI reads the version from [`dev/lingoblack/.nvmrc`](./dev/lingoblack/.nvmrc); locally, Vite+ or nvm pick it up from that file or from `engines.node`.
 
 **First run:**
 
 1. Install everything (this also installs the Lefthook git hooks):
 
    ```bash
-   cd dev/memli
+   cd dev/lingoblack
    bun install
    ```
 
-2. In `dev/memli/apps/api`, copy the local secrets file and put a random value in it (`openssl rand -base64 32`). It is gitignored:
+2. In `dev/lingoblack/apps/api`, copy the local secrets file and put a random value in it (`openssl rand -base64 32`). It is gitignored:
 
    ```bash
    cp .dev.vars.example .dev.vars
@@ -119,13 +125,13 @@ The web app lives in [`dev/memli/`](./dev/memli/) — a Turborepo monorepo manag
    bun run db:create-invites --count 1
    ```
 
-5. From `dev/memli`, start the web app (`http://localhost:5173`) and the API (`:8787`) together:
+5. From `dev/lingoblack`, start the web app (`http://localhost:5173`) and the API (`:8787`) together:
 
    ```bash
    bun run dev
    ```
 
-The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The API's [README](./dev/memli/apps/api/README.md) covers secrets, importing courses, and invite codes in detail.
+The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The API's [README](./dev/lingoblack/apps/api/README.md) covers secrets, importing courses, and invite codes in detail.
 
 **Checks** (the same ones CI runs):
 

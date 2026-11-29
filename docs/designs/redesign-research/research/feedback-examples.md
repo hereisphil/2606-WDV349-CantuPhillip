@@ -429,7 +429,7 @@ The two lists barely overlap. **Fun is about colour, pictures, shape and voice. 
 - **Old Memrise said "course".** The archive URLs the owner supplied contain `/course/12/introduction-to-japanese/` and `/courses/english/languages/`. A 2016 review and Wikipedia describe Memrise courses split into levels, with "mems" as the mnemonics (see Sources). I could not open the archive pages themselves; the fetch tool is blocked from web.archive.org.
 - **"Deck" is Anki's word.** The Anki manual: "A 'deck' is a group of cards." Anki's audience is more technical than Memli's target user.
 - **The five mocks do not agree either.** Example-01 and example-04 mix "deck" and "course" on one screen. Example-02 uses "deck" only. Example-03 uses "course" only. Example-05 uses "vocabulary list", "courses" and "words". So Crystal's doubt formed after seeing "Deck" in three of the five images.
-- **Memli's own product doc** says the primary user is "someone who wants to learn vocabulary with mnemonics" and asks for "plain language over developer metaphors" (`dev/memli/docs/product-ux.md`, "Primary user" and "Onboarding & empty states").
+- **Memli's own product doc** says the primary user is "someone who wants to learn vocabulary with mnemonics" and asks for "plain language over developer metaphors" (`dev/lingoblack/docs/product-ux.md`, "Primary user" and "Onboarding & empty states").
 
 ### 10.2 Options
 
@@ -582,11 +582,11 @@ Each line is a recommendation with its basis. All are for the plan to weigh, not
 - `docs/designs/prototypes/images/03 - User dashboard page.png` (the Week 1 equal-weight deck grid), plus `01 - Landing page.png`, `05 - Study session answer page.png`, `07 - Study session final page.png`
 - `docs/designs/prototypes/prototype.md`
 - `docs/designs/style-tile/StyleTile.png` and `StyleTile.md`
-- `dev/memli/packages/ui/src/styles/globals.css` (light tokens lines 72 to 107, dark tokens lines 110 to 146)
-- `dev/memli/apps/web/src/routes/_app/-components/TodayPanel.tsx` (lines 10 to 50), `AppSidebar.tsx` (line 37), `DeckList.tsx` (line 13), `DashboardGreeting.tsx` (line 21), `FocusDeckCard.tsx` (lines 37 to 48)
-- `dev/memli/apps/web/src/routes/_session/study.$courseId.tsx` (lines 73, 88 to 89)
-- `dev/memli/apps/web/src/components/theme-provider.tsx` (line 145, the "d" shortcut)
-- `dev/memli/docs/product-ux.md` ("Primary user", "Onboarding & empty states", "Parked ideas")
+- `dev/lingoblack/packages/ui/src/styles/globals.css` (light tokens lines 72 to 107, dark tokens lines 110 to 146)
+- `dev/lingoblack/apps/web/src/routes/_app/-components/TodayPanel.tsx` (lines 10 to 50), `AppSidebar.tsx` (line 37), `DeckList.tsx` (line 13), `DashboardGreeting.tsx` (line 21), `FocusDeckCard.tsx` (lines 37 to 48)
+- `dev/lingoblack/apps/web/src/routes/_session/study.$courseId.tsx` (lines 73, 88 to 89)
+- `dev/lingoblack/apps/web/src/components/theme-provider.tsx` (line 145, the "d" shortcut)
+- `dev/lingoblack/docs/product-ux.md` ("Primary user", "Onboarding & empty states", "Parked ideas")
 
 ### Feedback screenshots
 

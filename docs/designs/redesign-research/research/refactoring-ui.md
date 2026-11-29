@@ -4,7 +4,7 @@
 
 Research file for the dashboard redesign plan. Scope: the book "Refactoring UI" by Adam Wathan and Steve Schoger, applied element by element to `/dashboard` as it exists today.
 
-Paths below are relative to `dev/memli/` unless they start with `docs/`. `-components/` means `apps/web/src/routes/_app/-components/`.
+Paths below are relative to `dev/lingoblack/` unless they start with `docs/`. `-components/` means `apps/web/src/routes/_app/-components/`.
 
 ## 0. How this was done, and how far to trust it
 
@@ -985,13 +985,13 @@ Contrast guidance
 
 Project files read (relative to the repository root)
 
-- `dev/memli/apps/web/src/routes/_app/dashboard.tsx`
-- `dev/memli/apps/web/src/routes/_app/-components/TodayPanel.tsx`, `FocusDeckCard.tsx`, `DeckList.tsx`, `DashboardGreeting.tsx`, `LanguageFilter.tsx`, `LanguageBadge.tsx`, `LastStudied.tsx`, `ThisWeek.tsx`, `MemoryCallout.tsx`, `ProgressTrends.tsx`, `AppSidebar.tsx`
-- `dev/memli/packages/ui/src/styles/globals.css`
-- `dev/memli/packages/ui/src/components/button.tsx`, `card.tsx`, `heading.tsx`, `text.tsx`, `badge.tsx`, `section.tsx`, `dropdown-menu.tsx`
-- `dev/memli/apps/web/src/components/theme-provider.tsx`
-- `dev/memli/apps/web/src/routes/_session/-components/RevealButton.tsx`
-- `dev/memli/docs/product-ux.md`
+- `dev/lingoblack/apps/web/src/routes/_app/dashboard.tsx`
+- `dev/lingoblack/apps/web/src/routes/_app/-components/TodayPanel.tsx`, `FocusDeckCard.tsx`, `DeckList.tsx`, `DashboardGreeting.tsx`, `LanguageFilter.tsx`, `LanguageBadge.tsx`, `LastStudied.tsx`, `ThisWeek.tsx`, `MemoryCallout.tsx`, `ProgressTrends.tsx`, `AppSidebar.tsx`
+- `dev/lingoblack/packages/ui/src/styles/globals.css`
+- `dev/lingoblack/packages/ui/src/components/button.tsx`, `card.tsx`, `heading.tsx`, `text.tsx`, `badge.tsx`, `section.tsx`, `dropdown-menu.tsx`
+- `dev/lingoblack/apps/web/src/components/theme-provider.tsx`
+- `dev/lingoblack/apps/web/src/routes/_session/-components/RevealButton.tsx`
+- `dev/lingoblack/docs/product-ux.md`
 - `docs/designs/dashboards/README.md`, `PLAN.md`, `example-01.jpeg`, `example-02.png`
 - The four current-page screenshots and Crystal's annotated screenshot listed in the brief
 

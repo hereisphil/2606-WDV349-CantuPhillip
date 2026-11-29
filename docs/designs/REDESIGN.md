@@ -1099,7 +1099,7 @@ Repo rules apply throughout: semantic tokens only, Base UI primitives, shadcn co
 | Button `variant="hero-quiet"` | `packages/ui` | The tinted second button on the hero. |
 | Button sizes: 44, 48 and 56 px | `packages/ui` | `touch`, `touch-lg` and `touch-xl`. All use `min-h`, `h-auto` and wrapping text. They replace the hand-written 44 and 48 px overrides. |
 | Focus style, everywhere | `globals.css` base layer, `button.tsx`, `input.tsx`, `badge.tsx` | A solid 2 px outline in `--ring` with a 2 px offset replaces the 50% transparent ring. The global rule matters because plain links, radios and `<summary>` inherit it. |
-| Links as links | 7 call sites on the dashboard, 8 more in other route groups | `<Link className={buttonVariants(...)}>`. Update the "Button composition" line in `.cursor/rules/memli-stack.mdc` and the message in the `button-link` lint rule in the same step. |
+| Links as links | 7 call sites on the dashboard, 8 more in other route groups | `<Link className={buttonVariants(...)}>`. Update the "Button composition" line in `.cursor/rules/lingoblack-stack.mdc` and the message in the `button-link` lint rule in the same step. |
 | Tokens | `packages/ui/src/styles/globals.css` | The three-tier file in the appendix. `--radius`, `--marketing-header-clearance` and the `--color-brand-*` lines stay as they are. |
 | Color check | `packages/ui/src/styles/tokens.test.ts` (done) | A Vitest test that reads the roles straight from `globals.css` and checks every pairing in both themes, so it runs in CI with the other tests. It uses `culori` and `apca-w3` as dev dependencies. The main button's edge against the hero is not gated: it is depth only and measures Lc 27 in light. |
 
@@ -1143,7 +1143,7 @@ Each phase leaves the app working, with typecheck, lint, Knip and the axe specs 
 | 3 | **The hero.** Merge Today and Continue learning. `todayState` change. Greeting. The new words, including the five session strings. | The biggest visible change. Show it to the four respondents before going further. |
 | 4 | **The rest of the page.** This week, the course list and Studying menu, the tip card, the progress disclosure, the new grid, the page title. | Depends on the hero's final size. |
 | 5 | **Phone pass.** 44 px top-bar buttons, the first-screen budget at 320 to 422 px, a 375 px Playwright project for the axe specs. | Phones get their own pass. The desktop-only axe run never sees the phone top bar today. |
-| 6 | **Verification and docs.** axe in both themes for all states (and once with "Your progress" open), pseudo-localization, the people tests again. Update `dev/memli/docs/roadmap.md` and `docs/changelog.md`, and add a pointer at the top of `PLAN.md`. | Closes the loop. |
+| 6 | **Verification and docs.** axe in both themes for all states (and once with "Your progress" open), pseudo-localization, the people tests again. Update `dev/lingoblack/docs/roadmap.md` and `docs/changelog.md`, and add a pointer at the top of `PLAN.md`. | Closes the loop. |
 
 The decisions are settled, so every phase can go ahead in order. Phase 0 still runs the baseline tests, so there is something to compare the redesign with.
 
@@ -1363,10 +1363,10 @@ The build (14 November 2026, branch `151-web-dashboard_redesign`) followed this 
 **Project files**
 
 - [dashboards/README.md](./dashboards/README.md), [dashboards/PLAN.md](./dashboards/PLAN.md) and the five example images
-- `dev/memli/packages/ui/src/styles/globals.css`
-- `dev/memli/apps/web/src/routes/_app/dashboard.tsx` and `-components/`
-- `dev/memli/apps/web/src/components/theme-provider.tsx`
-- `dev/memli/docs/i18n.md`, `mobile.md`, `product-ux.md`
+- `dev/lingoblack/packages/ui/src/styles/globals.css`
+- `dev/lingoblack/apps/web/src/routes/_app/dashboard.tsx` and `-components/`
+- `dev/lingoblack/apps/web/src/components/theme-provider.tsx`
+- `dev/lingoblack/docs/i18n.md`, `mobile.md`, `product-ux.md`
 
 ---
 

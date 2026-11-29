@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: dev/memli
+        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout dev
@@ -45,7 +45,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version-file: dev/memli/.nvmrc
+          node-version-file: dev/lingoblack/.nvmrc
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

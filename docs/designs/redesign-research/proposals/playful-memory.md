@@ -19,7 +19,7 @@ Nothing in the repository was edited. This file and one helper script are the on
 | [mob] | `mobile-i18n.md` |
 | [comp] | `competitors-attention.md` |
 
-Code paths are relative to `dev/memli/`. `-components/` means `apps/web/src/routes/_app/-components/`.
+Code paths are relative to `dev/lingoblack/`. `-components/` means `apps/web/src/routes/_app/-components/`.
 
 **What is verified and what is not.**
 

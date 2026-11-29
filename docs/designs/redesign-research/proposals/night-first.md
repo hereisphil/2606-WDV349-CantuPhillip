@@ -16,7 +16,7 @@ One design for `/dashboard`. The dark navy theme is designed first. The light th
 | [MI] | `mobile-i18n.md` |
 | [CP] | `competitors-attention.md` |
 
-`[CS §5.2 #26]` means section 5.2, pairing row 26. `file.tsx:12` is a line in the code on `dev`. External URLs are in "Sources" at the end. Paths like `apps/web/...` are relative to `dev/memli/`.
+`[CS §5.2 #26]` means section 5.2, pairing row 26. `file.tsx:12` is a line in the code on `dev`. External URLs are in "Sources" at the end. Paths like `apps/web/...` are relative to `dev/lingoblack/`.
 
 **What I did.** I read all nine research summaries and the sections I cite. I read `color-science.md` sections 0 to 10 in full, because every color value here comes from it. I looked at the five example images, the current dark and light screenshots, and the color mock (`color/preview.png`). I read `globals.css`, `button.tsx`, `index.html`, `dashboard-model.ts`, `dashboard-metrics.ts` and `AppSidebar.tsx`. I did not read every line of every research file. I did not render this design in a browser. See section 11.
 
@@ -881,7 +881,7 @@ Research files (all under `scratch/research/`): `color-science.md`, `code-audit.
 
 Color files: `scratch/color/proposed-tokens.css`, `color/verify.mjs`, `color/preview.png`. My extra pairings: `scratch/design/night-first-pairs.mjs`.
 
-Code read directly (under `dev/memli/`): `packages/ui/src/styles/globals.css`, `packages/ui/src/components/button.tsx`, `apps/web/index.html`, `apps/web/src/routes/_app/-components/dashboard-model.ts`, `dashboard-metrics.ts`, `dashboard-previews.ts`, `AppSidebar.tsx`, and the rule files in `.cursor/rules/`.
+Code read directly (under `dev/lingoblack/`): `packages/ui/src/styles/globals.css`, `packages/ui/src/components/button.tsx`, `apps/web/index.html`, `apps/web/src/routes/_app/-components/dashboard-model.ts`, `dashboard-metrics.ts`, `dashboard-previews.ts`, `AppSidebar.tsx`, and the rule files in `.cursor/rules/`.
 
 Images viewed: `docs/designs/dashboards/example-01.jpeg`, `example-02.png`, `example-04.png`, `example-05.jpg`, and the current dark desktop screenshot.
 

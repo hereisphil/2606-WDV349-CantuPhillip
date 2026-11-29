@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>LingoBlack</title>
+  <style>
+    .body { fill: #030407; }
+    .facet { fill: #252932; }
+    .gleam { fill: #f5b005; }
+    .halo { display: none; }
+    @media (prefers-color-scheme: dark) {
+      .facet { fill: #424854; }
+      .gleam { fill: #fec71d; }
+      .halo { display: inline; }
+    }
+  </style>
+  <defs>
+    <filter id="wide" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.7" />
+    </filter>
+    <filter id="rim" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="0.5" />
+    </filter>
+  </defs>
+  <g transform="translate(1.6 1.6) scale(0.9)">
+    <path class="halo" fill="#a5c5ff" fill-opacity="0.6" filter="url(#wide)" d="M16 1 28 16 16 31 4 16Z" />
+    <path class="halo" fill="none" stroke="#f9fafd" stroke-opacity="0.6" stroke-width="1.2" filter="url(#rim)" d="M16 1 28 16 16 31 4 16Z" />
+    <path class="body" d="M16 1 28 16 16 31 4 16Z" />
+    <path class="facet" d="M16 1 4 16 16 12.5Z" />
+    <path class="facet" fill-opacity="0.55" d="M16 1 16 12.5 28 16Z" />
+    <path class="facet" fill-opacity="0.28" d="M4 16 16 31 16 12.5Z" />
+    <path class="gleam" d="M4 16 16 1 28 16 16 3.6Z" />
+  </g>
+</svg>

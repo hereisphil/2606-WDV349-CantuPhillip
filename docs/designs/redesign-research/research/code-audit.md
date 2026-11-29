@@ -4,7 +4,7 @@
 
 Scope: every file that renders or styles `/dashboard` today. Read-only. Nothing in the repository was changed.
 
-All paths are relative to `dev/memli/` unless they start with `/`. Short names used below:
+All paths are relative to `dev/lingoblack/` unless they start with `/`. Short names used below:
 
 | Short name | Full path |
 | --- | --- |
@@ -892,7 +892,7 @@ i18n:
 
 ## Sources
 
-Code (all under `dev/memli/`):
+Code (all under `dev/lingoblack/`):
 
 - `apps/web/index.html`
 - `apps/web/src/main.tsx`
