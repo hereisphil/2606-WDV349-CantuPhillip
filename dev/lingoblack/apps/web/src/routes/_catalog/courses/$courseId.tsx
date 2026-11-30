@@ -20,6 +20,7 @@ import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
 import { ApiError } from "@/lib/api"
+import { track } from "@/lib/analytics"
 import {
   catalogCourseQuery,
   catalogQuery,
@@ -65,7 +66,8 @@ type OverviewSearch = {
 export const Route = createFileRoute("/_catalog/courses/$courseId")({
   validateSearch: (search: Record<string, unknown>): OverviewSearch => ({
     preview:
-      import.meta.env.DEV && isOverviewPreviewName(search.preview)
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isOverviewPreviewName(search.preview)
         ? search.preview
         : undefined,
   }),
@@ -95,7 +97,10 @@ export const Route = createFileRoute("/_catalog/courses/$courseId")({
 function Overview(): JSX.Element {
   const { preview } = Route.useSearch()
   const { courseId } = Route.useParams()
-  if (import.meta.env.DEV && preview !== undefined) {
+  if (
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
+  ) {
     const seeded = overviewPreviews[preview]
     const switcher = (
       <OverviewPreviewSwitcher courseId={courseId} current={preview} />
@@ -169,6 +174,12 @@ function LiveActions({ course }: { course: CatalogCourseDetail }): JSX.Element {
         catalogCourseQuery(course.courseId).queryKey,
         (old) => (old === undefined ? old : { ...old, added: enrollment.added })
       )
+      if (enrollment.added) {
+        track({
+          name: "course_added",
+          properties: { course_id: course.courseId },
+        })
+      }
       if (study) {
         await navigate({
           to: "/study/$courseId",

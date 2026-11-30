@@ -16,6 +16,10 @@ Use it for the following:
 - Beta Release Internal Audit (#113): **[BetaReleaseAudit.md](./BetaReleaseAudit.md)**
 - Staging Verification for the beta (#114): **[StagingVerification.md](./StagingVerification.md)**
 
+## Week 5
+
+- Marketing, SEO and Analytics Plan, with the status update (#211 to #215): **[the PDF](./marketing-plan/CantuPhillip-Marketing-SEO-Analytics-Plan.pdf)**. Its source is [`marketing-plan/MarketingSEOAnalyticsPlan.html`](./marketing-plan/MarketingSEOAnalyticsPlan.html), and `marketing-plan/build.sh` renders it with headless Chrome. Unlike the documents above, it is written under the new name, LingoBlack.
+
 ### Weekly
 
 - Maintain a weekly changelog file: **[changelog.md](./changelog.md)**

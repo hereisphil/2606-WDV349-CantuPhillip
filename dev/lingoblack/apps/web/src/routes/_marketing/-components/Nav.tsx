@@ -25,6 +25,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
+import { track } from "@/lib/analytics"
 import type { Viewer } from "@/lib/queries"
 
 const navItemClass =
@@ -141,7 +142,10 @@ function CoursesCta({
   return (
     <Link
       to="/courses"
-      onClick={() => onNavigate?.()}
+      onClick={() => {
+        track({ name: "cta_clicked", properties: { location: "nav" } })
+        onNavigate?.()
+      }}
       inert={hidden}
       aria-hidden={hidden ? true : undefined}
       className={cn(

@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, type JSX } from "react"
+import { useCallback, useEffect, useReducer, useRef, type JSX } from "react"
 import { flushSync } from "react-dom"
 import {
   Link,
@@ -20,6 +20,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { ApiError } from "@/lib/api"
+import { track } from "@/lib/analytics"
 import { sessionQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { CardPrompt } from "./-components/CardPrompt"
@@ -82,14 +83,15 @@ function parseExtra(value: unknown): number | undefined {
 
 export const Route = createFileRoute("/_session/study/$courseId")({
   // Every key is always set, even to undefined, because the router merges raw params into this result.
-  // `import.meta.env.DEV` guards keep the preview snapshots out of production bundles.
+  // DEV / VITE_A11Y_AUDIT keep preview snapshots out of production deploy bundles.
   validateSearch: (search: Record<string, unknown>): StudySearch => {
     const mode = parseMode(search.mode)
     return {
       mode,
       extra: mode === "learn" ? parseExtra(search.extra) : undefined,
       preview:
-        import.meta.env.DEV && isStudyPreviewName(search.preview)
+        (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+        isStudyPreviewName(search.preview)
           ? search.preview
           : undefined,
     }
@@ -105,7 +107,10 @@ export const Route = createFileRoute("/_session/study/$courseId")({
   gcTime: 0,
   loader: async ({ context, params, deps: { preview, ...deps } }) => {
     // Signed out, a dev preview studies a fixture course instead of the API.
-    if (import.meta.env.DEV && preview !== undefined) {
+    if (
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      preview !== undefined
+    ) {
       const viewer = await context.queryClient.ensureQueryData(sessionQuery)
       if (viewer === null) {
         const { spanishLearnSession } =
@@ -175,7 +180,8 @@ type SessionWorkspaceProps = {
 function previewOf(
   name: StudyPreviewName | undefined
 ): StudyPreview | undefined {
-  return import.meta.env.DEV && name !== undefined
+  return (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    name !== undefined
     ? studyPreviews[name]
     : undefined
 }
@@ -272,12 +278,39 @@ function SessionWorkspace({
   }
   const { title, total, completed } = seeded?.view?.(derived) ?? derived
 
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (startedRef.current || total === 0) return
+    startedRef.current = true
+    track({
+      name: "session_started",
+      properties: { course_id: course.courseId },
+    })
+  }, [course.courseId, total])
+  useEffect(() => {
+    if (session.status !== "complete") {
+      completedRef.current = false
+      return
+    }
+    if (completedRef.current) return
+    completedRef.current = true
+    track({
+      name: "session_completed",
+      properties: {
+        course_id: course.courseId,
+        cards_reviewed: session.reviews.length,
+      },
+    })
+  }, [course.courseId, session])
+
   return (
     <>
       <SessionHeader title={title} total={total} completed={completed} />
       <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="flex w-full max-w-xl flex-col gap-6">
-          {import.meta.env.DEV && preview !== undefined ? (
+          {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+          preview !== undefined ? (
             <StudyPreviewSwitcher
               courseId={course.courseId}
               current={preview}

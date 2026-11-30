@@ -3,6 +3,8 @@
  * survives a detour through the catalog before sign-up. Never sent anywhere else.
  */
 
+import { track } from "@/lib/analytics"
+
 const STORAGE_KEY = "lingoblack.invite"
 
 /** Keeps `code` for this tab, when it is a non-blank string. */
@@ -35,5 +37,9 @@ export function forgetInvite(): void {
 
 /** Keeps the `?invite=` of the page the visitor landed on, whatever page it is. */
 export function keepInviteFromUrl(): void {
-  keepInvite(new URLSearchParams(window.location.search).get("invite"))
+  const code = new URLSearchParams(window.location.search).get("invite")
+  if (typeof code !== "string" || code.trim() === "") return
+  keepInvite(code)
+  // Never the code: the event name alone is enough (#211).
+  track({ name: "invite_link_opened" })
 }

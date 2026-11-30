@@ -11,7 +11,10 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js}\"",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "preview": "vite preview",
-    "test:a11y": "playwright test"
+    "test": "vitest run",
+    "test:a11y": "PLAYWRIGHT_SUITE=a11y playwright test",
+    "test:e2e": "PLAYWRIGHT_SUITE=e2e playwright test",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
@@ -21,6 +24,7 @@
     "@workspace/ui": "workspace:*",
     "better-auth": "1.7.23",
     "lucide-react": "^1.21.0",
+    "posthog-js": "^1.455.4",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
@@ -38,6 +42,7 @@
     "@workspace/typescript-config": "workspace:*",
     "eslint": "^10",
     "typescript": "~6",
-    "vite": "^8"
+    "vite": "^8",
+    "vitest": "^5.1.0"
   }
 }

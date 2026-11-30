@@ -227,6 +227,7 @@ If a course's own description is long, the template drops the second sentence be
 
 ### Canonical URLs
 
+- **One host.** `https://lingoblack.com` is the only address that serves pages. `http://` and `www.` answer 301 to it, with the path and query kept (zone settings, [security.md](./security.md), "Origin and exposure"), so search engines see one site.
 - Every public page names itself as canonical, as an absolute URL with no query string. That drops `?invite=`, `?welcome`, `?language=` and `utm_*`, so one page never counts as several.
 - Until metadata is in the first response (Stage 2), the canonical is set with JavaScript only. Google's rule: if the canonical can't be right in the HTML source, leave it out there. A fixed canonical in the shell would tell every page it is the home page.
 

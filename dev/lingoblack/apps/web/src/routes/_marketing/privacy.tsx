@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_marketing/privacy")({
  */
 const messages = {
   title: "Privacy Policy",
-  updated: "2026-11-28",
+  updated: "2026-11-30",
   intro: [
     `This page explains what ${BRAND.name} stores about you, why, and how long.`,
     `We collect only what ${BRAND.name} needs to work. We never sell your data.`,
@@ -45,6 +45,7 @@ const messages = {
         "<strong>Your mnemonics.</strong> Mnemonics you share are stored with your name.",
         "<strong>Signing in.</strong> Each browser you sign in on gets a session. It holds a cookie, your IP address and your browser’s name.",
         "<strong>Stopping abuse.</strong> Some actions count requests per IP address, to stop attacks. They are sign-up, sign-in, saving reviews, and adding or browsing courses. Browsing is public, so this includes visitors without an account.",
+        "<strong>Visits.</strong> We count visits to understand how people find and use the site. We do this without analytics cookies, and without knowing who you are.",
         "<strong>On your device.</strong> Your browser remembers your light or dark theme. It stays on your device.",
         "An invite link’s code is kept in this browser tab. It is removed when you sign up or close the tab.",
       ],
@@ -57,7 +58,6 @@ const messages = {
           list: [
             "We do not sell or share your personal information.",
             "We do not show ads.",
-            "We do not use analytics or tracking tools.",
             "We do not use cookies from other companies.",
           ],
         },
@@ -73,10 +73,11 @@ const messages = {
             "To plan your reviews and show your progress",
             "To show your name with the mnemonics you share",
             "To keep accounts safe and stop attacks",
+            `To understand how people find and use ${BRAND.name}`,
           ],
         },
         `Under the GDPR, we need the first three to provide ${BRAND.name}.`,
-        `Keeping ${BRAND.name} safe is our legitimate interest.`,
+        `Keeping ${BRAND.name} safe, and understanding how people find and use it, are our legitimate interests.`,
       ],
     },
     {
@@ -85,6 +86,7 @@ const messages = {
       body: [
         `<strong>Cloudflare</strong> hosts ${BRAND.name}’s servers and database. It handles your data only to run ${BRAND.name} for us.`,
         "<strong>Have I Been Pwned</strong> checks new passwords against known data breaches. We send only the first five characters of a hash of it. The service never learns your password or your email.",
+        "<strong>PostHog</strong> (European Union) receives the page you visit, the referrer, and the device type. It does not receive your name, email, or answers you type. Requests go through our own servers first, so your sign-in cookie never reaches PostHog.",
         "<strong>Other learners</strong> see your name and the mnemonics you share. They never see your email or your study history.",
         "We share data with the authorities only when the law requires it.",
       ],
@@ -98,6 +100,7 @@ const messages = {
             "Your account and learning data: until you delete your account",
             "A session: until you sign out, or 7 days after your last visit. We delete it within a day after that.",
             "Request counts with your IP address: deleted within 2 days of your last request",
+            "Visit counts in PostHog: up to 1 year",
             "Database backups: up to 30 days",
           ],
         },
