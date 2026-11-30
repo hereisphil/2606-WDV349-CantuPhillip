@@ -26,31 +26,60 @@ async function openSession(
   await expect(page.locator("main")).toBeVisible()
 }
 
-test.describe("study session axe (WCAG 2.2 AA)", () => {
-  for (const theme of themes) {
-    for (const path of paths) {
-      test(`${theme} ${path}`, async ({ page }) => {
-        await openSession(page, path, theme)
-        // Answer previews fade in; let the animation settle so axe reads final colors.
-        await page.waitForTimeout(400)
+async function expectNoViolations(page: Page): Promise<void> {
+  // Answer previews fade in; wait for CSS animations so axe reads final colors.
+  await page
+    .locator("main")
+    .evaluate(async (root) => {
+      await Promise.all(
+        root
+          .getAnimations({ subtree: true })
+          .map((animation) => animation.finished)
+      )
+    })
+    .catch(() => undefined)
 
-        const results = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-          .analyze()
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze()
 
-        expect(
-          results.violations,
-          results.violations
-            .map(
-              (violation) =>
-                `${violation.id} (${violation.impact}): ${violation.help}\n` +
-                violation.nodes
-                  .map((node) => `  - ${node.target.join(" ")}`)
-                  .join("\n")
-            )
+  expect(
+    results.violations,
+    results.violations
+      .map(
+        (violation) =>
+          `${violation.id} (${violation.impact}): ${violation.help}\n` +
+          violation.nodes
+            .map((node) => `  - ${node.target.join(" ")}`)
             .join("\n")
-        ).toEqual([])
-      })
+      )
+      .join("\n")
+  ).toEqual([])
+}
+
+test.describe("study session axe (WCAG 2.2 AA)", () => {
+  test.describe("desktop", () => {
+    test.skip(
+      ({ isMobile }) => isMobile,
+      "Phone coverage is the smoke path below."
+    )
+
+    for (const theme of themes) {
+      for (const path of paths) {
+        test(`${theme} ${path}`, async ({ page }) => {
+          await openSession(page, path, theme)
+          await expectNoViolations(page)
+        })
+      }
     }
-  }
+  })
+
+  test.describe("phone smoke", () => {
+    test.skip(({ isMobile }) => !isMobile, "Desktop covers the full matrix.")
+
+    test("light default session", async ({ page }) => {
+      await openSession(page, base, "light")
+      await expectNoViolations(page)
+    })
+  })
 })

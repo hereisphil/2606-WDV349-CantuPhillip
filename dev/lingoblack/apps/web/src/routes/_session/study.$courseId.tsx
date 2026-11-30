@@ -83,14 +83,15 @@ function parseExtra(value: unknown): number | undefined {
 
 export const Route = createFileRoute("/_session/study/$courseId")({
   // Every key is always set, even to undefined, because the router merges raw params into this result.
-  // `import.meta.env.DEV` guards keep the preview snapshots out of production bundles.
+  // DEV / VITE_A11Y_AUDIT keep preview snapshots out of production deploy bundles.
   validateSearch: (search: Record<string, unknown>): StudySearch => {
     const mode = parseMode(search.mode)
     return {
       mode,
       extra: mode === "learn" ? parseExtra(search.extra) : undefined,
       preview:
-        import.meta.env.DEV && isStudyPreviewName(search.preview)
+        (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+        isStudyPreviewName(search.preview)
           ? search.preview
           : undefined,
     }
@@ -106,7 +107,10 @@ export const Route = createFileRoute("/_session/study/$courseId")({
   gcTime: 0,
   loader: async ({ context, params, deps: { preview, ...deps } }) => {
     // Signed out, a dev preview studies a fixture course instead of the API.
-    if (import.meta.env.DEV && preview !== undefined) {
+    if (
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      preview !== undefined
+    ) {
       const viewer = await context.queryClient.ensureQueryData(sessionQuery)
       if (viewer === null) {
         const { spanishLearnSession } =
@@ -176,7 +180,8 @@ type SessionWorkspaceProps = {
 function previewOf(
   name: StudyPreviewName | undefined
 ): StudyPreview | undefined {
-  return import.meta.env.DEV && name !== undefined
+  return (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    name !== undefined
     ? studyPreviews[name]
     : undefined
 }
@@ -304,7 +309,8 @@ function SessionWorkspace({
       <SessionHeader title={title} total={total} completed={completed} />
       <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="flex w-full max-w-xl flex-col gap-6">
-          {import.meta.env.DEV && preview !== undefined ? (
+          {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+          preview !== undefined ? (
             <StudyPreviewSwitcher
               courseId={course.courseId}
               current={preview}

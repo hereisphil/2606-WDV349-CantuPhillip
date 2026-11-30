@@ -66,7 +66,8 @@ type OverviewSearch = {
 export const Route = createFileRoute("/_catalog/courses/$courseId")({
   validateSearch: (search: Record<string, unknown>): OverviewSearch => ({
     preview:
-      import.meta.env.DEV && isOverviewPreviewName(search.preview)
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isOverviewPreviewName(search.preview)
         ? search.preview
         : undefined,
   }),
@@ -96,7 +97,10 @@ export const Route = createFileRoute("/_catalog/courses/$courseId")({
 function Overview(): JSX.Element {
   const { preview } = Route.useSearch()
   const { courseId } = Route.useParams()
-  if (import.meta.env.DEV && preview !== undefined) {
+  if (
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
+  ) {
     const seeded = overviewPreviews[preview]
     const switcher = (
       <OverviewPreviewSwitcher courseId={courseId} current={preview} />

@@ -55,7 +55,8 @@ export const Route = createFileRoute("/_auth/signup")({
         ? search.invite
         : undefined,
     preview:
-      import.meta.env.DEV && isSignUpPreviewName(search.preview)
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isSignUpPreviewName(search.preview)
         ? search.preview
         : undefined,
   }),
@@ -63,7 +64,11 @@ export const Route = createFileRoute("/_auth/signup")({
   beforeLoad: async (args) => {
     // Kept for the tab, so it survives the trip through the catalog.
     keepInvite(args.search.invite)
-    if (import.meta.env.DEV && args.search.preview !== undefined) return
+    if (
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      args.search.preview !== undefined
+    )
+      return
     await redirectViewer(args, args.search.redirect)
     await requireCourse(args.context.queryClient, args.search.redirect)
   },
@@ -167,7 +172,10 @@ const richTags = {
 
 function SignUp(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (import.meta.env.DEV && preview !== undefined) {
+  if (
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
+  ) {
     return (
       <div className="flex w-full max-w-md flex-col items-center">
         <AuthPreviewSwitcher
@@ -202,7 +210,8 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     enabled: courseId !== null,
   })
   const seeded =
-    import.meta.env.DEV && preview !== undefined
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
       ? signUpPreviews[preview]
       : undefined
   const { state, dispatch, submit } = useAuthForm(

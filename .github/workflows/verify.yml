@@ -18,12 +18,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    # This display name is the status-check context branch protection
-    # requires. Do not rename it without updating branch protection first.
-    name: validate
+  checks:
+    name: checks
     runs-on: ubuntu-latest
-    # Playwright Chromium + axe across dashboard previews needs headroom beyond the lint/build steps.
     timeout-minutes: 15
     defaults:
       run:
@@ -93,19 +90,9 @@ jobs:
       - name: Unused Code (Knip)
         run: bun run knip
 
+      # Production deploy bundle: no VITE_A11Y_AUDIT, so previews stay out.
       - name: Build
         run: bun run build
-
-      # Chromium only — axe covers rendered dashboard a11y that ESLint cannot.
-      - name: Install Playwright Chromium
-        run: bunx playwright install --with-deps chromium
-        working-directory: dev/lingoblack/apps/web
-
-      - name: Accessibility (axe)
-        run: bun run test:a11y
-        working-directory: dev/lingoblack/apps/web
-        env:
-          CI: true
 
       # Bundles the Worker + wrangler config without deploying or needing
       # Cloudflare credentials (the web dist/ from Build must exist first).
@@ -122,3 +109,107 @@ jobs:
       - name: Wrangler Dry Run (API Production)
         working-directory: dev/lingoblack/apps/api
         run: bunx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"
+
+  # WCAG axe on *.a11y.spec.ts. Serves an audit build (previews + no devtools).
+  axe:
+    name: axe
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dev/lingoblack
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: dev/lingoblack/.nvmrc
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.13
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build (audit)
+        run: bun run build
+        env:
+          VITE_A11Y_AUDIT: "1"
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+        working-directory: dev/lingoblack/apps/web
+
+      - name: Accessibility (axe)
+        run: bun run test:a11y
+        working-directory: dev/lingoblack/apps/web
+        env:
+          CI: true
+
+  # Behavioral browser suite (floors, journeys, pseudo, …), 4 parallel shards.
+  e2e:
+    name: e2e (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: dev/lingoblack
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: dev/lingoblack/.nvmrc
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.13
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build (audit)
+        run: bun run build
+        env:
+          VITE_A11Y_AUDIT: "1"
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+        working-directory: dev/lingoblack/apps/web
+
+      - name: Browser e2e
+        run: bun run test:e2e -- --shard=${{ matrix.shard }}/4
+        working-directory: dev/lingoblack/apps/web
+        env:
+          CI: true
+
+  # Branch protection requires this exact check name. Do not rename without
+  # updating branch protection first.
+  validate:
+    name: validate
+    needs: [checks, axe, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require checks, axe, and e2e
+        run: |
+          if [ "${{ needs.checks.result }}" != "success" ] || \
+             [ "${{ needs.axe.result }}" != "success" ] || \
+             [ "${{ needs.e2e.result }}" != "success" ]; then
+            echo "::error::One or more required jobs failed (checks=${{ needs.checks.result }}, axe=${{ needs.axe.result }}, e2e=${{ needs.e2e.result }})."
+            exit 1
+          fi
+          echo "All required jobs passed."

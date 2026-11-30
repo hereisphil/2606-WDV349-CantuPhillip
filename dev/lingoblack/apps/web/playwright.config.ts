@@ -1,15 +1,29 @@
-import { defineConfig, devices } from "@playwright/test"
+import {
+  defineConfig,
+  devices,
+  type PlaywrightTestConfig,
+} from "@playwright/test"
 
 const port = 4173
 const baseURL = `http://127.0.0.1:${port}`
 
+/** `a11y` = *.a11y.spec.ts only; `e2e` = everything else; unset = full local suite. */
+const suite = process.env.PLAYWRIGHT_SUITE
+
+const suiteFilter: Pick<PlaywrightTestConfig, "testMatch" | "testIgnore"> =
+  suite === "a11y"
+    ? { testMatch: /.*\.a11y\.spec\.ts/ }
+    : suite === "e2e"
+      ? { testIgnore: /.*\.a11y\.spec\.ts/ }
+      : {}
+
 export default defineConfig({
   testDir: "./e2e",
+  ...suiteFilter,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  // A public repo's ubuntu-latest runner has 4 vCPUs. With 2, the suite ran
-  // past verify.yml's 15 minute cap.
+  // A public repo's ubuntu-latest runner has 4 vCPUs. Shard jobs also use 4.
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? "github" : "list",
   use: {
@@ -33,12 +47,15 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `bunx vite --host 127.0.0.1 --port ${port} --strictPort`,
+    // CI serves the audit build (`VITE_A11Y_AUDIT=1`). Locally, Vite keeps HMR.
+    command: process.env.CI
+      ? `bunx vite preview --host 127.0.0.1 --port ${port} --strictPort`
+      : `bunx vite --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     env: {
-      // Hide TanStack Router Devtools so axe only sees product UI.
+      // Hide TanStack Router Devtools so axe only sees product UI (dev server).
       VITE_A11Y_AUDIT: "1",
     },
   },
