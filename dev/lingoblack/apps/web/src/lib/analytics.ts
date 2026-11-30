@@ -7,10 +7,8 @@ import type { CaptureResult, PostHog } from "posthog-js"
 
 import { scrubCapturedUrl } from "@/lib/scrub-url"
 
-export { scrubCapturedUrl }
-
 /** Where a marketing CTA was clicked. Matches the Events table in the plan. */
-export type CtaLocation = "hero" | "nav" | "footer" | "catalog" | "course"
+type CtaLocation = "hero" | "nav" | "footer" | "catalog" | "course"
 
 /**
  * Named events LingoBlack sends. Pageviews are `$pageview` from PostHog's
