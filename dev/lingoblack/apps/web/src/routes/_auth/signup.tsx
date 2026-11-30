@@ -11,6 +11,7 @@ import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
 import { ApiError } from "@/lib/api"
+import { track } from "@/lib/analytics"
 import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
@@ -211,9 +212,19 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     seeded === undefined ? signUpOnce : neverAnswers,
     async () => {
       forgetInvite()
+      track({
+        name: "signup_completed",
+        properties: { course_id: courseId ?? "" },
+      })
       await startSession(queryClient)
       // On the dashboard now, so a tab closed before any answer still finds it (#198).
-      if (courseId !== null) await addCourse(courseId)
+      if (courseId !== null) {
+        await addCourse(courseId)
+        track({
+          name: "course_added",
+          properties: { course_id: courseId },
+        })
+      }
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)

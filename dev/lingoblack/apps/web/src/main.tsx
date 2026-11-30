@@ -6,6 +6,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router"
 import "@workspace/ui/globals.css"
 import { SessionProvider } from "@/components/session-provider.tsx"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
+import { startAnalytics } from "@/lib/analytics"
 import { keepInviteFromUrl } from "@/lib/invite"
 import { createQueryClient, sessionQuery } from "@/lib/queries"
 import { routeTree } from "@/routeTree.gen"
@@ -60,3 +61,6 @@ createRoot(document.getElementById("root")!).render(
     </ThemeProvider>
   </StrictMode>
 )
+
+// After first paint: production-only PostHog (#211). No key means a no-op.
+startAnalytics()

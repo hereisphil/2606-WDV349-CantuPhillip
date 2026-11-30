@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, type JSX } from "react"
+import { useCallback, useEffect, useReducer, useRef, type JSX } from "react"
 import { flushSync } from "react-dom"
 import {
   Link,
@@ -20,6 +20,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { ApiError } from "@/lib/api"
+import { track } from "@/lib/analytics"
 import { sessionQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { CardPrompt } from "./-components/CardPrompt"
@@ -271,6 +272,32 @@ function SessionWorkspace({
     completed: session.finished.length,
   }
   const { title, total, completed } = seeded?.view?.(derived) ?? derived
+
+  const startedRef = useRef(false)
+  const completedRef = useRef(false)
+  useEffect(() => {
+    if (startedRef.current || total === 0) return
+    startedRef.current = true
+    track({
+      name: "session_started",
+      properties: { course_id: course.courseId },
+    })
+  }, [course.courseId, total])
+  useEffect(() => {
+    if (session.status !== "complete") {
+      completedRef.current = false
+      return
+    }
+    if (completedRef.current) return
+    completedRef.current = true
+    track({
+      name: "session_completed",
+      properties: {
+        course_id: course.courseId,
+        cards_reviewed: session.reviews.length,
+      },
+    })
+  }, [course.courseId, session])
 
   return (
     <>
