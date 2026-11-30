@@ -46,22 +46,39 @@ async function expectNoViolations(page: Page): Promise<void> {
 }
 
 test.describe("dashboard axe (WCAG 2.2 AA)", () => {
-  for (const theme of themes) {
-    for (const path of paths) {
-      test(`${theme} ${path}`, async ({ page }) => {
-        await openDashboard(page, path, theme)
+  test.describe("desktop", () => {
+    test.skip(
+      ({ isMobile }) => isMobile,
+      "Phone coverage is the smoke path below."
+    )
+
+    for (const theme of themes) {
+      for (const path of paths) {
+        test(`${theme} ${path}`, async ({ page }) => {
+          await openDashboard(page, path, theme)
+          await expectNoViolations(page)
+        })
+      }
+
+      // "Your progress" is closed by default, so its sentences and table need their own pass.
+      test(`${theme} /dashboard with Your progress open`, async ({ page }) => {
+        await openDashboard(page, "/dashboard", theme)
+        await page
+          .locator("section[aria-labelledby=progress-heading] summary")
+          .click()
+        await expect(page.getByRole("table")).toBeVisible()
         await expectNoViolations(page)
       })
     }
+  })
 
-    // "Your progress" is closed by default, so its sentences and table need their own pass.
-    test(`${theme} /dashboard with Your progress open`, async ({ page }) => {
-      await openDashboard(page, "/dashboard", theme)
-      await page
-        .locator("section[aria-labelledby=progress-heading] summary")
-        .click()
-      await expect(page.getByRole("table")).toBeVisible()
+  // One phone path: layout chrome at 375 px, not every preview × theme.
+  test.describe("phone smoke", () => {
+    test.skip(({ isMobile }) => !isMobile, "Desktop covers the full matrix.")
+
+    test("light /dashboard", async ({ page }) => {
+      await openDashboard(page, "/dashboard", "light")
       await expectNoViolations(page)
     })
-  }
+  })
 })

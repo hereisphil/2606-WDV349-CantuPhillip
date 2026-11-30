@@ -146,7 +146,7 @@ bun run preview    # Serve the production build on http://localhost:4173
 
 **GitHub Actions:**
 
-- Pull requests into `dev`, `stage`, and `main` run [verify.yml](./.github/workflows/verify.yml) (format, types, lint, tests, migrations, Knip, build, axe, and a Wrangler dry-run). Staging and production deploys run that same check before they ship.
+- Pull requests into `dev`, `stage`, and `main` run [verify.yml](./.github/workflows/verify.yml) (`checks`, parallel `axe` + 4-way sharded `e2e`, then a `validate` gate). Staging and production deploys require that same `validate` check before they ship.
 - Pushes to the `stage` branch trigger automatic staging deployment via [staging.yml](./.github/workflows/staging.yml).
 - Pushes to the `main` branch trigger automatic production deployment via [production.yml](./.github/workflows/production.yml).
 - After a pull request merges, [delete-merged-branch.yml](./.github/workflows/delete-merged-branch.yml) deletes the feature branch. Long-lived branches (`main`, `dev`, `stage`, `research`, `changelog`) are left in place.

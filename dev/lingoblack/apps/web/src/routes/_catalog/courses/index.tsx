@@ -69,7 +69,8 @@ function languagesOf(courses: readonly CatalogCourse[]): string[] {
 export const Route = createFileRoute("/_catalog/courses/")({
   validateSearch: (search: Record<string, unknown>): CatalogSearch => ({
     preview:
-      import.meta.env.DEV && isCatalogPreviewName(search.preview)
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isCatalogPreviewName(search.preview)
         ? search.preview
         : undefined,
     language:
@@ -109,7 +110,10 @@ export const Route = createFileRoute("/_catalog/courses/")({
 
 function Catalog(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (import.meta.env.DEV && preview !== undefined) {
+  if (
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
+  ) {
     const seeded = catalogPreviews[preview]
     const switcher = (
       <Section padding="none" className={pageClass}>
@@ -172,7 +176,8 @@ function CatalogView({
       padding="compact"
       className={cn(pageClass, "flex flex-col gap-6 pb-12 sm:gap-8")}
     >
-      {import.meta.env.DEV && search.preview !== undefined ? (
+      {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      search.preview !== undefined ? (
         <CatalogPreviewSwitcher current={search.preview} />
       ) : null}
       {/* Stacked, never side by side: the menu's label changes width with the

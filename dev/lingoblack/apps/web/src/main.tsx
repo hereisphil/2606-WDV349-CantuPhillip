@@ -43,8 +43,8 @@ declare module "@tanstack/react-router" {
 // An invite link can open any page, such as a course; sign-up still finds the code.
 keepInviteFromUrl()
 
-// Development only: ?pseudo=long|rtl|cjk stretches or flips every string to test layouts.
-if (import.meta.env.DEV) {
+// Dev and CI audit builds: ?pseudo=long|rtl|cjk stretches or flips strings for layout tests.
+if (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") {
   void import("@/lib/pseudo-locale").then(({ startPseudoLocale }) => {
     startPseudoLocale()
   })

@@ -65,12 +65,13 @@ type DashboardSearch = {
 
 const languageTagPattern = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
 
-// `import.meta.env.DEV` guards keep the preview snapshots out of production bundles.
+// DEV / VITE_A11Y_AUDIT keep preview snapshots out of production deploy bundles.
 // Every key is always set, even to undefined, because the router merges raw params into this result.
 export const Route = createFileRoute("/_app/dashboard")({
   validateSearch: (search: Record<string, unknown>): DashboardSearch => ({
     preview:
-      import.meta.env.DEV && isPreviewName(search.preview)
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isPreviewName(search.preview)
         ? search.preview
         : undefined,
     studying:
@@ -108,7 +109,10 @@ export const Route = createFileRoute("/_app/dashboard")({
 
 function Dashboard(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (import.meta.env.DEV && preview !== undefined) {
+  if (
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
+  ) {
     const seeded: DashboardPreview = dashboardPreviews[preview]
     if (seeded.loadFailed === true) {
       return <DashboardError error={new Error("preview")} reset={() => {}} />
@@ -163,7 +167,8 @@ function DashboardView({
 
   return (
     <Section padding="compact" className={pageClass}>
-      {import.meta.env.DEV && preview !== undefined ? (
+      {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      preview !== undefined ? (
         <PreviewSwitcher current={preview} />
       ) : null}
       <DashboardGreeting
@@ -270,7 +275,8 @@ function DashboardError({ reset }: ErrorComponentProps): JSX.Element {
   const name = useViewerIfAny()?.displayName
   return (
     <Section padding="compact" className={pageClass}>
-      {import.meta.env.DEV && preview !== undefined ? (
+      {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      preview !== undefined ? (
         <PreviewSwitcher current={preview} />
       ) : null}
       {name === undefined ? null : (

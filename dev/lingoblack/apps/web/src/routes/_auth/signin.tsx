@@ -37,13 +37,15 @@ export const Route = createFileRoute("/_auth/signin")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: safeReturnPath(search.redirect),
     preview:
-      import.meta.env.DEV && isSignInPreviewName(search.preview)
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isSignInPreviewName(search.preview)
         ? search.preview
         : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
   beforeLoad: (args) =>
-    import.meta.env.DEV && args.search.preview !== undefined
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    args.search.preview !== undefined
       ? undefined
       : redirectViewer(args, args.search.redirect),
   component: SignIn,
@@ -67,7 +69,10 @@ const emptyForm = { email: "", password: "" }
 
 function SignIn(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (import.meta.env.DEV && preview !== undefined) {
+  if (
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
+  ) {
     return (
       <div className="flex w-full max-w-md flex-col items-center">
         <AuthPreviewSwitcher
@@ -95,7 +100,8 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
   const queryClient = useQueryClient()
   const { redirect } = Route.useSearch()
   const seeded =
-    import.meta.env.DEV && preview !== undefined
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
       ? signInPreviews[preview]
       : undefined
   const { state, dispatch, submit } = useAuthForm(

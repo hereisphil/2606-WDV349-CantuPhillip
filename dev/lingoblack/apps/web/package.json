@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:a11y": "playwright test"
+    "test:a11y": "PLAYWRIGHT_SUITE=a11y playwright test",
+    "test:e2e": "PLAYWRIGHT_SUITE=e2e playwright test",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
