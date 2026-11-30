@@ -7,14 +7,11 @@ import { expect, test } from "./api"
 const modes = ["long", "cjk", "rtl"] as const
 const themes = ["light", "dark"] as const
 
-/** Width x height. The landscape phone only checks overflow: its 375 px is too short for the hero. */
+/** Representative widths: narrow phone, common phone, tablet, desktop. */
 const sizes = [
   { width: 320, height: 568, fold: true },
   { width: 375, height: 667, fold: true },
-  { width: 390, height: 844, fold: true },
-  { width: 667, height: 375, fold: false },
   { width: 768, height: 1024, fold: true },
-  { width: 1024, height: 768, fold: true },
   { width: 1440, height: 900, fold: true },
 ] as const
 

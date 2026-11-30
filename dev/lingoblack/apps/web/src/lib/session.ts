@@ -42,14 +42,17 @@ type IsPreview = (value: unknown) => Promise<boolean>
 
 /**
  * `beforeLoad` for pages that need a learner: signed out goes to /signin.
- * In development only, a real `?preview=` snapshot opens without one.
+ * In development (and CI audit builds), a real `?preview=` opens without one.
  */
 export function requireViewer(
   isPreview?: IsPreview
 ): (args: GuardArgs) => Promise<void> {
   return async ({ context, location }) => {
     const preview = (location.search as Record<string, unknown>).preview
-    if (import.meta.env.DEV && isPreview !== undefined) {
+    if (
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isPreview !== undefined
+    ) {
       if (await isPreview(preview)) return
     }
 

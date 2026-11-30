@@ -11,6 +11,7 @@ import { createFormReducer } from "@workspace/core/form/form-reducer"
 import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
 import { ApiError } from "@/lib/api"
+import { track } from "@/lib/analytics"
 import { signUp, type AuthResult } from "@/lib/auth"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
@@ -54,7 +55,8 @@ export const Route = createFileRoute("/_auth/signup")({
         ? search.invite
         : undefined,
     preview:
-      import.meta.env.DEV && isSignUpPreviewName(search.preview)
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      isSignUpPreviewName(search.preview)
         ? search.preview
         : undefined,
   }),
@@ -62,7 +64,11 @@ export const Route = createFileRoute("/_auth/signup")({
   beforeLoad: async (args) => {
     // Kept for the tab, so it survives the trip through the catalog.
     keepInvite(args.search.invite)
-    if (import.meta.env.DEV && args.search.preview !== undefined) return
+    if (
+      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+      args.search.preview !== undefined
+    )
+      return
     await redirectViewer(args, args.search.redirect)
     await requireCourse(args.context.queryClient, args.search.redirect)
   },
@@ -166,7 +172,10 @@ const richTags = {
 
 function SignUp(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (import.meta.env.DEV && preview !== undefined) {
+  if (
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
+  ) {
     return (
       <div className="flex w-full max-w-md flex-col items-center">
         <AuthPreviewSwitcher
@@ -201,7 +210,8 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     enabled: courseId !== null,
   })
   const seeded =
-    import.meta.env.DEV && preview !== undefined
+    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
+    preview !== undefined
       ? signUpPreviews[preview]
       : undefined
   const { state, dispatch, submit } = useAuthForm(
@@ -211,9 +221,19 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     seeded === undefined ? signUpOnce : neverAnswers,
     async () => {
       forgetInvite()
+      track({
+        name: "signup_completed",
+        properties: { course_id: courseId ?? "" },
+      })
       await startSession(queryClient)
       // On the dashboard now, so a tab closed before any answer still finds it (#198).
-      if (courseId !== null) await addCourse(courseId)
+      if (courseId !== null) {
+        await addCourse(courseId)
+        track({
+          name: "course_added",
+          properties: { course_id: courseId },
+        })
+      }
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)

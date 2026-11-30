@@ -17,14 +17,16 @@ function source(id: string): string {
 }
 
 /**
- * Fails a production build if a dev-only module left code in the bundle (#113).
- * Rolldown's `renderedLength` is measured before minifying, so the check reads the final code.
+ * Fails a production build if a #113-guarded module left code in the bundle.
+ * Skipped when `VITE_A11Y_AUDIT=1` (CI Playwright keeps previews on purpose).
  */
 export function devOnlyGuard(): Plugin {
   return {
     name: "lingoblack:dev-only-guard",
     apply: "build",
     generateBundle(_options, bundle) {
+      if (process.env.VITE_A11Y_AUDIT === "1") return
+
       const chunks = Object.values(bundle).filter(
         (file) => file.type === "chunk"
       )
