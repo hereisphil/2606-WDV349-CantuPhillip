@@ -4,6 +4,7 @@ import { Check, Info } from "lucide-react"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
+import { track } from "@/lib/analytics"
 import { useFormatters } from "@/lib/formatters"
 
 const messages = {
@@ -79,6 +80,9 @@ export function OverviewActions({
         <Link
           to="/signup"
           search={{ redirect: `/study/${courseId}?mode=learn` }}
+          onClick={() => {
+            track({ name: "cta_clicked", properties: { location: "course" } })
+          }}
           className={mainButtonClass}
         >
           {messages.start}

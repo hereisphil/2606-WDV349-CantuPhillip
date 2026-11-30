@@ -6,6 +6,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import { BrandMark } from "@/components/brand-mark"
 import { useReportHeroCta } from "@/components/hero-cta"
 import { marketingSections } from "@/components/marketing-sections"
+import { track } from "@/lib/analytics"
 
 const messages = {
   browse: "Pick your first course",
@@ -38,6 +39,9 @@ export function Hero(): JSX.Element {
           ref={ctaRef}
           to="/courses"
           aria-describedby={hintId}
+          onClick={() => {
+            track({ name: "cta_clicked", properties: { location: "hero" } })
+          }}
           className={cn(
             buttonVariants({ variant: "cta", size: "touch-xl" }),
             "w-full px-8 sm:w-auto sm:min-w-72"

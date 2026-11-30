@@ -20,6 +20,7 @@ import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
 import { ApiError } from "@/lib/api"
+import { track } from "@/lib/analytics"
 import {
   catalogCourseQuery,
   catalogQuery,
@@ -169,6 +170,12 @@ function LiveActions({ course }: { course: CatalogCourseDetail }): JSX.Element {
         catalogCourseQuery(course.courseId).queryKey,
         (old) => (old === undefined ? old : { ...old, added: enrollment.added })
       )
+      if (enrollment.added) {
+        track({
+          name: "course_added",
+          properties: { course_id: course.courseId },
+        })
+      }
       if (study) {
         await navigate({
           to: "/study/$courseId",
