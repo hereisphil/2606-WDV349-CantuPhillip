@@ -41,11 +41,15 @@ import {
   overviewPreviews,
   type OverviewPreviewName,
 } from "../-components/overview-previews"
-import { BRAND } from "@workspace/schemas/brand"
+import {
+  BRAND_NAME,
+  COURSE_NOT_FOUND_SEO,
+  courseSeo,
+  languageLabel,
+  seoHead,
+} from "@/lib/seo"
 
 const messages = {
-  title: `{course} · ${BRAND.name}`,
-  fallbackTitle: `Course · ${BRAND.name}`,
   loading: "Loading the course",
   notFound: {
     heading: "We couldn't find that course",
@@ -79,16 +83,29 @@ export const Route = createFileRoute("/_catalog/courses/$courseId")({
       catalogCourseQuery(params.courseId)
     )
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      {
-        title:
-          loaderData === null || loaderData === undefined
-            ? messages.fallbackTitle
-            : messages.title.replace("{course}", loaderData.title),
-      },
-    ],
-  }),
+  head: ({ loaderData, match }) => {
+    if (loaderData !== null && loaderData !== undefined) {
+      return seoHead(
+        courseSeo({
+          courseId: loaderData.courseId,
+          title: loaderData.title,
+          language: languageLabel(loaderData.learningLanguage),
+          description: loaderData.description,
+          wordCount: loaderData.wordCount,
+        })
+      )
+    }
+    if (match.status === "error" || match.status === "notFound") {
+      return seoHead(COURSE_NOT_FOUND_SEO)
+    }
+    // Preview snapshot or still loading: no crawler-facing claim.
+    return seoHead({
+      path: "",
+      title: `Course · ${BRAND_NAME}`,
+      description: `A vocabulary course on ${BRAND_NAME}.`,
+      indexable: false,
+    })
+  },
   component: Overview,
   pendingComponent: OverviewPending,
   errorComponent: OverviewError,

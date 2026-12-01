@@ -3,6 +3,8 @@ import { z } from "zod"
 import { cardSchema } from "../content/card"
 import { courseSchema } from "../content/course"
 import { idSchema } from "../content/id"
+import { languageTagSchema } from "../locale/language-tag"
+import { mnemonicStoryPartSchema } from "../content/mnemonic"
 
 /** How many words `GET /api/catalog/:courseId` shows as a sample. */
 export const SAMPLE_WORD_COUNT = 5
@@ -35,15 +37,27 @@ export const catalogParamsSchema = z.object({
 
 export type CatalogParams = z.infer<typeof catalogParamsSchema>
 
-/** A word as the overview previews it: the word and its meanings, no story. */
-export const sampleWordSchema = cardSchema.pick({
-  cardId: true,
-  term: true,
-  partOfSpeech: true,
-  gender: true,
-  answers: true,
-  phonetic: true,
+/** Top mnemonic on a sample word, for the public course overview (#212). */
+export const sampleMnemonicSchema = z.object({
+  contentLocale: languageTagSchema,
+  story: z.array(mnemonicStoryPartSchema).nonempty(),
 })
+
+export type SampleMnemonic = z.infer<typeof sampleMnemonicSchema>
+
+/** A word as the overview previews it, with its top mnemonic story when one exists. */
+export const sampleWordSchema = cardSchema
+  .pick({
+    cardId: true,
+    term: true,
+    partOfSpeech: true,
+    gender: true,
+    answers: true,
+    phonetic: true,
+  })
+  .extend({
+    mnemonic: sampleMnemonicSchema.nullable(),
+  })
 
 export type SampleWord = z.infer<typeof sampleWordSchema>
 

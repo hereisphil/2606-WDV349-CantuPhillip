@@ -34,6 +34,16 @@ const spanish: CatalogCourseDetail = {
       gender: "masculine",
       answers: ["cat"],
       phonetic: "/ˈɡato/",
+      mnemonic: {
+        contentLocale: "en",
+        story: [
+          { kind: "plain", text: "A cat crashes a fancy " },
+          { kind: "keyword", text: "gala" },
+          { kind: "plain", text: ". Gala-cat, " },
+          { kind: "term", text: "gato" },
+          { kind: "plain", text: "!" },
+        ],
+      },
     },
     {
       cardId: "es-casa",
@@ -42,6 +52,16 @@ const spanish: CatalogCourseDetail = {
       gender: "feminine",
       answers: ["house", "home"],
       phonetic: "/ˈkasa/",
+      mnemonic: {
+        contentLocale: "en",
+        story: [
+          { kind: "plain", text: "Your house is a " },
+          { kind: "keyword", text: "castle" },
+          { kind: "plain", text: " of " },
+          { kind: "term", text: "casa" },
+          { kind: "plain", text: "." },
+        ],
+      },
     },
     {
       cardId: "es-comer",
@@ -49,6 +69,7 @@ const spanish: CatalogCourseDetail = {
       partOfSpeech: "verb",
       answers: ["to eat", "eat"],
       phonetic: "/koˈmeɾ/",
+      mnemonic: null,
     },
     {
       cardId: "es-rapido",
@@ -56,6 +77,7 @@ const spanish: CatalogCourseDetail = {
       partOfSpeech: "adjective",
       answers: ["fast", "quick"],
       phonetic: "/ˈrapiðo/",
+      mnemonic: null,
     },
     {
       cardId: "es-que-tal",
@@ -63,6 +85,7 @@ const spanish: CatalogCourseDetail = {
       partOfSpeech: "phrase",
       answers: ["how are you?", "how's it going?"],
       phonetic: "/ke ˈtal/",
+      mnemonic: null,
     },
   ],
 }
@@ -129,6 +152,7 @@ function buildPreviews(): Record<OverviewPreviewName, OverviewPreview> {
             gender: "feminine",
             answers: ["Danube steamship company"],
             phonetic: "/ˈdoːnaʊ̯ˌdampfʃɪfˌfaːɐ̯t͡sɡəˌzɛlʃaft/",
+            mnemonic: null,
           },
           {
             cardId: "de-2",
@@ -136,6 +160,7 @@ function buildPreviews(): Record<OverviewPreviewName, OverviewPreview> {
             partOfSpeech: "phrase",
             answers: ["excuse me", "sorry"],
             phonetic: "/ɛntˈʃʊldɪɡʊŋ/",
+            mnemonic: null,
           },
         ],
       },

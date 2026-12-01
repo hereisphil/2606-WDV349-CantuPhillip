@@ -25,6 +25,7 @@ import { FormField } from "./-components/FormField"
 import { refusalMessage } from "./-components/auth-messages"
 import { useAuthForm, validateWith } from "./-components/use-auth-form"
 import { BRAND } from "@workspace/schemas/brand"
+import { getSeo, seoHead } from "@/lib/seo"
 
 type AuthSearch = {
   /** Where to go once signed in: a path on this site, checked by `safeReturnPath`. */
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/_auth/signin")({
         ? search.preview
         : undefined,
   }),
+  head: () => seoHead(getSeo("/signin")),
   // A preview opens even when signed in, so it can be checked any time.
   beforeLoad: (args) =>
     (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&

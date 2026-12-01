@@ -244,7 +244,7 @@ export async function cardCount(
   return row?.total ?? 0
 }
 
-/** A course's first `limit` words, in course order, without their stories. */
+/** A course's first `limit` words, in course order, with each word's top mnemonic. */
 export async function firstWords(
   db: Database,
   courseId: string,
@@ -256,10 +256,26 @@ export async function firstWords(
     .where(eq(cards.courseId, courseId))
     .orderBy(asc(cards.position))
     .limit(limit)
+  const ids = rows.map((row) => row.id)
+  const mnemonicRows =
+    ids.length === 0
+      ? []
+      : await db
+          .select()
+          .from(mnemonics)
+          .where(inArray(mnemonics.cardId, ids))
+          .orderBy(desc(mnemonics.upvotes), asc(mnemonics.id))
+  const topByCard = new Map<string, Mnemonic>()
+  for (const row of mnemonicRows) {
+    if (topByCard.has(row.cardId)) continue
+    const mnemonic = mnemonicFromRow(row, null)
+    if (mnemonic !== null) topByCard.set(row.cardId, mnemonic)
+  }
   return rows.flatMap((row) => {
     const card = cardFromRow(row, [])
     if (card === null) return []
     const { cardId, term, partOfSpeech, gender, answers, phonetic } = card
+    const top = topByCard.get(cardId)
     return {
       cardId,
       term,
@@ -267,6 +283,10 @@ export async function firstWords(
       ...(gender !== undefined && { gender }),
       answers,
       phonetic,
+      mnemonic:
+        top === undefined
+          ? null
+          : { contentLocale: top.contentLocale, story: top.story },
     }
   })
 }

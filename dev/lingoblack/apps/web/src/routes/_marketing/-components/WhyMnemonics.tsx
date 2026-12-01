@@ -8,7 +8,7 @@ export function WhyMnemonics(): JSX.Element {
     <MarketingSection
       id={marketingSections.whyMnemonics}
       title="The Mnemonic Magic"
-      lede="Why memorize when you can visualize? The community votes on the memory hooks that actually work, so you can skip the grind of rote repetition."
+      lede="A mnemonic ties a new word to a picture or a story you already know. Here is one from the Spanish course."
       className="border-y border-border bg-secondary"
     >
       <FlashcardDemo />

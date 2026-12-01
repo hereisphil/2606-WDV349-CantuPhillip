@@ -1,9 +1,11 @@
 import type { JSX } from "react"
 import { createFileRoute } from "@tanstack/react-router"
-import { LegalPage } from "./-components/LegalPage"
 import { BRAND } from "@workspace/schemas/brand"
+import { getSeo, seoHead } from "@/lib/seo"
+import { LegalPage } from "./-components/LegalPage"
 
 export const Route = createFileRoute("/_marketing/privacy")({
+  head: () => seoHead(getSeo("/privacy")),
   component: Privacy,
 })
 

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { Heading } from "@workspace/ui/components/heading"
 import { Section } from "@workspace/ui/components/section"
 import { Text } from "@workspace/ui/components/text"
+import { getSeo, seoHead } from "@/lib/seo"
 
 const messages = {
   heading: "Settings",
@@ -10,6 +11,7 @@ const messages = {
 } as const
 
 export const Route = createFileRoute("/_app/settings")({
+  head: () => seoHead(getSeo("/settings")),
   component: Settings,
 })
 

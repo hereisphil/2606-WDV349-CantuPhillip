@@ -16,7 +16,22 @@
       data-light="#f1f3f9"
       data-dark="#101319"
     />
-    <title>LingoBlack</title>
+    <!-- Site-wide link-preview tags (#212). Per-page title/description/canonical come from seo.ts in head. -->
+    <meta property="og:site_name" content="LingoBlack" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://lingoblack.com/og/default.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="LingoBlack: learn vocabulary with mnemonics and spaced repetition"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Default before a route's head runs. Same string as SEO_PAGES["/"] in seo.ts. -->
+    <title>Learn Vocab with Mnemonics &amp; Spaced Repetition · LingoBlack</title>
     <!--
       Sets the theme class before the first paint, so a dark-mode visitor never
       sees a flash of the light page. Same storage key and rules as

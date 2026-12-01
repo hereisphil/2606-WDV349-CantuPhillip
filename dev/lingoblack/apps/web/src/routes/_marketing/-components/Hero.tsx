@@ -29,8 +29,8 @@ export function Hero(): JSX.Element {
       </h1>
 
       <p className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground sm:mt-8 sm:text-xl">
-        Spaced repetition meets crowdsourced visual memory hooks, so a new word
-        sticks the first time you meet it.
+        Learn vocabulary with mnemonics and spaced repetition. Every new word
+        comes with a memory hook, so it sticks the first time you meet it.
       </p>
 
       {/* One main action (#198): the catalog, where every sign-up starts. */}

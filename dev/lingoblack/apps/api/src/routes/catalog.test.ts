@@ -183,7 +183,7 @@ describe("GET /api/catalog/:courseId", () => {
     ])
   })
 
-  it("sends each sample word without its example or stories", async () => {
+  it("sends each sample word without its example, and with its top mnemonic", async () => {
     await addCourse(api.db, "spanish", 2)
     await publishCourse(api.db, "spanish")
     await addMnemonic(api.db, { id: "mn-1", cardId: "spanish-1", upvotes: 1 })
@@ -199,6 +199,15 @@ describe("GET /api/catalog/:courseId", () => {
         gender: "feminine",
         answers: ["word 1"],
         phonetic: "/paˈlaβɾa/",
+        mnemonic: {
+          contentLocale: "en",
+          story: [
+            { kind: "plain", text: "A " },
+            { kind: "keyword", text: "pal" },
+            { kind: "plain", text: " says a " },
+            { kind: "term", text: "palabra" },
+          ],
+        },
       },
       {
         cardId: "spanish-2",
@@ -206,6 +215,7 @@ describe("GET /api/catalog/:courseId", () => {
         partOfSpeech: "noun",
         answers: ["word 2"],
         phonetic: "/paˈlaβɾa/",
+        mnemonic: null,
       },
     ])
   })

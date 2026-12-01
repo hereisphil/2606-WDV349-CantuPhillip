@@ -1,6 +1,11 @@
 import type { JSX, ReactNode } from "react"
 import { Check } from "lucide-react"
-import type { CatalogCourseDetail } from "@workspace/schemas/api/catalog"
+import type {
+  CatalogCourseDetail,
+  SampleMnemonic,
+  SampleWord,
+} from "@workspace/schemas/api/catalog"
+import type { MnemonicStoryPart } from "@workspace/schemas/content/mnemonic"
 import { Heading } from "@workspace/ui/components/heading"
 import { BackLink } from "@/components/back-link"
 import { Text } from "@workspace/ui/components/text"
@@ -13,10 +18,13 @@ const messages = {
     one: "{count} word",
     other: "{count} words",
   },
+  // Keyword sentence under the H1 (#212). `{language}` is the display name.
+  keywordLine:
+    "{count} first {language} words for beginners, each with a mnemonic.",
   added: "Added",
   addedLabel: "On your dashboard",
   sampleHeading: "First words",
-  sampleIntro: "You'll meet these first.",
+  sampleIntro: "You'll meet these first. Each one has a mnemonic story.",
   aboutHeading: "About this course",
   source: "Source",
   license: "License",
@@ -39,7 +47,7 @@ export function CourseOverview({
   course: CatalogCourseDetail
   actions: ReactNode
 }): JSX.Element {
-  const { plural } = useFormatters()
+  const { plural, languageName, format } = useFormatters()
 
   return (
     <div className="flex flex-col gap-8">
@@ -51,6 +59,12 @@ export function CourseOverview({
             <Heading level={1} size="2" className="text-pretty wrap-break-word">
               {course.title}
             </Heading>
+            <Text className="text-pretty wrap-break-word">
+              {format(messages.keywordLine, {
+                count: course.wordCount,
+                language: languageName(course.learningLanguage),
+              })}
+            </Text>
             <Text variant="lead" className="text-pretty wrap-break-word">
               {course.description}
             </Text>
@@ -85,31 +99,12 @@ export function CourseOverview({
           </div>
           <ul className="divide-y rounded-xl border bg-card shadow-xs dark:shadow-none">
             {course.sampleWords.map((word) => (
-              <li
+              <SampleWordRow
                 key={word.cardId}
-                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span
-                    lang={course.learningLanguage}
-                    className="text-lg font-semibold wrap-break-word text-foreground-strong"
-                  >
-                    {word.term}
-                  </span>
-                  <span
-                    translate="no"
-                    className="text-base wrap-break-word text-muted-foreground"
-                  >
-                    {word.phonetic}
-                  </span>
-                </span>
-                <span
-                  lang={course.answerLanguage}
-                  className="text-base wrap-break-word text-foreground"
-                >
-                  {word.answers[0]}
-                </span>
-              </li>
+                word={word}
+                learningLanguage={course.learningLanguage}
+                answerLanguage={course.answerLanguage}
+              />
             ))}
           </ul>
         </section>
@@ -138,4 +133,95 @@ export function CourseOverview({
       </section>
     </div>
   )
+}
+
+function SampleWordRow({
+  word,
+  learningLanguage,
+  answerLanguage,
+}: {
+  word: SampleWord
+  learningLanguage: string
+  answerLanguage: string
+}): JSX.Element {
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <span className="flex min-w-0 flex-col">
+          <span
+            lang={learningLanguage}
+            className="text-lg font-semibold wrap-break-word text-foreground-strong"
+          >
+            {word.term}
+          </span>
+          <span
+            translate="no"
+            className="text-base wrap-break-word text-muted-foreground"
+          >
+            {word.phonetic}
+          </span>
+        </span>
+        <span
+          lang={answerLanguage}
+          className="text-base wrap-break-word text-foreground"
+        >
+          {word.answers[0]}
+        </span>
+      </div>
+      {word.mnemonic === null ? null : (
+        <SampleMnemonicStory
+          mnemonic={word.mnemonic}
+          learningLanguage={learningLanguage}
+        />
+      )}
+    </li>
+  )
+}
+
+function SampleMnemonicStory({
+  mnemonic,
+  learningLanguage,
+}: {
+  mnemonic: SampleMnemonic
+  learningLanguage: string
+}): JSX.Element {
+  return (
+    <p
+      lang={mnemonic.contentLocale}
+      className="text-base leading-7 wrap-break-word text-muted-foreground"
+    >
+      {mnemonic.story.map((part, index) => (
+        <StoryPart
+          key={index}
+          part={part}
+          learningLanguage={learningLanguage}
+        />
+      ))}
+    </p>
+  )
+}
+
+function StoryPart({
+  part,
+  learningLanguage,
+}: {
+  part: MnemonicStoryPart
+  learningLanguage: string
+}): JSX.Element {
+  switch (part.kind) {
+    case "term":
+      return (
+        <strong lang={learningLanguage} className="font-semibold text-emphasis">
+          {part.text}
+        </strong>
+      )
+    case "keyword":
+      return (
+        <mark className="rounded-sm bg-cta/45 box-decoration-clone px-1 font-medium text-foreground dark:bg-cta/15 dark:text-cta">
+          {part.text}
+        </mark>
+      )
+    case "plain":
+      return <>{part.text}</>
+  }
 }

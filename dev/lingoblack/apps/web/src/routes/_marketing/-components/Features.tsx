@@ -1,5 +1,5 @@
 import type { JSX } from "react"
-import { RefreshCw, Share2, ShieldCheck } from "lucide-react"
+import { BookOpen, Eye, RefreshCw } from "lucide-react"
 import { marketingSections } from "@/components/marketing-sections"
 import { MarketingSection } from "./MarketingSection"
 import { BRAND } from "@workspace/schemas/brand"
@@ -7,21 +7,18 @@ import { BRAND } from "@workspace/schemas/brand"
 const features = [
   {
     icon: RefreshCw,
-    title: "Dynamic SRS",
-    description:
-      "Our proprietary algorithm schedules your reviews at the exact moment you're about to forget.",
+    title: "Spaced repetition with FSRS",
+    description: `${BRAND.name} schedules each review with FSRS, the open algorithm that Anki also ships, right before you'd forget.`,
   },
   {
-    icon: Share2,
-    title: "Crowdsourced Hooks",
-    description:
-      "Access thousands of community-generated images and stories to anchor new words in your mind.",
+    icon: BookOpen,
+    title: "A memory hook on every word",
+    description: `Each word in a ${BRAND.name} course comes with a mnemonic. Community mnemonics are on the way.`,
   },
   {
-    icon: ShieldCheck,
-    title: "Verified Accuracy",
-    description:
-      "Content is vetted by native speakers and top contributors to ensure you learn only what's correct.",
+    icon: Eye,
+    title: "See before you sign up",
+    description: "Browse every course and its first words with no account.",
   },
 ]
 
@@ -42,7 +39,9 @@ export function Features(): JSX.Element {
               <Icon className="size-5" />
             </span>
             <h3 className="mt-5 font-semibold text-primary">{title}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+            <p className="mt-2 text-base text-muted-foreground">
+              {description}
+            </p>
           </div>
         ))}
       </div>

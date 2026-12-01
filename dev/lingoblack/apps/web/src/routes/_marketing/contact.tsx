@@ -1,8 +1,10 @@
 import type { JSX } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { getSeo, seoHead } from "@/lib/seo"
 import { ComingSoon } from "./-components/ComingSoon"
 
 export const Route = createFileRoute("/_marketing/contact")({
+  head: () => seoHead(getSeo("/contact")),
   component: Contact,
 })
 

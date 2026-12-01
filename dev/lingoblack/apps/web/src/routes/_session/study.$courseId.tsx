@@ -44,6 +44,7 @@ import {
 } from "./-components/study-previews"
 import { StudyPreviewSwitcher } from "./-components/StudyPreviewSwitcher"
 import { useSaveReviews } from "./-components/use-save-reviews"
+import { seoHead, studySeo } from "@/lib/seo"
 
 type StudySearch = {
   mode: StudyMode
@@ -132,6 +133,8 @@ export const Route = createFileRoute("/_session/study/$courseId")({
       throw error
     }
   },
+  // Always noindex; the not-found screen shares that rule.
+  head: ({ params }) => seoHead(studySeo(params.courseId)),
   component: StudySession,
   notFoundComponent: CourseNotFound,
   errorComponent: SessionLoadError,
