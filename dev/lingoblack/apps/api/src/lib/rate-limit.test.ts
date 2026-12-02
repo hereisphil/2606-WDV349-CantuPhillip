@@ -16,7 +16,12 @@ import {
 } from "vitest"
 
 import { app as apiApp } from "../app"
-import { reviews as reviewLog, rateLimits, userProgress } from "../db/schema"
+import {
+  rateLimits,
+  requestCounts,
+  reviews as reviewLog,
+  userProgress,
+} from "../db/schema"
 import {
   AUTHOR_ID,
   VIEWER_ID,
@@ -125,8 +130,54 @@ describe("consume", () => {
     )
 
     expect(decisions.filter((decision) => decision.allowed)).toHaveLength(3)
-    const [row] = await api.db.select().from(rateLimits)
-    expect(row?.count).toBe(10)
+    const [row] = await api.db.select().from(requestCounts)
+    expect(row?.count).toBe(3)
+  })
+
+  it("writes nothing for a refused request (#185)", async () => {
+    await tries(3)
+    const before = await api.db.select().from(requestCounts)
+    vi.setSystemTime(now.getTime() + 4_000)
+
+    expect(await tries(5)).toEqual([false, false, false, false, false])
+    expect(await api.db.select().from(requestCounts)).toEqual(before)
+  })
+
+  it("writes nothing for a cost bigger than the whole limit", async () => {
+    await consume(api.db, "k", threePerTen, Date.now(), 4)
+
+    expect(await api.db.select().from(requestCounts)).toEqual([])
+  })
+
+  it("keeps its counts out of Better Auth's table, which prunes by its own windows (#185)", async () => {
+    const day = { windowSeconds: 24 * 60 * 60, max: 1 }
+    expect(await consume(api.db, "daily", day, Date.now())).toEqual({
+      allowed: true,
+    })
+
+    // Two sign-in tries a window apart, ten minutes on: the second starts
+    // a new window, and Better Auth deletes rate_limits rows past its own.
+    const signIn = (): Promise<Response> =>
+      api.request("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "cf-connecting-ip": "203.0.113.7",
+        },
+        body: JSON.stringify({
+          email: "no@example.com",
+          password: "x".repeat(12),
+        }),
+      })
+    vi.setSystemTime(now.getTime() + 10 * 60_000)
+    await signIn()
+    vi.setSystemTime(now.getTime() + 11 * 60_000)
+    await signIn()
+
+    expect(await api.db.select().from(rateLimits)).toHaveLength(1)
+    expect((await consume(api.db, "daily", day, Date.now())).allowed).toBe(
+      false
+    )
   })
 })
 
@@ -459,15 +510,13 @@ describe("every route with a learner's data", () => {
     await addUsers(api.db)
     await addPublishedCourse(api.db, "spanish", 1)
     // Every count is spent, for this minute and this day.
-    for (const route of LEARNER_COUNTS) {
-      await consume(
-        api.db,
-        learnerKey(route, VIEWER_ID),
-        { windowSeconds: 60, max: 0 },
-        Date.now(),
-        1_000_000
-      )
-    }
+    await api.db.insert(requestCounts).values(
+      LEARNER_COUNTS.map((route) => ({
+        key: learnerKey(route, VIEWER_ID),
+        count: 1_000_000,
+        windowStart: Date.now(),
+      }))
+    )
   })
 
   it("finds the routes to check", () => {

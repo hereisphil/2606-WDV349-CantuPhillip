@@ -17,7 +17,8 @@ bun install
 
 | Script | Purpose |
 |--------|---------|
-| `bun run dev` | Start web (`:5173`) and API (`:8787`) with Turbo. Web proxies `/api/*` to the API ([`apps/api/README.md`](./apps/api/README.md)). First run `bun run db:setup` in `apps/api` for the local D1 database |
+| `bun run dev` | Start web (`:5173`) and API (`:8787`) with Turbo. Web proxies `/api/*` to the API ([`apps/api/README.md`](./apps/api/README.md)). First run `bun run db:setup` in `apps/api` for the local D1 database. The web app answers on this computer only |
+| `bun run dev:lan` in `apps/web` | The web app open to your network, for trying it on a phone on the same Wi-Fi. Anyone on that network can reach it, so use it on a network you trust |
 | `bun run lint` | ESLint via Turbo |
 | `bun run format` / `format:check` | Prettier write / check |
 | `bun run typecheck` | TypeScript via Turbo |

@@ -141,9 +141,9 @@ Adds a course to the viewer's dashboard, or takes it off (#174). Both answer whe
 }
 ```
 
-- **Safe to repeat.** Adding a course already added changes nothing and keeps the first `addedAt`. Removing one that is not there answers `added: false` all the same. So a retried tap never shows an error.
+- **Safe to repeat.** Adding a course already added changes nothing and keeps the first `addedAt`. Removing a published course that is not there answers `added: false` all the same. So a retried tap never shows an error. A draft is the exception: once removed, it answers `NOT_FOUND`, but the app never shows a draft's page, so it never sends that.
 - **Removing keeps progress.** Only the `enrollments` row goes. Adding the course back picks up where the learner left off, with a new `addedAt`.
-- **Only published courses can be added.** `PUT` on a draft answers `NOT_FOUND`, like a course that does not exist. `DELETE` works on any course, so a course unpublished later can still be removed.
+- **Only published courses can be added.** `PUT` on a draft answers `NOT_FOUND`, like a course that does not exist. `DELETE` works on a published course and on a draft the viewer has on their dashboard, so a course unpublished later can still be removed. A draft they don't have answers `NOT_FOUND` too, so a guessed id learns nothing (#185).
 - **Writes are guarded like reviews:** a session, the app's own `Origin`, and 60 requests a minute per learner and 1,200 per address (`ENROLLMENT_LIMITS` in `src/routes/courses.ts`).
 
 ### `GET /api/catalog`
@@ -261,7 +261,8 @@ It chooses first, from card ids and progress alone, then loads the full content 
       "reviewedAt": "2026-11-15T03:25:51.000Z",
       "durationMs": 2100
     }
-  ]
+  ],
+  "learnerId": "usr_prototype_01"
 }
 ```
 
@@ -274,7 +275,8 @@ Each review saves three things together: the card's new state in `user_progress`
 - **In order, oldest first.** A missed word comes back in the same session, so one card can appear twice.
 - **All or nothing.** One unknown card answers `NOT_FOUND` and saves nothing. A card in a draft the viewer never added counts as unknown, so a review can't put a hidden course on the dashboard (#174). The writes go in one D1 batch, which is a transaction.
 - **Studying a course adds it.** The batch adds each reviewed card's course to the dashboard, so progress never exists for a course the dashboard leaves off. A course already added keeps the date it was first added. Only new reviews count, so a retried old request never brings back a course the learner removed. This happens on the first saved review, not when a session opens: opening a session is a `GET`, and a `GET` never changes anything.
-- **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out.
+- **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out. An id is unique per learner: another learner's review with the same id is theirs, never a repeat (#185).
+- **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
 
@@ -302,7 +304,7 @@ The web app will call these through Better Auth's client, not by hand.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
-- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in the same `rate_limits` table with keys that start `lingoblack|`. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
+- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in LingoBlack's own `request_counts` table (#185). A refused request writes nothing. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
 - **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
 - **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
 - `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
@@ -431,7 +433,8 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `sessions`      | signed-in browser             | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                    |
 | `accounts`      | way a learner signs in        | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                |
 | `verifications` | short-lived token             | Better Auth's `verification`, for things like a password reset                                                                           |
-| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). LingoBlack's own limits share it, with keys that start `lingoblack\|`, counted per address or per learner, and the daily review budget (#182) |
+| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Better Auth deletes rows older than its own longest window |
+| `request_counts` | route and learner or address | LingoBlack's own limits, per address or per learner, and the daily review budget (#182). Apart from `rate_limits` so Better Auth's pruning can't reset them (#185) |
 | `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
 | `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
 | `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
@@ -469,7 +472,7 @@ The index on `(user_id, due)` answers the question every session starts with: wh
 
 | Column               | Holds                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | The client's `reviewId`, a UUID. The primary key, so one review is one row                                                            |
+| `id`                 | The client's `reviewId`, a UUID. With `user_id`, the primary key, so one review is one row (#185)                                     |
 | `user_id`, `card_id` | Who reviewed what                                                                                                                     |
 | `outcome`            | What the learner chose: `missed`, `tough`, `got_it` or `easy`                                                                         |
 | `rating`             | The FSRS rating the outcome became, 1 to 4                                                                                            |
@@ -487,7 +490,7 @@ Why keep the card from before the review, when `user_progress` has the result? B
 
 `GET /api/history` and the daily new-word limit read it, besides the duplicate check. Undo and parameter training will.
 
-The log row and the progress update go in one D1 batch. Because the review id is the primary key, a second copy of the same review is refused by the database itself, and the batch takes its progress update down with it. That holds even when two copies of a request race each other past the route's own check.
+The log row and the progress update go in one D1 batch. Because the learner and review id are the primary key, a second copy of the same review is refused by the database itself, and the batch takes its progress update down with it. That holds even when two copies of a request race each other past the route's own check.
 
 ### Timestamps
 

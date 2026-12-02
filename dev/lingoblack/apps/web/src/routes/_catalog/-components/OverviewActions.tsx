@@ -6,6 +6,7 @@ import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
 import { track } from "@/lib/analytics"
 import { useFormatters } from "@/lib/formatters"
+import { learnReturnPath } from "@/lib/session"
 
 const messages = {
   start: "Start learning",
@@ -79,7 +80,7 @@ export function OverviewActions({
         {/* Sign-up returns here, to the course's first words, not the dashboard. */}
         <Link
           to="/signup"
-          search={{ redirect: `/study/${courseId}?mode=learn` }}
+          search={{ redirect: learnReturnPath(courseId) }}
           onClick={() => {
             track({ name: "cta_clicked", properties: { location: "course" } })
           }}

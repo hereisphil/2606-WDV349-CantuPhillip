@@ -170,6 +170,22 @@ export const rateLimits = sqliteTable("rate_limits", {
 })
 
 /**
+ * LingoBlack's own rate-limit counts (#169, #182). Apart from Better Auth's
+ * `rate_limits`, which prunes every row older than its own longest window (#185).
+ */
+export const requestCounts = sqliteTable(
+  "request_counts",
+  {
+    /** The route and who it counts: `lingoblack|reviews|learner:<id>`. */
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    /** When this key's window started, in milliseconds since 1970. */
+    windowStart: integer("window_start").notNull(),
+  },
+  (t) => [check("request_counts_count_check", sql`${t.count} > 0`)]
+)
+
+/**
  * A beta invite: one code, one account (#191). Used once `claimed_at` is set;
  * `claimed_by` goes `null` if that account is deleted. README, "Invite codes".
  */
@@ -364,8 +380,11 @@ export const userProgress = sqliteTable(
 export const reviews = sqliteTable(
   "reviews",
   {
-    /** The client's UUID for the review, so a retried request records it once. */
-    id: text("id").primaryKey(),
+    /**
+     * The client's UUID for the review, so a retried request records it once.
+     * Unique per learner, not across them (#185): see the primary key.
+     */
+    id: text("id").notNull(),
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -391,6 +410,9 @@ export const reviews = sqliteTable(
     priorScheduledDays: real("prior_scheduled_days").notNull(),
   },
   (t) => [
+    // One learner's own ids: a client's id that matched another learner's
+    // would otherwise drop the second review as already recorded.
+    primaryKey({ columns: [t.userId, t.id] }),
     // "What did this learner study, and when?" in time order.
     index("reviews_user_reviewed_at_idx").on(t.userId, t.reviewedAt),
     check("reviews_outcome_check", oneOf(t.outcome, OUTCOMES)),

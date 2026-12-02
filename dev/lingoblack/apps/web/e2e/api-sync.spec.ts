@@ -26,6 +26,7 @@ test.describe("saving reviews", () => {
   test("Each settled word is sent once, with its own id", async ({
     page,
     sentReviews,
+    sentLearnerIds,
   }) => {
     await page.goto(study, { waitUntil: "networkidle" })
     await revealAndPick(page, "1") // gato: "No, I didn't"
@@ -44,6 +45,8 @@ test.describe("saving reviews", () => {
       expect(Number.isInteger(review.durationMs)).toBe(true)
     }
     expect(new Set(sentReviews.map((review) => review.reviewId)).size).toBe(2)
+    // Each request names who made its reviews, so no other account saves them.
+    expect(sentLearnerIds).toEqual(["usr_e2e_01", "usr_e2e_01"])
   })
 
   test("A dev preview never saves anything", async ({ page, sentReviews }) => {
@@ -53,6 +56,25 @@ test.describe("saving reviews", () => {
 
     await expect(page.getByRole("alert")).toHaveCount(0)
     expect(sentReviews).toEqual([])
+  })
+})
+
+test.describe("when another learner signs in from another tab", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({ api: { otherLearnerSignsIn: true } })
+
+  test("The first learner's review is dropped, never retried or saved as theirs", async ({
+    page,
+    sentLearnerIds,
+  }) => {
+    await page.goto(study, { waitUntil: "networkidle" })
+    await revealAndPick(page, "3")
+
+    await expect.poll(() => sentLearnerIds).toEqual(["usr_e2e_01"])
+    // As for any session that ends mid-visit: sign in, with nothing to retry.
+    await expect(page).toHaveURL(/\/signin\?redirect=%2Fstudy/)
+    await expect(page.getByRole("alert")).toHaveCount(0)
+    expect(sentLearnerIds).toEqual(["usr_e2e_01"])
   })
 })
 

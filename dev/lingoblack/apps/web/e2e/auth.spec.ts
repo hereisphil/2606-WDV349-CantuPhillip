@@ -597,6 +597,30 @@ test.describe("a session that ends while the learner is in the app", () => {
     await expect(page).toHaveURL(/\/signin\?redirect=%2Fdashboard/)
     await expect(page.getByRole("heading", { name: "Welcome!" })).toBeVisible()
   })
+
+  test("forgets what was cached for them, such as their Added marks", async ({
+    page,
+  }) => {
+    await page.goto("/courses", { waitUntil: "networkidle" })
+    await expect(
+      page.locator("main li", { hasText: "Spanish Core 1000" })
+    ).toContainText("Added")
+
+    // In the app, without a reload, so the cache stays: the dashboard's
+    // request answers UNAUTHORIZED.
+    await page.evaluate(() => {
+      history.pushState(null, "", "/dashboard")
+      dispatchEvent(new PopStateEvent("popstate"))
+    })
+    await expect(page).toHaveURL(/\/signin\?redirect=%2Fdashboard/)
+
+    // Back in the same tab: the catalog is the visitor's, not the cached one.
+    await page.goBack()
+
+    await expect(page).toHaveURL(/\/courses$/)
+    await expect(page.locator("main li")).toHaveCount(4)
+    await expect(page.locator("main")).not.toContainText("Added")
+  })
 })
 
 test.describe("signing out", () => {

@@ -50,6 +50,11 @@ export const submitReviewsRequestSchema = z.object({
     .array(reviewSubmissionSchema)
     .nonempty()
     .max(MAX_REVIEWS_PER_REQUEST),
+  /**
+   * The learner who made these reviews. When it is not the session's, as in a
+   * tab left open across a sign-out and a new sign-in, nothing is saved.
+   */
+  learnerId: z.string().min(1).max(64).optional(),
 })
 
 export type SubmitReviewsRequest = z.infer<typeof submitReviewsRequestSchema>

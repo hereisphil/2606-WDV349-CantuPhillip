@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { cardSchema } from "./card"
-import { courseCardsSchema, courseSchema } from "./course"
+import { CARD_TEXT_LIMITS, cardSchema } from "./card"
+import {
+  MAX_COURSE_TITLE_LENGTH,
+  courseCardsSchema,
+  courseSchema,
+} from "./course"
 import { mnemonicSchema } from "./mnemonic"
 
 const gato = {
@@ -48,6 +52,19 @@ describe("courseSchema", () => {
     })
   })
 
+  it("caps how long a title can be", () => {
+    const course = {
+      courseId: "japanese-basics",
+      learningLanguage: "ja",
+      answerLanguage: "en",
+    }
+    const titled = (length: number): boolean =>
+      courseSchema.safeParse({ ...course, title: "a".repeat(length) }).success
+
+    expect(titled(MAX_COURSE_TITLE_LENGTH)).toBe(true)
+    expect(titled(MAX_COURSE_TITLE_LENGTH + 1)).toBe(false)
+  })
+
   it("has no single `language` field to conflate the two", () => {
     expect(Object.keys(courseSchema.shape)).not.toContain("language")
   })
@@ -66,6 +83,57 @@ describe("cardSchema", () => {
 
   it("needs at least one accepted answer", () => {
     expect(cardSchema.safeParse({ ...gato, answers: [] }).success).toBe(false)
+  })
+
+  it.each([
+    ["term", { term: "a".repeat(CARD_TEXT_LIMITS.term + 1) }],
+    ["answer", { answers: ["a".repeat(CARD_TEXT_LIMITS.answer + 1)] }],
+    [
+      "list of answers",
+      {
+        answers: Array.from(
+          { length: CARD_TEXT_LIMITS.answers + 1 },
+          () => "a"
+        ),
+      },
+    ],
+    ["phonetic", { phonetic: "a".repeat(CARD_TEXT_LIMITS.phonetic + 1) }],
+    [
+      "example",
+      {
+        example: {
+          ...gato.example,
+          text: "a".repeat(CARD_TEXT_LIMITS.example + 1),
+        },
+      },
+    ],
+    [
+      "example's translation",
+      {
+        example: {
+          ...gato.example,
+          translation: "a".repeat(CARD_TEXT_LIMITS.example + 1),
+        },
+      },
+    ],
+  ])("caps how long a %s can be", (_name, change) => {
+    expect(cardSchema.safeParse({ ...gato, ...change }).success).toBe(false)
+  })
+
+  it("accepts every field at its longest", () => {
+    const longest = {
+      ...gato,
+      term: "a".repeat(CARD_TEXT_LIMITS.term),
+      answers: Array.from({ length: CARD_TEXT_LIMITS.answers }, () =>
+        "a".repeat(CARD_TEXT_LIMITS.answer)
+      ),
+      phonetic: "a".repeat(CARD_TEXT_LIMITS.phonetic),
+      example: {
+        text: "a".repeat(CARD_TEXT_LIMITS.example),
+        translation: "a".repeat(CARD_TEXT_LIMITS.example),
+      },
+    }
+    expect(cardSchema.safeParse(longest).success).toBe(true)
   })
 
   it("only takes part-of-speech codes, not labels", () => {

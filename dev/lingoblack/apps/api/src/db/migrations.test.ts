@@ -1,4 +1,4 @@
-import type { DatabaseSync } from "node:sqlite"
+import { DatabaseSync } from "node:sqlite"
 import { languageTagSchema } from "@workspace/schemas/locale/language-tag"
 import { beforeEach, describe, expect, it } from "vitest"
 
@@ -259,12 +259,61 @@ describe("reviews", () => {
       'es-gato', 'got_it', 3, 1794700000000, 4200, 'new', 1794700000000, NULL,
       0, 0, 0, 0, 0)`
 
-  it("records a review once, by its id", () => {
+  it("records a learner's review once, by its id", () => {
     db.exec(reviewRow)
 
     expect(() => db.exec(reviewRow)).toThrow(
-      /UNIQUE constraint failed: reviews.id/
+      /UNIQUE constraint failed: reviews.user_id, reviews.id/
     )
+  })
+
+  it("lets two learners use the same review id (#185)", () => {
+    db.exec(`INSERT INTO users (id, name, email)
+      VALUES ('usr_other', 'Bea', 'bea@prototype.lingoblack.test')`)
+    db.exec(reviewRow)
+    db.exec(reviewRow.replace("'usr_prototype_01'", "'usr_other'"))
+
+    expect(count("reviews")).toBe(2)
+  })
+
+  it("keeps every review saved before the key took the learner (#185)", () => {
+    // Every migration before 0015, a saved review, then 0015 itself.
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0015_"))
+    const old = new DatabaseSync(":memory:")
+    old.exec("PRAGMA foreign_keys = ON")
+    const run = (list: typeof all): void => {
+      for (const m of list)
+        for (const statement of m.statements) old.exec(statement)
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
+      INSERT INTO courses (id, title, learning_language, answer_language)
+        VALUES ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en');
+      INSERT INTO cards (id, course_id, position, term, part_of_speech,
+        answers, phonetic, example_text, example_translation)
+        VALUES ('es-gato', 'spanish-core-1000', 1, 'gato', 'noun', '["cat"]',
+          '/ˈɡato/', 'El gato duerme.', 'The cat sleeps.');
+    `)
+    old.exec(reviewRow)
+    const before = old.prepare("SELECT * FROM reviews").all()
+
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM reviews").all()).toEqual(before)
+    // The trigger came back with the table: a new review still counts.
+    old.exec(
+      reviewRow
+        .replace("0b7e2a52", "1c8f3b63")
+        .replace(/1794700000000/g, "1794800000000")
+    )
+    expect(
+      old
+        .prepare("SELECT quarter_hour FROM study_quarter_hours ORDER BY 1")
+        .all()
+    ).toEqual([{ quarter_hour: 1994111 }, { quarter_hour: 1994222 }])
   })
 
   it("keeps many reviews of one card", () => {
@@ -515,5 +564,36 @@ describe("language columns", () => {
       expect(triggers).toContain(`${rule}_insert`)
       expect(triggers).toContain(`${rule}_update`)
     }
+  })
+})
+
+describe("request_counts (#185)", () => {
+  it("takes LingoBlack's counts from rate_limits and leaves Better Auth's", () => {
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0016_"))
+    const old = new DatabaseSync(":memory:")
+    const run = (list: typeof all): void => {
+      for (const m of list) {
+        for (const statement of m.statements) old.exec(statement)
+      }
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO rate_limits (id, key, count, last_request) VALUES
+        ('a', 'lingoblack|reviews-daily|learner:usr_1', 40, 1794700000000),
+        ('b', '203.0.113.7/sign-in/email', 2, 1794700000000)`)
+
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM request_counts").all()).toEqual([
+      {
+        key: "lingoblack|reviews-daily|learner:usr_1",
+        count: 40,
+        window_start: 1794700000000,
+      },
+    ])
+    expect(old.prepare("SELECT key FROM rate_limits").all()).toEqual([
+      { key: "203.0.113.7/sign-in/email" },
+    ])
   })
 })

@@ -47,7 +47,12 @@ reviewRoutes.post(
     // The server's clock, never the client's (see lib/review-batch.ts).
     const now = new Date()
     const userId = viewerId(c)
-    const { reviews } = c.req.valid("json")
+    const { reviews, learnerId } = c.req.valid("json")
+    // Made by someone who has since signed out here: never theirs to save
+    // under this account. The app forgets them (use-save-reviews.ts).
+    if (learnerId !== undefined && learnerId !== userId) {
+      return errorResponse(c, "UNAUTHORIZED")
+    }
     const cardIds = [...new Set(reviews.map((review) => review.cardId))]
 
     const [courseOf, saved, recorded] = await Promise.all([
@@ -55,6 +60,7 @@ reviewRoutes.post(
       progressForCards(db, userId, cardIds),
       recordedReviewIds(
         db,
+        userId,
         reviews.map((review) => review.reviewId)
       ),
     ])
