@@ -33,15 +33,26 @@ const DIRECTIVES: Record<string, readonly string[]> = {
   "object-src": ["'none'"],
   "base-uri": ["'none'"],
   "form-action": ["'self'"],
+  // No site may show LingoBlack in a frame, so none can trick a click (clickjacking).
+  "frame-ancestors": ["'none'"],
 }
 
 export const CONTENT_SECURITY_POLICY = Object.entries(DIRECTIVES)
   .map(([name, sources]) => [name, ...sources].join(" "))
   .join("; ")
 
+/** Every header the gate sets, by name. */
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+  // frame-ancestors for browsers too old to read it.
+  "X-Frame-Options": "DENY",
+}
+
 /** A copy of `response` with the security headers set. */
 export function withSecurityHeaders(response: Response): Response {
   const secured = new Response(response.body, response)
-  secured.headers.set("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    secured.headers.set(name, value)
+  }
   return secured
 }

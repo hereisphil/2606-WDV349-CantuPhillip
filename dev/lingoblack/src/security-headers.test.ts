@@ -58,6 +58,10 @@ describe("the Content Security Policy", () => {
     expect(directive("object-src")).toEqual(["'none'"])
     expect(directive("base-uri")).toEqual(["'none'"])
   })
+
+  it("lets no site put LingoBlack in a frame", () => {
+    expect(directive("frame-ancestors")).toEqual(["'none'"])
+  })
 })
 
 describe("withSecurityHeaders", () => {
@@ -74,6 +78,7 @@ describe("withSecurityHeaders", () => {
     expect(secured.headers.get("Content-Security-Policy")).toBe(
       CONTENT_SECURITY_POLICY
     )
+    expect(secured.headers.get("X-Frame-Options")).toBe("DENY")
     expect(await secured.text()).toBe("not here")
   })
 })
