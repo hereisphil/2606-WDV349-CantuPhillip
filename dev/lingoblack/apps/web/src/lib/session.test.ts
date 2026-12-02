@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { safeReturnPath } from "./session"
+import { courseIdOf, learnReturnPath, safeReturnPath } from "./session"
 
 describe("safeReturnPath", () => {
   it("keeps a path on this site", () => {
@@ -41,5 +41,22 @@ describe("safeReturnPath", () => {
     expect(safeReturnPath("/signin")).toBeUndefined()
     expect(safeReturnPath("/signup?redirect=%2Fdashboard")).toBeUndefined()
     expect(safeReturnPath("/signin-help")).toBe("/signin-help")
+  })
+})
+
+describe("learnReturnPath", () => {
+  it("studies the course in learn mode", () => {
+    expect(learnReturnPath("japanese-kana")).toBe(
+      "/study/japanese-kana?mode=learn"
+    )
+  })
+
+  it("encodes the id, so it stays one path segment and reads back", () => {
+    for (const courseId of ["a/b", "../x", "a?b#c", "café"]) {
+      const path = learnReturnPath(courseId)
+      expect(path).toMatch(/^\/study\/[^/?#]+\?mode=learn$/)
+      expect(safeReturnPath(path)).toBe(path)
+      expect(courseIdOf(path)).toBe(courseId)
+    }
   })
 })

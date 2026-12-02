@@ -20,6 +20,11 @@ export function safeReturnPath(value: unknown): string | undefined {
   return value
 }
 
+/** Where Start learning returns a visitor once they sign up or in (#174). */
+export function learnReturnPath(courseId: string): string {
+  return `/study/${encodeURIComponent(courseId)}?mode=learn`
+}
+
 /**
  * The course a return path studies, as `/study/japanese-kana?mode=learn`
  * does when a visitor taps Start learning on a course page (#174), or `null`.
