@@ -32,6 +32,7 @@ import {
   READ_LIMIT,
   consume,
   learnerKey,
+  addressNetwork,
   limitAddress,
   limitRequests,
 } from "./rate-limit"
@@ -186,6 +187,20 @@ describe("limitRequests", () => {
   })
 })
 
+describe("addressNetwork", () => {
+  it.each([
+    ["203.0.113.7", "203.0.113.7"],
+    ["2001:db8:aa:bb:1:2:3:4", "2001:0db8:00aa:00bb::/64"],
+    ["2001:DB8:AA:BB::9", "2001:0db8:00aa:00bb::/64"],
+    ["2001:db8::1", "2001:0db8:0000:0000::/64"],
+    ["2001:db8:1:2::", "2001:0db8:0001:0002::/64"],
+    ["::1", "0000:0000:0000:0000::/64"],
+    ["::ffff:203.0.113.7", "203.0.113.7"],
+  ])("counts %s as %s", (address, network) => {
+    expect(addressNetwork(address)).toBe(network)
+  })
+})
+
 describe("limitAddress", () => {
   // A stand-in for a public route: no session, so no learner to count.
   const app = new Hono<AppEnv>()
@@ -206,6 +221,16 @@ describe("limitAddress", () => {
 
     expect(result).toEqual([200, 200, 200, 429])
     expect((await ask("203.0.113.8")).status).toBe(200)
+  })
+
+  it("counts a whole IPv6 /64 as one address, so rotating within it doesn't help", async () => {
+    const result: number[] = []
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      result.push((await ask(`2001:db8:aa:bb::${String(attempt)}`)).status)
+    }
+
+    expect(result).toEqual([200, 200, 200, 429])
+    expect((await ask("2001:db8:aa:bc::1")).status).toBe(200)
   })
 
   it("answers RATE_LIMITED with Retry-After, and lets the address back in later", async () => {

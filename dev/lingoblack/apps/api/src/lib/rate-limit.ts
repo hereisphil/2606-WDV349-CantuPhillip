@@ -50,11 +50,34 @@ export function learnerKey(route: string, userId: string): string {
   return `lingoblack|${route}|learner:${userId}`
 }
 
-/** The `rate_limits` key for a route and the address a request came from. */
+/** An IPv6 address's eight groups, `::` filled in, each four digits. */
+function ipv6Groups(address: string): string[] {
+  const [head = "", tail] = address.split("::")
+  const left = head === "" ? [] : head.split(":")
+  if (tail === undefined) return left.map((group) => group.padStart(4, "0"))
+  const right = tail === "" ? [] : tail.split(":")
+  const zeros = Array<string>(8 - left.length - right.length).fill("0")
+  return [...left, ...zeros, ...right].map((group) => group.padStart(4, "0"))
+}
+
+/**
+ * What one address counts as: itself for IPv4, its /64 for IPv6, since one
+ * subscriber gets a whole /64 to rotate through. Better Auth does the same (#184).
+ */
+export function addressNetwork(address: string): string {
+  const lower = address.toLowerCase()
+  if (!lower.includes(":")) return lower
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(lower)
+  if (mapped?.[1] !== undefined) return mapped[1]
+  return `${ipv6Groups(lower).slice(0, 4).join(":")}::/64`
+}
+
+/** The `rate_limits` key for a route and the network a request came from. */
 function addressKey(c: Context<AppEnv>, route: string): string {
   // Cloudflare sets this itself. Locally there is none, so one count is shared.
-  const address = c.req.header("cf-connecting-ip") ?? "local"
-  return `lingoblack|${route}|address:${address}`
+  const address = c.req.header("cf-connecting-ip")
+  const network = address === undefined ? "local" : addressNetwork(address)
+  return `lingoblack|${route}|address:${network}`
 }
 
 /** `429 RATE_LIMITED` with `Retry-After`, or `null` when every limit allowed it. */
