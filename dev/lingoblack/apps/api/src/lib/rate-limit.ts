@@ -7,33 +7,34 @@ import type { AppEnv } from "../env"
 import { errorResponse } from "./errors"
 import { viewerId } from "./viewer"
 
-/** At most `max` requests in each window of `windowSeconds`. */
+/** At most `max` in each window of `windowSeconds`: requests, or what `cost` counts. */
 export type Limit = { windowSeconds: number; max: number }
 
 export type Decision =
   { allowed: true } | { allowed: false; retryAfter: number }
 
 /**
- * Counts one request against `key` in D1, where every Worker instance sees
- * the same count. One statement, so two requests at once can't both slip by.
+ * Counts `cost` (a request, or the reviews it saves) against `key` in D1, in one
+ * statement so simultaneous requests can't slip by. Refusals count too.
  */
 export async function consume(
   db: Database,
   key: string,
   { windowSeconds, max }: Limit,
-  now: number
+  now: number,
+  cost = 1
 ): Promise<Decision> {
   const windowMs = windowSeconds * 1000
   // `last_request` holds when this key's window started. A finished window
-  // starts again at 1.
+  // starts again at `cost`.
   const windowOver = sql`${now} - ${rateLimits.lastRequest} >= ${windowMs}`
   const [row] = await db
     .insert(rateLimits)
-    .values({ id: key, key, count: 1, lastRequest: now })
+    .values({ id: key, key, count: cost, lastRequest: now })
     .onConflictDoUpdate({
       target: rateLimits.key,
       set: {
-        count: sql`case when ${windowOver} then 1 else ${rateLimits.count} + 1 end`,
+        count: sql`case when ${windowOver} then ${cost} else ${rateLimits.count} + ${cost} end`,
         lastRequest: sql`case when ${windowOver} then ${now} else ${rateLimits.lastRequest} end`,
       },
     })
@@ -44,6 +45,11 @@ export async function consume(
   return { allowed: false, retryAfter: Math.max(1, retryAfter) }
 }
 
+/** The `rate_limits` key for a route and one learner. */
+export function learnerKey(route: string, userId: string): string {
+  return `lingoblack|${route}|learner:${userId}`
+}
+
 /** The `rate_limits` key for a route and the address a request came from. */
 function addressKey(c: Context<AppEnv>, route: string): string {
   // Cloudflare sets this itself. Locally there is none, so one count is shared.
@@ -52,7 +58,7 @@ function addressKey(c: Context<AppEnv>, route: string): string {
 }
 
 /** `429 RATE_LIMITED` with `Retry-After`, or `null` when every limit allowed it. */
-function refusal(
+export function refusal(
   c: Context<AppEnv>,
   decisions: readonly Decision[]
 ): Response | null {
@@ -78,12 +84,7 @@ export function limitRequests(
     const now = Date.now()
 
     const decisions = await Promise.all([
-      consume(
-        db,
-        `lingoblack|${route}|learner:${viewerId(c)}`,
-        limits.perLearner,
-        now
-      ),
+      consume(db, learnerKey(route, viewerId(c)), limits.perLearner, now),
       consume(db, addressKey(c, route), limits.perAddress, now),
     ])
     return refusal(c, decisions) ?? next()

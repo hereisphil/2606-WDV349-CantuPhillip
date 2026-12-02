@@ -1,5 +1,8 @@
 import { apiErrorSchema } from "@workspace/schemas/api/error"
-import type { ReviewSubmission } from "@workspace/schemas/srs/review"
+import {
+  MAX_REVIEWS_PER_REQUEST,
+  type ReviewSubmission,
+} from "@workspace/schemas/srs/review"
 import { Hono } from "hono"
 import {
   afterAll,
@@ -12,7 +15,7 @@ import {
   vi,
 } from "vitest"
 
-import { rateLimits } from "../db/schema"
+import { reviews as reviewLog, rateLimits, userProgress } from "../db/schema"
 import {
   AUTHOR_ID,
   VIEWER_ID,
@@ -22,8 +25,8 @@ import {
   type TestApi,
 } from "../db/test-d1"
 import type { AppEnv } from "../env"
-import { REVIEW_LIMITS } from "../routes/reviews"
-import { consume, limitAddress, limitRequests } from "./rate-limit"
+import { REVIEW_BUDGET, REVIEW_LIMITS } from "../routes/reviews"
+import { consume, learnerKey, limitAddress, limitRequests } from "./rate-limit"
 
 const now = new Date("2026-11-17T12:00:00.000Z")
 const threePerTen = { windowSeconds: 10, max: 3 }
@@ -77,6 +80,26 @@ describe("consume", () => {
     vi.setSystemTime(now.getTime() + 10_000)
 
     expect(await tries(4)).toEqual([true, true, true, false])
+  })
+
+  it("counts a cost, and refuses once the window's total passes the limit", async () => {
+    const spend = async (cost: number): Promise<boolean> =>
+      (await consume(api.db, "k", threePerTen, Date.now(), cost)).allowed
+
+    expect(await spend(2)).toBe(true)
+    expect(await spend(1)).toBe(true)
+    expect(await spend(1)).toBe(false)
+
+    vi.setSystemTime(now.getTime() + 10_000)
+    expect(await spend(3)).toBe(true)
+    expect(await spend(1)).toBe(false)
+  })
+
+  it("refuses a cost bigger than the whole limit", async () => {
+    expect(await consume(api.db, "k", threePerTen, Date.now(), 4)).toEqual({
+      allowed: false,
+      retryAfter: 10,
+    })
   })
 
   it("counts each key on its own", async () => {
@@ -199,24 +222,113 @@ describe("POST /api/reviews", () => {
     await addPublishedCourse(api.db, "spanish", 1)
   })
 
-  function postReview(as: string): Promise<Response> {
-    const review: ReviewSubmission = {
-      reviewId: crypto.randomUUID(),
+  function reviewOf(reviewId: string = crypto.randomUUID()): ReviewSubmission {
+    return {
+      reviewId,
       cardId: "spanish-1",
       outcome: "got_it",
       reviewedAt: new Date().toISOString(),
       durationMs: 3_000,
     }
+  }
+
+  function postReviews(
+    reviews: readonly ReviewSubmission[],
+    as: string = VIEWER_ID
+  ): Promise<Response> {
     return api.request(
       "/api/reviews",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviews: [review] }),
+        body: JSON.stringify({ reviews }),
       },
       as
     )
   }
+
+  function postReview(as: string): Promise<Response> {
+    return postReviews([reviewOf()], as)
+  }
+
+  /** Spends `count` of a learner's daily budget, as saved reviews would. */
+  async function spendBudget(
+    count: number,
+    as: string = VIEWER_ID
+  ): Promise<void> {
+    await consume(
+      api.db,
+      learnerKey("reviews-daily", as),
+      REVIEW_BUDGET,
+      Date.now(),
+      count
+    )
+  }
+
+  async function savedReviews(
+    as: string = VIEWER_ID
+  ): Promise<(typeof reviewLog.$inferSelect)[]> {
+    const rows = await api.db.select().from(reviewLog)
+    return rows.filter((row) => row.userId === as)
+  }
+
+  describe("the daily review budget", () => {
+    it("saves reviews up to the budget, in full batches", async () => {
+      const { max } = REVIEW_BUDGET
+      for (let sent = 0; sent < max; sent += MAX_REVIEWS_PER_REQUEST) {
+        const batch = Array.from({ length: MAX_REVIEWS_PER_REQUEST }, () =>
+          reviewOf()
+        )
+        expect((await postReviews(batch)).status).toBe(200)
+      }
+
+      expect(await savedReviews()).toHaveLength(max)
+    }, 30_000)
+
+    it("answers RATE_LIMITED past the budget and saves nothing of that request", async () => {
+      await spendBudget(REVIEW_BUDGET.max - 1)
+
+      const refused = await postReviews([reviewOf(), reviewOf()])
+
+      expect(refused.status).toBe(429)
+      expect(refused.headers.get("Retry-After")).toBe(
+        String(REVIEW_BUDGET.windowSeconds)
+      )
+      expect(apiErrorSchema.parse(await refused.json())).toEqual({
+        error: { code: "RATE_LIMITED" },
+      })
+      expect(await savedReviews()).toEqual([])
+      const progress = await api.db.select().from(userProgress)
+      expect(progress).toEqual([])
+    })
+
+    it("saves the review that uses the budget's last place", async () => {
+      await spendBudget(REVIEW_BUDGET.max - 1)
+
+      expect((await postReview(VIEWER_ID)).status).toBe(200)
+      expect((await postReview(VIEWER_ID)).status).toBe(429)
+      expect(await savedReviews()).toHaveLength(1)
+    })
+
+    it("doesn't charge a retried request for reviews already saved", async () => {
+      const review = reviewOf()
+      expect((await postReviews([review])).status).toBe(200)
+      await spendBudget(REVIEW_BUDGET.max - 1)
+
+      expect((await postReviews([review])).status).toBe(200)
+      expect(await savedReviews()).toHaveLength(1)
+    })
+
+    it("limits only the learner who spent it, until the day is over", async () => {
+      await spendBudget(REVIEW_BUDGET.max)
+
+      expect((await postReview(VIEWER_ID)).status).toBe(429)
+      expect((await postReview(AUTHOR_ID)).status).toBe(200)
+
+      vi.setSystemTime(now.getTime() + REVIEW_BUDGET.windowSeconds * 1000)
+      expect((await postReview(VIEWER_ID)).status).toBe(200)
+    })
+  })
 
   it("refuses a learner's request past the minute's limit, and only theirs", async () => {
     const { max } = REVIEW_LIMITS.perLearner

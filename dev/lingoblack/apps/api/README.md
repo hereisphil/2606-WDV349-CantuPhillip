@@ -289,7 +289,9 @@ The web app will call these through Better Auth's client, not by hand.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
-- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in the same `rate_limits` table with keys that start `lingoblack|`. A refusal is `429` with `RATE_LIMITED` and `Retry-After`. `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
+- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in the same `rate_limits` table with keys that start `lingoblack|`. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
+- **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
+- `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
 - **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of LingoBlack's own routes. The web app maps the `code` to copy and never shows the English `message`.
 
@@ -374,7 +376,7 @@ The server never writes the sentence a learner reads. The web app maps the code 
 | `NOT_FOUND`       | 404    | No route matched, or the thing asked for does not exist                        |
 | `UNAUTHORIZED`    | 401    | No session, or one that has ended. The learner signs in again                  |
 | `FORBIDDEN`       | 403    | A write whose `Origin` isn't the app's own. See "Where a write comes from"     |
-| `RATE_LIMITED`    | 429    | Too many requests in a short time. `Retry-After` says how many seconds to wait |
+| `RATE_LIMITED`    | 429    | Too many requests in a short time, or the day's review budget is spent. `Retry-After` says how many seconds to wait |
 | `INTERNAL_ERROR`  | 500    | A route threw. The details go to the log, never the response                   |
 
 In a route, send an error with the helper from [`src/lib/errors.ts`](./src/lib/errors.ts):
@@ -415,7 +417,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `sessions`      | signed-in browser             | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                    |
 | `accounts`      | way a learner signs in        | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                |
 | `verifications` | short-lived token             | Better Auth's `verification`, for things like a password reset                                                                           |
-| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). LingoBlack's own limits share it, with keys that start `lingoblack\|` |
+| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). LingoBlack's own limits share it, with keys that start `lingoblack\|`, counted per address or per learner, and the daily review budget (#182) |
 | `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
 | `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
 | `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
@@ -599,7 +601,7 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `src/lib/validate.ts`       | `validate`: checks a body or query string against a schema.                                                                                  |
 | `src/lib/viewer.ts`         | `requireViewer`, which needs a session, and `viewerId`, who is asking.                                                                       |
 | `src/lib/same-origin.ts`    | `requireSameOrigin`: a write must come from the app's own origin.                                                                            |
-| `src/lib/rate-limit.ts`     | `limitRequests` and `consume`: LingoBlack's own rate limits, counted in D1.                                                                       |
+| `src/lib/rate-limit.ts`     | `limitRequests` and `consume`: LingoBlack's own rate limits and the daily review budget, counted in D1.                                           |
 | `src/lib/auth.ts`           | Better Auth's configuration: sign-up, sign-in and sessions under `/api/auth/*`.                                                              |
 | `src/test-setup.ts`         | Runs before every test. Stands in for the breached-password service.                                                                         |
 | `src/lib/review-batch.ts`   | Pure: reported reviews to new progress, on the server's clock.                                                                               |

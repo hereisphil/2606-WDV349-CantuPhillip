@@ -39,7 +39,7 @@ export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>
 
 // Far above a real session (a few dozen reviews, plus repeats of missed
 // words), low enough that one request cannot make the Worker do unbounded work.
-const MAX_REVIEWS_PER_REQUEST = 500
+export const MAX_REVIEWS_PER_REQUEST = 500
 
 /**
  * A batch of reviews, oldest first, applied in order. A missed word comes back
