@@ -25,7 +25,7 @@ import {
 } from "@workspace/schemas/api/study"
 import {
   submitReviewsResponseSchema,
-  type ReviewSubmission,
+  type SubmitReviewsRequest,
   type SubmitReviewsResponse,
 } from "@workspace/schemas/srs/review"
 
@@ -212,12 +212,15 @@ export function studySessionQuery({
   }
 }
 
-/** `POST /api/reviews`. Safe to send again: each review carries its own id. */
+/**
+ * `POST /api/reviews`. Safe to send again: each review carries its own id.
+ * Names the learner who made them, so another account never gets them.
+ */
 export function submitReviews(
-  reviews: ReviewSubmission[]
+  request: SubmitReviewsRequest
 ): Promise<SubmitReviewsResponse> {
   return apiRequest("/api/reviews", submitReviewsResponseSchema, {
     method: "POST",
-    body: JSON.stringify({ reviews }),
+    body: JSON.stringify(request),
   })
 }

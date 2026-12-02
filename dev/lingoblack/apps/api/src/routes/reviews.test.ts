@@ -178,8 +178,42 @@ describe("POST /api/reviews", () => {
     expect(await loggedRows()).toEqual([])
   })
 
+  it("saves reviews that name the session's learner", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+
+    const res = await post({
+      reviews: [review("spanish-1")],
+      learnerId: VIEWER_ID,
+    })
+
+    expect(res.status).toBe(200)
+    expect(await savedRows()).toHaveLength(1)
+  })
+
+  it("answers UNAUTHORIZED for reviews another learner made, and saves nothing", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+
+    // A tab left open as the author, after the viewer signed in on another.
+    const res = await post({
+      reviews: [review("spanish-1")],
+      learnerId: AUTHOR_ID,
+    })
+
+    expect(res.status).toBe(401)
+    expect(apiErrorSchema.parse(await res.json())).toEqual({
+      error: { code: "UNAUTHORIZED" },
+    })
+    expect(await savedRows()).toEqual([])
+    expect(await loggedRows()).toEqual([])
+  })
+
   it.each([
     ["a body that is not JSON", "reviews=1"],
+    ["an empty learner id", { reviews: [review("a")], learnerId: "" }],
+    [
+      "a learner id longer than any real one",
+      { reviews: [review("a")], learnerId: "u".repeat(65) },
+    ],
     ["no reviews", { reviews: [] }],
     [
       "an outcome core does not know",

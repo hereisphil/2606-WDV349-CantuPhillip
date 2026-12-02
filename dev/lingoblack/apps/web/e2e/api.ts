@@ -132,6 +132,11 @@ export type ApiStub = {
   signedOut?: boolean
   /** The session ends: `GET /api/courses` answers UNAUTHORIZED, as the API does. */
   sessionEnds?: boolean
+  /**
+   * Another learner signs in from another tab just before the first review
+   * saves. The session is theirs from then on.
+   */
+  otherLearnerSignsIn?: boolean
   /** Refuses `POST /api/auth/sign-in/email` the way Better Auth does. */
   signInRefusal?: AuthRefusal
   /** Refuses `POST /api/auth/sign-up/email` the way Better Auth does. */
@@ -162,6 +167,14 @@ const learner = {
   uiLocale: "en",
 }
 
+/** Who signs in from another tab when `otherLearnerSignsIn` is set. */
+const otherLearner = {
+  ...learner,
+  id: "usr_e2e_02",
+  name: "Bea",
+  email: "bea@example.com",
+}
+
 /** What Better Auth answers when it signs a learner in or up. */
 const signedIn = { json: { token: "e2e-session-token", user: learner } }
 
@@ -181,7 +194,8 @@ const session = {
 async function stubApi(
   page: Page,
   stub: ApiStub,
-  reviews: ReviewSubmission[]
+  reviews: ReviewSubmission[],
+  learnerIds: (string | undefined)[]
 ): Promise<void> {
   const serverError = {
     status: 500,
@@ -194,6 +208,7 @@ async function stubApi(
 
   // Signing in or up changes what the session answers, as the real API does.
   let signedInNow = stub.signedOut !== true
+  let current = learner
 
   // Which courses are on the dashboard. Adding one, or a first review, changes it.
   const published = stub.catalog ?? catalogPreviews.default.courses
@@ -320,7 +335,16 @@ async function stubApi(
     })
   })
   await page.route(path(/^\/api\/auth\/get-session$/), (route) =>
-    route.fulfill(signedInNow ? session : { json: null })
+    route.fulfill(
+      signedInNow
+        ? {
+            json: {
+              session: { ...session.json.session, userId: current.id },
+              user: current,
+            },
+          }
+        : { json: null }
+    )
   )
   await page.route(path(/^\/api\/auth\/sign-in\/email$/), (route) => {
     if (stub.signInRefusal) return route.fulfill(refusal(stub.signInRefusal))
@@ -339,8 +363,18 @@ async function stubApi(
   await page.route(path(/^\/api\/reviews$/), async (route) => {
     const body = route.request().postDataJSON() as {
       reviews: ReviewSubmission[]
+      learnerId?: string
     }
     reviews.push(...body.reviews)
+    learnerIds.push(body.learnerId)
+    if (stub.otherLearnerSignsIn) current = otherLearner
+    // Made by someone else: the API saves none of them.
+    if (body.learnerId !== undefined && body.learnerId !== current.id) {
+      return route.fulfill({
+        status: 401,
+        json: { error: { code: "UNAUTHORIZED" } },
+      })
+    }
     // The fixture's study session is Spanish Core 1000: studying it adds it.
     if (body.reviews.length > 0) added.add("spanish-core-1000")
     await route.fulfill(
@@ -354,6 +388,8 @@ export const test = base.extend<{
   api: ApiStub
   /** Every review the page sent to `POST /api/reviews`, in order. */
   sentReviews: ReviewSubmission[]
+  /** The `learnerId` each `POST /api/reviews` named, in order. */
+  sentLearnerIds: (string | undefined)[]
 }>({
   api: [{}, { option: true }],
   // Playwright needs an object pattern first, even an empty one. `provide` is
@@ -362,8 +398,12 @@ export const test = base.extend<{
   sentReviews: async ({}, provide) => {
     await provide([])
   },
-  page: async ({ page, api, sentReviews }, provide) => {
-    await stubApi(page, api, sentReviews)
+  // eslint-disable-next-line no-empty-pattern
+  sentLearnerIds: async ({}, provide) => {
+    await provide([])
+  },
+  page: async ({ page, api, sentReviews, sentLearnerIds }, provide) => {
+    await stubApi(page, api, sentReviews, sentLearnerIds)
     await provide(page)
   },
 })
