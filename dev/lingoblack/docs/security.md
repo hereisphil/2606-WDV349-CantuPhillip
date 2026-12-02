@@ -131,6 +131,7 @@ So the limits that matter are the account's daily ones on Free, not the size of 
 | Read-only `GITHUB_TOKEN` on verify and deploy jobs | `permissions: contents: read` |
 | `stage` and `main` take only pull requests, admins included, with `validate` passed on an up-to-date branch, signed commits and no force pushes. The deploys rely on this and don't run `validate` again (#215) | Branch protection |
 | Secrets live in Cloudflare and GitHub Actions only; `.env*`, `.dev.vars*` and `.cf` are ignored | `.gitignore` |
+| The dev server answers on `localhost` only, and refuses to serve `.env*`, `.dev.vars*`, `.wrangler` and `.cf` under `/@fs/`. It listened on every network address until #185, and Vite's own deny list doesn't cover the Worker's vars or the invite lists, so anyone on the same Wi-Fi could read them. `bun run dev:lan` in `apps/web` opens the network on purpose | `server.host` and `server.fs.deny` in `apps/web/vite.config.ts` |
 | Node 26 LTS everywhere | `.nvmrc`, `engines`, workflows |
 
 ## Compliance
