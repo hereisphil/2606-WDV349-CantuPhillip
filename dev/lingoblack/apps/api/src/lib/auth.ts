@@ -3,9 +3,11 @@ import {
   tidyDisplayName,
 } from "@workspace/schemas/auth/display-name"
 import {
+  EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   TERMS_VERSION,
+  isReservedEmail,
   meetsPasswordRules,
 } from "@workspace/schemas/auth/sign-up"
 import { parseApiEnv } from "@workspace/schemas/env/api"
@@ -35,6 +37,46 @@ import { isTrustedOrigin } from "./same-origin"
 import { BRAND } from "@workspace/schemas/brand"
 
 type Auth = ReturnType<typeof betterAuth<BetterAuthOptions>>
+
+/** The auth routes the web app calls (`apps/web/src/lib/auth.ts`, `queries.ts`). */
+export const AUTH_PATHS_IN_USE: readonly string[] = [
+  "/sign-up/email",
+  "/sign-in/email",
+  "/sign-out",
+  "/get-session",
+]
+
+// Every other route Better Auth registers answers 404 (#184). Turn one back on
+// only with the feature that needs it: `update-user` with renaming, say.
+const UNUSED_AUTH_PATHS = [
+  "/account-info",
+  "/change-email",
+  "/change-password",
+  "/delete-user",
+  "/delete-user/callback",
+  "/error",
+  "/get-access-token",
+  "/link-social",
+  "/list-accounts",
+  "/list-sessions",
+  "/ok",
+  "/refresh-token",
+  "/request-password-reset",
+  "/reset-password",
+  "/revoke-other-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/send-verification-email",
+  "/sign-in/social",
+  "/unlink-account",
+  "/update-session",
+  "/update-user",
+  "/verify-email",
+  "/verify-password",
+]
+
+// `disabledPaths` matches whole paths, so routes with a parameter are refused in `hooks.before`.
+const UNUSED_AUTH_ROUTES = new Set(["/callback/:id", "/reset-password/:token"])
 
 // New accounts from one address: room for a household, not for a script.
 const SIGN_UP_LIMIT = { window: 60, max: 5 }
@@ -72,11 +114,37 @@ function inviteInvalid(): APIError {
   })
 }
 
-/** The name a sign-up or rename wants to set, if the body has one. */
-function newName(body: unknown): unknown {
+/** A field of a request body, if the body is an object. */
+function bodyField(body: unknown, field: string): unknown {
   return typeof body === "object" && body !== null
-    ? (body as Record<string, unknown>).name
+    ? (body as Record<string, unknown>)[field]
     : undefined
+}
+
+// A profile picture's URL. Nothing shows one yet; Google sign-in (#107) will send one.
+const IMAGE_URL_MAX_LENGTH = 2_048
+
+/**
+ * Refuses an email or profile image no page could use, on every path that
+ * saves a user: sign-up, Google (#107) and any later update (#184).
+ */
+function checkProfileFields(user: { email?: unknown; image?: unknown }): void {
+  if (typeof user.email === "string" && user.email.length > EMAIL_MAX_LENGTH) {
+    throw new APIError("BAD_REQUEST", {
+      code: "EMAIL_TOO_LONG",
+      message: `Use an email address of ${String(EMAIL_MAX_LENGTH)} characters or fewer`,
+    })
+  }
+  const { image } = user
+  if (
+    typeof image === "string" &&
+    (image.length > IMAGE_URL_MAX_LENGTH || !image.startsWith("https://"))
+  ) {
+    throw new APIError("BAD_REQUEST", {
+      code: "IMAGE_INVALID",
+      message: `A profile image is an https URL of ${String(IMAGE_URL_MAX_LENGTH)} characters or fewer`,
+    })
+  }
 }
 
 /**
@@ -108,6 +176,7 @@ function authOptions(env: Env): BetterAuthOptions {
       return isTrustedOrigin(origin, BETTER_AUTH_URL) ? [origin] : []
     },
     secret: BETTER_AUTH_SECRET,
+    disabledPaths: UNUSED_AUTH_PATHS,
     database: drizzleAdapter(db, {
       provider: "sqlite",
       // Our tables are plural: `users`, `sessions`, `accounts`.
@@ -139,6 +208,7 @@ function authOptions(env: Env): BetterAuthOptions {
           // Tidies the name (`false` refuses it), records the Terms `hooks.before`
           // checked, then claims the invite (README, "Invite codes"). Google (#107) too.
           before: async (user, ctx) => {
+            checkProfileFields(user)
             const name = savableName(user.name)
             if (name === null) return false
             const hash = await bodyInviteHash(ctx?.body)
@@ -165,6 +235,7 @@ function authOptions(env: Env): BetterAuthOptions {
         // The same rule when a learner renames themselves later.
         update: {
           before: async (user) => {
+            checkProfileFields(user)
             if (typeof user.name !== "string") return true
             const name = savableName(user.name)
             return name === null ? false : { data: { ...user, name } }
@@ -173,16 +244,30 @@ function authOptions(env: Env): BetterAuthOptions {
       },
     },
     hooks: {
-      // Our own rules on top of Better Auth's: the current Terms, no name that
-      // passes for LingoBlack's, a password with a capital, lowercase and symbol, and an invite.
+      // Our rules on top of Better Auth's: current Terms, an address that gets mail,
+      // no name passing for LingoBlack's, a capital, lowercase and symbol, an invite.
       before: createAuthMiddleware(async (ctx) => {
+        if (UNUSED_AUTH_ROUTES.has(ctx.path)) throw new APIError("NOT_FOUND")
         if (ctx.path === "/sign-up/email" && !acceptsTerms(ctx.body)) {
           throw new APIError("BAD_REQUEST", {
             code: "TERMS_NOT_ACCEPTED",
             message: "Accept the Terms of Service to sign up",
           })
         }
-        const name = newName(ctx.body)
+        // Klopo's `authors@lingoblack.invalid` among them: taken first, it would
+        // stop every course import (#184).
+        const email = bodyField(ctx.body, "email")
+        if (
+          ctx.path === "/sign-up/email" &&
+          typeof email === "string" &&
+          isReservedEmail(email)
+        ) {
+          throw new APIError("BAD_REQUEST", {
+            code: "EMAIL_RESERVED",
+            message: "Use an email address that can get mail",
+          })
+        }
+        const name = bodyField(ctx.body, "name")
         const naming =
           ctx.path === "/sign-up/email" || ctx.path === "/update-user"
         if (naming && typeof name === "string" && isReservedDisplayName(name)) {

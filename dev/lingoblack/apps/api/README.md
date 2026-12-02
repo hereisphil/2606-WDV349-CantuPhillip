@@ -291,11 +291,14 @@ Each review saves three things together: the card's new state in `user_progress`
 
 The web app will call these through Better Auth's client, not by hand.
 
+**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `update-user`, `change-password`, the session and account lists, and the rest. `AUTH_PATHS_IN_USE` and `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` list them, and a test walks every registered route, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password change, password reset and renaming stay in place and tested, so they hold when those features ship.
+
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
 - **Sign-up needs an invite code** during the beta. See "Invite codes" below.
 - **A breached password is refused.** Better Auth's `haveibeenpwned` plugin asks `api.pwnedpasswords.com` about every new password and answers `400` with `PASSWORD_COMPROMISED` on a match. It sends the first five characters of the password's SHA-1 hash, never the password. If that service is down, sign-up answers `500` and makes no account. Tests never call it: `src/test-setup.ts` swaps in a stand-in from [`src/lib/test-breach-list.ts`](./src/lib/test-breach-list.ts).
 - **A name** is trimmed and cut at 64 characters, at sign-up and on a later rename, because it is shown under the learner's mnemonics. A blank name is refused.
+- **An email is at most 254 characters, and a profile image an `https` URL of at most 2,048** (#184), checked in `databaseHooks` so every way a user is saved obeys them: `EMAIL_TOO_LONG`, `IMAGE_INVALID`. Nothing shows the image yet.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
@@ -310,7 +313,7 @@ Two settings come from the environment, checked by `apiEnvSchema` in `@workspace
 
 | Name                 | What                                                                  | Where it is set                                                                                              |
 | -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters                         | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
+| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters, and not the `.dev.vars.example` placeholder | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                          |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
@@ -558,13 +561,13 @@ bun run db:import-course path/to/course.json --target production --yes         #
 It runs from `apps/api` with your own Wrangler login, so only someone who can already change the database can import. It:
 
 1. **Checks the file** with `courseFileSchema` and lists every problem by its place in the file (`cards.2.cardId: …`).
-2. **Asks the database** what the import would change (read-only queries from `importChecks`). It stops if a card or mnemonic id already belongs to another course or to a learner, or if the file has dropped words the course has now: deleting a word deletes every learner's progress on it. `--remove-missing` allows that, on purpose.
+2. **Asks the database** what the import would change (read-only queries from `importChecks`). It stops if a card or mnemonic id already belongs to another course or to a learner, if another account holds Klopo's email, or if the file has dropped words the course has now: deleting a word deletes every learner's progress on it. `--remove-missing` allows that, on purpose.
 3. **Prints a summary**, and for staging or production stops there unless you add `--yes`.
 4. **Imports the file as one SQL file** (`importStatements` in [`src/import/course-import.ts`](./src/import/course-import.ts)) through `wrangler d1 execute`.
 
 Running it again is safe. Every row is an upsert by id, so an unchanged file changes nothing, and words keep their ids, so learners' progress and votes stay. Reordering the file reorders the course. A course keeps the date it was first published; `"published": false` hides it again.
 
-**Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
+**Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Sign-up refuses `.invalid`, `.test`, `.example` and `.localhost` addresses (`EMAIL_RESERVED`, #184), so no learner can take that email first. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
 
 **Production** is `lingoblack-production` (#114). Import a course to staging first and check it there; the prototype seed never goes to production.
 

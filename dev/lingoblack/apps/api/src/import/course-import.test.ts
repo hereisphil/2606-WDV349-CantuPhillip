@@ -236,7 +236,25 @@ describe("before importing", () => {
       removedCards: [],
       takenCardIds: [],
       takenMnemonicIds: [],
+      authorEmailHeldBy: [],
     })
+  })
+
+  it("finds nothing to worry about once Klopo exists", () => {
+    load(example)
+
+    expect(plan(example).authorEmailHeldBy).toEqual([])
+  })
+
+  it("names an account that took Klopo's email first, which stops the import", () => {
+    db.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_squatter', 'Ana', 'authors@lingoblack.invalid')`)
+
+    expect(plan(example).authorEmailHeldBy).toEqual(["usr_squatter"])
+    expect(() => {
+      load(example)
+    }).toThrow(/UNIQUE constraint failed: users\.email/)
   })
 
   it("names words the file dropped, and deletes them only when told to", () => {

@@ -8,6 +8,8 @@ const refusals: Partial<Record<string, string>> = {
   // One sentence for both, so the form never says which part was wrong.
   INVALID_EMAIL_OR_PASSWORD: "That email or password isn't right.",
   INVALID_EMAIL: "Enter a valid email address.",
+  EMAIL_RESERVED: "Use an email address that can get mail.",
+  EMAIL_TOO_LONG: "Use an email address of 254 characters or fewer.",
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
     "That email already has an account. Sign in instead.",
   PASSWORD_COMPROMISED:

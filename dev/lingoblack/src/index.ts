@@ -1,5 +1,9 @@
 const REALM = "LingoBlack Staging"
 
+// The gate has no attempt limit, so its password must be too long to guess:
+// `openssl rand -base64 18` or longer (#184). A shorter one keeps staging closed.
+const MIN_PASSWORD_LENGTH = 24
+
 function unauthorized(message: string): Response {
   return new Response(message, {
     status: 401,
@@ -33,24 +37,39 @@ function apiUnavailable(): Response {
   return Response.json({ error: { code: "INTERNAL_ERROR" } }, { status: 503 })
 }
 
+// The API signs in with cookies and never reads `Authorization`. On staging it
+// holds the gate's password, which the API Worker has no reason to see (#184).
+function withoutCredentials(request: Request): Request {
+  const headers = new Headers(request.headers)
+  headers.delete("Authorization")
+  return new Request(request, { headers })
+}
+
 // Without this, /api/* falls through to the SPA fallback and answers with index.html.
 function serve(request: Request, env: Env): Promise<Response> | Response {
   const { pathname } = new URL(request.url)
   if (pathname === "/api" || pathname.startsWith("/api/")) {
-    return env.API ? env.API.fetch(request) : apiUnavailable()
+    return env.API
+      ? env.API.fetch(withoutCredentials(request))
+      : apiUnavailable()
   }
   return env.ASSETS.fetch(request)
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    // Only gate staging. Production and local skip the password check.
-    if (env.ENVIRONMENT !== "staging") {
+    // Closed unless this is production: a missing or mistyped ENVIRONMENT asks
+    // for the password rather than opening staging (#184).
+    if (env.ENVIRONMENT === "production") {
       return serve(request, env)
     }
 
-    // Fail closed: if the gate is enabled but secrets are missing, deny.
-    if (!env.BASIC_AUTH_USER || !env.BASIC_AUTH_PASS) {
+    // Fail closed: if the gate is enabled but secrets are missing or weak, deny.
+    if (
+      !env.BASIC_AUTH_USER ||
+      !env.BASIC_AUTH_PASS ||
+      env.BASIC_AUTH_PASS.length < MIN_PASSWORD_LENGTH
+    ) {
       return unauthorized("Staging access is not configured.")
     }
 

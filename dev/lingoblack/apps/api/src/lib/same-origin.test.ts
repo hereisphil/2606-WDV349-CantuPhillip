@@ -134,7 +134,7 @@ describe("what the check leaves alone", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: "Ana",
-          email: "ana@lingoblack.test",
+          email: "ana@example.com",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
           inviteCode: testInviteCode(),
@@ -187,7 +187,7 @@ describe("the local network", () => {
         },
         body: JSON.stringify({
           name: "Ana",
-          email: "ana@lingoblack.test",
+          email: "ana@example.com",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
           inviteCode: testInviteCode(),
@@ -201,7 +201,7 @@ describe("the local network", () => {
       await api.db
         .select()
         .from(users)
-        .where(eq(users.email, "ana@lingoblack.test"))
+        .where(eq(users.email, "ana@example.com"))
     ).toHaveLength(1)
   })
 
@@ -216,7 +216,7 @@ describe("the local network", () => {
         },
         body: JSON.stringify({
           name: "Ana",
-          email: "ana@lingoblack.test",
+          email: "ana@example.com",
           password: "Correct-horse-battery",
           acceptedTermsVersion: TERMS_VERSION,
           inviteCode: testInviteCode(),
