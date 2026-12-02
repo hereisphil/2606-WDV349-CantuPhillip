@@ -267,6 +267,43 @@ describe("POST /api/auth/sign-up/email", () => {
     expect(await api.db.select().from(accounts)).toHaveLength(0)
   })
 
+  it("refuses an email over 254 characters, and keeps the invite unclaimed", async () => {
+    // 64 + 1 + 186 + 4 = 255, each label within DNS's 63.
+    const domain = `${"b".repeat(62)}.${"c".repeat(62)}.${"d".repeat(60)}`
+    const email = `${"a".repeat(64)}@${domain}.com`
+    expect(email).toHaveLength(255)
+
+    const res = await post("/sign-up/email", { ...learner, email })
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("EMAIL_TOO_LONG")
+    expect(await api.db.select().from(users)).toHaveLength(0)
+    const [invite] = await api.db.select().from(invites)
+    expect(invite?.claimedAt).toBeNull()
+  })
+
+  it("keeps an https profile image", async () => {
+    const image = "https://lh3.googleusercontent.com/a/ana"
+
+    const res = await post("/sign-up/email", { ...learner, image })
+
+    expect(res.status).toBe(200)
+    const [user] = await api.db.select().from(users)
+    expect(user?.image).toBe(image)
+  })
+
+  it.each([
+    ["over 2,048 characters", `https://example.com/${"x".repeat(2_029)}`],
+    ["not https", "http://example.com/ana.png"],
+    ["a data URL", "data:image/png;base64,AAAA"],
+  ])("refuses a profile image %s", async (_label, image) => {
+    const res = await post("/sign-up/email", { ...learner, image })
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("IMAGE_INVALID")
+    expect(await api.db.select().from(users)).toHaveLength(0)
+  })
+
   it.each([
     ["shorter than 8 characters", "Sh-ort", "PASSWORD_TOO_SHORT"],
     ["over 128 characters", `A-${"x".repeat(127)}`, "PASSWORD_TOO_LONG"],
@@ -563,6 +600,21 @@ describe("a signed-in learner changing their account", () => {
     expect(await codeOf(res)).toBe("NAME_RESERVED")
     const [user] = await api.db.select().from(users)
     expect(user?.name).toBe(learner.name)
+  })
+
+  it("can't set a profile image that isn't an https URL", async () => {
+    const res = await answerOf(
+      auth(api.env).api.updateUser({
+        body: { image: "javascript:alert(1)" },
+        headers: new Headers({ Cookie: cookie }),
+        asResponse: true,
+      })
+    )
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("IMAGE_INVALID")
+    const [user] = await api.db.select().from(users)
+    expect(user?.image).toBeNull()
   })
 
   it("gets hidden characters dropped from a new name too", async () => {

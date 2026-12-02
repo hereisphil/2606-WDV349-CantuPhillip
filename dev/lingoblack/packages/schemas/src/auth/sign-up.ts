@@ -5,6 +5,8 @@ import { inviteCodeSchema } from "./invite"
 
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
+/** The longest address SMTP carries (RFC 5321). The API refuses longer ones too. */
+export const EMAIL_MAX_LENGTH = 254
 
 /**
  * The Terms of Service a learner accepts at sign-up: their "last updated"
@@ -64,6 +66,7 @@ export const signUpSchema = z.object({
   name: displayNameSchema,
   email: z
     .email("Enter a valid email address.")
+    .max(EMAIL_MAX_LENGTH, "Use 254 characters or fewer.")
     .refine(
       (email) => !isReservedEmail(email),
       "Use an email address that can get mail."

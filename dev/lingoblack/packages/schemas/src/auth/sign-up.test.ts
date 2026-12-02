@@ -26,6 +26,10 @@ describe("signUpSchema", () => {
     ["a name over 64 characters", { name: "N".repeat(65) }],
     ["an email that is not one", { email: "ana" }],
     ["an email at a reserved domain", { email: "ana@lingoblack.test" }],
+    [
+      "an email over 254 characters",
+      { email: `${"a".repeat(64)}@${"b".repeat(186)}.com` },
+    ],
     ["a password under 8 characters", { password: "Sh-ort" }],
     ["a password over 128 characters", { password: `A-${"x".repeat(127)}` }],
     ["a password with no capital letter", { password: "correct-horse" }],

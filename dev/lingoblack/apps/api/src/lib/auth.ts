@@ -3,6 +3,7 @@ import {
   tidyDisplayName,
 } from "@workspace/schemas/auth/display-name"
 import {
+  EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   TERMS_VERSION,
@@ -120,6 +121,32 @@ function bodyField(body: unknown, field: string): unknown {
     : undefined
 }
 
+// A profile picture's URL. Nothing shows one yet; Google sign-in (#107) will send one.
+const IMAGE_URL_MAX_LENGTH = 2_048
+
+/**
+ * Refuses an email or profile image no page could use, on every path that
+ * saves a user: sign-up, Google (#107) and any later update (#184).
+ */
+function checkProfileFields(user: { email?: unknown; image?: unknown }): void {
+  if (typeof user.email === "string" && user.email.length > EMAIL_MAX_LENGTH) {
+    throw new APIError("BAD_REQUEST", {
+      code: "EMAIL_TOO_LONG",
+      message: `Use an email address of ${String(EMAIL_MAX_LENGTH)} characters or fewer`,
+    })
+  }
+  const { image } = user
+  if (
+    typeof image === "string" &&
+    (image.length > IMAGE_URL_MAX_LENGTH || !image.startsWith("https://"))
+  ) {
+    throw new APIError("BAD_REQUEST", {
+      code: "IMAGE_INVALID",
+      message: `A profile image is an https URL of ${String(IMAGE_URL_MAX_LENGTH)} characters or fewer`,
+    })
+  }
+}
+
 /**
  * A name LingoBlack can save: tidied, not blank, and not one that passes for
  * the product's or Klopo's (`@workspace/schemas/auth/display-name`). Otherwise `null`.
@@ -181,6 +208,7 @@ function authOptions(env: Env): BetterAuthOptions {
           // Tidies the name (`false` refuses it), records the Terms `hooks.before`
           // checked, then claims the invite (README, "Invite codes"). Google (#107) too.
           before: async (user, ctx) => {
+            checkProfileFields(user)
             const name = savableName(user.name)
             if (name === null) return false
             const hash = await bodyInviteHash(ctx?.body)
@@ -207,6 +235,7 @@ function authOptions(env: Env): BetterAuthOptions {
         // The same rule when a learner renames themselves later.
         update: {
           before: async (user) => {
+            checkProfileFields(user)
             if (typeof user.name !== "string") return true
             const name = savableName(user.name)
             return name === null ? false : { data: { ...user, name } }
