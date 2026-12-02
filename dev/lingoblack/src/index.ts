@@ -1,5 +1,9 @@
 const REALM = "LingoBlack Staging"
 
+// The gate has no attempt limit, so its password must be too long to guess:
+// `openssl rand -base64 18` or longer (#184). A shorter one keeps staging closed.
+const MIN_PASSWORD_LENGTH = 24
+
 function unauthorized(message: string): Response {
   return new Response(message, {
     status: 401,
@@ -60,8 +64,12 @@ export default {
       return serve(request, env)
     }
 
-    // Fail closed: if the gate is enabled but secrets are missing, deny.
-    if (!env.BASIC_AUTH_USER || !env.BASIC_AUTH_PASS) {
+    // Fail closed: if the gate is enabled but secrets are missing or weak, deny.
+    if (
+      !env.BASIC_AUTH_USER ||
+      !env.BASIC_AUTH_PASS ||
+      env.BASIC_AUTH_PASS.length < MIN_PASSWORD_LENGTH
+    ) {
       return unauthorized("Staging access is not configured.")
     }
 

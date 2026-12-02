@@ -144,6 +144,31 @@ describe("which environments skip the password", () => {
     expect(env.API.requests).toHaveLength(0)
   })
 
+  it("stays closed when the password is under 24 characters, even typed right", async () => {
+    const short = "x".repeat(23)
+    const env = stagingEnv({ BASIC_AUTH_PASS: short })
+
+    const res = await gate.fetch(
+      get("/", { Authorization: basic(USER, short) }),
+      env
+    )
+
+    expect(res.status).toBe(401)
+    expect(await res.text()).toBe("Staging access is not configured.")
+    expect(env.ASSETS.requests).toHaveLength(0)
+  })
+
+  it("opens with a password of 24 characters", async () => {
+    const env = stagingEnv({ BASIC_AUTH_PASS: "x".repeat(24) })
+
+    const res = await gate.fetch(
+      get("/", { Authorization: basic(USER, "x".repeat(24)) }),
+      env
+    )
+
+    expect(res.status).toBe(200)
+  })
+
   it("stays closed when the password secrets are missing", async () => {
     const env = stagingEnv({
       BASIC_AUTH_USER: undefined,
