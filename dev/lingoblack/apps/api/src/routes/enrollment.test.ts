@@ -177,6 +177,14 @@ describe("DELETE /api/courses/:courseId/enrollment", () => {
   it("answers NOT_FOUND for a course that does not exist", async () => {
     await expectError(await send("DELETE", "nope"), 404, "NOT_FOUND")
   })
+
+  it("answers NOT_FOUND for a draft the learner never added, as for a course that does not exist (#185)", async () => {
+    await addCourse(api.db, "draft", 1)
+    await addEnrollment(api.db, "draft", AUTHOR_ID)
+
+    await expectError(await send("DELETE", "draft"), 404, "NOT_FOUND")
+    expect(await addedBy(AUTHOR_ID)).toEqual(["draft"])
+  })
 })
 
 describe("adding a course back", () => {

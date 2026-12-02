@@ -25,7 +25,6 @@ import {
   cardCountByCourse,
   cardIdsInOrder,
   cardsById,
-  findCourse,
   findPublishedCourse,
   findStudyableCourse,
   listAddedCourses,
@@ -197,11 +196,13 @@ courseRoutes.delete(
     const db = database(c.env.DB)
     const { courseId } = c.req.valid("param")
 
-    // Any course, drafts included: a course unpublished later can still go.
-    const course = await findCourse(db, courseId)
+    const userId = viewerId(c)
+    // A course unpublished later can still go. A draft the viewer never
+    // added answers like one that does not exist, so a guess learns nothing.
+    const course = await findStudyableCourse(db, userId, courseId)
     if (course === null) return errorResponse(c, "NOT_FOUND")
 
-    await removeFromDashboard(db, viewerId(c), courseId)
+    await removeFromDashboard(db, userId, courseId)
     const body: Enrollment = { courseId, added: false, addedAt: null }
     return c.json(body)
   }

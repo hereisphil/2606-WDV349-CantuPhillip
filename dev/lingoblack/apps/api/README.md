@@ -141,9 +141,9 @@ Adds a course to the viewer's dashboard, or takes it off (#174). Both answer whe
 }
 ```
 
-- **Safe to repeat.** Adding a course already added changes nothing and keeps the first `addedAt`. Removing one that is not there answers `added: false` all the same. So a retried tap never shows an error.
+- **Safe to repeat.** Adding a course already added changes nothing and keeps the first `addedAt`. Removing a published course that is not there answers `added: false` all the same. So a retried tap never shows an error. A draft is the exception: once removed, it answers `NOT_FOUND`, but the app never shows a draft's page, so it never sends that.
 - **Removing keeps progress.** Only the `enrollments` row goes. Adding the course back picks up where the learner left off, with a new `addedAt`.
-- **Only published courses can be added.** `PUT` on a draft answers `NOT_FOUND`, like a course that does not exist. `DELETE` works on any course, so a course unpublished later can still be removed.
+- **Only published courses can be added.** `PUT` on a draft answers `NOT_FOUND`, like a course that does not exist. `DELETE` works on a published course and on a draft the viewer has on their dashboard, so a course unpublished later can still be removed. A draft they don't have answers `NOT_FOUND` too, so a guessed id learns nothing (#185).
 - **Writes are guarded like reviews:** a session, the app's own `Origin`, and 60 requests a minute per learner and 1,200 per address (`ENROLLMENT_LIMITS` in `src/routes/courses.ts`).
 
 ### `GET /api/catalog`
