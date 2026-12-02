@@ -354,7 +354,7 @@ routes.post("/", validate("json", submitReviewsRequestSchema), async (c) => {
 
 Use `"json"` for a body, `"query"` for a query string and `"param"` for path params like `:courseId`.
 
-A `"json"` body must be sent as `Content-Type: application/json` (a charset is fine), or the route answers `INVALID_REQUEST`. A cross-site form can only send form or plain-text bodies, so this also refuses a forged write. Ids are capped at 64 characters by `idSchema` in `@workspace/schemas`, so no request can make the Worker read an unbounded string. The full list of what the API enforces, and what is still open, is in [`docs/security.md`](../../docs/security.md).
+A `"json"` body must be sent as `Content-Type: application/json` (a charset is fine), or the route answers `INVALID_REQUEST`. A cross-site form can only send form or plain-text bodies, so this also refuses a forged write. A `"json"` body is also capped at 64 KB (`MAX_JSON_BODY_BYTES`, #182): a bigger one, by its `Content-Length` or as it streams in, answers `INVALID_REQUEST` before it is read in full or parsed. A full review batch is about 25 KB. Ids are capped at 64 characters by `idSchema` in `@workspace/schemas`, so no request can make the Worker read an unbounded string. The full list of what the API enforces, and what is still open, is in [`docs/security.md`](../../docs/security.md).
 
 ### D1's limit of 100 values per statement
 

@@ -13,6 +13,7 @@ Update this file when a rule changes. A rule listed here should have a test or a
 | Every body, query string and path param goes through a `@workspace/schemas` Zod schema before a route reads it | `validate()` in `apps/api/src/lib/validate.ts` | `routes/*.test.ts`, "answers INVALID_REQUEST for …" |
 | A write (`POST`, `PUT`, `PATCH`, `DELETE`) must carry the app's own `Origin`, or it answers `FORBIDDEN` | `requireSameOrigin` in `apps/api/src/lib/same-origin.ts` | `same-origin.test.ts` |
 | A JSON body must be sent as `Content-Type: application/json`. A cross-site form can only send form or plain-text bodies, so this also refuses a forged write | `isJson()` in `validate.ts` | `reviews.test.ts` |
+| A JSON body is at most 64 KB, refused by its `Content-Length` or as it streams in, before it is read in full or parsed (#182) | `MAX_JSON_BODY_BYTES` in `apps/api/src/lib/validate.ts` | `reviews.test.ts`, "refuses a body over the size limit…" |
 | Ids (course, card, mnemonic) are 1 to 64 characters | `idSchema` in `packages/schemas/src/content/id.ts` | `courses.test.ts`, `reviews.test.ts`, `course.test.ts` |
 | One `POST /api/reviews` holds at most 100 reviews (`MAX_REVIEWS_PER_REQUEST`, 500 until #182), and each `reviewId` is a UUID. The web app sends unsaved reviews 100 at a time | `submitReviewsRequestSchema` in `packages/schemas/src/srs/review.ts` | `reviews.test.ts` |
 | Time zones must be real IANA zones | `timeZoneSchema` | `courses.test.ts`, `history.test.ts` |

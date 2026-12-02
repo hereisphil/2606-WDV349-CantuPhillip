@@ -1,4 +1,5 @@
 import type { Context, MiddlewareHandler } from "hono"
+import { bodyLimit } from "hono/body-limit"
 
 import type { AppEnv } from "../env"
 import { errorResponse } from "./errors"
@@ -9,6 +10,17 @@ type Schema<T> = {
 }
 
 type Target = "json" | "query" | "param"
+
+/**
+ * The largest JSON body any route reads. A full review batch is about 25 KB, so
+ * a bigger one is refused before it is read in full or parsed (#182).
+ */
+export const MAX_JSON_BODY_BYTES = 64 * 1024
+
+const limitBody = bodyLimit({
+  maxSize: MAX_JSON_BODY_BYTES,
+  onError: (c) => errorResponse(c, "INVALID_REQUEST"),
+})
 
 /**
  * A body must say it is JSON. A cross-site form can only send form or plain
@@ -42,10 +54,16 @@ export function validate<T extends Target, Out extends object>(
   // `out` is what `c.req.valid(target)` returns in the route.
 ): MiddlewareHandler<AppEnv, string, { out: Record<T, Out> }> {
   return async (c, next) => {
-    const result = schema.safeParse(await read(c, target))
-    if (!result.success) return errorResponse(c, "INVALID_REQUEST")
-
-    c.req.addValidatedData(target, result.data)
-    return next()
+    // Hono's `Next` returns nothing, so a refusal is set on `c.res`.
+    const check = async (): Promise<void> => {
+      const result = schema.safeParse(await read(c, target))
+      if (!result.success) {
+        c.res = errorResponse(c, "INVALID_REQUEST")
+        return
+      }
+      c.req.addValidatedData(target, result.data)
+      await next()
+    }
+    return target === "json" ? limitBody(c, check) : check()
   }
 }

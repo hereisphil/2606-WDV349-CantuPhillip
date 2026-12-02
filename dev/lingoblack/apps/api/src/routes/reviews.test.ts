@@ -24,6 +24,7 @@ import { progressFromRow } from "../db/progress"
 import { saveReviews } from "../db/reviews"
 import { enrollments, reviews as reviewLog, userProgress } from "../db/schema"
 import { applyReviews } from "../lib/review-batch"
+import { MAX_JSON_BODY_BYTES } from "../lib/validate"
 import {
   AUTHOR_ID,
   VIEWER_ID,
@@ -231,6 +232,72 @@ describe("POST /api/reviews", () => {
       expect(await savedRows()).toEqual([])
     }
   )
+
+  it("saves a full batch with the longest ids and response times", async () => {
+    // Card ids are `<courseId>-<n>`: 64 characters with this course.
+    const courseId = "c".repeat(64 - "-100".length)
+    const cardIds = await addPublishedCourse(
+      api.db,
+      courseId,
+      MAX_REVIEWS_PER_REQUEST
+    )
+    const body = JSON.stringify({
+      reviews: cardIds.map((cardId) => ({
+        ...review(cardId),
+        durationMs: Number.MAX_SAFE_INTEGER,
+      })),
+    })
+
+    expect(body.length).toBeLessThan(MAX_JSON_BODY_BYTES / 2)
+    expect((await post(body)).status).toBe(200)
+  })
+
+  it("refuses a body over the size limit before reading all of it", async () => {
+    // A body that would never end. The limit stops reading it, and nothing is
+    // parsed or saved.
+    let sent = 0
+    const chunk = new TextEncoder().encode(" ".repeat(1024))
+    const endless = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"reviews":['))
+      },
+      pull(controller) {
+        sent += chunk.length
+        controller.enqueue(chunk)
+      },
+    })
+
+    const res = await api.request("/api/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: endless,
+      duplex: "half",
+    } as RequestInit)
+
+    expect(res.status).toBe(400)
+    expect(apiErrorSchema.parse(await res.json())).toEqual({
+      error: { code: "INVALID_REQUEST" },
+    })
+    expect(sent).toBeLessThan(MAX_JSON_BODY_BYTES * 2)
+    expect(await loggedRows()).toEqual([])
+  })
+
+  it("refuses a body whose Content-Length is over the limit, unread", async () => {
+    const [cardId = ""] = await addPublishedCourse(api.db, "spanish", 1)
+
+    // A valid body: only the declared length is too big.
+    const res = await api.request("/api/reviews", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": String(MAX_JSON_BODY_BYTES + 1),
+      },
+      body: JSON.stringify({ reviews: [review(cardId)] }),
+    })
+
+    expect(res.status).toBe(400)
+    expect(await loggedRows()).toEqual([])
+  })
 
   it("accepts a JSON content type with a charset", async () => {
     const [cardId = ""] = await addPublishedCourse(api.db, "spanish", 1)
