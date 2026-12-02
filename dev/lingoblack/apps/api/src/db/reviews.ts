@@ -4,12 +4,17 @@ import type {
   FirstSighting,
   RecallCounts,
 } from "@workspace/core/study/history"
-import { and, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm"
+import { and, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm"
 
 import type { RecordedReview } from "../lib/review-batch"
 import { idGroups, runTogether, type Database } from "./client"
 import { progressUpserts } from "./progress"
-import { cards, enrollments, reviews } from "./schema"
+import {
+  cards,
+  enrollments,
+  reviews,
+  studyQuarterHours as studied,
+} from "./schema"
 
 type NewReviewRow = typeof reviews.$inferInsert
 
@@ -171,17 +176,17 @@ function fromQuarterHour(bucket: number): Date {
 }
 
 /**
- * The quarter hours with any review, newest first. No UTC offset splits one, so
- * core can date each in any zone. See apps/api/README.md, `GET /api/history`.
+ * The quarter hours with any review, newest first: one row each, kept by a
+ * trigger (#182). See apps/api/README.md, `GET /api/history`.
  */
 export async function studyQuarterHours(
   db: Database,
   userId: string
 ): Promise<Date[]> {
   const rows = await db
-    .selectDistinct({ bucket: quarterHour() })
-    .from(reviews)
-    .where(eq(reviews.userId, userId))
-    .orderBy(sql`1 desc`)
+    .select({ bucket: studied.quarterHour })
+    .from(studied)
+    .where(eq(studied.userId, userId))
+    .orderBy(desc(studied.quarterHour))
   return rows.map((row) => fromQuarterHour(row.bucket))
 }

@@ -43,7 +43,7 @@ historyRoutes.get("/", validate("query", historyQuerySchema), async (c) => {
   const { timeZone } = c.req.valid("query")
 
   // Each is bounded by cards and quarter hours, not by how often a learner
-  // repeats a card (#182). Days of study still reads every quarter hour.
+  // repeats a card (#182). Days of study reads one row per quarter hour studied.
   const [seen, firstSightings, recalls, quarterHours] = await Promise.all([
     cardsSeenSince(db, userId, new Date(now.getTime() - WEEK_MS)),
     firstSightingsSince(db, userId, new Date(now.getTime() - MONTH_MS)),
