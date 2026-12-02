@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { APIError } from "better-auth/api"
@@ -23,6 +26,7 @@ import {
   userProgress,
   users,
 } from "../db/schema"
+import { apiRoot } from "../db/test-database"
 import {
   TEST_ORIGIN,
   addInvites,
@@ -812,5 +816,19 @@ describe("the API's environment", () => {
     expect(apiErrorSchema.parse(await res.json())).toEqual({
       error: { code: "INTERNAL_ERROR" },
     })
+  })
+
+  it("refuses the secret .dev.vars.example ships with, if it was never replaced", async () => {
+    const example = readFileSync(join(apiRoot, ".dev.vars.example"), "utf8")
+    const placeholder = /^BETTER_AUTH_SECRET=(.+)$/m.exec(example)?.[1]
+    expect(placeholder?.length).toBeGreaterThanOrEqual(32)
+
+    const res = await app.request(
+      "/api/auth/get-session",
+      {},
+      { ...api.env, BETTER_AUTH_SECRET: placeholder }
+    )
+
+    expect(res.status).toBe(500)
   })
 })

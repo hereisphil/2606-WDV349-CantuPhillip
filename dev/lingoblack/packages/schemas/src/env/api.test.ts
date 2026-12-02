@@ -24,6 +24,10 @@ describe("apiEnvSchema", () => {
   it.each([
     ["a missing secret", { BETTER_AUTH_SECRET: undefined }],
     ["a short secret", { BETTER_AUTH_SECRET: "too-short" }],
+    [
+      "the .dev.vars.example placeholder",
+      { BETTER_AUTH_SECRET: "replace-me-with-openssl-rand-base64-32" },
+    ],
     ["a missing origin", { BETTER_AUTH_URL: undefined }],
     [
       "plain http on a real host",

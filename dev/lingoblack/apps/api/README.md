@@ -313,7 +313,7 @@ Two settings come from the environment, checked by `apiEnvSchema` in `@workspace
 
 | Name                 | What                                                                  | Where it is set                                                                                              |
 | -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters                         | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
+| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters, and not the `.dev.vars.example` placeholder | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                          |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
