@@ -57,14 +57,27 @@ export type StudyHistory = {
   readonly newWordsThisMonth: number
 }
 
+// Building a formatter costs far more than using one, so each zone gets one
+// (#182). Zones are checked IANA names, so this holds a few hundred at most.
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+function dateFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = dateFormats.get(timeZone)
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+    dateFormats.set(timeZone, format)
+  }
+  return format
+}
+
 /** The calendar date of an instant in a time zone, "YYYY-MM-DD". */
 export function localDate(instant: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(instant)
+  const parts = dateFormat(timeZone).formatToParts(instant)
   const part = (type: Intl.DateTimeFormatPartTypes): string =>
     parts.find((p) => p.type === type)?.value ?? ""
   return `${part("year")}-${part("month")}-${part("day")}`

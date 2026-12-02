@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
   DAILY_GOAL_WORDS,
   daysOfStudy,
@@ -12,6 +12,23 @@ import {
 } from "./history"
 
 describe("localDate", () => {
+  it("builds one formatter per time zone, not one per call (#182)", () => {
+    const built = vi.spyOn(Intl, "DateTimeFormat")
+    try {
+      for (let minute = 0; minute < 50; minute += 1) {
+        localDate(
+          new Date(Date.UTC(2026, 10, 15, 0, minute)),
+          "Pacific/Chatham"
+        )
+        localDate(new Date(Date.UTC(2026, 10, 15, 0, minute)), "Asia/Kathmandu")
+      }
+
+      expect(built).toHaveBeenCalledTimes(2)
+    } finally {
+      built.mockRestore()
+    }
+  })
+
   // 03:30 UTC on 15 November is still the 14th in Mexico City (UTC-6).
   const instant = new Date("2026-11-15T03:30:00.000Z")
 
