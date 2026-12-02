@@ -60,6 +60,7 @@ reviewRoutes.post(
       progressForCards(db, userId, cardIds),
       recordedReviewIds(
         db,
+        userId,
         reviews.map((review) => review.reviewId)
       ),
     ])

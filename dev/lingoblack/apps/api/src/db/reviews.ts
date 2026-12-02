@@ -40,9 +40,13 @@ function reviewToRow(userId: string, review: RecordedReview): NewReviewRow {
   }
 }
 
-/** Which of these review ids the server has already recorded. */
+/**
+ * Which of these review ids the server has already recorded for this learner.
+ * Another learner's review with the same id is theirs, not a repeat (#185).
+ */
 export async function recordedReviewIds(
   db: Database,
+  userId: string,
   reviewIds: readonly string[]
 ): Promise<Set<string>> {
   const groups = await Promise.all(
@@ -50,15 +54,15 @@ export async function recordedReviewIds(
       db
         .select({ id: reviews.id })
         .from(reviews)
-        .where(inArray(reviews.id, ids))
+        .where(and(eq(reviews.userId, userId), inArray(reviews.id, ids)))
     )
   )
   return new Set(groups.flat().map((row) => row.id))
 }
 
 /**
- * Saves the log rows and each card's new progress, both or neither. The review
- * id is the primary key, so a racing duplicate fails and is never counted twice.
+ * Saves the log rows and each card's new progress, both or neither. The learner
+ * and review id are the primary key, so a racing duplicate fails, never counted twice.
  */
 export async function saveReviews(
   db: Database,

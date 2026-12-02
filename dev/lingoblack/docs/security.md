@@ -24,7 +24,7 @@ Update this file when a rule changes. A rule listed here should have a test or a
 
 - A review says what happened (the card and the outcome), never a schedule. The server loads the saved progress and runs FSRS with `@workspace/core` (`apps/api/src/lib/review-batch.ts`).
 - The server's clock decides when a review happened. Client times only keep the gaps between reviews in one request, never more than a day.
-- A client-made `reviewId` makes a retried request count once.
+- A client-made `reviewId` makes a retried request count once. It is unique per learner, not across them: the `reviews` key is `(user_id, id)`, so a learner who reused or guessed another learner's id can't make the API drop that learner's review as a repeat (#185, migration `0015`).
 - Response times are capped again on the server (`capElapsedMs`).
 
 ### Errors never leak

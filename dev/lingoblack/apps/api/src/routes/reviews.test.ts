@@ -496,9 +496,38 @@ describe("a request sent twice", () => {
     expect(await loggedRows()).toHaveLength(2)
   })
 
+  it("is a repeat only for the same learner: another's review with that id saves (#185)", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    const sent = review("spanish-1")
+    await submit([sent])
+
+    const res = await api.request(
+      "/api/reviews",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews: [sent] }),
+      },
+      AUTHOR_ID
+    )
+
+    expect(res.status).toBe(200)
+    expect(
+      (await loggedRows()).map((row) => [row.userId, row.id]).sort()
+    ).toEqual(
+      [
+        [AUTHOR_ID, sent.reviewId],
+        [VIEWER_ID, sent.reviewId],
+      ].sort()
+    )
+    expect((await savedRows()).map((row) => row.userId).sort()).toEqual(
+      [AUTHOR_ID, VIEWER_ID].sort()
+    )
+  })
+
   it("saves nothing when two copies race and the second reaches the database", async () => {
-    // Both copies passed the route's check before either saved. The review id
-    // is the primary key, so the second log row fails its whole batch.
+    // Both copies passed the route's check before either saved. The learner
+    // and review id are the primary key, so the second log row fails its whole batch.
     await addPublishedCourse(api.db, "spanish", 1)
     const sent = review("spanish-1")
     const [saved] = await submit([sent])

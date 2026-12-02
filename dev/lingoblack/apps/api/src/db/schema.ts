@@ -364,8 +364,11 @@ export const userProgress = sqliteTable(
 export const reviews = sqliteTable(
   "reviews",
   {
-    /** The client's UUID for the review, so a retried request records it once. */
-    id: text("id").primaryKey(),
+    /**
+     * The client's UUID for the review, so a retried request records it once.
+     * Unique per learner, not across them (#185): see the primary key.
+     */
+    id: text("id").notNull(),
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -391,6 +394,9 @@ export const reviews = sqliteTable(
     priorScheduledDays: real("prior_scheduled_days").notNull(),
   },
   (t) => [
+    // One learner's own ids: a client's id that matched another learner's
+    // would otherwise drop the second review as already recorded.
+    primaryKey({ columns: [t.userId, t.id] }),
     // "What did this learner study, and when?" in time order.
     index("reviews_user_reviewed_at_idx").on(t.userId, t.reviewedAt),
     check("reviews_outcome_check", oneOf(t.outcome, OUTCOMES)),

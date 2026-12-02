@@ -261,7 +261,8 @@ It chooses first, from card ids and progress alone, then loads the full content 
       "reviewedAt": "2026-11-15T03:25:51.000Z",
       "durationMs": 2100
     }
-  ]
+  ],
+  "learnerId": "usr_prototype_01"
 }
 ```
 
@@ -274,7 +275,8 @@ Each review saves three things together: the card's new state in `user_progress`
 - **In order, oldest first.** A missed word comes back in the same session, so one card can appear twice.
 - **All or nothing.** One unknown card answers `NOT_FOUND` and saves nothing. A card in a draft the viewer never added counts as unknown, so a review can't put a hidden course on the dashboard (#174). The writes go in one D1 batch, which is a transaction.
 - **Studying a course adds it.** The batch adds each reviewed card's course to the dashboard, so progress never exists for a course the dashboard leaves off. A course already added keeps the date it was first added. Only new reviews count, so a retried old request never brings back a course the learner removed. This happens on the first saved review, not when a session opens: opening a session is a `GET`, and a `GET` never changes anything.
-- **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out.
+- **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out. An id is unique per learner: another learner's review with the same id is theirs, never a repeat (#185).
+- **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
 
@@ -469,7 +471,7 @@ The index on `(user_id, due)` answers the question every session starts with: wh
 
 | Column               | Holds                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | The client's `reviewId`, a UUID. The primary key, so one review is one row                                                            |
+| `id`                 | The client's `reviewId`, a UUID. With `user_id`, the primary key, so one review is one row (#185)                                     |
 | `user_id`, `card_id` | Who reviewed what                                                                                                                     |
 | `outcome`            | What the learner chose: `missed`, `tough`, `got_it` or `easy`                                                                         |
 | `rating`             | The FSRS rating the outcome became, 1 to 4                                                                                            |
@@ -487,7 +489,7 @@ Why keep the card from before the review, when `user_progress` has the result? B
 
 `GET /api/history` and the daily new-word limit read it, besides the duplicate check. Undo and parameter training will.
 
-The log row and the progress update go in one D1 batch. Because the review id is the primary key, a second copy of the same review is refused by the database itself, and the batch takes its progress update down with it. That holds even when two copies of a request race each other past the route's own check.
+The log row and the progress update go in one D1 batch. Because the learner and review id are the primary key, a second copy of the same review is refused by the database itself, and the batch takes its progress update down with it. That holds even when two copies of a request race each other past the route's own check.
 
 ### Timestamps
 
