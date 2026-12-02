@@ -6,8 +6,12 @@
     "directory": "./apps/web/dist",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
-    // Otherwise the SPA fallback answers /api/* with index.html before the Worker runs.
-    "run_worker_first": ["/api/*"]
+    // The Worker runs for every path, as on staging: /api/* would otherwise get
+    // the SPA fallback's index.html, and the pages and files would go out
+    // without the security headers (#168). Each file now counts against the
+    // free plan's 100,000 Worker requests a day, where static assets alone are
+    // free (docs/security.md, "Security headers").
+    "run_worker_first": true
   },
   // Production (`--env=""`, Worker "lingoblack"): /api/* goes to apps/api, as on
   // staging, so the browser stays on one origin (#114). Not inherited by env.staging.

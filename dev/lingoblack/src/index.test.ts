@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
 
+import wranglerConfig from "../wrangler.jsonc?raw"
 import gate from "./index"
+import { SECURITY_HEADERS } from "./security-headers"
 
 const USER = "beta"
 const PASS = "a-long-random-staging-password"
@@ -183,5 +185,55 @@ describe("which environments skip the password", () => {
     expect(res.status).toBe(401)
     expect(await res.text()).toBe("Staging access is not configured.")
     expect(env.ASSETS.requests).toHaveLength(0)
+  })
+})
+
+describe("the security headers", () => {
+  function expectSecured(res: Response): void {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(res.headers.get(name), name).toBe(value)
+    }
+  }
+
+  it("go on the staging gate's 401", async () => {
+    const res = await gate.fetch(get("/"), stagingEnv())
+
+    expect(res.status).toBe(401)
+    expect(res.headers.get("WWW-Authenticate")).toContain("Basic")
+    expectSecured(res)
+  })
+
+  it("go on the 401 when staging's password isn't set", async () => {
+    const env = stagingEnv({
+      BASIC_AUTH_PASS: undefined,
+    } as unknown as Partial<Env>)
+
+    const res = await gate.fetch(get("/"), env)
+
+    expect(res.status).toBe(401)
+    expectSecured(res)
+  })
+
+  it("go on the 503 from a gate with no API", async () => {
+    const env = stagingEnv({
+      ENVIRONMENT: "production",
+      API: undefined,
+    } as unknown as Partial<Env>)
+
+    const res = await gate.fetch(get("/api/health"), env)
+
+    expect(res.status).toBe(503)
+    expectSecured(res)
+  })
+
+  it("reach production's pages and files: its Worker runs for every path", () => {
+    // Full-line comments only, so dropping them leaves plain JSON.
+    const config = JSON.parse(wranglerConfig.replace(/^\s*\/\/.*$/gm, "")) as {
+      assets: { run_worker_first: unknown }
+      env: { staging: { assets: { run_worker_first: unknown } } }
+    }
+
+    expect(config.assets.run_worker_first).toBe(true)
+    expect(config.env.staging.assets.run_worker_first).toBe(true)
   })
 })
