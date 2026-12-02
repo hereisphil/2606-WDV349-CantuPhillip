@@ -10,7 +10,7 @@ import type { Evaluation } from "@workspace/core/answer/evaluate"
 import {
   outcomeChoices,
   previewOutcomeDue,
-  type ReviewOutcome,
+  type AnswerOutcome,
 } from "@workspace/core/srs/outcome"
 import type { CardProgress } from "@workspace/core/srs/progress"
 import { suggestOutcome } from "@workspace/core/study/timing"
@@ -18,7 +18,7 @@ import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 
-type OutcomeLabels = Readonly<Partial<Record<ReviewOutcome, string>>>
+type OutcomeLabels = Readonly<Partial<Record<AnswerOutcome, string>>>
 
 const messages = {
   // Names the choices for screen readers when no question is shown.
@@ -62,7 +62,7 @@ const RANK = {
   tough: 1,
   got_it: 2,
   easy: 3,
-} as const satisfies Record<ReviewOutcome, number>
+} as const satisfies Record<AnswerOutcome, number>
 
 type DockCopy = {
   /** Names the choices for screen readers. */
@@ -117,8 +117,8 @@ function copyOf(evaluation: Evaluation | null): DockCopy {
  */
 function primaryOf(
   evaluation: Evaluation | null,
-  suggested: ReviewOutcome | null
-): ReviewOutcome | null {
+  suggested: AnswerOutcome | null
+): AnswerOutcome | null {
   if (suggested !== null) {
     return suggested
   }
@@ -142,9 +142,9 @@ const typing = "input, textarea, select, [contenteditable='true']"
  * A focused control keeps Enter, so the mnemonic's arrows still work.
  */
 function useOutcomeKeys(
-  choices: readonly ReviewOutcome[],
-  primary: ReviewOutcome | null,
-  onResolve: (outcome: ReviewOutcome) => void
+  choices: readonly AnswerOutcome[],
+  primary: AnswerOutcome | null,
+  onResolve: (outcome: AnswerOutcome) => void
 ): void {
   // Reads the latest choices and `onResolve`, so the listener is added once.
   const onKeyDown = useEffectEvent((event: KeyboardEvent): void => {
@@ -198,7 +198,7 @@ type OutcomeDockProps = {
   /** The card's progress before this review. */
   progress: CardProgress
   /** Settles the card: the session moves to the next one, or completes. */
-  onResolve: (outcome: ReviewOutcome) => void
+  onResolve: (outcome: AnswerOutcome) => void
 }
 
 /**
@@ -228,12 +228,12 @@ export function OutcomeDock({
   useOutcomeKeys(choices, primary, onResolve)
 
   // A dock with a hint already says when the word comes back.
-  const dueOf = useMemo((): Record<ReviewOutcome, string> | null => {
+  const dueOf = useMemo((): Record<AnswerOutcome, string> | null => {
     if (hint !== null) {
       return null
     }
     const due = previewOutcomeDue(progress, openedAt)
-    const back = (outcome: ReviewOutcome): string =>
+    const back = (outcome: AnswerOutcome): string =>
       format(messages.due, {
         time: relativeTime(new Date(due[outcome]), openedAt),
       })

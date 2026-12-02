@@ -66,6 +66,7 @@ Outcomes are stable codes; `apps/web` maps them to localized labels.
 | `tough` | 2 | "I wasn't sure" |
 | `got_it` | 3 | "Got it" / "Just a typo — I knew it" |
 | `easy` | 4 | "Easy" |
+| `known` | 4 | "I already know it" (a new word, from the prompt) |
 
 `outcomeChoices(evaluation)` lists what the learner may pick, best default first:
 
@@ -75,6 +76,8 @@ Outcomes are stable codes; `apps/web` maps them to localized labels.
 | near | `got_it` (typo), `tough` (struggle) |
 | wrong | `missed` |
 | revealed without typing (`null`) | all four, worst first |
+
+`known` is never one of these choices: it comes from the prompt, before any answer, and only for a word the learner has never reviewed (`canMarkKnown(progress)`). It schedules like `easy`, about 54 days out, so a word the learner knows comes back once as a check. It is logged as its own outcome, so history can tell "knew it on sight" from "typed it easily" (#158). The dock's four are typed `AnswerOutcome`; `ReviewOutcome` adds `known`.
 
 `applyOutcome(progress, outcome, now)` returns `{ progress, log }`; the log includes the outcome. `previewOutcomeDue(progress, now)` gives the next due date for each outcome, for hints like "see this again in 5 days".
 
@@ -118,11 +121,13 @@ const [session, dispatch] = useReducer(sessionReducer, cards, startSession)
 
 ```text
 prompt ──SUBMIT / REVEAL──▶ answered ──RESOLVE──▶ prompt (next card)
-                                              └──▶ complete ──RESTART──▶ prompt
+   │                                          └──▶ complete ──RESTART──▶ prompt
+   └──KNOW (new word only)──▶ prompt (next card) or complete
 ```
 
 - Cards are generic: core needs `progress` and `answers`; apps add the prompt, mnemonic, audio and so on.
 - `SUBMIT` evaluates the typed answer; `REVEAL` skips evaluation. Both cap `elapsedMs`.
+- `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
 - `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
 - `reviews` keeps every review (including each miss) with its `durationMs`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.

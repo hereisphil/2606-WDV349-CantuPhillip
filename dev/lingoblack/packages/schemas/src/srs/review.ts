@@ -7,7 +7,13 @@ import { cardProgressSchema } from "./progress"
  * How a card went, in LingoBlack's terms: core's `ReviewOutcome`. Stable codes,
  * not copy; apps map them to labels ("Got it", "I wasn't sure", …).
  */
-export const reviewOutcomeSchema = z.enum(["missed", "tough", "got_it", "easy"])
+export const reviewOutcomeSchema = z.enum([
+  "missed",
+  "tough",
+  "got_it",
+  "easy",
+  "known",
+])
 
 export type ReviewOutcomeData = z.infer<typeof reviewOutcomeSchema>
 
