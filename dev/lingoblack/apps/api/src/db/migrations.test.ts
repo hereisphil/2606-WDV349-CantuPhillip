@@ -283,6 +283,12 @@ describe("reviews", () => {
     expect(() => db.exec(reviewRow.replace(from, to))).toThrow(error)
   })
 
+  it("allows a word the learner already knew, rated like Easy (#158)", () => {
+    db.exec(reviewRow.replace("'got_it', 3", "'known', 4"))
+
+    expect(count("reviews")).toBe(1)
+  })
+
   it("allows an unknown response time", () => {
     db.exec(reviewRow.replace("4200", "NULL"))
 

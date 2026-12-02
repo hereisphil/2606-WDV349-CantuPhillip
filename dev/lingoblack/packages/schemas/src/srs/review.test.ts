@@ -30,6 +30,14 @@ describe("submitReviewsRequestSchema", () => {
     ).toBe(true)
   })
 
+  it("accepts a new word the learner already knew (#158)", () => {
+    expect(
+      submitReviewsRequestSchema.safeParse({
+        reviews: [{ ...review, outcome: "known" }],
+      }).success
+    ).toBe(true)
+  })
+
   it("takes outcomes, never raw FSRS ratings", () => {
     expect(
       submitReviewsRequestSchema.safeParse({

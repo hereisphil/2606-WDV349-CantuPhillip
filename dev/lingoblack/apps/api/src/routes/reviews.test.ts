@@ -308,6 +308,26 @@ describe("the review log", () => {
     ])
   })
 
+  it("logs a word the learner already knew as known, scheduled like Easy (#158)", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    const asEasy = applyOutcome(
+      createProgress("spanish-1", now),
+      "easy",
+      now
+    ).progress
+
+    const [progress] = await submit([review("spanish-1", "known")])
+
+    expect(progress).toEqual(asEasy)
+    expect(await loggedRows()).toEqual([
+      expect.objectContaining({
+        outcome: "known",
+        rating: 4,
+        priorState: "new",
+      }),
+    ])
+  })
+
   it("caps a response time the client did not cap", async () => {
     await addPublishedCourse(api.db, "spanish", 2)
 

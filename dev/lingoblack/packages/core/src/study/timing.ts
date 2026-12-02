@@ -1,6 +1,6 @@
 import type { Evaluation } from "../answer/evaluate"
 import { normalizeAnswer } from "../answer/normalize"
-import type { ReviewOutcome } from "../srs/outcome"
+import type { AnswerOutcome } from "../srs/outcome"
 import type { CardProgress } from "../srs/progress"
 
 // Timing only suggests an outcome; the learner confirms, so a break never
@@ -37,7 +37,7 @@ export function suggestOutcome({
   evaluation,
   elapsedMs,
   progress,
-}: SuggestOutcomeInput): ReviewOutcome | null {
+}: SuggestOutcomeInput): AnswerOutcome | null {
   if (evaluation === null || evaluation.verdict === "wrong") return null
   if (elapsedMs === null || elapsedMs >= MAX_INFORMATIVE_MS) return null
 

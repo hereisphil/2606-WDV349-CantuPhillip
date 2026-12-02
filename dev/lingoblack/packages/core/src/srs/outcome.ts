@@ -8,26 +8,36 @@ import {
 } from "./progress"
 
 /**
- * How a card went, in LingoBlack's terms. Stable codes, not copy: apps map them to
- * localized labels. `tough` means got there, but it was a struggle or a guess.
+ * How a card went after an answer or a reveal: what the learner picks in the
+ * dock. `tough` means got there, but it was a struggle or a guess.
  */
-export type ReviewOutcome = "missed" | "tough" | "got_it" | "easy"
+export type AnswerOutcome = "missed" | "tough" | "got_it" | "easy"
 
-/** The Rating Mapper: the one place a LingoBlack outcome becomes an FSRS rating. */
+/**
+ * How a card went, in LingoBlack's terms: stable codes apps map to labels.
+ * `known` is "I already know it" on a new word, settled with no test (#158).
+ */
+export type ReviewOutcome = AnswerOutcome | "known"
+
+/**
+ * The Rating Mapper: the one place a LingoBlack outcome becomes an FSRS rating.
+ * `known` is Easy: one check weeks later, as people overestimate what they know.
+ */
 const RATING_FOR_OUTCOME = {
   missed: 1,
   tough: 2,
   got_it: 3,
   easy: 4,
+  known: 4,
 } as const satisfies Record<ReviewOutcome, FsrsRating>
 
-/** Every outcome, from worst to best. */
+/** Every answer outcome, from worst to best. */
 const ALL_OUTCOMES = [
   "missed",
   "tough",
   "got_it",
   "easy",
-] as const satisfies readonly ReviewOutcome[]
+] as const satisfies readonly AnswerOutcome[]
 
 export type OutcomeLog = ReviewLog & { readonly outcome: ReviewOutcome }
 
@@ -42,7 +52,7 @@ export type OutcomeReview = {
  */
 export function outcomeChoices(
   evaluation: Evaluation | null
-): readonly ReviewOutcome[] {
+): readonly AnswerOutcome[] {
   if (evaluation === null) return ALL_OUTCOMES
   switch (evaluation.verdict) {
     case "exact":
@@ -69,13 +79,21 @@ export function applyOutcome(
 }
 
 /**
- * When the card would next be due for each outcome, without reviewing it,
- * for hints like "see this again in 5 days".
+ * Whether "I already know it" is offered: only for a word the learner has
+ * never reviewed, never one already in learning or review.
+ */
+export function canMarkKnown(progress: CardProgress): boolean {
+  return progress.state === "new"
+}
+
+/**
+ * When the card would next be due for each answer outcome, without reviewing
+ * it, for hints like "see this again in 5 days".
  */
 export function previewOutcomeDue(
   progress: CardProgress,
   now: Date
-): Record<ReviewOutcome, string> {
+): Record<AnswerOutcome, string> {
   const due = previewDue(progress, now)
   return {
     missed: due[RATING_FOR_OUTCOME.missed],

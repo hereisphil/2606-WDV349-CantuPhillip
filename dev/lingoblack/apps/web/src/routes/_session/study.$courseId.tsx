@@ -7,7 +7,7 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
-import type { ReviewOutcome } from "@workspace/core/srs/outcome"
+import type { AnswerOutcome } from "@workspace/core/srs/outcome"
 import type { StudyMode } from "@workspace/core/study/course-progress"
 import {
   sessionReducer,
@@ -256,7 +256,7 @@ function SessionWorkspace({
     promptRef.current?.focus({ preventScroll: true })
     promptRef.current?.scrollIntoView({ block: "start" })
   }, [activeMs])
-  const onResolve = (outcome: ReviewOutcome): void => {
+  const onResolve = (outcome: AnswerOutcome): void => {
     // flushSync renders the next card now so focus can move to it. Otherwise focus
     // is lost with the dock's button and keyboard users restart from the page top.
     flushSync(() => {
