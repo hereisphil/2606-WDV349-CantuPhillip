@@ -291,6 +291,8 @@ Each review saves three things together: the card's new state in `user_progress`
 
 The web app will call these through Better Auth's client, not by hand.
 
+**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `update-user`, `change-password`, the session and account lists, and the rest. `AUTH_PATHS_IN_USE` and `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` list them, and a test walks every registered route, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password change, password reset and renaming stay in place and tested, so they hold when those features ship.
+
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
 - **Sign-up needs an invite code** during the beta. See "Invite codes" below.

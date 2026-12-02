@@ -37,6 +37,46 @@ import { BRAND } from "@workspace/schemas/brand"
 
 type Auth = ReturnType<typeof betterAuth<BetterAuthOptions>>
 
+/** The auth routes the web app calls (`apps/web/src/lib/auth.ts`, `queries.ts`). */
+export const AUTH_PATHS_IN_USE: readonly string[] = [
+  "/sign-up/email",
+  "/sign-in/email",
+  "/sign-out",
+  "/get-session",
+]
+
+// Every other route Better Auth registers answers 404 (#184). Turn one back on
+// only with the feature that needs it: `update-user` with renaming, say.
+const UNUSED_AUTH_PATHS = [
+  "/account-info",
+  "/change-email",
+  "/change-password",
+  "/delete-user",
+  "/delete-user/callback",
+  "/error",
+  "/get-access-token",
+  "/link-social",
+  "/list-accounts",
+  "/list-sessions",
+  "/ok",
+  "/refresh-token",
+  "/request-password-reset",
+  "/reset-password",
+  "/revoke-other-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/send-verification-email",
+  "/sign-in/social",
+  "/unlink-account",
+  "/update-session",
+  "/update-user",
+  "/verify-email",
+  "/verify-password",
+]
+
+// `disabledPaths` matches whole paths, so routes with a parameter are refused in `hooks.before`.
+const UNUSED_AUTH_ROUTES = new Set(["/callback/:id", "/reset-password/:token"])
+
 // New accounts from one address: room for a household, not for a script.
 const SIGN_UP_LIMIT = { window: 60, max: 5 }
 
@@ -109,6 +149,7 @@ function authOptions(env: Env): BetterAuthOptions {
       return isTrustedOrigin(origin, BETTER_AUTH_URL) ? [origin] : []
     },
     secret: BETTER_AUTH_SECRET,
+    disabledPaths: UNUSED_AUTH_PATHS,
     database: drizzleAdapter(db, {
       provider: "sqlite",
       // Our tables are plural: `users`, `sessions`, `accounts`.
@@ -177,6 +218,7 @@ function authOptions(env: Env): BetterAuthOptions {
       // Our rules on top of Better Auth's: current Terms, an address that gets mail,
       // no name passing for LingoBlack's, a capital, lowercase and symbol, an invite.
       before: createAuthMiddleware(async (ctx) => {
+        if (UNUSED_AUTH_ROUTES.has(ctx.path)) throw new APIError("NOT_FOUND")
         if (ctx.path === "/sign-up/email" && !acceptsTerms(ctx.body)) {
           throw new APIError("BAD_REQUEST", {
             code: "TERMS_NOT_ACCEPTED",

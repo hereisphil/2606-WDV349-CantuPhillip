@@ -1,5 +1,6 @@
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
+import { APIError } from "better-auth/api"
 import { eq } from "drizzle-orm"
 import {
   afterAll,
@@ -31,6 +32,7 @@ import {
   testInviteCode,
   type TestApi,
 } from "../db/test-d1"
+import { AUTH_PATHS_IN_USE, auth } from "./auth"
 import { inviteCodeHash } from "./invites"
 import { stubBreachedPasswords, stubBreachListOutage } from "./test-breach-list"
 
@@ -81,6 +83,41 @@ function cookiesOf(res: Response): string {
     .getSetCookie()
     .map((cookie) => cookie.split(";")[0])
     .join("; ")
+}
+
+// Both answer 404 over HTTP (#184). Called on Better Auth itself, the rules
+// they keep stay tested for when renaming and password change ship.
+function changePassword(
+  body: { currentPassword: string; newPassword: string },
+  cookie: string
+): Promise<Response> {
+  return answerOf(
+    auth(api.env).api.changePassword({
+      body,
+      headers: new Headers({ Cookie: cookie }),
+      asResponse: true,
+    })
+  )
+}
+
+function updateUser(body: { name: string }, cookie: string): Promise<Response> {
+  return answerOf(
+    auth(api.env).api.updateUser({
+      body,
+      headers: new Headers({ Cookie: cookie }),
+      asResponse: true,
+    })
+  )
+}
+
+/** A refusal from `hooks.before` as the response HTTP would have sent. */
+async function answerOf(call: Promise<Response>): Promise<Response> {
+  try {
+    return await call
+  } catch (error) {
+    if (!(error instanceof APIError)) throw error
+    return Response.json(error.body, { status: error.statusCode })
+  }
 }
 
 async function codeOf(res: Response): Promise<unknown> {
@@ -454,10 +491,9 @@ describe("passwords found in a breach", () => {
     const cookie = cookiesOf(await post("/sign-up/email", learner))
     stubBreachedPasswords([breached])
 
-    const res = await post(
-      "/change-password",
+    const res = await changePassword(
       { currentPassword: learner.password, newPassword: breached },
-      { Cookie: cookie }
+      cookie
     )
 
     expect(res.status).toBe(400)
@@ -494,10 +530,9 @@ describe("a signed-in learner changing their account", () => {
   })
 
   it("can't change to a password that breaks the rules", async () => {
-    const res = await post(
-      "/change-password",
+    const res = await changePassword(
       { currentPassword: learner.password, newPassword: "correct-horse" },
-      { Cookie: cookie }
+      cookie
     )
 
     expect(res.status).toBe(400)
@@ -505,21 +540,16 @@ describe("a signed-in learner changing their account", () => {
   })
 
   it("can change to one that follows them", async () => {
-    const res = await post(
-      "/change-password",
+    const res = await changePassword(
       { currentPassword: learner.password, newPassword: "Another-horse" },
-      { Cookie: cookie }
+      cookie
     )
 
     expect(res.status).toBe(200)
   })
 
   it("gets a new name trimmed and cut at 64 characters too", async () => {
-    const res = await post(
-      "/update-user",
-      { name: ` ${"M".repeat(500)}` },
-      { Cookie: cookie }
-    )
+    const res = await updateUser({ name: ` ${"M".repeat(500)}` }, cookie)
     expect(res.status).toBe(200)
 
     const [user] = await api.db.select().from(users)
@@ -527,11 +557,7 @@ describe("a signed-in learner changing their account", () => {
   })
 
   it("can't rename themselves to a name that passes for LingoBlack's", async () => {
-    const res = await post(
-      "/update-user",
-      { name: "LINGOBLACK" },
-      { Cookie: cookie }
-    )
+    const res = await updateUser({ name: "LINGOBLACK" }, cookie)
 
     expect(res.status).toBe(400)
     expect(await codeOf(res)).toBe("NAME_RESERVED")
@@ -540,15 +566,57 @@ describe("a signed-in learner changing their account", () => {
   })
 
   it("gets hidden characters dropped from a new name too", async () => {
-    const res = await post(
-      "/update-user",
-      { name: "\u202ELucía\u200B" },
-      { Cookie: cookie }
-    )
+    const res = await updateUser({ name: "\u202ELucía\u200B" }, cookie)
     expect(res.status).toBe(200)
 
     const [user] = await api.db.select().from(users)
     expect(user?.name).toBe("Lucía")
+  })
+})
+
+describe("auth routes LingoBlack doesn't use", () => {
+  /** Every route Better Auth registers, with a stand-in for each parameter. */
+  function registeredPaths(): string[] {
+    return Object.values(auth(api.env).api)
+      .map((endpoint) => (endpoint as { path?: unknown }).path)
+      .filter((path): path is string => typeof path === "string")
+      .map((path) => path.replace(/:[a-z]+/gi, "x"))
+  }
+
+  it("answer 404, whatever the method", async () => {
+    const unused = registeredPaths().filter(
+      (path) => !AUTH_PATHS_IN_USE.includes(path)
+    )
+    expect(unused).toContain("/verify-password")
+
+    for (const path of unused) {
+      for (const method of ["GET", "POST"]) {
+        const res = await api.request(`/api/auth${path}`, {
+          method,
+          headers: { "Content-Type": "application/json", Origin: TEST_ORIGIN },
+          body: method === "POST" ? "{}" : undefined,
+        })
+        expect(res.status, `${method} ${path}`).toBe(404)
+      }
+    }
+  })
+
+  it.each(["/verify-password/", "//verify-password", "/Verify-Password"])(
+    "answer 404 written as %s too",
+    async (path) => {
+      const res = await post(path, { password: learner.password })
+
+      expect(res.status).toBe(404)
+    }
+  )
+
+  it("leave the routes the app calls answering", async () => {
+    expect(registeredPaths()).toEqual(
+      expect.arrayContaining([...AUTH_PATHS_IN_USE])
+    )
+    const res = await post("/sign-up/email", learner)
+
+    expect(res.status).toBe(200)
   })
 })
 
