@@ -55,6 +55,64 @@ Mnemonics are the one place strangers' content will reach other learners.
 - The seed file is checked against these schemas in `apps/api/src/db/seed.test.ts`, so seeded content follows the same rules.
 - **Checked again on every read** (#170). `apps/api/src/db/content.ts` parses each card and mnemonic row with `cardSchema` and `mnemonicSchema` before a route sends it. A row that breaks a rule is left out, not sent: a bad mnemonic drops alone and its card keeps the rest. The log names the row's id and the broken field, never the learner's text. So a rule the database doesn't enforce, like the picture path or a story part's length, still holds once learners can write mnemonics. Tested in `apps/api/src/db/content.test.ts`, which also checks that every seeded row loads.
 
+## The database's limits (#182)
+
+What D1 allows, so the caps in #182 can be chosen from it. Read from Cloudflare's [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) (updated 2026-11-30) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) (updated 2026-10-30) pages on 2026-12-02. Check them again before relying on a number here.
+
+**Which plan.** Staging and production both run on the owner's Workers Free account today. Workers Paid comes with #175 (see "Password hashing and the Workers CPU limit" above), so it is the future production plan. Both databases, `lingoblack-staging` and `lingoblack-production`, sit on one Cloudflare account, next to the owner's other projects (5 databases in all on 2026-12-02).
+
+| | Workers Free (staging and production today) | Workers Paid (production after #175) |
+| --- | --- | --- |
+| Largest database | 500 MB | 10 GB, and it can't be raised |
+| Storage per account | 5 GB | 1 TB |
+| Databases per account | 10 | 100,000 included |
+| Rows written | 100,000 a day, for the whole account | 50 million a month included, then 1 USD per million |
+| Rows read | 5 million a day, for the whole account | 25 billion a month included, then 0.001 USD per million |
+| Past the allowance | **Blocked.** Every D1 query on the account fails until the allowance resets at 00:00 UTC | **Billed**, at the prices above. The month restarts on the subscription date |
+| D1 queries per Worker request | 50 | 1,000 |
+| Statements in one `batch()` | Not stated | Not stated |
+
+The rest is the same on both plans: 100 bound values per statement (why `idGroups` exists), 100 KB of SQL per statement, and 30 seconds per query. That 30 seconds covers a whole `batch()`, not each statement in it. A batch counts as one query toward the per-request limit.
+
+**What happens when a database is full is not documented.** The pricing page says only that once the account's storage allowance is used up, nothing new can be inserted until data is deleted. It names no error for a database at its own size cap, and doesn't say whether reads keep working. Plan for every write failing, which the API answers as `INTERNAL_ERROR`.
+
+**Indexes count.** A write to an indexed column counts one row for the table and one for each index. Row size doesn't matter: 1 KB and 100 KB are each one row.
+
+### What LingoBlack's routes cost
+
+Measured on 2026-12-02 on the local D1 that `wrangler` runs for the tests (`getPlatformProxy`), by counting the `rows_read` and `rows_written` D1 reports for every query in one request. Local counts follow the same rules, but they aren't Cloudflare's bill.
+
+| Request | Rows written | Rows read | D1 queries |
+| --- | --- | --- | --- |
+| `POST /api/reviews`, 1 review | 9 to 12 | 10 to 14 | 8 |
+| `POST /api/reviews`, 100 reviews | about 600 | about 900 | 11 |
+| `POST /api/reviews`, 500 reviews | 2,500 to 3,000 | 4,500 to 6,000 | 23 |
+| `GET /api/history`, learner with 1,122 reviews | 0 | 4,490 | 4 |
+| `GET /api/history`, learner with 5,122 reviews | 0 | 20,490 | 4 |
+| `GET /api/courses`, same two learners | 0 | 4,160, then 8,160 | 6 |
+| `GET /api/courses/:courseId/study`, 1,200-card course | 0 | 2,426 | 5 |
+
+- **A review costs about 5 rows written**: the `reviews` row and its two indexes, and the card's `user_progress` row and its index. Each request adds about 4 more for its two `rate_limits` counts.
+- **A review takes about 230 bytes** of database once its indexes are counted (4,000 reviews grew the local file by 921,600 bytes).
+- **History reads about 4 rows for every review the learner ever made**, not just the last 33 days. `studyQuarterHours` scans the whole log. So the cost of one page load grows forever with the learner's log.
+- A 500-review batch ran locally as one `batch()` of 1,001 statements. Local `workerd` isn't proof that Cloudflare takes that many, because its limit isn't published.
+
+### What one learner can do today
+
+- **On Free, one learner can stop the whole account in under a minute.** At 60 requests a minute of 500 reviews each, about 150,000 rows are written a minute. The account's 100,000 a day is gone after about 40 requests. From then until 00:00 UTC, every D1 query fails: every learner on production, staging, and the owner's other projects.
+- **Reads do it faster, with no limit at all.** A learner with 5,000 reviews reads about 20,000 rows per `GET /api/history`. 250 page loads use up the account's 5 million a day, and nothing stops a script from sending them in a few seconds.
+- **Even honest use has a ceiling on Free.** At about 10 rows written per one-review request, the whole account fits about 10,000 reviews a day, and a long-time learner's history page alone grows toward the read allowance.
+- **On Paid, the same abuse costs money instead.** 150,000 rows a minute is about 216 million a day. The month's included 50 million is gone in under 6 hours, and every day after costs about 216 USD. At 30,000 reviews a minute (230 bytes each), a database reaches its 10 GB cap in about a day, and then writes fail for everyone on it.
+- The 500 MB Free cap is far off: it holds about 2 million reviews, and the daily write allowance would run out long before.
+
+### What this means for the caps
+
+So the limits that matter are the account's daily ones on Free, not the size of a database. That is why every task in #182 is needed before sign-up opens to the public:
+
+- A per-learner daily review budget, small next to the account's allowance. Proposed: **1,000 reviews a day**. The app sends one review per request, so that is about 10,000 rows, 10% of the account's daily writes on Free, and still a long day for a heavy learner. The 5,000 a day #182 suggested would let one learner use between a quarter and half of them. Raise it once production is on Paid.
+- `MAX_REVIEWS_PER_REQUEST` at 100: about 600 rows and 11 D1 queries, well inside Free's 50 queries a request.
+- Rate limits on the read routes, and history that doesn't scan the whole log, because reads are what one learner can exhaust fastest.
+
 ## Supply chain and pipeline
 
 | Practice | Where |
@@ -196,3 +254,4 @@ Not in the beta, for the same reason as Google sign-in.
 | #176 | Measure password hashing against the Workers CPU limit on staging |
 | #191 | Invite-only sign-up: single-use invite codes for the beta |
 | #171 | Pin GitHub Actions to commit SHAs |
+| #182 | Cap how much one learner can write to and read from the database (limits above, in "The database's limits") |
