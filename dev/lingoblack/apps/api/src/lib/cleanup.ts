@@ -4,8 +4,8 @@ import type { Database } from "../db/client"
 import { rateLimits, sessions, verifications } from "../db/schema"
 
 /**
- * How long a rate-limit row outlives its last request. The longest window is
- * a minute, so a day is plenty, and the Privacy Policy promises it (#170).
+ * How long a rate-limit row outlives its window's start: the longest window,
+ * the daily review budget's (#182), and what the Privacy Policy promises (#170).
  */
 export const RATE_LIMIT_ROW_MS = 24 * 60 * 60 * 1000
 

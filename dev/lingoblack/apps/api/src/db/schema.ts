@@ -402,3 +402,19 @@ export const reviews = sqliteTable(
     check("reviews_prior_state_check", oneOf(t.priorState, PROGRESS_STATES)),
   ]
 )
+
+/**
+ * Each quarter hour a learner reviewed in, so days of study never reads the log
+ * (#182). A trigger in 0014_study_quarter_hours_trigger.sql fills it.
+ */
+export const studyQuarterHours = sqliteTable(
+  "study_quarter_hours",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** `reviewed_at` in ms, divided by 900,000: the quarter hours since 1970. */
+    quarterHour: integer("quarter_hour").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.quarterHour] })]
+)

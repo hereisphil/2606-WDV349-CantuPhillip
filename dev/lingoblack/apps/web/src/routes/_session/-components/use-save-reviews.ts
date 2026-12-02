@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
-import type { ReviewSubmission } from "@workspace/schemas/srs/review"
+import {
+  MAX_REVIEWS_PER_REQUEST,
+  type ReviewSubmission,
+} from "@workspace/schemas/srs/review"
 import {
   catalogQuery,
   coursesQuery,
@@ -48,7 +51,10 @@ export function useSaveReviews(
 
   useEffect(() => {
     if (!enabled || isPending || isError) return
-    const unsaved = reviews.filter((review) => !saved.current.has(review))
+    // The API takes at most this many a request. The rest go once these save.
+    const unsaved = reviews
+      .filter((review) => !saved.current.has(review))
+      .slice(0, MAX_REVIEWS_PER_REQUEST)
     if (unsaved.length === 0) return
 
     const submissions = unsaved.map((review): ReviewSubmission => {

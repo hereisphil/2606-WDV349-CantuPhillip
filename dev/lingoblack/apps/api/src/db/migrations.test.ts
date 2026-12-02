@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite"
 import { languageTagSchema } from "@workspace/schemas/locale/language-tag"
 import { beforeEach, describe, expect, it } from "vitest"
 
-import { countRows, migratedDatabase } from "./test-database"
+import { countRows, migratedDatabase, migrations } from "./test-database"
 
 /**
  * The real migrations on in-memory SQLite: keys, cascades and CHECK constraints.
@@ -310,6 +310,55 @@ describe("reviews", () => {
     db.exec(reviewRow)
     db.exec("DELETE FROM users WHERE id = 'usr_prototype_01'")
     expect(count("reviews")).toBe(0)
+  })
+})
+
+describe("study_quarter_hours (#182)", () => {
+  // 1794700000000 ms is quarter hour 1994111 (integer division by 900,000).
+  const review = (id: string, at: number): string => `
+    INSERT INTO reviews (id, user_id, card_id, outcome, rating, reviewed_at,
+      duration_ms, prior_state, prior_due, prior_last_review, prior_stability,
+      prior_stability_fast, prior_difficulty, prior_learning_step,
+      prior_scheduled_days)
+    VALUES ('${id}', 'usr_prototype_01', 'es-gato', 'got_it', 3, ${String(at)},
+      4200, 'review', ${String(at)}, NULL, 1, 1, 5, 0, 1)`
+  const quarterHours = (): unknown[] =>
+    db
+      .prepare("SELECT quarter_hour FROM study_quarter_hours ORDER BY 1")
+      .all()
+      .map((row) => row.quarter_hour)
+
+  it("gets a row for each quarter hour a review lands in, once", () => {
+    db.exec(review("a", 1794700000000))
+    db.exec(review("b", 1794700000000 + 60_000))
+    db.exec(review("c", 1794700000000 + 15 * 60_000))
+
+    expect(quarterHours()).toEqual([1994111, 1994112])
+  })
+
+  it("keeps the quarter hours when a card goes, and drops them with the learner", () => {
+    db.exec(review("a", 1794700000000))
+
+    db.exec("DELETE FROM cards WHERE id = 'es-gato'")
+    expect(quarterHours()).toEqual([1994111])
+
+    db.exec("DELETE FROM users WHERE id = 'usr_prototype_01'")
+    expect(quarterHours()).toEqual([])
+  })
+
+  it("fills in reviews saved before the trigger existed", () => {
+    // The backfill is 0014's second statement. Rerun it on a log the trigger
+    // never saw, then it must match what the trigger would have written.
+    db.exec(review("a", 1794700000000))
+    db.exec(review("b", 1794700000000 + 15 * 60_000))
+    db.exec("DELETE FROM study_quarter_hours")
+
+    const backfill = migrations()
+      .find((m) => m.name === "0014_study_quarter_hours_trigger.sql")
+      ?.statements.at(-1)
+    db.exec(backfill ?? "")
+
+    expect(quarterHours()).toEqual([1994111, 1994112])
   })
 })
 

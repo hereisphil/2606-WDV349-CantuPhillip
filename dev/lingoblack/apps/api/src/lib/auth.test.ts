@@ -18,6 +18,7 @@ import {
   mnemonics,
   reviews,
   sessions,
+  studyQuarterHours,
   userProgress,
   users,
 } from "../db/schema"
@@ -620,7 +621,7 @@ describe("the logs", () => {
 })
 
 describe("deleting a learner", () => {
-  it("removes their sessions, accounts, progress and reviews, and keeps their mnemonics", async () => {
+  it("removes their sessions, accounts, progress, reviews and study quarter hours, and keeps their mnemonics", async () => {
     const signUp = await post("/sign-up/email", learner)
     const [user] = await api.db.select().from(users)
     if (user === undefined) throw new Error("sign-up made no learner")
@@ -658,6 +659,7 @@ describe("deleting a learner", () => {
     expect(await api.db.select().from(accounts)).toHaveLength(0)
     expect(await api.db.select().from(userProgress)).toHaveLength(0)
     expect(await api.db.select().from(reviews)).toHaveLength(0)
+    expect(await api.db.select().from(studyQuarterHours)).toHaveLength(0)
     const [kept] = await api.db.select().from(mnemonics)
     expect(kept?.authorId).toBeNull()
   })

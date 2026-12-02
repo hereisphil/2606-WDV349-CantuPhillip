@@ -37,9 +37,9 @@ export const reviewSubmissionSchema = z.object({
 
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>
 
-// Far above a real session (a few dozen reviews, plus repeats of missed
-// words), low enough that one request cannot make the Worker do unbounded work.
-const MAX_REVIEWS_PER_REQUEST = 500
+// Above a real session (the app sends one review a request), and about 600 D1
+// rows written at most. See docs/security.md, "The database's limits" (#182).
+export const MAX_REVIEWS_PER_REQUEST = 100
 
 /**
  * A batch of reviews, oldest first, applied in order. A missed word comes back

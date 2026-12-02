@@ -13,8 +13,9 @@ Update this file when a rule changes. A rule listed here should have a test or a
 | Every body, query string and path param goes through a `@workspace/schemas` Zod schema before a route reads it | `validate()` in `apps/api/src/lib/validate.ts` | `routes/*.test.ts`, "answers INVALID_REQUEST for …" |
 | A write (`POST`, `PUT`, `PATCH`, `DELETE`) must carry the app's own `Origin`, or it answers `FORBIDDEN` | `requireSameOrigin` in `apps/api/src/lib/same-origin.ts` | `same-origin.test.ts` |
 | A JSON body must be sent as `Content-Type: application/json`. A cross-site form can only send form or plain-text bodies, so this also refuses a forged write | `isJson()` in `validate.ts` | `reviews.test.ts` |
+| A JSON body is at most 64 KB, refused by its `Content-Length` or as it streams in, before it is read in full or parsed (#182) | `MAX_JSON_BODY_BYTES` in `apps/api/src/lib/validate.ts` | `reviews.test.ts`, "refuses a body over the size limit…" |
 | Ids (course, card, mnemonic) are 1 to 64 characters | `idSchema` in `packages/schemas/src/content/id.ts` | `courses.test.ts`, `reviews.test.ts`, `course.test.ts` |
-| One `POST /api/reviews` holds at most 500 reviews, and each `reviewId` is a UUID | `submitReviewsRequestSchema` in `packages/schemas/src/srs/review.ts` | `reviews.test.ts` |
+| One `POST /api/reviews` holds at most 100 reviews (`MAX_REVIEWS_PER_REQUEST`, 500 until #182), and each `reviewId` is a UUID. The web app sends unsaved reviews 100 at a time | `submitReviewsRequestSchema` in `packages/schemas/src/srs/review.ts` | `reviews.test.ts` |
 | Time zones must be real IANA zones | `timeZoneSchema` | `courses.test.ts`, `history.test.ts` |
 | SQL is always parameterized. Routes call Drizzle, never build SQL strings | `apps/api/src/db/*` | — |
 
@@ -55,6 +56,66 @@ Mnemonics are the one place strangers' content will reach other learners.
 - The seed file is checked against these schemas in `apps/api/src/db/seed.test.ts`, so seeded content follows the same rules.
 - **Checked again on every read** (#170). `apps/api/src/db/content.ts` parses each card and mnemonic row with `cardSchema` and `mnemonicSchema` before a route sends it. A row that breaks a rule is left out, not sent: a bad mnemonic drops alone and its card keeps the rest. The log names the row's id and the broken field, never the learner's text. So a rule the database doesn't enforce, like the picture path or a story part's length, still holds once learners can write mnemonics. Tested in `apps/api/src/db/content.test.ts`, which also checks that every seeded row loads.
 
+## The database's limits (#182)
+
+What D1 allows, so the caps in #182 can be chosen from it. Read from Cloudflare's [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) (updated 2026-11-30) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) (updated 2026-10-30) pages on 2026-12-02. Check them again before relying on a number here.
+
+**Which plan.** Staging and production both run on the owner's Workers Free account today. Workers Paid comes with #175 (see "Password hashing and the Workers CPU limit" above), so it is the future production plan. Both databases, `lingoblack-staging` and `lingoblack-production`, sit on one Cloudflare account, next to the owner's other projects (5 databases in all on 2026-12-02).
+
+| | Workers Free (staging and production today) | Workers Paid (production after #175) |
+| --- | --- | --- |
+| Largest database | 500 MB | 10 GB, and it can't be raised |
+| Storage per account | 5 GB | 1 TB |
+| Databases per account | 10 | 100,000 included |
+| Rows written | 100,000 a day, for the whole account | 50 million a month included, then 1 USD per million |
+| Rows read | 5 million a day, for the whole account | 25 billion a month included, then 0.001 USD per million |
+| Past the allowance | **Blocked.** Every D1 query on the account fails until the allowance resets at 00:00 UTC | **Billed**, at the prices above. The month restarts on the subscription date |
+| D1 queries per Worker request | 50 | 1,000 |
+| Statements in one `batch()` | Not stated | Not stated |
+
+The rest is the same on both plans: 100 bound values per statement (why `idGroups` exists), 100 KB of SQL per statement, and 30 seconds per query. That 30 seconds covers a whole `batch()`, not each statement in it. A batch counts as one query toward the per-request limit.
+
+**What happens when a database is full is not documented.** The pricing page says only that once the account's storage allowance is used up, nothing new can be inserted until data is deleted. It names no error for a database at its own size cap, and doesn't say whether reads keep working. Plan for every write failing, which the API answers as `INTERNAL_ERROR`.
+
+**Indexes count.** A write to an indexed column counts one row for the table and one for each index. Row size doesn't matter: 1 KB and 100 KB are each one row.
+
+### What LingoBlack's routes cost
+
+Measured on 2026-12-02 on the local D1 that `wrangler` runs for the tests (`getPlatformProxy`), by counting the `rows_read` and `rows_written` D1 reports for every query in one request. Local counts follow the same rules, but they aren't Cloudflare's bill.
+
+| Request | Rows written | Rows read | D1 queries |
+| --- | --- | --- | --- |
+| `POST /api/reviews`, 1 review | 9 to 12 | 10 to 14 | 8 |
+| `POST /api/reviews`, 100 reviews | about 600 | about 900 | 11 |
+| `POST /api/reviews`, 500 reviews | 2,500 to 3,000 | 4,500 to 6,000 | 23 |
+| `GET /api/history`, learner with 1,122 reviews | 0 | 4,490 | 4 |
+| `GET /api/history`, learner with 5,122 reviews | 0 | 20,490 | 4 |
+| `GET /api/courses`, same two learners | 0 | 4,160, then 8,160 | 6 |
+| `GET /api/courses/:courseId/study`, 1,200-card course | 0 | 2,426 | 5 |
+
+- **A review costs about 5 rows written**: the `reviews` row and its two indexes, and the card's `user_progress` row and its index. Each request adds about 4 more for its two `rate_limits` counts.
+- **A review takes about 230 bytes** of database once its indexes are counted (4,000 reviews grew the local file by 921,600 bytes).
+- **History reads about 4 rows for every review the learner ever made**, not just the last 33 days. `studyQuarterHours` scans the whole log. So the cost of one page load grows forever with the learner's log.
+- A 500-review batch ran locally as one `batch()` of 1,001 statements. Local `workerd` isn't proof that Cloudflare takes that many, because its limit isn't published.
+
+### What one learner could do before #182
+
+Written on 2026-12-02, before the caps below. The daily review budget now holds one learner to about 10,000 rows written a day, a batch to 100 reviews, and the read routes to 120 requests a minute.
+
+- **On Free, one learner could stop the whole account in under a minute.** At 60 requests a minute of 500 reviews each, about 150,000 rows are written a minute. The account's 100,000 a day is gone after about 40 requests. From then until 00:00 UTC, every D1 query fails: every learner on production, staging, and the owner's other projects.
+- **Reads do it faster, with no limit at all.** A learner with 5,000 reviews reads about 20,000 rows per `GET /api/history`. 250 page loads use up the account's 5 million a day, and nothing stops a script from sending them in a few seconds.
+- **Even honest use has a ceiling on Free.** At about 10 rows written per one-review request, the whole account fits about 10,000 reviews a day, and a long-time learner's history page alone grows toward the read allowance.
+- **On Paid, the same abuse would cost money instead.** 150,000 rows a minute is about 216 million a day. The month's included 50 million is gone in under 6 hours, and every day after costs about 216 USD. At 30,000 reviews a minute (230 bytes each), a database reaches its 10 GB cap in about a day, and then writes fail for everyone on it.
+- The 500 MB Free cap is far off: it holds about 2 million reviews, and the daily write allowance would run out long before.
+
+### What this means for the caps
+
+So the limits that matter are the account's daily ones on Free, not the size of a database. That is why every task in #182 is needed before sign-up opens to the public:
+
+- A per-learner daily review budget, small next to the account's allowance: **1,000 reviews a day** (chosen 2026-12-02, built). The app sends one review per request, so that is about 10,000 rows, 10% of the account's daily writes on Free, and still a long day for a heavy learner. The 5,000 a day #182 first suggested would let one learner use between a quarter and half of them. Raise it once production is on Paid.
+- `MAX_REVIEWS_PER_REQUEST` at 100 (built 2026-12-02): about 600 rows and 11 D1 queries, well inside Free's 50 queries a request, and one `batch()` of about 200 statements.
+- Rate limits on the read routes (built 2026-12-02: 120 a minute per learner), and history that loads less, because reads are what one learner can exhaust fastest. Built 2026-12-02: history loads each card once per quarter hour and counts retention in D1, and review and practice sessions send at most 100 cards (`MAX_SESSION_CARDS`). Days of study reads `study_quarter_hours`, one row per quarter hour studied, filled by a trigger, never the review log. A learner with 5,000 reviews over 100 days reads about 4,000 rows per history load instead of about 13,600 (local D1, 2026-12-02). Most of the rest is the last 33 days of reviews, which D1 still reads row by row. The limit alone isn't enough: 120 history loads a minute at 4,000 rows each still read about 480,000 rows a minute, so 5 million a day is about 10 minutes of a script. The daily review budget keeps the 33-day window under 33,000 reviews.
+
 ## Supply chain and pipeline
 
 | Practice | Where |
@@ -73,7 +134,7 @@ Mnemonics are the one place strangers' content will reach other learners.
 
 - **Accessibility:** axe (WCAG 2.2 AA) runs in CI on every preview in both themes.
 - **Terms and community rules** (#170): `/terms` covers the 13+ age requirement (COPPA), the license to show learners' mnemonics, reporting, and DMCA notices. `/code-of-conduct` says what a mnemonic may and may not be. Both are in `apps/web/src/routes/_marketing/`. Reports and notices go to hello@phillipcantu.com, and Arizona law applies. Sign-up asks the learner to tick "I am 13 or older, and I accept the Terms of Service". The API refuses a sign-up without the current `TERMS_VERSION` (`TERMS_NOT_ACCEPTED`) and records `terms_version` and `terms_accepted_at` on the user, so a change to the Terms can tell who accepted which version.
-- **Privacy policy** (#170): `/privacy` lists every table that holds personal data (since #191, `invites` too: which account used a code, and when), Cloudflare, Have I Been Pwned and PostHog (#211), how long each thing is kept, and how to ask for a copy or a deletion (GDPR / CCPA). Its promises rely on the daily cleanup (see Rate limiting). If a table, a third party or a retention period changes, change `privacy.tsx` in the same pull request.
+- **Privacy policy** (#170): `/privacy` lists every table that holds personal data (since #191, `invites` too: which account used a code, and when; since #182, `study_quarter_hours`), Cloudflare, Have I Been Pwned and PostHog (#211), how long each thing is kept, and how to ask for a copy or a deletion (GDPR / CCPA). Its promises rely on the daily cleanup (see Rate limiting). If a table, a third party or a retention period changes, change `privacy.tsx` in the same pull request.
 - **PostHog** (#211): cookieless product analytics on production only. The browser talks to LingoBlack's `/api/pulse/*`, which forwards to PostHog's EU hosts. The proxy deletes `Cookie` and `Authorization` before forwarding, and sets `X-Forwarded-For` from `CF-Connecting-IP`. No database, no session lookup, no rate-limit row. The Content Security Policy (#168) needs no PostHog hostname, because every request is same-origin.
 - [ ] **Register a DMCA designated agent before #114 opens sign-up.** The Terms describe DMCA notices, but the safe harbor only protects LingoBlack once an agent is registered in the Copyright Office's [DMCA Designated Agent Directory](https://copyright.gov/dmca-directory/). Online only, $6, and it expires 3 years after it was filed or last changed (a reminder email comes first). The directory is public: a P.O. box is allowed for the agent's address. Afterwards, name the agent in the "Copyright complaints" section of `terms.tsx`, exactly as registered.
 - **Deleting an account** keeps the author's mnemonics with `author: null`.
@@ -111,6 +172,8 @@ Real sign-in replaces `usr_prototype_01`. Better Auth already does much of this 
 - [x] Read the client IP from Cloudflare's header: `advanced.ipAddress.ipAddressHeaders: ["cf-connecting-ip"]`. The default, `X-Forwarded-For`, can be set by any client, so an attacker could pretend to be a new IP on every try. A test sends a new `X-Forwarded-For` on every try and is still refused.
 - [x] Keep the strict default on email sign-in (3 tries per 10 seconds), and add `rateLimit.customRules` for sign-up (5 new accounts a minute from one address). The passkey sign-in rule lands with passkeys (#107).
 - [x] Rate limit LingoBlack's own `POST /api/reviews` (#169): 60 requests a minute per learner and 1,200 per address, so a classroom behind one network still fits. A refusal is `429 RATE_LIMITED` with `Retry-After`. The counts live in the same D1 `rate_limits` table as sign-in's (`limitRequests` in `apps/api/src/lib/rate-limit.ts`), counted in one statement so simultaneous requests can't slip past. Cloudflare's rate limiting binding was considered and not used: its docs don't say whether it is free, and it counts per location, not globally.
+- [x] Cap how many reviews one learner saves in a day (#182): 1,000, so one learner can't use up the account's daily D1 writes (see "The database's limits"). `consume()` takes a cost, and `POST /api/reviews` charges the reviews it would save, after the duplicates are dropped and before anything is saved. A request past the budget saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's 24 hours are over. Tested in `apps/api/src/lib/rate-limit.test.ts`, "the daily review budget".
+- [x] Rate limit every route that reads a learner's data (#182). `GET /api/courses`, `GET /api/history` and `GET /api/courses/:courseId/study` share one count: 120 requests a minute per learner (`READ_LIMIT` and `limitReads` in `apps/api/src/lib/rate-limit.ts`). Saving a review refetches the dashboard and history, so this is twice the review limit. Only per learner, not per address: a session is needed anyway, and one count costs about 2 rows written instead of 4. So each saved review now costs about 4 more rows for its two refetches. A test walks every route the API registers outside `/api/health`, `/api/auth/*` and `/api/catalog`, spends the learner's counts, and expects `RATE_LIMITED` from each one, so a new learner route without a limit fails CI (`apps/api/src/lib/rate-limit.test.ts`, "every route with a learner's data").
 - [x] Rate limit adding and removing a course (#174): `PUT` and `DELETE /api/courses/:courseId/enrollment` allow 60 requests a minute per learner and 1,200 per address, the same shape as reviews (`ENROLLMENT_LIMITS` in `apps/api/src/routes/courses.ts`). They need a session and the app's own `Origin` like every write, tested in `apps/api/src/routes/enrollment.test.ts`.
 - [x] Rate limit the public catalog routes (#174): 300 requests a minute per address, since a visitor has no learner id to count (`limitAddress` in `apps/api/src/lib/rate-limit.ts`, `CATALOG_LIMIT` in `apps/api/src/routes/catalog.ts`). It costs one D1 write per request, on routes anyone can call. Serving the catalog as static or cached pages would remove that cost: see #178.
 - [x] A test proves a burst of sign-in attempts gets refused, and that the learner can try again once the window ends.
@@ -196,3 +259,4 @@ Not in the beta, for the same reason as Google sign-in.
 | #176 | Measure password hashing against the Workers CPU limit on staging |
 | #191 | Invite-only sign-up: single-use invite codes for the beta |
 | #171 | Pin GitHub Actions to commit SHAs |
+| #182 | Cap how much one learner can write to and read from the database (limits above, in "The database's limits") |
