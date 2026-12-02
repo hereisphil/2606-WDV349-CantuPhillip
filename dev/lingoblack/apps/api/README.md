@@ -121,11 +121,13 @@ The cards for one session, in the order to study them. `?mode=` picks the kind:
 
 | `mode`             | Cards                                               | Order                |
 | ------------------ | --------------------------------------------------- | -------------------- |
-| `review` (default) | Seen and due now                                    | Most overdue first   |
+| `review` (default) | Seen and due now, at most 100                       | Most overdue first   |
 | `learn`            | Never seen, up to 10 a day                          | Course order         |
-| `practice`         | Tricky: forgotten 3 times or more, not yet mastered | Most forgotten first |
+| `practice`         | Tricky: forgotten 3 times or more, not yet mastered, at most 100 | Most forgotten first |
 
 `?extra=5` adds new cards past the daily limit (`learn` only, 1 to 100). An unknown course answers `NOT_FOUND`, and so does a draft the viewer never added: a course must be published, or already on the viewer's dashboard (added before it became a draft). A bad `mode`, `extra` or `timeZone` answers `INVALID_REQUEST`. A session with nothing waiting answers `200` with `"cards": []`.
+
+A review or practice session sends at most 100 cards (`MAX_SESSION_CARDS` in `@workspace/schemas/api/study`, #182), the most needed first, so a learner back after a month with hundreds due gets a session that fits one sitting, and the dashboard's count says how many remain after it. Learn is already bounded: 10 a day plus at most 100 `extra`.
 
 ### `PUT` and `DELETE /api/courses/:courseId/enrollment`
 
@@ -229,7 +231,15 @@ What the dashboard's "This week" and "Your progress" show, worked out by `summar
 | `retentionPercent`  | Reviews of words already met that were not missed, last 30 days. A first sighting is not a test of memory. `null` before any |
 | `newWordsThisMonth` | Different words met for the first time this calendar month                                                                   |
 
-Days of study can reach back years, so the route never loads every review for it. It asks for the distinct **quarter hours** with any review (`studyQuarterHours`), and core turns each into a date in the learner's zone. Every zone's offset from UTC is a whole number of quarter hours (India is +5:30, Nepal +5:45), so a quarter hour never straddles anyone's midnight. That is at most 96 rows per study day. Everything else reads the last 33 days of reviews.
+Days of study can reach back years, so the route never loads every review for it. It asks for the distinct **quarter hours** with any review (`studyQuarterHours`), and core turns each into a date in the learner's zone. Every zone's offset from UTC is a whole number of quarter hours (India is +5:30, Nepal +5:45), so a quarter hour never straddles anyone's midnight. That is at most 96 rows per study day.
+
+The rest never loads one row per review either, so a learner who repeats a missed word 40 times loads it once (#182):
+
+- **The week:** `cardsSeenSince`, each card once per quarter hour, over the last 8 days.
+- **New words this month:** `firstSightingsSince`, one row per card first met in the last 33 days, at its earliest.
+- **Retention:** `recallCountsSince`, one row that D1 counts: reviews of words already met since exactly 30 days ago (`retentionStart` in core), and how many weren't missed.
+
+D1 still reads every review row in the window to answer them. What they save is the Worker's memory and CPU, and the size of what crosses the wire.
 
 The quarter-hour divisor is written into the SQL, not bound: D1 binds a JavaScript number as a float, and `integer / float` is not integer division, so nothing would be grouped. A test caught exactly that.
 

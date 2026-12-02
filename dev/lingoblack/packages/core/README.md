@@ -39,7 +39,7 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
 | `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `MAX_INFORMATIVE_MS` |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
-| `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
+| `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
 | `@workspace/core/study/session-reducer` | `startSession`, `sessionReducer`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
 | `@workspace/core/form/form-reducer` | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate` |
 
@@ -186,8 +186,8 @@ What the dashboard shows about past study, from the review log. Days are calenda
 
 - `localDate(instant, timeZone)` is the date there, `"YYYY-MM-DD"`. `shiftDate(date, days)` moves along the calendar.
 - `daysOfStudy(studyDates, today)` follows REDESIGN.md section 5.7: any study counts, one day off is forgiven and not counted, two in a row end the count, and today is never a miss before it ends.
-- `summarizeHistory({ reviews, studyDates, now, timeZone })` gives the last 7 days (different words per day), days of study, retention (reviews of words already met that were not missed, over 30 days; `null` before any) and new words this month.
-- `newWordsStartedOn(reviews, date, timeZone)` counts first sightings on a date, by course, for the daily limit.
+- `summarizeHistory({ seen, firstSightings, recalls, studyDates, now, timeZone })` gives the last 7 days (different words per day, from `seen`), days of study, retention (from `recalls`: reviews of words already met that were not missed, since `retentionStart(now)`, 30 days; `null` before any) and new words this month (from `firstSightings`). The API sends each card once per quarter hour, never once per review (#182).
+- `newWordsStartedOn(firstSightings, date, timeZone)` counts first sightings on a date, by course, for the daily limit.
 - `DAILY_GOAL_WORDS` is 50, one goal for everyone until learners can set their own.
 
 ## Development

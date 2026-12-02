@@ -13,6 +13,7 @@ import {
   type Enrollment,
 } from "@workspace/schemas/api/enrollment"
 import {
+  MAX_SESSION_CARDS,
   studyParamsSchema,
   studyQuerySchema,
   type StudySession,
@@ -31,7 +32,7 @@ import {
 } from "../db/content"
 import { addToDashboard, removeFromDashboard } from "../db/enrollments"
 import { courseProgress, progressByCourse } from "../db/progress"
-import { reviewsSince, type CourseReview } from "../db/reviews"
+import { firstSightingsSince } from "../db/reviews"
 import type { Database } from "../db/client"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
@@ -58,11 +59,10 @@ async function newWordsStartedToday(
   now: Date,
   timeZone: string
 ): Promise<Map<string, number>> {
-  const firstSightings: CourseReview[] = await reviewsSince(
+  const firstSightings = await firstSightingsSince(
     db,
     userId,
-    new Date(now.getTime() - TWO_DAYS_MS),
-    { firstSightingsOnly: true }
+    new Date(now.getTime() - TWO_DAYS_MS)
   )
   return newWordsStartedOn(firstSightings, localDate(now, timeZone), timeZone)
 }
@@ -134,7 +134,8 @@ courseRoutes.get(
       })),
       mode,
       { now, extra, newStartedToday: startedToday.get(courseId) ?? 0 }
-    )
+      // Learn is already bounded by the daily limit and `extra`.
+    ).slice(0, mode === "learn" ? undefined : MAX_SESSION_CARDS)
 
     const content = await cardsById(
       db,

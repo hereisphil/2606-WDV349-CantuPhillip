@@ -114,7 +114,7 @@ So the limits that matter are the account's daily ones on Free, not the size of 
 
 - A per-learner daily review budget, small next to the account's allowance: **1,000 reviews a day** (chosen 2026-12-02, built). The app sends one review per request, so that is about 10,000 rows, 10% of the account's daily writes on Free, and still a long day for a heavy learner. The 5,000 a day #182 first suggested would let one learner use between a quarter and half of them. Raise it once production is on Paid.
 - `MAX_REVIEWS_PER_REQUEST` at 100 (built 2026-12-02): about 600 rows and 11 D1 queries, well inside Free's 50 queries a request, and one `batch()` of about 200 statements.
-- Rate limits on the read routes (built 2026-12-02: 120 a minute per learner), and history that doesn't scan the whole log, because reads are what one learner can exhaust fastest. The limit alone isn't enough: 120 history loads a minute by a learner with 5,000 reviews still read about 2.4 million rows a minute.
+- Rate limits on the read routes (built 2026-12-02: 120 a minute per learner), and history that loads less, because reads are what one learner can exhaust fastest. Built 2026-12-02: history loads each card once per quarter hour and counts retention in D1, and review and practice sessions send at most 100 cards (`MAX_SESSION_CARDS`). D1 still reads every review in the 33-day window, and days of study still reads every quarter hour the learner ever studied, so a long-time learner's history still costs more each month. A table of study days per learner would end that. The limit alone isn't enough: 120 history loads a minute by a learner with 5,000 reviews still read about 2.4 million rows a minute.
 
 ## Supply chain and pipeline
 

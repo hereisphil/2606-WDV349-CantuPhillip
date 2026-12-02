@@ -1,6 +1,10 @@
 import type { CardProgress } from "@workspace/core/srs/progress"
-import type { HistoryReview } from "@workspace/core/study/history"
-import { and, eq, gte, inArray, sql } from "drizzle-orm"
+import type {
+  CardSighting,
+  FirstSighting,
+  RecallCounts,
+} from "@workspace/core/study/history"
+import { and, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm"
 
 import type { RecordedReview } from "../lib/review-batch"
 import { idGroups, runTogether, type Database } from "./client"
@@ -75,25 +79,36 @@ export async function saveReviews(
   ])
 }
 
-export type CourseReview = HistoryReview & { courseId: string }
-
 /**
- * One learner's reviews since `since`, oldest first, with each card's course.
- * SQL has no time zones, so callers ask a little early and core keeps the days.
+ * The cards one learner reviewed since `since`, once per card per quarter hour,
+ * so a card missed and repeated in a session is one row (#182).
  */
-export async function reviewsSince(
+export async function cardsSeenSince(
   db: Database,
   userId: string,
-  since: Date,
-  options: { firstSightingsOnly?: boolean } = {}
-): Promise<CourseReview[]> {
+  since: Date
+): Promise<CardSighting[]> {
+  const rows = await db
+    .selectDistinct({ bucket: quarterHour(), cardId: reviews.cardId })
+    .from(reviews)
+    .where(and(eq(reviews.userId, userId), gte(reviews.reviewedAt, since)))
+  return rows.map((row) => ({
+    cardId: row.cardId,
+    reviewedAt: fromQuarterHour(row.bucket).toISOString(),
+  }))
+}
+
+/** Each card one learner met for the first time since `since`: one row a card. */
+export async function firstSightingsSince(
+  db: Database,
+  userId: string,
+  since: Date
+): Promise<FirstSighting[]> {
   const rows = await db
     .select({
       cardId: reviews.cardId,
       courseId: cards.courseId,
-      reviewedAt: reviews.reviewedAt,
-      outcome: reviews.outcome,
-      priorState: reviews.priorState,
+      reviewedAt: sql<number>`min(${reviews.reviewedAt})`,
     })
     .from(reviews)
     .innerJoin(cards, eq(cards.id, reviews.cardId))
@@ -101,20 +116,59 @@ export async function reviewsSince(
       and(
         eq(reviews.userId, userId),
         gte(reviews.reviewedAt, since),
-        options.firstSightingsOnly === true
-          ? eq(reviews.priorState, "new")
-          : undefined
+        eq(reviews.priorState, "new")
       )
     )
-    .orderBy(reviews.reviewedAt)
+    .groupBy(reviews.cardId)
   return rows.map((row) => ({
-    ...row,
-    reviewedAt: row.reviewedAt.toISOString(),
+    cardId: row.cardId,
+    courseId: row.courseId,
+    reviewedAt: new Date(Number(row.reviewedAt)).toISOString(),
   }))
+}
+
+/**
+ * Reviews of words already met since `since`, and how many weren't missed. A
+ * first sighting is not a test of memory. One row, counted by D1.
+ */
+export async function recallCountsSince(
+  db: Database,
+  userId: string,
+  since: Date
+): Promise<RecallCounts> {
+  const [row] = await db
+    .select({
+      recalls: sql<number>`count(*)`,
+      remembered: sql<number>`coalesce(sum(${reviews.outcome} != 'missed'), 0)`,
+    })
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.userId, userId),
+        gte(reviews.reviewedAt, since),
+        ne(reviews.priorState, "new")
+      )
+    )
+  return {
+    recalls: Number(row?.recalls ?? 0),
+    remembered: Number(row?.remembered ?? 0),
+  }
 }
 
 /** Every time offset in use is a whole number of quarter hours. */
 const QUARTER_HOUR_MS = 15 * 60 * 1000
+
+/**
+ * A review's quarter hour, as a whole number. Inlined, not bound: D1 binds a JS
+ * number as a float, which breaks integer division. Our constant, never input.
+ */
+function quarterHour(): SQL<number> {
+  return sql<number>`cast(${reviews.reviewedAt} / ${sql.raw(String(QUARTER_HOUR_MS))} as integer)`
+}
+
+function fromQuarterHour(bucket: number): Date {
+  return new Date(Number(bucket) * QUARTER_HOUR_MS)
+}
 
 /**
  * The quarter hours with any review, newest first. No UTC offset splits one, so
@@ -124,13 +178,10 @@ export async function studyQuarterHours(
   db: Database,
   userId: string
 ): Promise<Date[]> {
-  // Inlined, not bound: D1 binds a JS number as a float, which breaks integer
-  // division. It is our constant, never input, so `sql.raw` is safe.
-  const bucket = sql<number>`cast(${reviews.reviewedAt} / ${sql.raw(String(QUARTER_HOUR_MS))} as integer)`
   const rows = await db
-    .selectDistinct({ bucket })
+    .selectDistinct({ bucket: quarterHour() })
     .from(reviews)
     .where(eq(reviews.userId, userId))
     .orderBy(sql`1 desc`)
-  return rows.map((row) => new Date(Number(row.bucket) * QUARTER_HOUR_MS))
+  return rows.map((row) => fromQuarterHour(row.bucket))
 }
