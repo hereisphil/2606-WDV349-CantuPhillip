@@ -17,6 +17,11 @@
   "routes": [{ "pattern": "lingoblack.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
+  // The gate skips its password only for exactly this value (#184). Missing or
+  // mistyped, it asks for one. Not inherited by env.staging.
+  "vars": {
+    "ENVIRONMENT": "production"
+  },
   "env": {
     "staging": {
       "name": "lingoblack-staging",

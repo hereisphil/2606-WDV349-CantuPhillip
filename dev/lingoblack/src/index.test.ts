@@ -120,3 +120,43 @@ describe("the staging gate", () => {
     expect(await forwarded?.text()).toBe('{"reviews":[]}')
   })
 })
+
+describe("which environments skip the password", () => {
+  it("serves production with no password", async () => {
+    const env = stagingEnv({ ENVIRONMENT: "production" })
+
+    const res = await gate.fetch(get("/api/health"), env)
+
+    expect(await res.text()).toBe("api")
+  })
+
+  it.each([
+    ["missing", undefined],
+    ["empty", ""],
+    ["mistyped", "Production"],
+    ["another name", "prod"],
+  ])("asks for the password when ENVIRONMENT is %s", async (_label, value) => {
+    const env = stagingEnv({ ENVIRONMENT: value } as unknown as Partial<Env>)
+
+    const res = await gate.fetch(get("/api/health"), env)
+
+    expect(res.status).toBe(401)
+    expect(env.API.requests).toHaveLength(0)
+  })
+
+  it("stays closed when the password secrets are missing", async () => {
+    const env = stagingEnv({
+      BASIC_AUTH_USER: undefined,
+      BASIC_AUTH_PASS: undefined,
+    } as unknown as Partial<Env>)
+
+    const res = await gate.fetch(
+      get("/", { Authorization: basic("", "") }),
+      env
+    )
+
+    expect(res.status).toBe(401)
+    expect(await res.text()).toBe("Staging access is not configured.")
+    expect(env.ASSETS.requests).toHaveLength(0)
+  })
+})

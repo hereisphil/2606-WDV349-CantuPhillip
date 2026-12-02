@@ -54,8 +54,9 @@ function serve(request: Request, env: Env): Promise<Response> | Response {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    // Only gate staging. Production and local skip the password check.
-    if (env.ENVIRONMENT !== "staging") {
+    // Closed unless this is production: a missing or mistyped ENVIRONMENT asks
+    // for the password rather than opening staging (#184).
+    if (env.ENVIRONMENT === "production") {
       return serve(request, env)
     }
 
