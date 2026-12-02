@@ -83,6 +83,17 @@ const rows = (JSON.parse(answer) as { results: CheckRow[] }[]).flatMap(
 )
 const plan = planImport(file, rows)
 
+if (plan.authorEmailHeldBy.length > 0) {
+  fail(
+    [
+      "Another account holds the starter author's email, so the import can't add Klopo:",
+      ...plan.authorEmailHeldBy.map((id) => `  user ${id}`),
+      "",
+      "Sign-up refuses reserved domains now, so this account predates that (#184).",
+      "Delete it, then run the import again.",
+    ].join("\n")
+  )
+}
 if (plan.takenCardIds.length > 0 || plan.takenMnemonicIds.length > 0) {
   fail(
     [

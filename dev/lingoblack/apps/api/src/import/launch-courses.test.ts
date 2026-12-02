@@ -123,6 +123,7 @@ describe("all launch courses together", () => {
         removedCards: [],
         takenCardIds: [],
         takenMnemonicIds: [],
+        authorEmailHeldBy: [],
       })
       for (const statement of importStatements(file, {
         now,

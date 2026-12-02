@@ -6,6 +6,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   TERMS_VERSION,
+  isReservedEmail,
   meetsPasswordRules,
 } from "@workspace/schemas/auth/sign-up"
 import { parseApiEnv } from "@workspace/schemas/env/api"
@@ -72,10 +73,10 @@ function inviteInvalid(): APIError {
   })
 }
 
-/** The name a sign-up or rename wants to set, if the body has one. */
-function newName(body: unknown): unknown {
+/** A field of a request body, if the body is an object. */
+function bodyField(body: unknown, field: string): unknown {
   return typeof body === "object" && body !== null
-    ? (body as Record<string, unknown>).name
+    ? (body as Record<string, unknown>)[field]
     : undefined
 }
 
@@ -173,8 +174,8 @@ function authOptions(env: Env): BetterAuthOptions {
       },
     },
     hooks: {
-      // Our own rules on top of Better Auth's: the current Terms, no name that
-      // passes for LingoBlack's, a password with a capital, lowercase and symbol, and an invite.
+      // Our rules on top of Better Auth's: current Terms, an address that gets mail,
+      // no name passing for LingoBlack's, a capital, lowercase and symbol, an invite.
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === "/sign-up/email" && !acceptsTerms(ctx.body)) {
           throw new APIError("BAD_REQUEST", {
@@ -182,7 +183,20 @@ function authOptions(env: Env): BetterAuthOptions {
             message: "Accept the Terms of Service to sign up",
           })
         }
-        const name = newName(ctx.body)
+        // Klopo's `authors@lingoblack.invalid` among them: taken first, it would
+        // stop every course import (#184).
+        const email = bodyField(ctx.body, "email")
+        if (
+          ctx.path === "/sign-up/email" &&
+          typeof email === "string" &&
+          isReservedEmail(email)
+        ) {
+          throw new APIError("BAD_REQUEST", {
+            code: "EMAIL_RESERVED",
+            message: "Use an email address that can get mail",
+          })
+        }
+        const name = bodyField(ctx.body, "name")
         const naming =
           ctx.path === "/sign-up/email" || ctx.path === "/update-user"
         if (naming && typeof name === "string" && isReservedDisplayName(name)) {

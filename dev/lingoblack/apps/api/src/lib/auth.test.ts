@@ -36,7 +36,7 @@ import { stubBreachedPasswords, stubBreachListOutage } from "./test-breach-list"
 
 const learner = {
   name: "Ana",
-  email: "ana@lingoblack.test",
+  email: "ana@example.com",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
   inviteCode: testInviteCode(),
@@ -98,7 +98,7 @@ describe("POST /api/auth/sign-up/email", () => {
     const [user] = await api.db.select().from(users)
     expect(user).toMatchObject({
       name: "Ana",
-      email: "ana@lingoblack.test",
+      email: "ana@example.com",
       emailVerified: false,
       uiLocale: "en",
     })
@@ -215,6 +215,21 @@ describe("POST /api/auth/sign-up/email", () => {
     expect(await api.db.select().from(users)).toHaveLength(0)
   })
 
+  // Klopo's address: taken first, it would stop every course import (#184).
+  it.each([
+    "Authors@LingoBlack.INVALID",
+    "ana@lingoblack.test",
+    "ana@example",
+    "ana@lingoblack.localhost",
+  ])("refuses %s, a domain that never gets mail", async (email) => {
+    const res = await post("/sign-up/email", { ...learner, email })
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("EMAIL_RESERVED")
+    expect(await api.db.select().from(users)).toHaveLength(0)
+    expect(await api.db.select().from(accounts)).toHaveLength(0)
+  })
+
   it.each([
     ["shorter than 8 characters", "Sh-ort", "PASSWORD_TOO_SHORT"],
     ["over 128 characters", `A-${"x".repeat(127)}`, "PASSWORD_TOO_LONG"],
@@ -286,7 +301,7 @@ describe("invite codes", () => {
 
     const res = await post("/sign-up/email", {
       ...learner,
-      email: "ben@lingoblack.test",
+      email: "ben@example.com",
     })
 
     expect(res.status).toBe(400)
@@ -305,7 +320,7 @@ describe("invite codes", () => {
 
   it("makes exactly one account when two sign-ups race with one code", async () => {
     const results = await Promise.all(
-      ["ana@lingoblack.test", "ben@lingoblack.test"].map((email) =>
+      ["ana@example.com", "ben@example.com"].map((email) =>
         post("/sign-up/email", { ...learner, email })
       )
     )
@@ -405,7 +420,7 @@ describe("POST /api/auth/sign-in/email", () => {
       password: "not the password",
     })
     const unknownEmail = await post("/sign-in/email", {
-      email: "nobody@lingoblack.test",
+      email: "nobody@example.com",
       password: learner.password,
     })
 

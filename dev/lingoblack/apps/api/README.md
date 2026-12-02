@@ -558,13 +558,13 @@ bun run db:import-course path/to/course.json --target production --yes         #
 It runs from `apps/api` with your own Wrangler login, so only someone who can already change the database can import. It:
 
 1. **Checks the file** with `courseFileSchema` and lists every problem by its place in the file (`cards.2.cardId: …`).
-2. **Asks the database** what the import would change (read-only queries from `importChecks`). It stops if a card or mnemonic id already belongs to another course or to a learner, or if the file has dropped words the course has now: deleting a word deletes every learner's progress on it. `--remove-missing` allows that, on purpose.
+2. **Asks the database** what the import would change (read-only queries from `importChecks`). It stops if a card or mnemonic id already belongs to another course or to a learner, if another account holds Klopo's email, or if the file has dropped words the course has now: deleting a word deletes every learner's progress on it. `--remove-missing` allows that, on purpose.
 3. **Prints a summary**, and for staging or production stops there unless you add `--yes`.
 4. **Imports the file as one SQL file** (`importStatements` in [`src/import/course-import.ts`](./src/import/course-import.ts)) through `wrangler d1 execute`.
 
 Running it again is safe. Every row is an upsert by id, so an unchanged file changes nothing, and words keep their ids, so learners' progress and votes stay. Reordering the file reorders the course. A course keeps the date it was first published; `"published": false` hides it again.
 
-**Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
+**Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Sign-up refuses `.invalid`, `.test`, `.example` and `.localhost` addresses (`EMAIL_RESERVED`, #184), so no learner can take that email first. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
 
 **Production** is `lingoblack-production` (#114). Import a course to staging first and check it there; the prototype seed never goes to production.
 
