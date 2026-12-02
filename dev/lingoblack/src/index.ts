@@ -33,11 +33,21 @@ function apiUnavailable(): Response {
   return Response.json({ error: { code: "INTERNAL_ERROR" } }, { status: 503 })
 }
 
+// The API signs in with cookies and never reads `Authorization`. On staging it
+// holds the gate's password, which the API Worker has no reason to see (#184).
+function withoutCredentials(request: Request): Request {
+  const headers = new Headers(request.headers)
+  headers.delete("Authorization")
+  return new Request(request, { headers })
+}
+
 // Without this, /api/* falls through to the SPA fallback and answers with index.html.
 function serve(request: Request, env: Env): Promise<Response> | Response {
   const { pathname } = new URL(request.url)
   if (pathname === "/api" || pathname.startsWith("/api/")) {
-    return env.API ? env.API.fetch(request) : apiUnavailable()
+    return env.API
+      ? env.API.fetch(withoutCredentials(request))
+      : apiUnavailable()
   }
   return env.ASSETS.fetch(request)
 }
