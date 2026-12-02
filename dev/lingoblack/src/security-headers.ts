@@ -46,6 +46,14 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Content-Security-Policy": CONTENT_SECURITY_POLICY,
   // frame-ancestors for browsers too old to read it.
   "X-Frame-Options": "DENY",
+  // A file is only ever the type we say, so an upload can't run as a script.
+  "X-Content-Type-Options": "nosniff",
+  // Other sites see that a visitor came from lingoblack.com, never the page.
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  // HTTPS only, for a year, on lingoblack.com and every subdomain. Browsers
+  // ignore it on plain http://localhost. No `preload`: getting off that list
+  // takes months, so it waits until the domain has run on this for a while.
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 }
 
 /** A copy of `response` with the security headers set. */

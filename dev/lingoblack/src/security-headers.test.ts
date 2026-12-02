@@ -79,6 +79,13 @@ describe("withSecurityHeaders", () => {
       CONTENT_SECURITY_POLICY
     )
     expect(secured.headers.get("X-Frame-Options")).toBe("DENY")
+    expect(secured.headers.get("X-Content-Type-Options")).toBe("nosniff")
+    expect(secured.headers.get("Referrer-Policy")).toBe(
+      "strict-origin-when-cross-origin"
+    )
+    expect(secured.headers.get("Strict-Transport-Security")).toBe(
+      "max-age=31536000; includeSubDomains"
+    )
     expect(await secured.text()).toBe("not here")
   })
 })
