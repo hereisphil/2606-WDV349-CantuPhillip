@@ -7,11 +7,12 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
-import type { AnswerOutcome } from "@workspace/core/srs/outcome"
+import { canMarkKnown, type AnswerOutcome } from "@workspace/core/srs/outcome"
 import type { StudyMode } from "@workspace/core/study/course-progress"
 import {
   sessionReducer,
   startSession,
+  type SessionEvent,
   type SessionState,
 } from "@workspace/core/study/session-reducer"
 import type { Course } from "@workspace/schemas/content/course"
@@ -256,17 +257,24 @@ function SessionWorkspace({
     promptRef.current?.focus({ preventScroll: true })
     promptRef.current?.scrollIntoView({ block: "start" })
   }, [activeMs])
-  const onResolve = (outcome: AnswerOutcome): void => {
+  // Settles the word on screen and hands focus to the next one.
+  const settle = (event: SessionEvent): void => {
     // flushSync renders the next card now so focus can move to it. Otherwise focus
-    // is lost with the dock's button and keyboard users restart from the page top.
+    // is lost with the pressed button and keyboard users restart from the page top.
     flushSync(() => {
-      dispatch({ type: "RESOLVE", outcome, now: new Date() })
+      dispatch(event)
     })
     const prompt = promptRef.current
     if (prompt !== null) {
       prompt.focus({ preventScroll: true })
       prompt.scrollIntoView({ block: "start" })
     }
+  }
+  const onResolve = (outcome: AnswerOutcome): void => {
+    settle({ type: "RESOLVE", outcome, now: new Date() })
+  }
+  const onKnow = (elapsedMs: number | null): void => {
+    settle({ type: "KNOW", elapsedMs, now: new Date() })
   }
 
   // Derive, don't store (docs/state-management.md).
@@ -371,6 +379,9 @@ function SessionWorkspace({
                     dispatch({ type: "SUBMIT", answer, elapsedMs })
                   }}
                   onReveal={onReveal}
+                  onKnow={
+                    canMarkKnown(session.queue[0].progress) ? onKnow : undefined
+                  }
                 />
               )}
             </>

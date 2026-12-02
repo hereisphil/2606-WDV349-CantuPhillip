@@ -279,6 +279,17 @@ export const studyPreviews = {
       ]
     },
   },
+  "complete-known": {
+    group: "progress",
+    description: 'Every word marked "I already know it"',
+    cards: (cards) => cards,
+    events: (cards) =>
+      cards.map((): SessionEvent => ({
+        type: "KNOW",
+        elapsedMs: null,
+        now: new Date(),
+      })),
+  },
   "one-card": {
     group: "progress",
     description: "A one-card session",
@@ -316,6 +327,22 @@ export const studyPreviews = {
     description: "Japanese kana, no grammatical gender",
     cards: () => [kana],
     languages: { learning: "ja", answer: "en" },
+  },
+  "new-word": {
+    group: "card",
+    description: 'A new word: offers "I already know it"',
+    cards: () => [casa],
+    languages: spanish,
+  },
+  "missed-word": {
+    group: "card",
+    description: 'Missed earlier this session: no "I already know it"',
+    cards: () => [casa],
+    languages: spanish,
+    events: () => [
+      ...submit("banana"),
+      { type: "RESOLVE", outcome: "missed", now: new Date() },
+    ],
   },
 
   revealed: {
