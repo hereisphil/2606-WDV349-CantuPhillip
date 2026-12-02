@@ -16,7 +16,7 @@ import {
   vi,
 } from "vitest"
 
-import { enrollments, rateLimits, userProgress } from "../db/schema"
+import { enrollments, requestCounts, userProgress } from "../db/schema"
 import {
   AUTHOR_ID,
   VIEWER_ID,
@@ -239,11 +239,10 @@ describe("guards", () => {
   it("refuses a learner past the minute's limit", async () => {
     // Stands in for 60 requests: the count the limiter would have reached.
     const key = `lingoblack|enrollment|learner:${VIEWER_ID}`
-    await api.db.insert(rateLimits).values({
-      id: key,
+    await api.db.insert(requestCounts).values({
       key,
       count: ENROLLMENT_LIMITS.perLearner.max,
-      lastRequest: Date.now(),
+      windowStart: Date.now(),
     })
 
     const res = await send("PUT", "spanish")

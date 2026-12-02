@@ -566,3 +566,34 @@ describe("language columns", () => {
     }
   })
 })
+
+describe("request_counts (#185)", () => {
+  it("takes LingoBlack's counts from rate_limits and leaves Better Auth's", () => {
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0016_"))
+    const old = new DatabaseSync(":memory:")
+    const run = (list: typeof all): void => {
+      for (const m of list) {
+        for (const statement of m.statements) old.exec(statement)
+      }
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO rate_limits (id, key, count, last_request) VALUES
+        ('a', 'lingoblack|reviews-daily|learner:usr_1', 40, 1794700000000),
+        ('b', '203.0.113.7/sign-in/email', 2, 1794700000000)`)
+
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM request_counts").all()).toEqual([
+      {
+        key: "lingoblack|reviews-daily|learner:usr_1",
+        count: 40,
+        window_start: 1794700000000,
+      },
+    ])
+    expect(old.prepare("SELECT key FROM rate_limits").all()).toEqual([
+      { key: "203.0.113.7/sign-in/email" },
+    ])
+  })
+})

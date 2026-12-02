@@ -1,7 +1,12 @@
 import { lt } from "drizzle-orm"
 
 import type { Database } from "../db/client"
-import { rateLimits, sessions, verifications } from "../db/schema"
+import {
+  rateLimits,
+  requestCounts,
+  sessions,
+  verifications,
+} from "../db/schema"
 
 /**
  * How long a rate-limit row outlives its window's start: the longest window,
@@ -21,6 +26,9 @@ export async function deleteExpiredRows(
     db
       .delete(rateLimits)
       .where(lt(rateLimits.lastRequest, now - RATE_LIMIT_ROW_MS)),
+    db
+      .delete(requestCounts)
+      .where(lt(requestCounts.windowStart, now - RATE_LIMIT_ROW_MS)),
     db.delete(sessions).where(lt(sessions.expiresAt, new Date(now))),
     db.delete(verifications).where(lt(verifications.expiresAt, new Date(now))),
   ])

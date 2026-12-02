@@ -170,6 +170,22 @@ export const rateLimits = sqliteTable("rate_limits", {
 })
 
 /**
+ * LingoBlack's own rate-limit counts (#169, #182). Apart from Better Auth's
+ * `rate_limits`, which prunes every row older than its own longest window (#185).
+ */
+export const requestCounts = sqliteTable(
+  "request_counts",
+  {
+    /** The route and who it counts: `lingoblack|reviews|learner:<id>`. */
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    /** When this key's window started, in milliseconds since 1970. */
+    windowStart: integer("window_start").notNull(),
+  },
+  (t) => [check("request_counts_count_check", sql`${t.count} > 0`)]
+)
+
+/**
  * A beta invite: one code, one account (#191). Used once `claimed_at` is set;
  * `claimed_by` goes `null` if that account is deleted. README, "Invite codes".
  */

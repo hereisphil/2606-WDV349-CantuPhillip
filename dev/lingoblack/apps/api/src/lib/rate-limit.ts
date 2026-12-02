@@ -1,8 +1,8 @@
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import type { Context, MiddlewareHandler } from "hono"
 
 import { database, type Database } from "../db/client"
-import { rateLimits } from "../db/schema"
+import { requestCounts } from "../db/schema"
 import type { AppEnv } from "../env"
 import { errorResponse } from "./errors"
 import { viewerId } from "./viewer"
@@ -15,7 +15,7 @@ export type Decision =
 
 /**
  * Counts `cost` (a request, or the reviews it saves) against `key` in D1, in one
- * statement so simultaneous requests can't slip by. Refusals count too.
+ * statement so simultaneous requests can't slip by. A refusal writes nothing.
  */
 export async function consume(
   db: Database,
@@ -24,28 +24,38 @@ export async function consume(
   now: number,
   cost = 1
 ): Promise<Decision> {
+  if (cost > max) return { allowed: false, retryAfter: windowSeconds }
   const windowMs = windowSeconds * 1000
-  // `last_request` holds when this key's window started. A finished window
-  // starts again at `cost`.
-  const windowOver = sql`${now} - ${rateLimits.lastRequest} >= ${windowMs}`
+  const { count, windowStart } = requestCounts
+  // A finished window starts again at `cost`.
+  const windowOver = sql`${now} - ${windowStart} >= ${windowMs}`
   const [row] = await db
-    .insert(rateLimits)
-    .values({ id: key, key, count: cost, lastRequest: now })
+    .insert(requestCounts)
+    .values({ key, count: cost, windowStart: now })
     .onConflictDoUpdate({
-      target: rateLimits.key,
+      target: requestCounts.key,
       set: {
-        count: sql`case when ${windowOver} then ${cost} else ${rateLimits.count} + ${cost} end`,
-        lastRequest: sql`case when ${windowOver} then ${now} else ${rateLimits.lastRequest} end`,
+        count: sql`case when ${windowOver} then ${cost} else ${count} + ${cost} end`,
+        windowStart: sql`case when ${windowOver} then ${now} else ${windowStart} end`,
       },
+      // Only while it fits: past the limit the row stays as it is.
+      setWhere: sql`${windowOver} or ${count} + ${cost} <= ${max}`,
     })
-    .returning({ count: rateLimits.count, startedAt: rateLimits.lastRequest })
+    .returning({ count })
+  if (row !== undefined) return { allowed: true }
 
-  if (row === undefined || row.count <= max) return { allowed: true }
-  const retryAfter = Math.ceil((row.startedAt + windowMs - now) / 1000)
+  // Refused. A read, not a write, says how long until the window ends.
+  const [current] = await db
+    .select({ windowStart })
+    .from(requestCounts)
+    .where(eq(requestCounts.key, key))
+  const retryAfter = Math.ceil(
+    ((current?.windowStart ?? now) + windowMs - now) / 1000
+  )
   return { allowed: false, retryAfter: Math.max(1, retryAfter) }
 }
 
-/** The `rate_limits` key for a route and one learner. */
+/** The `request_counts` key for a route and one learner. */
 export function learnerKey(route: string, userId: string): string {
   return `lingoblack|${route}|learner:${userId}`
 }
@@ -72,7 +82,7 @@ export function addressNetwork(address: string): string {
   return `${ipv6Groups(lower).slice(0, 4).join(":")}::/64`
 }
 
-/** The `rate_limits` key for a route and the network a request came from. */
+/** The `request_counts` key for a route and the network a request came from. */
 function addressKey(c: Context<AppEnv>, route: string): string {
   // Cloudflare sets this itself. Locally there is none, so one count is shared.
   const address = c.req.header("cf-connecting-ip")

@@ -7,7 +7,7 @@ import {
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
-import { rateLimits } from "../db/schema"
+import { requestCounts } from "../db/schema"
 import {
   AUTHOR_ID,
   addCourse,
@@ -134,11 +134,10 @@ describe("GET /api/catalog", () => {
   it("refuses an address past the minute's limit", async () => {
     // Stands in for 300 requests: the count the limiter would have reached.
     const key = "lingoblack|catalog|address:local"
-    await api.db.insert(rateLimits).values({
-      id: key,
+    await api.db.insert(requestCounts).values({
       key,
       count: CATALOG_LIMIT.max,
-      lastRequest: Date.now(),
+      windowStart: Date.now(),
     })
 
     const res = await api.request("/api/catalog", {}, VISITOR)
