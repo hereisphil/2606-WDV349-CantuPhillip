@@ -14,7 +14,7 @@ Update this file when a rule changes. A rule listed here should have a test or a
 | A write (`POST`, `PUT`, `PATCH`, `DELETE`) must carry the app's own `Origin`, or it answers `FORBIDDEN` | `requireSameOrigin` in `apps/api/src/lib/same-origin.ts` | `same-origin.test.ts` |
 | A JSON body must be sent as `Content-Type: application/json`. A cross-site form can only send form or plain-text bodies, so this also refuses a forged write | `isJson()` in `validate.ts` | `reviews.test.ts` |
 | Ids (course, card, mnemonic) are 1 to 64 characters | `idSchema` in `packages/schemas/src/content/id.ts` | `courses.test.ts`, `reviews.test.ts`, `course.test.ts` |
-| One `POST /api/reviews` holds at most 500 reviews, and each `reviewId` is a UUID | `submitReviewsRequestSchema` in `packages/schemas/src/srs/review.ts` | `reviews.test.ts` |
+| One `POST /api/reviews` holds at most 100 reviews (`MAX_REVIEWS_PER_REQUEST`, 500 until #182), and each `reviewId` is a UUID. The web app sends unsaved reviews 100 at a time | `submitReviewsRequestSchema` in `packages/schemas/src/srs/review.ts` | `reviews.test.ts` |
 | Time zones must be real IANA zones | `timeZoneSchema` | `courses.test.ts`, `history.test.ts` |
 | SQL is always parameterized. Routes call Drizzle, never build SQL strings | `apps/api/src/db/*` | — |
 
@@ -97,12 +97,14 @@ Measured on 2026-12-02 on the local D1 that `wrangler` runs for the tests (`getP
 - **History reads about 4 rows for every review the learner ever made**, not just the last 33 days. `studyQuarterHours` scans the whole log. So the cost of one page load grows forever with the learner's log.
 - A 500-review batch ran locally as one `batch()` of 1,001 statements. Local `workerd` isn't proof that Cloudflare takes that many, because its limit isn't published.
 
-### What one learner can do today
+### What one learner could do before #182
 
-- **On Free, one learner can stop the whole account in under a minute.** At 60 requests a minute of 500 reviews each, about 150,000 rows are written a minute. The account's 100,000 a day is gone after about 40 requests. From then until 00:00 UTC, every D1 query fails: every learner on production, staging, and the owner's other projects.
-- **Reads do it faster, with no limit at all.** A learner with 5,000 reviews reads about 20,000 rows per `GET /api/history`. 250 page loads use up the account's 5 million a day, and nothing stops a script from sending them in a few seconds.
+Written on 2026-12-02, before the caps below. The daily review budget now holds one learner to about 10,000 rows written a day, and a batch to 100 reviews. The reads are still open.
+
+- **On Free, one learner could stop the whole account in under a minute.** At 60 requests a minute of 500 reviews each, about 150,000 rows are written a minute. The account's 100,000 a day is gone after about 40 requests. From then until 00:00 UTC, every D1 query fails: every learner on production, staging, and the owner's other projects.
+- **Reads do it faster, with no limit at all** (still true). A learner with 5,000 reviews reads about 20,000 rows per `GET /api/history`. 250 page loads use up the account's 5 million a day, and nothing stops a script from sending them in a few seconds.
 - **Even honest use has a ceiling on Free.** At about 10 rows written per one-review request, the whole account fits about 10,000 reviews a day, and a long-time learner's history page alone grows toward the read allowance.
-- **On Paid, the same abuse costs money instead.** 150,000 rows a minute is about 216 million a day. The month's included 50 million is gone in under 6 hours, and every day after costs about 216 USD. At 30,000 reviews a minute (230 bytes each), a database reaches its 10 GB cap in about a day, and then writes fail for everyone on it.
+- **On Paid, the same abuse would cost money instead.** 150,000 rows a minute is about 216 million a day. The month's included 50 million is gone in under 6 hours, and every day after costs about 216 USD. At 30,000 reviews a minute (230 bytes each), a database reaches its 10 GB cap in about a day, and then writes fail for everyone on it.
 - The 500 MB Free cap is far off: it holds about 2 million reviews, and the daily write allowance would run out long before.
 
 ### What this means for the caps
@@ -110,7 +112,7 @@ Measured on 2026-12-02 on the local D1 that `wrangler` runs for the tests (`getP
 So the limits that matter are the account's daily ones on Free, not the size of a database. That is why every task in #182 is needed before sign-up opens to the public:
 
 - A per-learner daily review budget, small next to the account's allowance: **1,000 reviews a day** (chosen 2026-12-02, built). The app sends one review per request, so that is about 10,000 rows, 10% of the account's daily writes on Free, and still a long day for a heavy learner. The 5,000 a day #182 first suggested would let one learner use between a quarter and half of them. Raise it once production is on Paid.
-- `MAX_REVIEWS_PER_REQUEST` at 100: about 600 rows and 11 D1 queries, well inside Free's 50 queries a request.
+- `MAX_REVIEWS_PER_REQUEST` at 100 (built 2026-12-02): about 600 rows and 11 D1 queries, well inside Free's 50 queries a request, and one `batch()` of about 200 statements.
 - Rate limits on the read routes, and history that doesn't scan the whole log, because reads are what one learner can exhaust fastest.
 
 ## Supply chain and pipeline
