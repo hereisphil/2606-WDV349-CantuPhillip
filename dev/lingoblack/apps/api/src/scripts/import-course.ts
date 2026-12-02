@@ -145,7 +145,8 @@ const statements = importStatements(file, {
   removeMissing: options.removeMissing,
 })
 const dir = mkdtempSync(join(tmpdir(), "lingoblack-import-"))
-const sqlPath = join(dir, `${file.course.courseId}.sql`)
+// A fixed name: nothing from the file reaches a path (#185).
+const sqlPath = join(dir, "import.sql")
 try {
   writeFileSync(sqlPath, `${statements.join(";\n")};\n`)
   wrangler(options.target, ["--yes", "--file", sqlPath])
