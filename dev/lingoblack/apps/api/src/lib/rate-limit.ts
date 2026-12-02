@@ -95,10 +95,7 @@ export function limitRequests(
  * Limits a route per learner alone. Mount after `requireViewer`. One count per
  * request, half of `limitRequests`' writes, for reads the app makes often.
  */
-export function limitLearner(
-  route: string,
-  limit: Limit
-): MiddlewareHandler<AppEnv> {
+function limitLearner(route: string, limit: Limit): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const decision = await consume(
       database(c.env.DB),
