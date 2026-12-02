@@ -35,7 +35,7 @@ import { reviewsSince, type CourseReview } from "../db/reviews"
 import type { Database } from "../db/client"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
-import { limitRequests } from "../lib/rate-limit"
+import { limitReads, limitRequests } from "../lib/rate-limit"
 import { validate } from "../lib/validate"
 import { requireViewer, viewerId } from "../lib/viewer"
 
@@ -68,36 +68,42 @@ async function newWordsStartedToday(
 }
 
 // The courses the viewer added, with where they stand in each: the dashboard.
-courseRoutes.get("/", validate("query", coursesQuerySchema), async (c) => {
-  const db = database(c.env.DB)
-  const now = new Date()
-  const userId = viewerId(c)
-  const { timeZone } = c.req.valid("query")
+courseRoutes.get(
+  "/",
+  limitReads,
+  validate("query", coursesQuerySchema),
+  async (c) => {
+    const db = database(c.env.DB)
+    const now = new Date()
+    const userId = viewerId(c)
+    const { timeZone } = c.req.valid("query")
 
-  const [courses, cardCounts, progress, startedToday] = await Promise.all([
-    listAddedCourses(db, userId),
-    cardCountByCourse(db),
-    progressByCourse(db, userId),
-    newWordsStartedToday(db, userId, now, timeZone),
-  ])
+    const [courses, cardCounts, progress, startedToday] = await Promise.all([
+      listAddedCourses(db, userId),
+      cardCountByCourse(db),
+      progressByCourse(db, userId),
+      newWordsStartedToday(db, userId, now, timeZone),
+    ])
 
-  const body: CoursesResponse = {
-    courses: courses.map((course) => ({
-      ...course,
-      ...summarizeCourseProgress(
-        cardCounts.get(course.courseId) ?? 0,
-        progress.get(course.courseId) ?? [],
-        now,
-        startedToday.get(course.courseId) ?? 0
-      ),
-    })),
+    const body: CoursesResponse = {
+      courses: courses.map((course) => ({
+        ...course,
+        ...summarizeCourseProgress(
+          cardCounts.get(course.courseId) ?? 0,
+          progress.get(course.courseId) ?? [],
+          now,
+          startedToday.get(course.courseId) ?? 0
+        ),
+      })),
+    }
+    return c.json(body)
   }
-  return c.json(body)
-})
+)
 
 // One session's cards for a course: ?mode=review (default), learn or practice.
 courseRoutes.get(
   "/:courseId/study",
+  limitReads,
   validate("param", studyParamsSchema),
   validate("query", studyQuerySchema),
   async (c) => {

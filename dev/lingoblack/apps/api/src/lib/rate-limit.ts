@@ -92,6 +92,34 @@ export function limitRequests(
 }
 
 /**
+ * Limits a route per learner alone. Mount after `requireViewer`. One count per
+ * request, half of `limitRequests`' writes, for reads the app makes often.
+ */
+export function limitLearner(
+  route: string,
+  limit: Limit
+): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const decision = await consume(
+      database(c.env.DB),
+      learnerKey(route, viewerId(c)),
+      limit,
+      Date.now()
+    )
+    return refusal(c, [decision]) ?? next()
+  }
+}
+
+/**
+ * Reads of one learner's data, shared by the dashboard, history and study
+ * routes. Saving a review refetches two of them, so this is twice the review limit.
+ */
+export const READ_LIMIT: Limit = { windowSeconds: 60, max: 120 }
+
+/** Every route that reads a learner's data counts here (#182). */
+export const limitReads = limitLearner("reads", READ_LIMIT)
+
+/**
  * Limits a public route per address alone: a visitor has no learner id.
  * The same `429 RATE_LIMITED` refusal as `limitRequests`.
  */

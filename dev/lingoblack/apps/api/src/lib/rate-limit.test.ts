@@ -15,10 +15,12 @@ import {
   vi,
 } from "vitest"
 
+import { app as apiApp } from "../app"
 import { reviews as reviewLog, rateLimits, userProgress } from "../db/schema"
 import {
   AUTHOR_ID,
   VIEWER_ID,
+  addEnrollment,
   addPublishedCourse,
   addUsers,
   startTestApi,
@@ -26,7 +28,13 @@ import {
 } from "../db/test-d1"
 import type { AppEnv } from "../env"
 import { REVIEW_BUDGET, REVIEW_LIMITS } from "../routes/reviews"
-import { consume, learnerKey, limitAddress, limitRequests } from "./rate-limit"
+import {
+  READ_LIMIT,
+  consume,
+  learnerKey,
+  limitAddress,
+  limitRequests,
+} from "./rate-limit"
 
 const now = new Date("2026-11-17T12:00:00.000Z")
 const threePerTen = { windowSeconds: 10, max: 3 }
@@ -347,4 +355,131 @@ describe("POST /api/reviews", () => {
     expect((await postReview(VIEWER_ID)).status).toBe(200)
     // Over 60 real requests: slow when every package's tests run at once.
   }, 30_000)
+})
+
+describe("reading a learner's data", () => {
+  beforeEach(async () => {
+    await addUsers(api.db)
+    await addPublishedCourse(api.db, "spanish", 1)
+    await addEnrollment(api.db, "spanish")
+  })
+
+  const reads = [
+    "/api/courses",
+    "/api/history",
+    "/api/courses/spanish/study",
+  ] as const
+
+  /** Spends all but `left` of a learner's reads this minute. */
+  async function spendReads(left: number): Promise<void> {
+    await consume(
+      api.db,
+      learnerKey("reads", VIEWER_ID),
+      READ_LIMIT,
+      Date.now(),
+      READ_LIMIT.max - left
+    )
+  }
+
+  it("counts the dashboard, history and study routes together", async () => {
+    await spendReads(reads.length)
+
+    for (const path of reads) {
+      expect((await api.request(path)).status).toBe(200)
+    }
+    for (const path of reads) {
+      const refused = await api.request(path)
+      expect(refused.status).toBe(429)
+      expect(refused.headers.get("Retry-After")).toBe("60")
+      expect(apiErrorSchema.parse(await refused.json())).toEqual({
+        error: { code: "RATE_LIMITED" },
+      })
+    }
+  })
+
+  it("limits only the learner who read, until the minute is over", async () => {
+    await spendReads(0)
+
+    expect((await api.request("/api/courses")).status).toBe(429)
+    expect((await api.request("/api/courses", {}, AUTHOR_ID)).status).toBe(200)
+
+    vi.setSystemTime(now.getTime() + 60_000)
+    expect((await api.request("/api/courses")).status).toBe(200)
+  })
+
+  it("leaves room for a fast learner: each saved review refetches two reads", () => {
+    expect(READ_LIMIT.max).toBeGreaterThanOrEqual(
+      2 * REVIEW_LIMITS.perLearner.max
+    )
+  })
+})
+
+describe("every route with a learner's data", () => {
+  // Public routes count per address (the catalog) or hold no learner data.
+  const PUBLIC = /^\/api\/(?:health|auth\/|catalog(?:\/|$))/
+  // Every per-learner count the API keeps. A new one belongs here.
+  const LEARNER_COUNTS = ["reads", "reviews", "reviews-daily", "enrollment"]
+
+  const learnerRoutes = [
+    ...new Set(
+      apiApp.routes
+        .filter(({ method, path }) => method !== "ALL" && !PUBLIC.test(path))
+        .map(
+          ({ method, path }) => `${method} ${path.replace(/:\w+/g, "spanish")}`
+        )
+    ),
+  ]
+
+  beforeEach(async () => {
+    await addUsers(api.db)
+    await addPublishedCourse(api.db, "spanish", 1)
+    // Every count is spent, for this minute and this day.
+    for (const route of LEARNER_COUNTS) {
+      await consume(
+        api.db,
+        learnerKey(route, VIEWER_ID),
+        { windowSeconds: 60, max: 0 },
+        Date.now(),
+        1_000_000
+      )
+    }
+  })
+
+  it("finds the routes to check", () => {
+    // If a refactor hid the routes, the test below would pass with none.
+    expect(learnerRoutes).toEqual(
+      expect.arrayContaining([
+        "GET /api/courses",
+        "GET /api/courses/spanish/study",
+        "GET /api/history",
+        "POST /api/reviews",
+      ])
+    )
+  })
+
+  it.each(learnerRoutes)(
+    "%s answers RATE_LIMITED once the learner's limits are spent",
+    async (route) => {
+      const [method = "GET", path = ""] = route.split(" ")
+      const review: ReviewSubmission = {
+        reviewId: crypto.randomUUID(),
+        cardId: "spanish-1",
+        outcome: "got_it",
+        reviewedAt: new Date().toISOString(),
+        durationMs: 3_000,
+      }
+      const res = await api.request(
+        path,
+        method === "GET"
+          ? {}
+          : {
+              method,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reviews: [review] }),
+            }
+      )
+
+      expect(res.status).toBe(429)
+    }
+  )
 })
