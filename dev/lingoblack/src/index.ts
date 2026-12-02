@@ -1,3 +1,5 @@
+import { withSecurityHeaders } from "./security-headers"
+
 const REALM = "LingoBlack Staging"
 
 // The gate has no attempt limit, so its password must be too long to guess:
@@ -46,7 +48,7 @@ function withoutCredentials(request: Request): Request {
 }
 
 // Without this, /api/* falls through to the SPA fallback and answers with index.html.
-function serve(request: Request, env: Env): Promise<Response> | Response {
+function route(request: Request, env: Env): Promise<Response> | Response {
   const { pathname } = new URL(request.url)
   if (pathname === "/api" || pathname.startsWith("/api/")) {
     return env.API
@@ -54,6 +56,10 @@ function serve(request: Request, env: Env): Promise<Response> | Response {
       : apiUnavailable()
   }
   return env.ASSETS.fetch(request)
+}
+
+async function serve(request: Request, env: Env): Promise<Response> {
+  return withSecurityHeaders(await route(request, env))
 }
 
 export default {
