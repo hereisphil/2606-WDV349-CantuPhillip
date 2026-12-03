@@ -42,38 +42,26 @@ export function Hero(): JSX.Element {
       {/* One main action (#198): the catalog, where every sign-up starts.
           A signed-in learner's is their dashboard instead (#238). */}
       <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none">
-        {signedIn ? (
-          <Link
-            ref={ctaRef}
-            to="/dashboard"
-            className={cn(
-              buttonVariants({ variant: "cta", size: "touch-xl" }),
-              "w-full px-8 sm:w-auto sm:min-w-72"
-            )}
-          >
-            {messages.dashboard}
-            <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
-          </Link>
-        ) : (
-          // Until the session answers, the visitor's button holds its place
-          // unseen (and out of the tab order), so nothing moves when it settles.
-          <Link
-            ref={ctaRef}
-            to="/courses"
-            aria-describedby={loading ? undefined : hintId}
-            onClick={() => {
-              track({ name: "cta_clicked", properties: { location: "hero" } })
-            }}
-            className={cn(
-              buttonVariants({ variant: "cta", size: "touch-xl" }),
-              "w-full px-8 sm:w-auto sm:min-w-72",
-              loading && "invisible"
-            )}
-          >
-            {messages.browse}
-            <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
-          </Link>
-        )}
+        {/* One node for both versions, so the header keeps watching it. While
+            the session loads it holds its place unseen, so nothing jumps. */}
+        <Link
+          ref={ctaRef}
+          to={signedIn ? "/dashboard" : "/courses"}
+          aria-describedby={signedIn || loading ? undefined : hintId}
+          onClick={() => {
+            // A sign-up step; the way back to the dashboard isn't one.
+            if (signedIn) return
+            track({ name: "cta_clicked", properties: { location: "hero" } })
+          }}
+          className={cn(
+            buttonVariants({ variant: "cta", size: "touch-xl" }),
+            "w-full px-8 sm:w-auto sm:min-w-72",
+            loading && "invisible"
+          )}
+        >
+          {signedIn ? messages.dashboard : messages.browse}
+          <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
+        </Link>
         {/* Only a visitor reads the hint. The line keeps its height for
             everyone else, so the links below never jump. */}
         <p

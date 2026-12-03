@@ -61,6 +61,22 @@ test.describe("a visitor, on a phone", () => {
 })
 
 test.describe("a signed-in learner", () => {
+  test("on the home page, the header adds no amber button at any scroll (#238)", async ({
+    page,
+  }) => {
+    const headerAmber = page
+      .locator("header")
+      .getByRole("link", { name: /^(Browse courses|Go to your dashboard)$/ })
+    await page.goto("/", { waitUntil: "networkidle" })
+    await expect(
+      page.getByRole("link", { name: "Go to your dashboard" })
+    ).toBeInViewport()
+    await expect(headerAmber).toHaveCount(0)
+
+    await page.locator("#features").scrollIntoViewIfNeeded()
+    await expect(headerAmber).toHaveCount(0)
+  })
+
   test("never sees it: the account menu is there instead", async ({ page }) => {
     await page.goto("/about", { waitUntil: "networkidle" })
     await expect(
