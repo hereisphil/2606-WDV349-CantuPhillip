@@ -8,9 +8,9 @@ import { expect, test } from "./api"
 const study = "/study/spanish-core-1000?mode=learn"
 const WORDS = 5
 
-/** Space reveals the word on screen; a digit picks a dock choice by position. */
+/** Reveal shows the word on screen; a digit picks a dock choice by position. */
 async function revealAndPick(page: Page, key: string): Promise<void> {
-  await page.keyboard.press("Space")
+  await page.getByRole("button", { name: "Reveal answer" }).click()
   await expect(
     page.getByRole("group", { name: "Did you know it?" })
   ).toBeVisible()
@@ -84,9 +84,12 @@ test.describe("study session summary", () => {
     await page.goto(`${study}&preview=complete`, { waitUntil: "networkidle" })
     await page.getByRole("button", { name: "Study these words again" }).click()
 
-    const prompt = page.getByRole("region", { name: "Learn new words" })
-    await expect(prompt).toBeFocused()
-    await expect(prompt).toContainText("gato")
+    await expect(
+      page.getByRole("textbox", { name: "Your answer" })
+    ).toBeFocused()
+    await expect(
+      page.getByRole("region", { name: "Learn new words" })
+    ).toContainText("gato")
     await expect(page.getByText("5 words left")).toBeVisible()
   })
 })

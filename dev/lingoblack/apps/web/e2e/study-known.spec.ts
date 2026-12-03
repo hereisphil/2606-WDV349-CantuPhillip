@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "./api"
 
 /**
@@ -9,6 +9,11 @@ const study = "/study/spanish-core-1000?mode=learn"
 
 function knownButton(page: Page): ReturnType<Page["getByRole"]> {
   return page.getByRole("button", { name: "I already know it" })
+}
+
+/** Where the learner types. It takes focus whenever a typing card appears (#239). */
+function answerField(page: Page): Locator {
+  return page.getByRole("textbox", { name: "Your answer" })
 }
 
 /** The prompt card, named by the session kind in its corner. */
@@ -28,7 +33,7 @@ test.describe("I already know it", () => {
 
     await knownButton(page).click()
 
-    await expect(prompt(page)).toBeFocused()
+    await expect(answerField(page)).toBeFocused()
     await expect(prompt(page)).not.toContainText("gato")
     await expect(page.getByText("4 words left")).toBeVisible()
     await expect.poll(() => sentReviews.length).toBe(1)
@@ -45,7 +50,7 @@ test.describe("I already know it", () => {
     await expect(knownButton(page)).toBeFocused()
     await page.keyboard.press("Enter")
 
-    await expect(prompt(page)).toBeFocused()
+    await expect(answerField(page)).toBeFocused()
     await expect(page.getByText("4 words left")).toBeVisible()
   })
 

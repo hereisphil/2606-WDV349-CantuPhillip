@@ -3,7 +3,7 @@ import { expect, test } from "./api"
 
 /**
  * The Session Outcome Dock (#51): Enter picks the default, 1 to 4 pick by
- * position, and focus moves to the next word.
+ * position, and focus moves to the next word's answer field.
  */
 const study = "/study/spanish-core-1000?mode=learn"
 
@@ -26,6 +26,11 @@ async function expectChoices(group: Locator, names: string[]): Promise<void> {
   }
 }
 
+/** Where the learner types. It takes focus whenever a typing card appears (#239). */
+function answerField(page: Page): Locator {
+  return page.getByRole("textbox", { name: "Your answer" })
+}
+
 /** The prompt card, named by the session kind in its corner. */
 function prompt(page: Page): Locator {
   return page.getByRole("region", { name: "Learn new words" })
@@ -35,7 +40,7 @@ test.describe("study session outcome dock", () => {
   // Keyboard flows; the phone project adds nothing here.
   test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
 
-  test("Enter confirms a correct answer and moves focus to the next word", async ({
+  test("Enter confirms a correct answer and moves focus to the next word's answer", async ({
     page,
   }) => {
     await page.goto(study, { waitUntil: "networkidle" })
@@ -47,7 +52,7 @@ test.describe("study session outcome dock", () => {
 
     await page.keyboard.press("Enter")
     await expect(choices).toBeHidden()
-    await expect(prompt(page)).toBeFocused()
+    await expect(answerField(page)).toBeFocused()
     await expect(prompt(page)).not.toContainText("gato")
     await expect(page.getByText("4 words left")).toBeVisible()
   })
@@ -98,6 +103,16 @@ test.describe("study session outcome dock", () => {
     await expect(page.getByRole("heading", { name: "All done!" })).toBeVisible()
   })
 
+  test("A missed word that comes back opens with its answer field focused", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=missed-word`, {
+      waitUntil: "networkidle",
+    })
+    await expect(answerField(page)).toBeFocused()
+    await expect(prompt(page)).toContainText("casa")
+  })
+
   test("A wrong answer comes back later in the session", async ({ page }) => {
     await page.goto(study, { waitUntil: "networkidle" })
     await page.getByRole("textbox").fill("banana")
@@ -110,7 +125,7 @@ test.describe("study session outcome dock", () => {
     await choices.getByRole("button", { name: "Continue" }).click()
 
     // Not finished: the count stays, and another word comes first.
-    await expect(prompt(page)).toBeFocused()
+    await expect(answerField(page)).toBeFocused()
     await expect(prompt(page)).not.toContainText("gato")
     await expect(page.getByText("5 words left")).toBeVisible()
   })
@@ -130,7 +145,7 @@ test.describe("study session outcome dock", () => {
     ])
 
     await page.keyboard.press("3")
-    await expect(prompt(page)).toBeFocused()
+    await expect(answerField(page)).toBeFocused()
     await expect(page.getByText("4 words left")).toBeVisible()
   })
 
@@ -148,7 +163,7 @@ test.describe("study session outcome dock", () => {
 
     // A miss comes back this session: the count stays, and another word comes first.
     await page.keyboard.press("Enter")
-    await expect(prompt(page)).toBeFocused()
+    await expect(answerField(page)).toBeFocused()
     await expect(prompt(page)).not.toContainText("gato")
     await expect(page.getByText("5 words left")).toBeVisible()
   })

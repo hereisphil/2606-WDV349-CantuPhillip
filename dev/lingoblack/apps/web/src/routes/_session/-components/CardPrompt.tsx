@@ -5,6 +5,7 @@ import { Spinner } from "@workspace/ui/components/spinner"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 import { canPronounce, pronounce } from "./pronunciation"
+import { promptIds } from "./prompt-ids"
 import type { StudyMode } from "@workspace/core/study/course-progress"
 import type { StudyCard } from "./study-cards"
 
@@ -86,7 +87,10 @@ export function CardPrompt({
       </p>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         {revealed ? null : (
-          <p className="text-base text-muted-foreground">
+          <p
+            id={promptIds.instruction}
+            className="text-base text-muted-foreground"
+          >
             {format(messages.instruction, {
               language: languageName(answerLanguage),
             })}
@@ -94,6 +98,7 @@ export function CardPrompt({
         )}
         {/* `lang` so screen readers and speech pick the right voice for the term. */}
         <p
+          id={promptIds.term}
           lang={learningLanguage}
           className="font-heading text-4xl font-bold tracking-tight text-balance break-words sm:text-6xl"
         >

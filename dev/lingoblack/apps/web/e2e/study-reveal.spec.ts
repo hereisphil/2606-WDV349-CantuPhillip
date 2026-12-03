@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test"
 import { expect, test } from "./api"
 
 /**
- * After Reveal or Submit, the word and meaning sit clear of the header and dock.
- * A plain `focus()` once scrolled phones past the meaning.
+ * A card opens with the cursor in its answer field (#239). After Reveal or Submit, the word
+ * and meaning sit clear of the header and dock: a plain `focus()` once scrolled phones past it.
  */
 const path = "/study/spanish-core-1000?mode=learn"
 
@@ -66,15 +66,24 @@ test.describe("study session reveal", () => {
       await expectWordAndMeaningInView(page)
     })
 
-    test(`Space to reveal after scrolling down at ${width}x${height}`, async ({
+    test(`The answer field takes focus with the term in view at ${width}x${height}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height })
       await page.goto(path, { waitUntil: "networkidle" })
-      await page.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight)
-      })
-      await page.keyboard.press("Space")
+      const field = page.getByRole("textbox", { name: "Your answer" })
+      await expect(field).toBeFocused()
+      // Read with the question and the term, so focus landing here skips neither.
+      await expect(field).toHaveAccessibleDescription(
+        /What does this mean in English\?\s*gato/
+      )
+      await expect(
+        page.locator("main p", { hasText: /^gato$/ })
+      ).toBeInViewport()
+
+      // Typing needs no click first.
+      await page.keyboard.type("cat")
+      await page.keyboard.press("Enter")
       await expectWordAndMeaningInView(page)
     })
   }

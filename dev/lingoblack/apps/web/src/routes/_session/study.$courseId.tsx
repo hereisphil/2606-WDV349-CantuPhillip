@@ -254,8 +254,7 @@ function SessionWorkspace({
     flushSync(() => {
       dispatch({ type: "RESTART" })
     })
-    promptRef.current?.focus({ preventScroll: true })
-    promptRef.current?.scrollIntoView({ block: "start" })
+    focusPrompt(promptRef.current)
   }, [activeMs])
   // Settles the word on screen and hands focus to the next one.
   const settle = (event: SessionEvent): void => {
@@ -264,11 +263,7 @@ function SessionWorkspace({
     flushSync(() => {
       dispatch(event)
     })
-    const prompt = promptRef.current
-    if (prompt !== null) {
-      prompt.focus({ preventScroll: true })
-      prompt.scrollIntoView({ block: "start" })
-    }
+    focusPrompt(promptRef.current)
   }
   const onResolve = (outcome: AnswerOutcome): void => {
     settle({ type: "RESOLVE", outcome, now: new Date() })
@@ -401,6 +396,18 @@ function SessionWorkspace({
       ) : null}
     </>
   )
+}
+
+/**
+ * Brings the next card's term into view. A typing card's answer field took
+ * focus as it mounted (`AnswerForm`); any other card's prompt takes it here.
+ */
+function focusPrompt(prompt: HTMLElement | null): void {
+  if (prompt === null) return
+  if (!(document.activeElement instanceof HTMLInputElement)) {
+    prompt.focus({ preventScroll: true })
+  }
+  prompt.scrollIntoView({ block: "start" })
 }
 
 function EmptyState({
