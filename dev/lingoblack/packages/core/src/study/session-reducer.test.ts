@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createProgress } from "../srs/progress"
+import type { Exercise } from "./exercise"
 import {
   LEARN_BATCH_SIZE,
   sessionCounts,
@@ -15,8 +16,19 @@ type TestCard = SessionCard & { readonly prompt: string }
 
 const now = new Date("2026-11-10T15:00:00.000Z")
 
-function card(id: string, prompt: string, answer: string): TestCard {
-  return { progress: createProgress(id, now), answers: [answer], prompt }
+function card(
+  id: string,
+  prompt: string,
+  answer: string,
+  exercise: Exercise = "meaning-typed"
+): TestCard {
+  return {
+    progress: createProgress(id, now),
+    exercise,
+    term: prompt,
+    answers: [answer],
+    prompt,
+  }
 }
 
 const cat = card("card_cat", "cat", "gato")
@@ -31,6 +43,10 @@ const submit = (
   elapsedMs,
 })
 const reveal: SessionEvent = { type: "REVEAL", elapsedMs: 2_000 }
+const flip = (elapsedMs: number | null = 4_000): SessionEvent => ({
+  type: "FLIP",
+  elapsedMs,
+})
 const know = (elapsedMs: number | null = 1_500): SessionEvent => ({
   type: "KNOW",
   elapsedMs,
@@ -172,11 +188,100 @@ describe("prompt", () => {
   })
 
   it.each([
+    ["FLIP", flip()],
     ["NEXT", next],
     ["RESOLVE", resolve("got_it")],
     ["RESTART", restart],
-  ])("ignores %s", (_, event) => {
+  ])("ignores %s on a typed card", (_, event) => {
     expect(sessionReducer(prompt, event)).toBe(prompt)
+  })
+})
+
+describe("exercises", () => {
+  const listening = card("card_cat", "gato", "cat", "listening-flip")
+  const picture = card("card_dog", "perro", "dog", "picture-flip")
+  const production = card("card_house", "casa", "house", "term-typed")
+  const flipping = startSession([listening, picture])
+
+  it("SUBMIT on a term-typed card checks the word, not its meaning", () => {
+    const typed = startSession([production])
+    expect(run(typed, submit("csa"))).toMatchObject({
+      status: "answered",
+      evaluation: { verdict: "near", matched: "casa" },
+    })
+    expect(run(typed, submit("house"))).toMatchObject({
+      evaluation: { verdict: "wrong" },
+    })
+  })
+
+  it("FLIP shows a flip card's answer with nothing to evaluate", () => {
+    expect(run(flipping, flip(4_000))).toEqual({
+      status: "answered",
+      queue: [listening, picture],
+      finished: [],
+      reviews: [],
+      upcoming: [],
+      answer: null,
+      evaluation: null,
+      elapsedMs: 4_000,
+    })
+  })
+
+  it("FLIP caps the response time and drops a broken one", () => {
+    expect(run(flipping, flip(5 * 60 * 1000))).toMatchObject({
+      elapsedMs: 30_000,
+    })
+    expect(run(flipping, flip(Number.NaN))).toMatchObject({ elapsedMs: null })
+  })
+
+  it("a flipped card takes any outcome the learner picks", () => {
+    for (const outcome of ["missed", "tough", "got_it", "easy"] as const) {
+      expect(run(flipping, flip(), resolve(outcome)).status).toBe("prompt")
+    }
+  })
+
+  it("a missed flip card comes back as the same exercise", () => {
+    const afterMiss = run(flipping, flip(), resolve("missed"))
+    if (afterMiss.status !== "prompt") throw new Error("expected prompt")
+    expect(afterMiss.queue.map((c) => c.exercise)).toEqual([
+      "picture-flip",
+      "listening-flip",
+    ])
+  })
+
+  it("a session can mix exercises", () => {
+    const mixed = startSession([cat, listening, production])
+    const end = run(
+      mixed,
+      submit("gato"),
+      resolve("got_it"),
+      flip(),
+      resolve("tough"),
+      submit("casa"),
+      resolve("easy")
+    )
+    expect(end.status).toBe("complete")
+    if (end.status !== "complete") return
+    expect(end.reviews.map((r) => r.outcome)).toEqual([
+      "got_it",
+      "tough",
+      "easy",
+    ])
+  })
+
+  it.each([
+    ["SUBMIT", submit("cat")],
+    ["REVEAL", reveal],
+    ["NEXT", next],
+    ["RESOLVE", resolve("got_it")],
+    ["RESTART", restart],
+  ])("ignores %s on a flip card", (_, event) => {
+    expect(sessionReducer(flipping, event)).toBe(flipping)
+  })
+
+  it("ignores FLIP once a flip card is answered", () => {
+    const flipped = run(flipping, flip())
+    expect(sessionReducer(flipped, flip())).toBe(flipped)
   })
 })
 
@@ -259,6 +364,7 @@ describe("answered", () => {
   it.each([
     ["SUBMIT", submit("gato")],
     ["REVEAL", reveal],
+    ["FLIP", flip()],
     ["KNOW", know()],
     ["NEXT", next],
     ["RESTART", restart],
@@ -278,6 +384,7 @@ describe("complete", () => {
   it.each([
     ["SUBMIT", submit("gato")],
     ["REVEAL", reveal],
+    ["FLIP", flip()],
     ["KNOW", know()],
     ["NEXT", next],
     ["RESOLVE", resolve("got_it")],
@@ -438,6 +545,7 @@ describe("meet", () => {
   it.each([
     ["SUBMIT", submit("1")],
     ["REVEAL", reveal],
+    ["FLIP", flip()],
     ["RESOLVE", resolve("got_it")],
     ["RESTART", restart],
   ])("ignores %s", (_, event) => {

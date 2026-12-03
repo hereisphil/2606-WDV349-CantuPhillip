@@ -36,7 +36,9 @@ import { SessionHeader } from "./-components/SessionHeader"
 import { SessionSummary } from "./-components/SessionSummary"
 import { useActiveTime } from "./-components/use-active-time"
 import {
+  withExercises,
   withNewProgress,
+  type ProgressCard,
   type SessionStudyCard,
 } from "./-components/study-cards"
 import {
@@ -176,7 +178,7 @@ function StudySession(): JSX.Element {
 type SessionWorkspaceProps = {
   course: Course
   /** The session's cards from the API, in order, each with its progress. */
-  cards: readonly SessionStudyCard[]
+  cards: readonly ProgressCard[]
   mode: StudyMode
   preview: StudyPreviewName | undefined
 }
@@ -205,10 +207,11 @@ function initialSession({
 >): SessionState<SessionStudyCard> {
   const seeded = previewOf(preview)
   const previewCards = seeded?.cards?.(cards)
-  const start =
+  const start = withExercises(
     previewCards === undefined
       ? cards
       : withNewProgress(previewCards, new Date())
+  )
   const learn =
     seeded?.learn === true || (mode === "learn" && seeded?.cards === undefined)
   const first = learn

@@ -1,4 +1,5 @@
 import { createProgress } from "@workspace/core/srs/progress"
+import type { Exercise } from "@workspace/core/study/exercise"
 import type { StudyCardData } from "@workspace/schemas/api/study"
 import type { Card } from "@workspace/schemas/content/card"
 
@@ -14,11 +15,21 @@ export type {
 /** A card's content, as the study screens use it. */
 export type StudyCard = Card
 
+/** A card with the viewer's progress on it, as the API sends it. */
+export type ProgressCard = StudyCardData
+
 /**
- * A card with the viewer's progress on it: what the API sends, and what
- * `@workspace/core`'s session reducer schedules.
+ * A card in a study session: what `@workspace/core`'s session reducer
+ * schedules, tested by its `exercise` (#245).
  */
-export type SessionStudyCard = StudyCardData
+export type SessionStudyCard = ProgressCard & { readonly exercise: Exercise }
+
+/** Gives each card the exercise it is tested by this session. */
+export function withExercises(
+  cards: readonly ProgressCard[]
+): SessionStudyCard[] {
+  return cards.map((card) => ({ ...card, exercise: "meaning-typed" }))
+}
 
 /**
  * Gives cards with no progress a brand-new one. Only dev previews need it:
@@ -27,7 +38,7 @@ export type SessionStudyCard = StudyCardData
 export function withNewProgress(
   cards: readonly StudyCard[],
   now: Date
-): SessionStudyCard[] {
+): ProgressCard[] {
   return cards.map((card) => ({
     ...card,
     progress: createProgress(card.cardId, now),
