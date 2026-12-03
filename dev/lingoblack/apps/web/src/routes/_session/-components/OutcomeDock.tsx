@@ -27,7 +27,7 @@ type OutcomeLabels = Readonly<Partial<Record<AnswerOutcome, string>>>
  * What opened the dock: a typed answer the Evaluator checked, a reveal without
  * typing (`evaluation: null`), or a flip card turned over (#245).
  */
-export type Attempt =
+type Attempt =
   | { readonly kind: "typed"; readonly evaluation: Evaluation | null }
   | {
       readonly kind: "flip"
