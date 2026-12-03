@@ -146,21 +146,33 @@ function wait(ms: number): Promise<void> {
   })
 }
 
+type PronounceButtonProps = {
+  text: string
+  /** BCP 47 tag of `text`. */
+  lang: string
+  /** The listening card's (#246): the card's one big control. */
+  large?: boolean
+  /** Its accessible name, when not "Play pronunciation". */
+  label?: string
+  /** Called on each press that plays. */
+  onPlay?: () => void
+}
+
 /**
  * Plays the term. The speaker icon turns into a spinner until the audio
  * starts, for at least {@link MIN_LOADING_MS}.
  */
-function PronounceButton({
+export function PronounceButton({
   text,
   lang,
-}: {
-  text: string
-  /** BCP 47 tag of `text`. */
-  lang: string
-}): JSX.Element {
+  large = false,
+  label = messages.pronounce,
+  onPlay,
+}: PronounceButtonProps): JSX.Element {
   const [isStarting, setIsStarting] = useState(false)
 
   async function play(): Promise<void> {
+    onPlay?.()
     setIsStarting(true)
     await Promise.all([pronounce(text, lang), wait(MIN_LOADING_MS)])
     setIsStarting(false)
@@ -170,8 +182,8 @@ function PronounceButton({
     <Button
       variant="secondary"
       size="icon-touch"
-      className="rounded-full"
-      aria-label={messages.pronounce}
+      className={cn("rounded-full", large && "size-24 shadow-sm sm:size-28")}
+      aria-label={label}
       // Not `disabled`: that would drop keyboard focus mid-press. Repeat presses are ignored instead.
       aria-busy={isStarting}
       onClick={() => {
@@ -186,9 +198,12 @@ function PronounceButton({
         className="flex animate-in duration-200 zoom-in-75 fade-in motion-reduce:animate-none"
       >
         {isStarting ? (
-          <Spinner className="size-5" />
+          <Spinner className={large ? "size-10" : "size-5"} />
         ) : (
-          <Volume2 aria-hidden="true" className="size-5" />
+          <Volume2
+            aria-hidden="true"
+            className={large ? "size-10" : "size-5"}
+          />
         )}
       </span>
     </Button>

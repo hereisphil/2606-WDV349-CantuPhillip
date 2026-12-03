@@ -1,3 +1,4 @@
+import type { Exercise } from "@workspace/core/study/exercise"
 import type { SessionEvent } from "@workspace/core/study/session-reducer"
 import type { Mnemonic, StudyCard } from "./study-cards"
 
@@ -24,6 +25,8 @@ export type StudyPreview = {
   cards?: (seeded: readonly StudyCard[]) => readonly StudyCard[]
   /** Set with `cards` that bring their own content, so `lang` stays right on any course. */
   languages?: { learning: string; answer: string }
+  /** Tests every card this way, whatever `pickExercise` would pick (#245). */
+  exercise?: Exercise
   /** Meets the cards before testing them, as a learn session does (#241). Practice keeps their order. */
   // Without it, a preview's own cards are tested straight away.
   learn?: true
@@ -42,6 +45,7 @@ export const studyPreviewGroups = {
   meet: "Meet",
   card: "Card",
   answer: "Answer",
+  listening: "Listening",
   mnemonic: "Mnemonic",
   errors: "Errors",
 } as const
@@ -423,6 +427,15 @@ export const studyPreviews = {
     cards: () => [longContent],
     languages: spanish,
     events: () => submit("where is the nearest bathroom please"),
+  },
+
+  // A listening card (#246) plays the word and shows none of it until it's flipped.
+  listening: {
+    group: "listening",
+    description: "Hear the word, no text from it: a big play button",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    exercise: "listening-flip",
   },
 
   "mnemonic-image": {

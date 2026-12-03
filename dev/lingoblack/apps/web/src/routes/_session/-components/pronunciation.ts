@@ -47,13 +47,21 @@ function mayPlaySound(): boolean {
   return navigator.userActivation?.hasBeenActive ?? true
 }
 
-/** Speaks `text` unasked, if allowed. Returns how to stop it, for when the card changes or the session ends. */
-export function pronounceUnasked(text: string, lang: string): () => void {
+/**
+ * Speaks `text` unasked, if allowed, and calls `onPlay` as it starts trying. Returns how to stop it, for when the
+ * card changes or the session ends.
+ */
+export function pronounceUnasked(
+  text: string,
+  lang: string,
+  onPlay?: () => void
+): () => void {
   if (!PRONOUNCE_ON_APPEAR || !canPronounce || !mayPlaySound()) {
     return () => {}
   }
   // A tick late, so a card that's gone at once (React's development double mount) never starts.
   const timer = window.setTimeout(() => {
+    onPlay?.()
     void pronounce(text, lang)
   }, 0)
   return () => {

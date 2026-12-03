@@ -27,6 +27,7 @@ import { track } from "@/lib/analytics"
 import { sessionQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { CardPrompt } from "./-components/CardPrompt"
+import { ListeningCard } from "./-components/ListeningCard"
 import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
@@ -207,11 +208,16 @@ function initialSession({
 >): SessionState<SessionStudyCard> {
   const seeded = previewOf(preview)
   const previewCards = seeded?.cards?.(cards)
-  const start = withExercises(
+  const exercised = withExercises(
     previewCards === undefined
       ? cards
       : withNewProgress(previewCards, new Date())
   )
+  const exercise = seeded?.exercise
+  const start =
+    exercise === undefined
+      ? exercised
+      : exercised.map((card) => ({ ...card, exercise }))
   const learn =
     seeded?.learn === true || (mode === "learn" && seeded?.cards === undefined)
   const first = learn
@@ -294,6 +300,12 @@ function SessionWorkspace({
     settle({ type: "NEXT" })
   }
 
+  // Meeting and practicing the same word are two appearances, as is a missed word coming back.
+  const appearance =
+    session.status === "complete"
+      ? "complete"
+      : `${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`
+
   // Derive, don't store (docs/state-management.md).
   const counts = sessionCounts(session)
   const derived: SessionView = {
@@ -364,6 +376,17 @@ function SessionWorkspace({
               learningLanguage={learningLanguage}
               onRestart={onRestart}
             />
+          ) : session.status === "prompt" &&
+            session.queue[0].exercise === "listening-flip" ? (
+            <ListeningCard
+              // Keyed so each appearance starts its own clock.
+              key={appearance}
+              ref={promptRef}
+              card={session.queue[0]}
+              mode={mode}
+              learningLanguage={learningLanguage}
+              appearance={appearance}
+            />
           ) : (
             <>
               <CardPrompt
@@ -373,8 +396,7 @@ function SessionWorkspace({
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
                 revealed={session.status !== "prompt"}
-                // Meeting and practicing the same word are two appearances, as is a missed word coming back.
-                appearance={`${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`}
+                appearance={appearance}
                 meet={
                   session.status === "meet"
                     ? {
