@@ -48,6 +48,8 @@ type CardPromptProps = {
   appearance: string
   /** A new word being met, not tested: where it is in its batch. */
   meet?: { current: number; total: number } | undefined
+  /** Off for a flipped listening card (#246): the learner just heard it, and the button stays. */
+  playsOnAppear?: boolean
   /** The study session moves focus here when a new word comes up. */
   ref?: Ref<HTMLElement>
 }
@@ -64,14 +66,16 @@ export function CardPrompt({
   revealed,
   appearance,
   meet,
+  playsOnAppear = true,
   ref,
 }: CardPromptProps): JSX.Element {
   const { format, languageName } = useFormatters()
   // Hearing the word each time it comes up is how the sound sticks. The term is in the learning
   // language, so the sound gives nothing away; a card showing the answer side first (#247) waits for it.
   useEffect(
-    () => pronounceUnasked(card.term, learningLanguage),
-    [card.term, learningLanguage, appearance]
+    () =>
+      playsOnAppear ? pronounceUnasked(card.term, learningLanguage) : undefined,
+    [card.term, learningLanguage, appearance, playsOnAppear]
   )
   const partOfSpeech = messages.partOfSpeech[card.partOfSpeech]
   const grammar =

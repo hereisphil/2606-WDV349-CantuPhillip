@@ -386,6 +386,9 @@ function SessionWorkspace({
               mode={mode}
               learningLanguage={learningLanguage}
               appearance={appearance}
+              onFlip={(elapsedMs) => {
+                dispatch({ type: "FLIP", elapsedMs })
+              }}
             />
           ) : (
             <>
@@ -396,6 +399,7 @@ function SessionWorkspace({
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
                 revealed={session.status !== "prompt"}
+                playsOnAppear={session.queue[0].exercise !== "listening-flip"}
                 appearance={appearance}
                 meet={
                   session.status === "meet"

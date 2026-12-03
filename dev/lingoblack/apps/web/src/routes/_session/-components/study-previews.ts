@@ -437,6 +437,15 @@ export const studyPreviews = {
     languages: spanish,
     exercise: "listening-flip",
   },
+  "listening-flipped": {
+    group: "listening",
+    description:
+      "Flipped: the word, meaning, example and mnemonic, then rate in the dock",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    exercise: "listening-flip",
+    events: () => [{ type: "FLIP", elapsedMs: null }],
+  },
 
   "mnemonic-image": {
     group: "mnemonic",
