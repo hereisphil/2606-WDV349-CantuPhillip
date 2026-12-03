@@ -52,6 +52,7 @@ import {
 } from "./-components/study-previews"
 import { StudyPreviewSwitcher } from "./-components/StudyPreviewSwitcher"
 import { useSaveReviews } from "./-components/use-save-reviews"
+import { voicesReady } from "./-components/voices"
 
 type StudySearch = {
   mode: StudyMode
@@ -114,6 +115,8 @@ export const Route = createFileRoute("/_session/study/$courseId")({
   staleTime: 0,
   gcTime: 0,
   loader: async ({ context, params, deps: { preview, ...deps } }) => {
+    // Listening cards need to know the browser's voices before the session picks exercises (#246).
+    const voices = voicesReady()
     // Signed out, a dev preview studies a fixture course instead of the API.
     if (
       (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
@@ -130,9 +133,13 @@ export const Route = createFileRoute("/_session/study/$courseId")({
       }
     }
     try {
-      return await context.queryClient.fetchQuery(
-        studySessionQuery({ courseId: params.courseId, ...deps })
-      )
+      const [session] = await Promise.all([
+        context.queryClient.fetchQuery(
+          studySessionQuery({ courseId: params.courseId, ...deps })
+        ),
+        voices,
+      ])
+      return session
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
         throw notFound()
