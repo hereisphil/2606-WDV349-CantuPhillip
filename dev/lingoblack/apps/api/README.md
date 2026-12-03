@@ -83,6 +83,7 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `GET /api/catalog/:courseId`               | One published course's overview, with a few sample words. Public                 | `@workspace/schemas/api/catalog`                  |
 | `POST /api/reviews`                        | Saves reviews; answers each card's new progress                                  | `@workspace/schemas/srs/review`                   |
 | `GET /api/history`                         | The viewer's week, days of study, retention and new words this month             | `@workspace/schemas/api/history`                  |
+| `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)       | `@workspace/schemas/api/feedback`                 |
 | `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                       | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
 
 `/api/health` is a liveness check: the Worker is up and routing. It does not touch the database.
@@ -279,6 +280,26 @@ Each review saves three things together: the card's new state in `user_progress`
 - **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
+
+### `POST /api/feedback`
+
+```json
+{
+  "message": "Why did that count as wrong?",
+  "mood": "unhappy",
+  "page": "/study/spanish-starter",
+  "courseId": "spanish-starter",
+  "cardId": "es-gato"
+}
+```
+
+It answers `201` with the note's id: `{ "id": "…" }`. The **Send feedback** dialog in the app sends it (#243).
+
+- **Signed in only.** The sender is the session's learner, never a field in the body.
+- **`message`** is trimmed, then 1 to 2,000 characters. **`mood`** is `unhappy`, `okay`, `happy` or `null` ("How's it going?" skipped).
+- **`page`** is the path the tester was on. In a study session, `courseId` and `cardId` name the course and the word on screen, so a note about a word says which word. Both are `null` elsewhere.
+- **Stamped by the server's clock**, like reviews.
+- A body the schema refuses answers `INVALID_REQUEST` and saves nothing.
 
 ### `/api/auth/*`: sign-in (#108)
 
