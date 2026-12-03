@@ -87,4 +87,27 @@ test.describe("study session reveal", () => {
       await expectWordAndMeaningInView(page)
     })
   }
+
+  test("Space types a space and never reveals the answer", async ({ page }) => {
+    await page.goto(path, { waitUntil: "networkidle" })
+    const field = page.getByRole("textbox", { name: "Your answer" })
+    await page.keyboard.type("el gato")
+    await expect(field).toHaveValue("el gato")
+
+    // Not from the page either: Reveal answer is a button, one Tab away.
+    await page.locator("header").click()
+    await page.keyboard.press("Space")
+    await expect(page.getByRole("region", { name: "Answer" })).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).not.toHaveAttribute("aria-keyshortcuts")
+
+    await field.focus()
+    await page.keyboard.press("Tab")
+    await expect(page.getByRole("button", { name: "Submit" })).toBeFocused()
+    await page.keyboard.press("Tab")
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).toBeFocused()
+  })
 })
