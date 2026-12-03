@@ -4,6 +4,7 @@ import { previewNames } from "../src/routes/_app/-components/dashboard-previews"
 import { catalogPreviewNames } from "../src/routes/_catalog/-components/catalog-previews"
 import { overviewPreviewNames } from "../src/routes/_catalog/-components/overview-previews"
 import { studyPreviewNames } from "../src/routes/_session/-components/study-previews"
+import { DASHBOARD, openFeedback, SESSION } from "./feedback"
 
 /**
  * Design floors lint can't see (.cursor/rules/ui-design.mdc), measured on
@@ -166,4 +167,14 @@ test.describe("design floors", () => {
       .click()
     await expectFloors(page)
   })
+
+  // A dialog is no route of its own (#243).
+  for (const path of [DASHBOARD, SESSION]) {
+    test(`${path} with Send feedback open`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "networkidle" })
+      const dialog = await openFeedback(page)
+      await dialog.getByText("Okay", { exact: true }).click()
+      await expectFloors(page)
+    })
+  }
 })

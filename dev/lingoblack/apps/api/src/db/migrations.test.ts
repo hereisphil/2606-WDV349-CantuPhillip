@@ -597,3 +597,34 @@ describe("request_counts (#185)", () => {
     ])
   })
 })
+
+describe("feedback (#243)", () => {
+  const note = (message: string, mood = "null"): string => `
+    INSERT INTO feedback (id, user_id, message, mood, page)
+    VALUES ('fb_${message.length}', 'usr_prototype_01', '${message}', ${mood}, '/dashboard')`
+
+  it("keeps a note with or without a mood", () => {
+    db.exec(note("Love it", "'happy'"))
+    db.exec(note("Hi"))
+
+    expect(count("feedback")).toBe(2)
+  })
+
+  it("refuses an empty message and one over 2,000 characters", () => {
+    expect(() => db.exec(note(""))).toThrow(/feedback_message_check/)
+    expect(() => db.exec(note("x".repeat(2_001)))).toThrow(
+      /feedback_message_check/
+    )
+  })
+
+  it("refuses a mood the schema does not know", () => {
+    expect(() => db.exec(note("Hm", "'angry'"))).toThrow(/feedback_mood_check/)
+  })
+
+  it("goes with the learner", () => {
+    db.exec(note("Hi"))
+    db.exec("DELETE FROM users")
+
+    expect(count("feedback")).toBe(0)
+  })
+})
