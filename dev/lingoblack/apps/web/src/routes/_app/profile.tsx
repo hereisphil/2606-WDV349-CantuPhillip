@@ -6,6 +6,7 @@ import { useViewer } from "@/components/session-provider"
 import { useFormatters } from "@/lib/formatters"
 import type { ViewerPlan } from "@/lib/queries"
 import { NameSection } from "./-components/NameForm"
+import { PasswordSection } from "./-components/PasswordForm"
 
 const messages = {
   title: `Profile · ${BRAND.name}`,
@@ -40,6 +41,7 @@ function Profile(): JSX.Element {
       <Heading>{messages.heading}</Heading>
       <AccountDetails />
       <NameSection className={cardClass} />
+      <PasswordSection className={cardClass} />
     </div>
   )
 }
