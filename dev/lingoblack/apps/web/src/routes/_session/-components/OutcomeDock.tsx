@@ -66,6 +66,11 @@ const messages = {
     tough: "No, I wasn't sure",
     got_it: "Yes, just the accents",
   },
+  // Another word with the same meaning (#247): did they know this card's word too?
+  otherWord: {
+    tough: "No, not this word",
+    got_it: "Yes, I knew this one too",
+  },
   wrong: {
     missed: "Continue",
   },
@@ -115,7 +120,11 @@ function copyOf(attempt: Attempt): DockCopy {
         showLabel: false,
         hint: null,
         labels:
-          evaluation.reason === "accent" ? messages.accent : messages.typo,
+          evaluation.reason === "other-word"
+            ? messages.otherWord
+            : evaluation.reason === "accent"
+              ? messages.accent
+              : messages.typo,
       }
     case "wrong":
       return {
