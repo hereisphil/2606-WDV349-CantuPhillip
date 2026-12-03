@@ -8,7 +8,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 import { canMarkKnown, type AnswerOutcome } from "@workspace/core/srs/outcome"
+import { seededRandom } from "@workspace/core/random/seeded-random"
 import type { StudyMode } from "@workspace/core/study/course-progress"
+import { exerciseAnswers, exerciseKind } from "@workspace/core/study/exercise"
 import {
   sessionCounts,
   sessionReducer,
@@ -27,11 +29,13 @@ import { track } from "@/lib/analytics"
 import { sessionQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { CardPrompt } from "./-components/CardPrompt"
+import { FlipButton } from "./-components/FlipButton"
 import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
 import { AnswerVerdict } from "./-components/AnswerVerdict"
 import { PromptActions } from "./-components/PromptActions"
+import { canPronounce } from "./-components/pronunciation"
 import { SessionHeader } from "./-components/SessionHeader"
 import { SessionSummary } from "./-components/SessionSummary"
 import { useActiveTime } from "./-components/use-active-time"
@@ -210,7 +214,11 @@ function initialSession({
   const start = withExercises(
     previewCards === undefined
       ? cards
-      : withNewProgress(previewCards, new Date())
+      : withNewProgress(previewCards, new Date()),
+    {
+      random: seeded === undefined ? Math.random : seededRandom("preview"),
+      audio: canPronounce,
+    }
   )
   const learn =
     seeded?.learn === true || (mode === "learn" && seeded?.cards === undefined)
@@ -252,6 +260,9 @@ function SessionWorkspace({
 
   const onReveal = (elapsedMs: number | null): void => {
     dispatch({ type: "REVEAL", elapsedMs })
+  }
+  const onFlip = (elapsedMs: number | null): void => {
+    dispatch({ type: "FLIP", elapsedMs })
   }
 
   // Time on screen this visit. Hidden-tab time is left out.
@@ -302,6 +313,10 @@ function SessionWorkspace({
     completed: counts.settled,
   }
   const { title, total, completed } = seeded?.view?.(derived) ?? derived
+  const current = session.status === "complete" ? null : session.queue[0]
+  // A production card (#247) is answered in the learning language.
+  const typedLanguage =
+    current?.exercise === "term-typed" ? learningLanguage : answerLanguage
 
   const startedRef = useRef(false)
   const completedRef = useRef(false)
@@ -360,6 +375,7 @@ function SessionWorkspace({
               <CardPrompt
                 ref={promptRef}
                 card={session.queue[0]}
+                exercise={session.queue[0].exercise}
                 mode={mode}
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
@@ -402,7 +418,7 @@ function SessionWorkspace({
                         <AnswerVerdict
                           evaluation={session.evaluation}
                           answer={session.answer}
-                          answerLanguage={answerLanguage}
+                          answerLanguage={typedLanguage}
                         />
                       ) : null
                     }
@@ -414,10 +430,12 @@ function SessionWorkspace({
                     />
                   </AnswerBreakdown>
                 </>
+              ) : exerciseKind(session.queue[0].exercise) === "flip" ? (
+                <FlipButton key={session.queue[0].cardId} onFlip={onFlip} />
               ) : (
                 <PromptActions
                   key={session.queue[0].cardId}
-                  answerLanguage={answerLanguage}
+                  answerLanguage={typedLanguage}
                   onSubmit={(answer, elapsedMs) => {
                     dispatch({ type: "SUBMIT", answer, elapsedMs })
                   }}
@@ -440,7 +458,14 @@ function SessionWorkspace({
         <OutcomeDock
           // Keyed so a requeued word that comes straight back gets a fresh dock.
           key={session.reviews.length}
-          evaluation={session.evaluation}
+          attempt={
+            exerciseKind(session.queue[0].exercise) === "flip"
+              ? {
+                  kind: "flip",
+                  answer: exerciseAnswers(session.queue[0])[0] ?? "",
+                }
+              : { kind: "typed", evaluation: session.evaluation }
+          }
           elapsedMs={session.elapsedMs}
           progress={session.queue[0].progress}
           onResolve={onResolve}
