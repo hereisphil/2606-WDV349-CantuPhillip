@@ -1,5 +1,9 @@
 import { createProgress } from "@workspace/core/srs/progress"
-import type { Exercise } from "@workspace/core/study/exercise"
+import {
+  pickExercise,
+  type Exercise,
+  type ExerciseMaterials,
+} from "@workspace/core/study/exercise"
 import type { StudyCardData } from "@workspace/schemas/api/study"
 import type { Card } from "@workspace/schemas/content/card"
 
@@ -24,11 +28,25 @@ export type ProgressCard = StudyCardData
  */
 export type SessionStudyCard = ProgressCard & { readonly exercise: Exercise }
 
-/** Gives each card the exercise it is tested by this session. */
+/** The exercises the study page can draw. The term (#247) and picture (#248) cards add theirs. */
+const DRAWN: ReadonlySet<Exercise> = new Set([
+  "meaning-typed",
+  "listening-flip",
+])
+
+/**
+ * Gives each card the exercise it is tested by this session, with core's `pickExercise`. `audio` is whether the
+ * browser has a voice for the course's language (`hasVoiceFor`), so a listening card is never silent.
+ */
 export function withExercises(
-  cards: readonly ProgressCard[]
+  cards: readonly ProgressCard[],
+  { audio, random }: { audio: boolean; random: () => number }
 ): SessionStudyCard[] {
-  return cards.map((card) => ({ ...card, exercise: "meaning-typed" }))
+  const materials: ExerciseMaterials = { audio, meaningPicture: false }
+  return cards.map((card) => {
+    const picked = pickExercise(card.progress, materials, random)
+    return { ...card, exercise: DRAWN.has(picked) ? picked : "meaning-typed" }
+  })
 }
 
 /**

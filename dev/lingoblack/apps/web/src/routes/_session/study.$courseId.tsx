@@ -51,8 +51,9 @@ import {
   type StudyPreviewName,
 } from "./-components/study-previews"
 import { StudyPreviewSwitcher } from "./-components/StudyPreviewSwitcher"
+import { seededRandom } from "@workspace/core/random/seeded-random"
 import { useSaveReviews } from "./-components/use-save-reviews"
-import { voicesReady } from "./-components/voices"
+import { hasVoiceFor, voicesReady } from "./-components/voices"
 
 type StudySearch = {
   mode: StudyMode
@@ -210,16 +211,23 @@ function initialSession({
   cards,
   mode,
   preview,
-}: Pick<
-  SessionWorkspaceProps,
-  "cards" | "mode" | "preview"
->): SessionState<SessionStudyCard> {
+  courseLanguage,
+}: Pick<SessionWorkspaceProps, "cards" | "mode" | "preview"> & {
+  /** BCP 47 tag of the course's terms: a listening card needs a voice for it. */
+  courseLanguage: string
+}): SessionState<SessionStudyCard> {
   const seeded = previewOf(preview)
+  const learningLanguage = seeded?.languages?.learning ?? courseLanguage
   const previewCards = seeded?.cards?.(cards)
   const exercised = withExercises(
     previewCards === undefined
       ? cards
-      : withNewProgress(previewCards, new Date())
+      : withNewProgress(previewCards, new Date()),
+    // A preview picks the same way every time.
+    {
+      audio: hasVoiceFor(learningLanguage),
+      random: seeded === undefined ? Math.random : seededRandom(246),
+    }
   )
   const exercise = seeded?.exercise
   const start =
@@ -250,18 +258,18 @@ function SessionWorkspace({
 }: SessionWorkspaceProps): JSX.Element {
   const [session, dispatch] = useReducer(
     sessionReducer<SessionStudyCard>,
-    { cards, mode, preview },
+    { cards, mode, preview, courseLanguage: course.learningLanguage },
     initialSession
   )
   const seeded = previewOf(preview)
+  const learningLanguage =
+    seeded?.languages?.learning ?? course.learningLanguage
   // A preview's reviews are made up, so they are never saved.
   const realSaving = useSaveReviews(session.reviews, {
     enabled: seeded === undefined,
   })
   // A preview can show the notice for answers that didn't save. Its retry does nothing.
   const saving = seeded?.saveFailed === true ? previewSaveFailed : realSaving
-  const learningLanguage =
-    seeded?.languages?.learning ?? course.learningLanguage
   const answerLanguage = seeded?.languages?.answer ?? course.answerLanguage
 
   const onReveal = (elapsedMs: number | null): void => {
