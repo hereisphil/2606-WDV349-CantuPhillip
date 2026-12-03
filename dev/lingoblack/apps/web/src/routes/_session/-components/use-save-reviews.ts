@@ -82,6 +82,7 @@ export function useSaveReviews(
       reviewId: pinOf(review).reviewId,
       cardId: review.cardId,
       outcome: review.outcome,
+      exercise: review.exercise,
       reviewedAt: review.reviewedAt,
       durationMs: review.durationMs,
     }))

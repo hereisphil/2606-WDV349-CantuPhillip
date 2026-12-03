@@ -311,6 +311,7 @@ describe("POST /api/reviews", () => {
       reviewId,
       cardId: "spanish-1",
       outcome: "got_it",
+      exercise: "meaning-typed",
       reviewedAt: new Date().toISOString(),
       durationMs: 3_000,
     }
@@ -539,6 +540,7 @@ describe("every route with a learner's data", () => {
         reviewId: crypto.randomUUID(),
         cardId: "spanish-1",
         outcome: "got_it",
+        exercise: "meaning-typed",
         reviewedAt: new Date().toISOString(),
         durationMs: 3_000,
       }
