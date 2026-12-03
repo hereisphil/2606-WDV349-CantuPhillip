@@ -108,3 +108,39 @@ test.describe("meeting new words", () => {
     await expect.poll(() => sentReviews.length).toBe(1)
   })
 })
+
+test.describe("meeting new words on a phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "Runs once, in the phone project.")
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 375, height: 667 },
+    { width: 375, height: 812 },
+  ]) {
+    test(`Next stays on the first screen with the mnemonic showing at ${String(viewport.width)}x${String(viewport.height)}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.goto(study, { waitUntil: "networkidle" })
+      const next = page.getByRole("button", { name: "Next", exact: true })
+      const known = page.getByRole("button", { name: "I already know it" })
+      await expect(next).toBeInViewport()
+      // One line each, side by side.
+      const [nextBox, knownBox] = await Promise.all([
+        next.boundingBox(),
+        known.boundingBox(),
+      ])
+      // A wrapped label would make it 68 px or more.
+      expect(knownBox?.height).toBeLessThanOrEqual(44)
+      const middle = (box: typeof nextBox): number =>
+        box === null ? Number.NaN : box.y + box.height / 2
+      expect(Math.abs(middle(knownBox) - middle(nextBox))).toBeLessThan(1)
+
+      await mnemonic(page).scrollIntoViewIfNeeded()
+      await expect(mnemonic(page)).toBeInViewport()
+      await expect(next).toBeInViewport({ ratio: 1 })
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(viewport.width)
+    })
+  }
+})

@@ -67,7 +67,8 @@ export function MeetDock({ onNext, onKnow }: MeetDockProps): JSX.Element {
       // The root's bottom scroll padding keeps focused and scrolled-to content out from under the dock (WCAG 2.4.11).
       className="sticky bottom-0 z-10 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))] [:root:has(&)]:scroll-pb-32"
     >
-      <div className="mx-auto flex w-full max-w-xl items-center gap-2 sm:gap-3">
+      {/* Next fills what "I already know it" leaves, so neither wraps at 360 px. */}
+      <div className="mx-auto flex w-full max-w-xl items-center justify-end gap-2 sm:gap-3">
         {onKnow === undefined ? null : (
           <KnownButton
             onKnow={() => {
@@ -78,7 +79,7 @@ export function MeetDock({ onNext, onKnow }: MeetDockProps): JSX.Element {
         <Button
           variant="cta"
           size="touch-xl"
-          className="relative ms-auto min-w-1/2 rounded-xl px-5 text-base font-semibold"
+          className="relative flex-1 rounded-xl px-5 text-base font-semibold sm:max-w-1/2"
           aria-keyshortcuts="Enter"
           onKeyDown={(event) => {
             // A held Enter repeats a focused button's click: only the first press counts.
