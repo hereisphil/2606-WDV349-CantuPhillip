@@ -15,8 +15,10 @@ import {
   vi,
 } from "vitest"
 
-import { feedback } from "../db/schema"
+import { feedback, requestCounts } from "../db/schema"
 import { addUsers, startTestApi, VIEWER_ID, type TestApi } from "../db/test-d1"
+import { learnerKey } from "../lib/rate-limit"
+import { FEEDBACK_BUDGET } from "./feedback"
 
 const now = new Date("2026-12-03T15:00:00.000Z")
 
@@ -135,5 +137,43 @@ describe("POST /api/feedback", () => {
 
     expect(res.status).toBe(401)
     expect(await api.db.select().from(feedback)).toEqual([])
+  })
+
+  describe("the daily cap", () => {
+    async function spend(count: number): Promise<void> {
+      await api.db.insert(requestCounts).values({
+        key: learnerKey("feedback-daily", VIEWER_ID),
+        count,
+        windowStart: now.getTime(),
+      })
+    }
+
+    it("saves the note that uses the last place, then refuses", async () => {
+      await spend(FEEDBACK_BUDGET.max - 1)
+
+      expect((await post(note)).status).toBe(201)
+      const refused = await post(note)
+
+      expect(refused.status).toBe(429)
+      expect(refused.headers.get("Retry-After")).toBe(
+        String(FEEDBACK_BUDGET.windowSeconds)
+      )
+      expect(await errorCode(refused)).toBe("RATE_LIMITED")
+      expect(await api.db.select().from(feedback)).toHaveLength(1)
+    })
+
+    it("charges nothing for a note the schema refuses", async () => {
+      await spend(FEEDBACK_BUDGET.max - 1)
+
+      expect((await post({ ...note, message: "" })).status).toBe(400)
+      expect((await post(note)).status).toBe(201)
+    })
+
+    it("opens again a day later", async () => {
+      await spend(FEEDBACK_BUDGET.max)
+      vi.setSystemTime(now.getTime() + FEEDBACK_BUDGET.windowSeconds * 1000)
+
+      expect((await post(note)).status).toBe(201)
+    })
   })
 })
