@@ -1,15 +1,34 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
   DAILY_GOAL_WORDS,
   daysOfStudy,
   localDate,
   newWordsStartedOn,
+  retentionStart,
   shiftDate,
   summarizeHistory,
-  type HistoryReview,
+  type CardSighting,
+  type FirstSighting,
 } from "./history"
 
 describe("localDate", () => {
+  it("builds one formatter per time zone, not one per call (#182)", () => {
+    const built = vi.spyOn(Intl, "DateTimeFormat")
+    try {
+      for (let minute = 0; minute < 50; minute += 1) {
+        localDate(
+          new Date(Date.UTC(2026, 10, 15, 0, minute)),
+          "Pacific/Chatham"
+        )
+        localDate(new Date(Date.UTC(2026, 10, 15, 0, minute)), "Asia/Kathmandu")
+      }
+
+      expect(built).toHaveBeenCalledTimes(2)
+    } finally {
+      built.mockRestore()
+    }
+  })
+
   // 03:30 UTC on 15 November is still the 14th in Mexico City (UTC-6).
   const instant = new Date("2026-11-15T03:30:00.000Z")
 
@@ -79,27 +98,20 @@ describe("daysOfStudy (REDESIGN.md 5.7)", () => {
 
 describe("newWordsStartedOn", () => {
   it("counts first sightings today, by course, once per word", () => {
-    const review = (
+    const sighting = (
       cardId: string,
       courseId: string,
-      reviewedAt: string,
-      priorState: HistoryReview["priorState"] = "new"
-    ): HistoryReview & { courseId: string } => ({
-      cardId,
-      courseId,
-      reviewedAt,
-      outcome: "got_it",
-      priorState,
-    })
+      reviewedAt: string
+    ): FirstSighting => ({ cardId, courseId, reviewedAt })
 
     const started = newWordsStartedOn(
       [
-        review("es-1", "es", "2026-11-15T15:00:00Z"),
-        review("es-1", "es", "2026-11-15T15:05:00Z", "learning"),
-        review("es-2", "es", "2026-11-15T16:00:00Z"),
-        review("fr-1", "fr", "2026-11-15T17:00:00Z"),
+        sighting("es-1", "es", "2026-11-15T15:00:00Z"),
+        sighting("es-1", "es", "2026-11-15T15:05:00Z"),
+        sighting("es-2", "es", "2026-11-15T16:00:00Z"),
+        sighting("fr-1", "fr", "2026-11-15T17:00:00Z"),
         // Yesterday in Mexico City, though the 15th in UTC.
-        review("es-3", "es", "2026-11-15T03:00:00Z"),
+        sighting("es-3", "es", "2026-11-15T03:00:00Z"),
       ],
       "2026-11-15",
       "America/Mexico_City"
@@ -109,20 +121,32 @@ describe("newWordsStartedOn", () => {
   })
 })
 
+describe("retentionStart", () => {
+  it("is exactly 30 days before now", () => {
+    expect(retentionStart(new Date("2026-11-15T18:00:00.000Z"))).toEqual(
+      new Date("2026-10-16T18:00:00.000Z")
+    )
+  })
+})
+
 describe("summarizeHistory", () => {
   const now = new Date("2026-11-15T18:00:00.000Z")
   const timeZone = "America/Mexico_City"
-  const review = (
-    cardId: string,
-    reviewedAt: string,
-    outcome: HistoryReview["outcome"] = "got_it",
-    priorState: HistoryReview["priorState"] = "review"
-  ): HistoryReview => ({ cardId, reviewedAt, outcome, priorState })
+  const sighting = (cardId: string, reviewedAt: string): CardSighting => ({
+    cardId,
+    reviewedAt,
+  })
+  const none = {
+    seen: [],
+    firstSightings: [],
+    recalls: { recalls: 0, remembered: 0 },
+    studyDates: [],
+    now,
+    timeZone,
+  }
 
   it("starts empty for a new learner", () => {
-    expect(
-      summarizeHistory({ reviews: [], studyDates: [], now, timeZone })
-    ).toEqual({
+    expect(summarizeHistory(none)).toEqual({
       dailyGoal: DAILY_GOAL_WORDS,
       days: [
         { date: "2026-11-09", wordsStudied: 0 },
@@ -141,18 +165,16 @@ describe("summarizeHistory", () => {
 
   it("counts different words per local day, a repeat once", () => {
     const { days } = summarizeHistory({
-      reviews: [
-        review("a", "2026-11-15T16:00:00Z", "missed"),
-        review("a", "2026-11-15T16:05:00Z"),
-        review("b", "2026-11-15T16:10:00Z"),
+      ...none,
+      seen: [
+        sighting("a", "2026-11-15T16:00:00Z"),
+        sighting("a", "2026-11-15T16:15:00Z"),
+        sighting("b", "2026-11-15T16:00:00Z"),
         // 02:00 UTC on the 15th is 20:00 on the 14th in Mexico City.
-        review("c", "2026-11-15T02:00:00Z"),
+        sighting("c", "2026-11-15T02:00:00Z"),
         // Before the week: left out.
-        review("d", "2026-11-01T16:00:00Z"),
+        sighting("d", "2026-11-01T16:00:00Z"),
       ],
-      studyDates: [],
-      now,
-      timeZone,
     })
 
     expect(days.at(-1)).toEqual({ date: "2026-11-15", wordsStudied: 2 })
@@ -160,38 +182,25 @@ describe("summarizeHistory", () => {
     expect(days.reduce((sum, day) => sum + day.wordsStudied, 0)).toBe(3)
   })
 
-  it("measures memory only on words already met, over the last 30 days", () => {
-    const { retentionPercent } = summarizeHistory({
-      reviews: [
-        review("a", "2026-11-14T16:00:00Z", "got_it"),
-        review("b", "2026-11-13T16:00:00Z", "tough"),
-        review("c", "2026-11-12T16:00:00Z", "missed"),
-        review("d", "2026-11-11T16:00:00Z", "easy"),
-        // A first sighting, missed: not a test of memory.
-        review("e", "2026-11-15T16:00:00Z", "missed", "new"),
-        // Older than 30 days: left out.
-        review("f", "2026-10-01T16:00:00Z", "missed"),
-      ],
-      studyDates: [],
-      now,
-      timeZone,
-    })
+  it("turns recall counts into a whole percent", () => {
+    const percent = (recalls: number, remembered: number): number | null =>
+      summarizeHistory({ ...none, recalls: { recalls, remembered } })
+        .retentionPercent
 
-    expect(retentionPercent).toBe(75)
+    expect(percent(4, 3)).toBe(75)
+    expect(percent(3, 2)).toBe(67)
+    expect(percent(0, 0)).toBeNull()
   })
 
   it("counts words met for the first time this local month", () => {
     const { newWordsThisMonth } = summarizeHistory({
-      reviews: [
-        review("a", "2026-11-02T16:00:00Z", "got_it", "new"),
-        review("b", "2026-11-10T16:00:00Z", "missed", "new"),
-        review("b", "2026-11-10T16:01:00Z", "got_it", "learning"),
+      ...none,
+      firstSightings: [
+        sighting("a", "2026-11-02T16:00:00Z"),
+        sighting("b", "2026-11-10T16:00:00Z"),
         // 1 November, 03:00 UTC is still 31 October in Mexico City.
-        review("c", "2026-11-01T03:00:00Z", "got_it", "new"),
+        sighting("c", "2026-11-01T03:00:00Z"),
       ],
-      studyDates: [],
-      now,
-      timeZone,
     })
 
     expect(newWordsThisMonth).toBe(2)
@@ -199,10 +208,8 @@ describe("summarizeHistory", () => {
 
   it("passes the study dates to days of study, from the local today", () => {
     const { daysOfStudy: count } = summarizeHistory({
-      reviews: [],
+      ...none,
       studyDates: ["2026-11-15", "2026-11-14", "2026-11-12"],
-      now,
-      timeZone,
     })
 
     expect(count).toBe(3)

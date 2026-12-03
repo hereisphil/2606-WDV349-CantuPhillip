@@ -121,11 +121,13 @@ The cards for one session, in the order to study them. `?mode=` picks the kind:
 
 | `mode`             | Cards                                               | Order                |
 | ------------------ | --------------------------------------------------- | -------------------- |
-| `review` (default) | Seen and due now                                    | Most overdue first   |
+| `review` (default) | Seen and due now, at most 100                       | Most overdue first   |
 | `learn`            | Never seen, up to 10 a day                          | Course order         |
-| `practice`         | Tricky: forgotten 3 times or more, not yet mastered | Most forgotten first |
+| `practice`         | Tricky: forgotten 3 times or more, not yet mastered, at most 100 | Most forgotten first |
 
 `?extra=5` adds new cards past the daily limit (`learn` only, 1 to 100). An unknown course answers `NOT_FOUND`, and so does a draft the viewer never added: a course must be published, or already on the viewer's dashboard (added before it became a draft). A bad `mode`, `extra` or `timeZone` answers `INVALID_REQUEST`. A session with nothing waiting answers `200` with `"cards": []`.
+
+A review or practice session sends at most 100 cards (`MAX_SESSION_CARDS` in `@workspace/schemas/api/study`, #182), the most needed first, so a learner back after a month with hundreds due gets a session that fits one sitting, and the dashboard's count says how many remain after it. Learn is already bounded: 10 a day plus at most 100 `extra`.
 
 ### `PUT` and `DELETE /api/courses/:courseId/enrollment`
 
@@ -139,9 +141,9 @@ Adds a course to the viewer's dashboard, or takes it off (#174). Both answer whe
 }
 ```
 
-- **Safe to repeat.** Adding a course already added changes nothing and keeps the first `addedAt`. Removing one that is not there answers `added: false` all the same. So a retried tap never shows an error.
+- **Safe to repeat.** Adding a course already added changes nothing and keeps the first `addedAt`. Removing a published course that is not there answers `added: false` all the same. So a retried tap never shows an error. A draft is the exception: once removed, it answers `NOT_FOUND`, but the app never shows a draft's page, so it never sends that.
 - **Removing keeps progress.** Only the `enrollments` row goes. Adding the course back picks up where the learner left off, with a new `addedAt`.
-- **Only published courses can be added.** `PUT` on a draft answers `NOT_FOUND`, like a course that does not exist. `DELETE` works on any course, so a course unpublished later can still be removed.
+- **Only published courses can be added.** `PUT` on a draft answers `NOT_FOUND`, like a course that does not exist. `DELETE` works on a published course and on a draft the viewer has on their dashboard, so a course unpublished later can still be removed. A draft they don't have answers `NOT_FOUND` too, so a guessed id learns nothing (#185).
 - **Writes are guarded like reviews:** a session, the app's own `Origin`, and 60 requests a minute per learner and 1,200 per address (`ENROLLMENT_LIMITS` in `src/routes/courses.ts`).
 
 ### `GET /api/catalog`
@@ -229,7 +231,15 @@ What the dashboard's "This week" and "Your progress" show, worked out by `summar
 | `retentionPercent`  | Reviews of words already met that were not missed, last 30 days. A first sighting is not a test of memory. `null` before any |
 | `newWordsThisMonth` | Different words met for the first time this calendar month                                                                   |
 
-Days of study can reach back years, so the route never loads every review for it. It asks for the distinct **quarter hours** with any review (`studyQuarterHours`), and core turns each into a date in the learner's zone. Every zone's offset from UTC is a whole number of quarter hours (India is +5:30, Nepal +5:45), so a quarter hour never straddles anyone's midnight. That is at most 96 rows per study day. Everything else reads the last 33 days of reviews.
+Days of study can reach back years, so the route never reads the review log for it. It reads the **quarter hours** the learner studied in from `study_quarter_hours` (`studyQuarterHours`, #182), and core turns each into a date in the learner's zone. A trigger on `reviews` (`0014_study_quarter_hours_trigger.sql`) adds a row the first time a review lands in a quarter hour, so every way a review is saved records it. That costs 2 rows written for a new quarter hour and none for a repeat. A learner with 5,000 reviews over 100 days now reads about 4,000 rows per history load instead of about 13,600. Every zone's offset from UTC is a whole number of quarter hours (India is +5:30, Nepal +5:45), so a quarter hour never straddles anyone's midnight. That is at most 96 rows per study day.
+
+The rest never loads one row per review either, so a learner who repeats a missed word 40 times loads it once (#182):
+
+- **The week:** `cardsSeenSince`, each card once per quarter hour, over the last 8 days.
+- **New words this month:** `firstSightingsSince`, one row per card first met in the last 33 days, at its earliest.
+- **Retention:** `recallCountsSince`, one row that D1 counts: reviews of words already met since exactly 30 days ago (`retentionStart` in core), and how many weren't missed.
+
+D1 still reads every review row in the window to answer them. What they save is the Worker's memory and CPU, and the size of what crosses the wire.
 
 The quarter-hour divisor is written into the SQL, not bound: D1 binds a JavaScript number as a float, and `integer / float` is not integer division, so nothing would be grouped. A test caught exactly that.
 
@@ -251,7 +261,8 @@ It chooses first, from card ids and progress alone, then loads the full content 
       "reviewedAt": "2026-11-15T03:25:51.000Z",
       "durationMs": 2100
     }
-  ]
+  ],
+  "learnerId": "usr_prototype_01"
 }
 ```
 
@@ -264,7 +275,8 @@ Each review saves three things together: the card's new state in `user_progress`
 - **In order, oldest first.** A missed word comes back in the same session, so one card can appear twice.
 - **All or nothing.** One unknown card answers `NOT_FOUND` and saves nothing. A card in a draft the viewer never added counts as unknown, so a review can't put a hidden course on the dashboard (#174). The writes go in one D1 batch, which is a transaction.
 - **Studying a course adds it.** The batch adds each reviewed card's course to the dashboard, so progress never exists for a course the dashboard leaves off. A course already added keeps the date it was first added. Only new reviews count, so a retried old request never brings back a course the learner removed. This happens on the first saved review, not when a session opens: opening a session is a `GET`, and a `GET` never changes anything.
-- **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out.
+- **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out. An id is unique per learner: another learner's review with the same id is theirs, never a repeat (#185).
+- **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
 
@@ -281,15 +293,21 @@ Each review saves three things together: the card's new state in `user_progress`
 
 The web app will call these through Better Auth's client, not by hand.
 
+**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `update-user`, `change-password`, the session and account lists, and the rest. `AUTH_PATHS_IN_USE` and `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` list them, and a test walks every registered route, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password change, password reset and renaming stay in place and tested, so they hold when those features ship.
+
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
 - **Sign-up needs an invite code** during the beta. See "Invite codes" below.
 - **A breached password is refused.** Better Auth's `haveibeenpwned` plugin asks `api.pwnedpasswords.com` about every new password and answers `400` with `PASSWORD_COMPROMISED` on a match. It sends the first five characters of the password's SHA-1 hash, never the password. If that service is down, sign-up answers `500` and makes no account. Tests never call it: `src/test-setup.ts` swaps in a stand-in from [`src/lib/test-breach-list.ts`](./src/lib/test-breach-list.ts).
 - **A name** is trimmed and cut at 64 characters, at sign-up and on a later rename, because it is shown under the learner's mnemonics. A blank name is refused.
+- **An email is at most 254 characters, and a profile image an `https` URL of at most 2,048** (#184), checked in `databaseHooks` so every way a user is saved obeys them: `EMAIL_TOO_LONG`, `IMAGE_INVALID`. Nothing shows the image yet.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
-- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in the same `rate_limits` table with keys that start `lingoblack|`. A refusal is `429` with `RATE_LIMITED` and `Retry-After`. `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
+- **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in LingoBlack's own `request_counts` table (#185). A refused request writes nothing. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
+- **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
+- **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
+- `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
 - **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of LingoBlack's own routes. The web app maps the `code` to copy and never shows the English `message`.
 
@@ -297,7 +315,7 @@ Two settings come from the environment, checked by `apiEnvSchema` in `@workspace
 
 | Name                 | What                                                                  | Where it is set                                                                                              |
 | -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters                         | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
+| `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters, and not the `.dev.vars.example` placeholder | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                          |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
@@ -352,7 +370,7 @@ routes.post("/", validate("json", submitReviewsRequestSchema), async (c) => {
 
 Use `"json"` for a body, `"query"` for a query string and `"param"` for path params like `:courseId`.
 
-A `"json"` body must be sent as `Content-Type: application/json` (a charset is fine), or the route answers `INVALID_REQUEST`. A cross-site form can only send form or plain-text bodies, so this also refuses a forged write. Ids are capped at 64 characters by `idSchema` in `@workspace/schemas`, so no request can make the Worker read an unbounded string. The full list of what the API enforces, and what is still open, is in [`docs/security.md`](../../docs/security.md).
+A `"json"` body must be sent as `Content-Type: application/json` (a charset is fine), or the route answers `INVALID_REQUEST`. A cross-site form can only send form or plain-text bodies, so this also refuses a forged write. A `"json"` body is also capped at 64 KB (`MAX_JSON_BODY_BYTES`, #182): a bigger one, by its `Content-Length` or as it streams in, answers `INVALID_REQUEST` before it is read in full or parsed. A full review batch is about 25 KB. Ids are capped at 64 characters by `idSchema` in `@workspace/schemas`, so no request can make the Worker read an unbounded string. The full list of what the API enforces, and what is still open, is in [`docs/security.md`](../../docs/security.md).
 
 ### D1's limit of 100 values per statement
 
@@ -374,7 +392,7 @@ The server never writes the sentence a learner reads. The web app maps the code 
 | `NOT_FOUND`       | 404    | No route matched, or the thing asked for does not exist                        |
 | `UNAUTHORIZED`    | 401    | No session, or one that has ended. The learner signs in again                  |
 | `FORBIDDEN`       | 403    | A write whose `Origin` isn't the app's own. See "Where a write comes from"     |
-| `RATE_LIMITED`    | 429    | Too many requests in a short time. `Retry-After` says how many seconds to wait |
+| `RATE_LIMITED`    | 429    | Too many requests in a short time, or the day's review budget is spent. `Retry-After` says how many seconds to wait |
 | `INTERNAL_ERROR`  | 500    | A route threw. The details go to the log, never the response                   |
 
 In a route, send an error with the helper from [`src/lib/errors.ts`](./src/lib/errors.ts):
@@ -415,7 +433,8 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `sessions`      | signed-in browser             | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                    |
 | `accounts`      | way a learner signs in        | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                |
 | `verifications` | short-lived token             | Better Auth's `verification`, for things like a password reset                                                                           |
-| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). LingoBlack's own limits share it, with keys that start `lingoblack\|` |
+| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Better Auth deletes rows older than its own longest window |
+| `request_counts` | route and learner or address | LingoBlack's own limits, per address or per learner, and the daily review budget (#182). Apart from `rate_limits` so Better Auth's pruning can't reset them (#185) |
 | `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
 | `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
 | `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
@@ -423,6 +442,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `mnemonics`     | memory hook on a card         | `story` is JSON parts, never markup; `content_locale`; `author_id` goes `null` if the author leaves                                      |
 | `user_progress` | learner and card              | Core's `CardProgress`, one column per field. No row means never seen                                                                     |
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
+| `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress and reviews, and keeps their mnemonics without an author.
 
@@ -452,7 +472,7 @@ The index on `(user_id, due)` answers the question every session starts with: wh
 
 | Column               | Holds                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                 | The client's `reviewId`, a UUID. The primary key, so one review is one row                                                            |
+| `id`                 | The client's `reviewId`, a UUID. With `user_id`, the primary key, so one review is one row (#185)                                     |
 | `user_id`, `card_id` | Who reviewed what                                                                                                                     |
 | `outcome`            | What the learner chose: `missed`, `tough`, `got_it` or `easy`                                                                         |
 | `rating`             | The FSRS rating the outcome became, 1 to 4                                                                                            |
@@ -470,7 +490,7 @@ Why keep the card from before the review, when `user_progress` has the result? B
 
 `GET /api/history` and the daily new-word limit read it, besides the duplicate check. Undo and parameter training will.
 
-The log row and the progress update go in one D1 batch. Because the review id is the primary key, a second copy of the same review is refused by the database itself, and the batch takes its progress update down with it. That holds even when two copies of a request race each other past the route's own check.
+The log row and the progress update go in one D1 batch. Because the learner and review id are the primary key, a second copy of the same review is refused by the database itself, and the batch takes its progress update down with it. That holds even when two copies of a request race each other past the route's own check.
 
 ### Timestamps
 
@@ -544,13 +564,13 @@ bun run db:import-course path/to/course.json --target production --yes         #
 It runs from `apps/api` with your own Wrangler login, so only someone who can already change the database can import. It:
 
 1. **Checks the file** with `courseFileSchema` and lists every problem by its place in the file (`cards.2.cardId: …`).
-2. **Asks the database** what the import would change (read-only queries from `importChecks`). It stops if a card or mnemonic id already belongs to another course or to a learner, or if the file has dropped words the course has now: deleting a word deletes every learner's progress on it. `--remove-missing` allows that, on purpose.
+2. **Asks the database** what the import would change (read-only queries from `importChecks`). It stops if a card or mnemonic id already belongs to another course or to a learner, if another account holds Klopo's email, or if the file has dropped words the course has now: deleting a word deletes every learner's progress on it. `--remove-missing` allows that, on purpose.
 3. **Prints a summary**, and for staging or production stops there unless you add `--yes`.
 4. **Imports the file as one SQL file** (`importStatements` in [`src/import/course-import.ts`](./src/import/course-import.ts)) through `wrangler d1 execute`.
 
 Running it again is safe. Every row is an upsert by id, so an unchanged file changes nothing, and words keep their ids, so learners' progress and votes stay. Reordering the file reorders the course. A course keeps the date it was first published; `"published": false` hides it again.
 
-**Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
+**Starter mnemonics are credited to Klopo**, the mascot: a `users` row, `usr_klopo`, named "Klopo", with an `.invalid` email and no account, so no one can sign in as it. Sign-up refuses `.invalid`, `.test`, `.example` and `.localhost` addresses (`EMAIL_RESERVED`, #184), so no learner can take that email first. Until `0011_klopo_author` it was `usr_memli`, named "Memli" (#215). A starter mnemonic the file no longer has is deleted; learners' own mnemonics are never touched.
 
 **Production** is `lingoblack-production` (#114). Import a course to staging first and check it there; the prototype seed never goes to production.
 
@@ -599,7 +619,7 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `src/lib/validate.ts`       | `validate`: checks a body or query string against a schema.                                                                                  |
 | `src/lib/viewer.ts`         | `requireViewer`, which needs a session, and `viewerId`, who is asking.                                                                       |
 | `src/lib/same-origin.ts`    | `requireSameOrigin`: a write must come from the app's own origin.                                                                            |
-| `src/lib/rate-limit.ts`     | `limitRequests` and `consume`: LingoBlack's own rate limits, counted in D1.                                                                       |
+| `src/lib/rate-limit.ts`     | `limitRequests`, `limitLearner`, `limitReads` and `consume`: LingoBlack's own rate limits and the daily review budget, counted in D1.             |
 | `src/lib/auth.ts`           | Better Auth's configuration: sign-up, sign-in and sessions under `/api/auth/*`.                                                              |
 | `src/test-setup.ts`         | Runs before every test. Stands in for the breached-password service.                                                                         |
 | `src/lib/review-batch.ts`   | Pure: reported reviews to new progress, on the server's clock.                                                                               |

@@ -39,7 +39,7 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
 | `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `MAX_INFORMATIVE_MS` |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
-| `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
+| `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
 | `@workspace/core/study/session-reducer` | `startSession`, `sessionReducer`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
 | `@workspace/core/form/form-reducer` | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate` |
 
@@ -66,6 +66,7 @@ Outcomes are stable codes; `apps/web` maps them to localized labels.
 | `tough` | 2 | "I wasn't sure" |
 | `got_it` | 3 | "Got it" / "Just a typo — I knew it" |
 | `easy` | 4 | "Easy" |
+| `known` | 4 | "I already know it" (a new word, from the prompt) |
 
 `outcomeChoices(evaluation)` lists what the learner may pick, best default first:
 
@@ -75,6 +76,8 @@ Outcomes are stable codes; `apps/web` maps them to localized labels.
 | near | `got_it` (typo), `tough` (struggle) |
 | wrong | `missed` |
 | revealed without typing (`null`) | all four, worst first |
+
+`known` is never one of these choices: it comes from the prompt, before any answer, and only for a word the learner has never reviewed (`canMarkKnown(progress)`). It schedules like `easy`, about 54 days out, so a word the learner knows comes back once as a check. It is logged as its own outcome, so history can tell "knew it on sight" from "typed it easily" (#158). The dock's four are typed `AnswerOutcome`; `ReviewOutcome` adds `known`.
 
 `applyOutcome(progress, outcome, now)` returns `{ progress, log }`; the log includes the outcome. `previewOutcomeDue(progress, now)` gives the next due date for each outcome, for hints like "see this again in 5 days".
 
@@ -118,11 +121,13 @@ const [session, dispatch] = useReducer(sessionReducer, cards, startSession)
 
 ```text
 prompt ──SUBMIT / REVEAL──▶ answered ──RESOLVE──▶ prompt (next card)
-                                              └──▶ complete ──RESTART──▶ prompt
+   │                                          └──▶ complete ──RESTART──▶ prompt
+   └──KNOW (new word only)──▶ prompt (next card) or complete
 ```
 
 - Cards are generic: core needs `progress` and `answers`; apps add the prompt, mnemonic, audio and so on.
 - `SUBMIT` evaluates the typed answer; `REVEAL` skips evaluation. Both cap `elapsedMs`.
+- `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
 - `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
 - `reviews` keeps every review (including each miss) with its `durationMs`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
@@ -179,10 +184,10 @@ Both take how many words the learner already met for the first time today in tha
 
 What the dashboard shows about past study, from the review log. Days are calendar days in the learner's time zone, so every function that needs a day takes `timeZone` as well as `now`.
 
-- `localDate(instant, timeZone)` is the date there, `"YYYY-MM-DD"`. `shiftDate(date, days)` moves along the calendar.
+- `localDate(instant, timeZone)` is the date there, `"YYYY-MM-DD"`. It builds one `Intl.DateTimeFormat` per zone and keeps it (#182): building one per call made 3,000 dates take 262 ms instead of 4 (measured in Bun on 2026-12-02), against Workers Free's 10 ms of CPU. `shiftDate(date, days)` moves along the calendar.
 - `daysOfStudy(studyDates, today)` follows REDESIGN.md section 5.7: any study counts, one day off is forgiven and not counted, two in a row end the count, and today is never a miss before it ends.
-- `summarizeHistory({ reviews, studyDates, now, timeZone })` gives the last 7 days (different words per day), days of study, retention (reviews of words already met that were not missed, over 30 days; `null` before any) and new words this month.
-- `newWordsStartedOn(reviews, date, timeZone)` counts first sightings on a date, by course, for the daily limit.
+- `summarizeHistory({ seen, firstSightings, recalls, studyDates, now, timeZone })` gives the last 7 days (different words per day, from `seen`), days of study, retention (from `recalls`: reviews of words already met that were not missed, since `retentionStart(now)`, 30 days; `null` before any) and new words this month (from `firstSightings`). The API sends each card once per quarter hour, never once per review (#182).
+- `newWordsStartedOn(firstSightings, date, timeZone)` counts first sightings on a date, by course, for the daily limit.
 - `DAILY_GOAL_WORDS` is 50, one goal for everyone until learners can set their own.
 
 ## Development

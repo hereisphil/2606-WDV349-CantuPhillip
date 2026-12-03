@@ -176,18 +176,6 @@ export async function findPublishedCourse(
   return row === undefined ? null : publishedFromRow(row)
 }
 
-export async function findCourse(
-  db: Database,
-  courseId: string
-): Promise<Course | null> {
-  const [row] = await db
-    .select()
-    .from(courses)
-    .where(eq(courses.id, courseId))
-    .limit(1)
-  return row === undefined ? null : courseFromRow(row)
-}
-
 /** Joins this learner's own enrollment, if any, onto each course row. */
 function ownEnrollment(userId: string): SQL | undefined {
   return and(

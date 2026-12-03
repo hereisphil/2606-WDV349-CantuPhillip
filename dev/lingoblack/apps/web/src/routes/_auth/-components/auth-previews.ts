@@ -21,7 +21,7 @@ export type AuthPreview = {
 const filled = {
   inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6YD",
   name: "Ana",
-  email: "ana@lingoblack.test",
+  email: "ana@example.com",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
 }
@@ -79,6 +79,11 @@ export const signUpPreviews = {
     description: "A password that misses two rules, caught before sending",
     shows: "field-errors",
     fields: { password: "correcthorse" },
+  },
+  "reserved-email": {
+    description: "An address at a domain that never gets mail, like .test",
+    shows: "field-errors",
+    fields: { email: "ana@lingoblack.test" },
   },
   "email-taken": {
     description: "That email already has an account",

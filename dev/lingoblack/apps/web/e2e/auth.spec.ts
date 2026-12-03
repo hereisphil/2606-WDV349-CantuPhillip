@@ -9,7 +9,7 @@ import { expect, test } from "./api"
 test.use({ api: { signedOut: true } })
 
 async function fillSignIn(page: Page): Promise<void> {
-  await page.getByLabel("Email address").fill("ana@lingoblack.test")
+  await page.getByLabel("Email address").fill("ana@example.com")
   await page.getByLabel("Password").fill("Correct-horse-battery")
 }
 
@@ -24,7 +24,7 @@ const inCourse = (url: URL): boolean =>
 async function fillSignUp(page: Page, password: string): Promise<void> {
   await page.getByLabel("Invite code").fill(INVITE)
   await page.getByLabel("Display name").fill("Ana")
-  await page.getByLabel("Email address").fill("ana@lingoblack.test")
+  await page.getByLabel("Email address").fill("ana@example.com")
   await page.getByLabel("Password").fill(password)
   await termsBox(page).check()
 }
@@ -66,7 +66,7 @@ test.describe("sign in", () => {
     await page.getByRole("button", { name: "Sign in" }).click()
 
     expect((await request).postDataJSON()).toEqual({
-      email: "ana@lingoblack.test",
+      email: "ana@example.com",
       password: "Correct-horse-battery",
     })
   })
@@ -134,7 +134,7 @@ test.describe("a refused sign-in", () => {
     await expect(page).toHaveURL(/\/signin$/)
     // What the learner typed is still there to correct.
     await expect(page.getByLabel("Email address")).toHaveValue(
-      "ana@lingoblack.test"
+      "ana@example.com"
     )
   })
 })
@@ -166,7 +166,7 @@ test.describe("sign up", () => {
     expect((await request).postDataJSON()).toEqual({
       inviteCode: INVITE,
       name: "Ana",
-      email: "ana@lingoblack.test",
+      email: "ana@example.com",
       password: "Correct-horse-battery",
       acceptedTermsVersion: TERMS_VERSION,
     })
@@ -314,7 +314,7 @@ test.describe("an invite link", () => {
 
     const request = page.waitForRequest("**/api/auth/sign-up/email")
     await page.getByLabel("Display name").fill("Ana")
-    await page.getByLabel("Email address").fill("ana@lingoblack.test")
+    await page.getByLabel("Email address").fill("ana@example.com")
     await page.getByLabel("Password").fill("Correct-horse-battery")
     await termsBox(page).check()
     await page.getByRole("button", { name: "Create account" }).click()
@@ -380,7 +380,7 @@ test.describe("an invite link whose code no longer works", () => {
   test("is not offered again after the API refuses it", async ({ page }) => {
     await page.goto(`${SIGNUP}&invite=${INVITE}`, { waitUntil: "networkidle" })
     await page.getByLabel("Display name").fill("Ana")
-    await page.getByLabel("Email address").fill("ana@lingoblack.test")
+    await page.getByLabel("Email address").fill("ana@example.com")
     await page.getByLabel("Password").fill("Correct-horse-battery")
     await termsBox(page).check()
     await page.getByRole("button", { name: "Create account" }).click()
@@ -596,6 +596,30 @@ test.describe("a session that ends while the learner is in the app", () => {
 
     await expect(page).toHaveURL(/\/signin\?redirect=%2Fdashboard/)
     await expect(page.getByRole("heading", { name: "Welcome!" })).toBeVisible()
+  })
+
+  test("forgets what was cached for them, such as their Added marks", async ({
+    page,
+  }) => {
+    await page.goto("/courses", { waitUntil: "networkidle" })
+    await expect(
+      page.locator("main li", { hasText: "Spanish Core 1000" })
+    ).toContainText("Added")
+
+    // In the app, without a reload, so the cache stays: the dashboard's
+    // request answers UNAUTHORIZED.
+    await page.evaluate(() => {
+      history.pushState(null, "", "/dashboard")
+      dispatchEvent(new PopStateEvent("popstate"))
+    })
+    await expect(page).toHaveURL(/\/signin\?redirect=%2Fdashboard/)
+
+    // Back in the same tab: the catalog is the visitor's, not the cached one.
+    await page.goBack()
+
+    await expect(page).toHaveURL(/\/courses$/)
+    await expect(page.locator("main li")).toHaveCount(4)
+    await expect(page.locator("main")).not.toContainText("Added")
   })
 })
 

@@ -11,6 +11,12 @@ export const studyModeSchema = z.enum(["review", "learn", "practice"])
 
 export type StudyModeData = z.infer<typeof studyModeSchema>
 
+/**
+ * The most cards a review or practice session sends, most needed first (#182).
+ * Learn is already bounded by the daily limit and `extra`.
+ */
+export const MAX_SESSION_CARDS = 100
+
 /** The path params of `GET /api/courses/:courseId/study`. */
 export const studyParamsSchema = z.object({
   courseId: idSchema,

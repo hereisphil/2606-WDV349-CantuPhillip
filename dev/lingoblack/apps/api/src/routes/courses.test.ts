@@ -2,7 +2,10 @@ import { applyOutcome, type ReviewOutcome } from "@workspace/core/srs/outcome"
 import { createProgress, type CardProgress } from "@workspace/core/srs/progress"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
-import { studySessionSchema } from "@workspace/schemas/api/study"
+import {
+  MAX_SESSION_CARDS,
+  studySessionSchema,
+} from "@workspace/schemas/api/study"
 import { eq } from "drizzle-orm"
 import {
   afterAll,
@@ -395,6 +398,45 @@ describe("GET /api/courses/:courseId/study", () => {
     const more = await getStudy("spanish/study?mode=learn&extra=5")
 
     expect([usual.cards.length, more.cards.length]).toEqual([10, 15])
+  })
+
+  it("review sends at most a session's worth, most overdue first (#182)", async () => {
+    const count = MAX_SESSION_CARDS + 30
+    const cardIds = await addPublishedCourse(api.db, "spanish", count)
+    // spanish-1 is the most overdue, spanish-130 the least. Set by hand, so
+    // FSRS's fuzz can't reorder them.
+    await addProgress(
+      api.db,
+      cardIds.map((cardId, index) => ({
+        ...reviewed(cardId, 300),
+        due: daysAgo(200 - index).toISOString(),
+      }))
+    )
+
+    const { cards } = await getStudy("spanish/study?mode=review")
+
+    expect(cards.map((card) => card.cardId)).toEqual(
+      cardIds.slice(0, MAX_SESSION_CARDS)
+    )
+  })
+
+  it("practice sends at most a session's worth, most forgotten first (#182)", async () => {
+    const count = MAX_SESSION_CARDS + 30
+    const cardIds = await addPublishedCourse(api.db, "spanish", count)
+    // spanish-1 is forgotten most often.
+    await addProgress(
+      api.db,
+      cardIds.map((cardId, index) => ({
+        ...reviewed(cardId, 1),
+        lapses: 3 + count - index,
+      }))
+    )
+
+    const { cards } = await getStudy("spanish/study?mode=practice")
+
+    expect(cards.map((card) => card.cardId)).toEqual(
+      cardIds.slice(0, MAX_SESSION_CARDS)
+    )
   })
 
   it("handles a session larger than D1 lets one query list", async () => {

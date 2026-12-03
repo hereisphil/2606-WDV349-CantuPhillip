@@ -2,7 +2,7 @@
 
 **Related:** [roadmap.md](./roadmap.md) · [security.md](./security.md) · [mobile.md](./mobile.md) · [architecture.md](./architecture.md) · [seo.md](./seo.md) · [marketing.md](./marketing.md) · [aeo.md](./aeo.md) · issue #211 · issue #213 · issue #214
 
-**Status:** decided 2026-11-27, not built yet. The work is tracked in #211.
+**Status:** built 2026-11-30 (issue #211). Decided 2026-11-27.
 
 How LingoBlack measures whether its marketing reaches the right people, without a cookie banner and without knowing who a visitor is.
 
@@ -69,7 +69,7 @@ Every link we share carries UTM tags, so each channel shows up by name.
 
 - One PostHog dashboard, "LingoBlack marketing": visitors by channel, top landing pages, the funnel from landing page to `session_completed`, and sign-ups per week.
 - Reviewed weekly. Events show in PostHog's live view within about 30 seconds. PostHog doesn't publish an ingestion delay.
-- The funnel only connects steps made on the same day. PostHog counts cookieless visitors with a hash made on its servers, and its docs don't say how long a hash lasts. We assume one day until checked.
+- The funnel only connects steps made on the same day. PostHog counts cookieless visitors with a server hash that uses a daily salt, so a visitor is only stable within one calendar day (see Open questions).
 
 ---
 
@@ -153,11 +153,14 @@ It lives in the API, not the gate Worker, because every server route already sit
 
 ### 6. Verify on production
 
-- DevTools shows no PostHog cookie and nothing new in local or session storage.
-- Every analytics request goes to LingoBlack's own origin.
-- Two devices on two networks count as two visitors. One visitor for everyone means the proxy lost the IP.
-- An invite link's code never appears in a PostHog event.
-- Note whether country data appears, and record the answer under Open questions.
+Checked on https://lingoblack.com on 2026-11-30:
+
+- DevTools: only the better-auth session cookie; no PostHog cookie and nothing new in local or session storage.
+- Every analytics request goes to `/api/pulse/*` on LingoBlack's origin (config + `e/`).
+- Activity → Live shows `$pageview`, `cta_clicked`, `invite_link_opened`, `signup_completed`, `session_started`, and `session_completed`. Live labels people as `$posthog_cookieless` until ingestion finishes the server hash; that is expected, and "No profile associated with this ID" matches `person_profiles: "never"`.
+- An invite signup's URL/Screen is `https://lingoblack.com/signup` with no `?invite=` code.
+- Two browsers (normal + incognito) produced separate Live activity; Activity → Events can lag Live while cookieless hashing runs.
+- Country data: none (see Open questions).
 
 ---
 
@@ -182,7 +185,7 @@ Accepted on 2026-11-27:
 
 - No session replay and no surveys. PostHog lists both as unavailable in this mode.
 - No per-user tracking, so no retention or multi-day funnels in PostHog.
-- Possibly no country data. PostHog's docs say cookieless events carry no IP when they are processed. To confirm on the real project.
+- No country data. PostHog strips the IP before GeoIP runs in cookieless mode, so `$geoip_*` stays empty and the Web Analytics world map stays blank.
 - A heavy script (about 125 KB gzipped, against 2.6 KB for Plausible), paid for by loading it late.
 
 ### Limits and the way out
@@ -217,12 +220,14 @@ Decide when Phase 4 starts ([mobile.md](./mobile.md)):
 
 ## Open questions
 
-| Question | How it gets answered |
+Answered 2026-11-30 while verifying production (#211).
+
+| Question | Answer |
 | --- | --- |
-| Does cookieless mode give country data? | Verify step, on the real project |
-| How long does a cookieless visitor hash last? | PostHog docs or support. Assumed one day |
-| Honor Do Not Track and Global Privacy Control? | Decide while building. PostHog ignores its own opt-out calls in `"always"` mode, so honoring them means not loading the SDK at all |
-| Can the slim or `no-external` build of `posthog-js` replace the full one? | Try while building. It would shrink the download and rule out remote script loading |
+| Does cookieless mode give country data? | **No.** PostHog strips the IP before GeoIP and bot detection run ([cookieless tracking](https://posthog.com/tutorials/cookieless-tracking)). The world map stays empty. |
+| How long does a cookieless visitor hash last? | **One calendar day.** The hash is `hash(team_id, daily_salt, ip, user_agent, hostname)`; the salt rotates daily and is deleted after that day is processed. |
+| Honor Do Not Track and Global Privacy Control? | **No.** In `cookieless_mode: "always"`, PostHog ignores `opt_out_capturing()`. Honoring DNT/GPC would mean not loading the SDK at all. We did not add that gate; analytics stays on for every production visit. |
+| Can the slim or `no-external` build of `posthog-js` replace the full one? | **Not now.** Keep the default dynamic import. Slim is still experimental and needs extension bundles for pageviews; `no-external` is optional hardening later. Replay, surveys and heatmaps are already off. |
 
 ---
 

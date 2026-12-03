@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
-import { rateLimits, sessions, verifications } from "../db/schema"
+import {
+  rateLimits,
+  requestCounts,
+  sessions,
+  verifications,
+} from "../db/schema"
 import { addUsers, startTestApi, VIEWER_ID, type TestApi } from "../db/test-d1"
 import { deleteExpiredRows, RATE_LIMIT_ROW_MS } from "./cleanup"
 
@@ -42,6 +47,24 @@ describe("deleteExpiredRows", () => {
     await deleteExpiredRows(api.db, now)
 
     const left = await api.db.select({ key: rateLimits.key }).from(rateLimits)
+    expect(left).toEqual([{ key: "recent" }])
+  })
+
+  it("deletes LingoBlack's own counts a day after their window started", async () => {
+    await api.db.insert(requestCounts).values([
+      { key: "old", count: 3, windowStart: now - RATE_LIMIT_ROW_MS - minute },
+      {
+        key: "recent",
+        count: 3,
+        windowStart: now - RATE_LIMIT_ROW_MS + minute,
+      },
+    ])
+
+    await deleteExpiredRows(api.db, now)
+
+    const left = await api.db
+      .select({ key: requestCounts.key })
+      .from(requestCounts)
     expect(left).toEqual([{ key: "recent" }])
   })
 

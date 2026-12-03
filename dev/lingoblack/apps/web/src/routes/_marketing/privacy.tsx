@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_marketing/privacy")({
  */
 const messages = {
   title: "Privacy Policy",
-  updated: "2026-11-30",
+  updated: "2026-12-02",
   intro: [
     `This page explains what ${BRAND.name} stores about you, why, and how long.`,
     `We collect only what ${BRAND.name} needs to work. We never sell your data.`,
@@ -39,6 +39,7 @@ const messages = {
             "The courses you add, and when you added them",
             "For each word, how well you know it and its next review",
             "A log of every review: the word, how it went, when, and how long you took",
+            "Which quarter hours you studied in, to count your days of study",
           ],
         },
         "We do not store the answers you type.",

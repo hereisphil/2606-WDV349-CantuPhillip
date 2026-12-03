@@ -25,7 +25,23 @@ export default defineConfig({
     },
   },
   server: {
-    host: true,
+    // This computer only. `bun run dev:lan` in apps/web opens it to the
+    // network, for a phone on the same Wi-Fi (#185).
+    host: "localhost",
+    fs: {
+      // Vite's own list, plus local secrets and data under the repo that
+      // `/@fs/` would otherwise serve: Worker vars, D1 state, invite lists.
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem}",
+        "**/.git/**",
+        ".dev.vars",
+        ".dev.vars.*",
+        "**/.wrangler/**",
+        "**/.cf/**",
+      ],
+    },
     // The browser only ever talks to this origin. Vite forwards /api/* to the
     // API, so there is no CORS to configure and cookies stay first-party.
     proxy: {

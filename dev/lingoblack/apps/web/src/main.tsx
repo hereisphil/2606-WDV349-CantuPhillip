@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { startAnalytics } from "@/lib/analytics"
 import { keepInviteFromUrl } from "@/lib/invite"
 import { createQueryClient, sessionQuery } from "@/lib/queries"
+import { endSession } from "@/lib/session"
 import { routeTree } from "@/routeTree.gen"
 
 // One cache for every API call (src/lib/queries.ts). A session that ends
@@ -17,7 +18,8 @@ const queryClient = createQueryClient({
   onUnauthorized: () => {
     // Already signed out: nothing to forget, and no reason to load again.
     if (queryClient.getQueryData(sessionQuery.queryKey) === null) return
-    queryClient.setQueryData(sessionQuery.queryKey, null)
+    // Everything cached for them too, as signing out does.
+    endSession(queryClient)
     void router.invalidate()
   },
 })

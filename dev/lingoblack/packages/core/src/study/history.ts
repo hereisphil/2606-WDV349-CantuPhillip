@@ -1,6 +1,3 @@
-import type { ReviewOutcome } from "../srs/outcome"
-import type { ProgressState } from "../srs/progress"
-
 // Days are calendar days in the learner's time zone: 11 pm in Mexico City is
 // still that day, though it is already tomorrow in UTC.
 
@@ -13,14 +10,28 @@ export const RETENTION_WINDOW_DAYS = 30
 /** The days the week view can show: today and the six before it. */
 export const HISTORY_DAYS = 7
 
-/** What the history needs from one review-log row. */
-export type HistoryReview = {
+/**
+ * A card the learner reviewed at an instant. The API sends one per card per
+ * quarter hour, never one per review, so a heavy day stays small (#182).
+ */
+export type CardSighting = {
   readonly cardId: string
   /** UTC ISO 8601. */
   readonly reviewedAt: string
-  readonly outcome: ReviewOutcome
-  /** The card's state going into the review. `new` means first seen. */
-  readonly priorState: ProgressState
+}
+
+/** A card met for the first time, with its course. One per card. */
+export type FirstSighting = CardSighting & { readonly courseId: string }
+
+/** Reviews of words already met, and how many of them weren't missed. */
+export type RecallCounts = {
+  readonly recalls: number
+  readonly remembered: number
+}
+
+/** Where "reviews remembered" starts: exactly 30 days before `now`. */
+export function retentionStart(now: Date): Date {
+  return new Date(now.getTime() - RETENTION_WINDOW_DAYS * 86_400_000)
 }
 
 export type StudyDay = {
@@ -46,14 +57,27 @@ export type StudyHistory = {
   readonly newWordsThisMonth: number
 }
 
+// Building a formatter costs far more than using one, so each zone gets one
+// (#182). Zones are checked IANA names, so this holds a few hundred at most.
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+function dateFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = dateFormats.get(timeZone)
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+    dateFormats.set(timeZone, format)
+  }
+  return format
+}
+
 /** The calendar date of an instant in a time zone, "YYYY-MM-DD". */
 export function localDate(instant: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(instant)
+  const parts = dateFormat(timeZone).formatToParts(instant)
   const part = (type: Intl.DateTimeFormatPartTypes): string =>
     parts.find((p) => p.type === type)?.value ?? ""
   return `${part("year")}-${part("month")}-${part("day")}`
@@ -103,17 +127,16 @@ export function daysOfStudy(
  * limit counts them, so a learner who started 10 today is offered no more.
  */
 export function newWordsStartedOn(
-  reviews: readonly (HistoryReview & { readonly courseId: string })[],
+  firstSightings: readonly FirstSighting[],
   date: string,
   timeZone: string
 ): Map<string, number> {
   const cardsByCourse = new Map<string, Set<string>>()
-  for (const review of reviews) {
-    if (review.priorState !== "new") continue
-    if (localDate(new Date(review.reviewedAt), timeZone) !== date) continue
-    const cards = cardsByCourse.get(review.courseId) ?? new Set<string>()
-    cards.add(review.cardId)
-    cardsByCourse.set(review.courseId, cards)
+  for (const sighting of firstSightings) {
+    if (localDate(new Date(sighting.reviewedAt), timeZone) !== date) continue
+    const cards = cardsByCourse.get(sighting.courseId) ?? new Set<string>()
+    cards.add(sighting.cardId)
+    cardsByCourse.set(sighting.courseId, cards)
   }
   return new Map(
     [...cardsByCourse].map(([courseId, cards]) => [courseId, cards.size])
@@ -121,16 +144,20 @@ export function newWordsStartedOn(
 }
 
 /**
- * `reviews` must cover at least the last 31 days so the month and retention
- * window are whole. `studyDates` is every date with study, however old.
+ * Inputs cover at least the last 8 days (`seen`), 32 (`firstSightings`) and
+ * `retentionStart(now)` (`recalls`). `studyDates` is every date, however old.
  */
 export function summarizeHistory({
-  reviews,
+  seen,
+  firstSightings,
+  recalls,
   studyDates,
   now,
   timeZone,
 }: {
-  reviews: readonly HistoryReview[]
+  seen: readonly CardSighting[]
+  firstSightings: readonly CardSighting[]
+  recalls: RecallCounts
   studyDates: Iterable<string>
   now: Date
   timeZone: string
@@ -138,28 +165,20 @@ export function summarizeHistory({
   const today = localDate(now, timeZone)
   const month = today.slice(0, 7)
   const firstDay = shiftDate(today, -(HISTORY_DAYS - 1))
-  const retentionSince = now.getTime() - RETENTION_WINDOW_DAYS * 86_400_000
 
   const wordsByDay = new Map<string, Set<string>>()
-  const newThisMonth = new Set<string>()
-  let recalls = 0
-  let remembered = 0
+  for (const sighting of seen) {
+    const date = localDate(new Date(sighting.reviewedAt), timeZone)
+    if (date < firstDay || date > today) continue
+    const words = wordsByDay.get(date) ?? new Set<string>()
+    words.add(sighting.cardId)
+    wordsByDay.set(date, words)
+  }
 
-  for (const review of reviews) {
-    const at = new Date(review.reviewedAt)
-    const date = localDate(at, timeZone)
-    if (date >= firstDay && date <= today) {
-      const words = wordsByDay.get(date) ?? new Set<string>()
-      words.add(review.cardId)
-      wordsByDay.set(date, words)
-    }
-    if (review.priorState === "new") {
-      if (date.slice(0, 7) === month) newThisMonth.add(review.cardId)
-    } else if (at.getTime() >= retentionSince) {
-      // A first sighting is not a test of memory; every later review is.
-      recalls += 1
-      if (review.outcome !== "missed") remembered += 1
-    }
+  const newThisMonth = new Set<string>()
+  for (const sighting of firstSightings) {
+    const date = localDate(new Date(sighting.reviewedAt), timeZone)
+    if (date.slice(0, 7) === month) newThisMonth.add(sighting.cardId)
   }
 
   return {
@@ -170,7 +189,9 @@ export function summarizeHistory({
     }),
     daysOfStudy: daysOfStudy(studyDates, today),
     retentionPercent:
-      recalls === 0 ? null : Math.round((remembered / recalls) * 100),
+      recalls.recalls === 0
+        ? null
+        : Math.round((recalls.remembered / recalls.recalls) * 100),
     newWordsThisMonth: newThisMonth.size,
   }
 }

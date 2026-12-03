@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  isReservedEmail,
   meetsPasswordRules,
   passwordSchema,
   signUpSchema,
@@ -9,7 +10,7 @@ import {
 
 const valid = {
   name: "Ana",
-  email: "ana@lingoblack.test",
+  email: "ana@example.com",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
   inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6YD",
@@ -24,6 +25,11 @@ describe("signUpSchema", () => {
     ["a blank name", { name: "   " }],
     ["a name over 64 characters", { name: "N".repeat(65) }],
     ["an email that is not one", { email: "ana" }],
+    ["an email at a reserved domain", { email: "ana@lingoblack.test" }],
+    [
+      "an email over 254 characters",
+      { email: `${"a".repeat(64)}@${"b".repeat(186)}.com` },
+    ],
     ["a password under 8 characters", { password: "Sh-ort" }],
     ["a password over 128 characters", { password: `A-${"x".repeat(127)}` }],
     ["a password with no capital letter", { password: "correct-horse" }],
@@ -38,6 +44,29 @@ describe("signUpSchema", () => {
     ],
   ])("refuses %s", (_label, change) => {
     expect(signUpSchema.safeParse({ ...valid, ...change }).success).toBe(false)
+  })
+})
+
+describe("isReservedEmail", () => {
+  it.each([
+    "authors@lingoblack.invalid",
+    "Authors@LingoBlack.INVALID",
+    "ana@lingoblack.test",
+    "ana@example",
+    "ana@mail.localhost",
+    "ana@lingoblack.invalid.",
+  ])("refuses %s", (email) => {
+    expect(isReservedEmail(email)).toBe(true)
+  })
+
+  it.each([
+    "ana@example.com",
+    "ana@lingoblack.com",
+    "ana@test.com",
+    "ana@invalid.io",
+    "test@gmail.com",
+  ])("accepts %s", (email) => {
+    expect(isReservedEmail(email)).toBe(false)
   })
 })
 

@@ -1,5 +1,9 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
+import { APIError } from "better-auth/api"
 import { eq } from "drizzle-orm"
 import {
   afterAll,
@@ -18,9 +22,11 @@ import {
   mnemonics,
   reviews,
   sessions,
+  studyQuarterHours,
   userProgress,
   users,
 } from "../db/schema"
+import { apiRoot } from "../db/test-database"
 import {
   TEST_ORIGIN,
   addInvites,
@@ -30,12 +36,13 @@ import {
   testInviteCode,
   type TestApi,
 } from "../db/test-d1"
+import { AUTH_PATHS_IN_USE, auth } from "./auth"
 import { inviteCodeHash } from "./invites"
 import { stubBreachedPasswords, stubBreachListOutage } from "./test-breach-list"
 
 const learner = {
   name: "Ana",
-  email: "ana@lingoblack.test",
+  email: "ana@example.com",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
   inviteCode: testInviteCode(),
@@ -82,6 +89,41 @@ function cookiesOf(res: Response): string {
     .join("; ")
 }
 
+// Both answer 404 over HTTP (#184). Called on Better Auth itself, the rules
+// they keep stay tested for when renaming and password change ship.
+function changePassword(
+  body: { currentPassword: string; newPassword: string },
+  cookie: string
+): Promise<Response> {
+  return answerOf(
+    auth(api.env).api.changePassword({
+      body,
+      headers: new Headers({ Cookie: cookie }),
+      asResponse: true,
+    })
+  )
+}
+
+function updateUser(body: { name: string }, cookie: string): Promise<Response> {
+  return answerOf(
+    auth(api.env).api.updateUser({
+      body,
+      headers: new Headers({ Cookie: cookie }),
+      asResponse: true,
+    })
+  )
+}
+
+/** A refusal from `hooks.before` as the response HTTP would have sent. */
+async function answerOf(call: Promise<Response>): Promise<Response> {
+  try {
+    return await call
+  } catch (error) {
+    if (!(error instanceof APIError)) throw error
+    return Response.json(error.body, { status: error.statusCode })
+  }
+}
+
 async function codeOf(res: Response): Promise<unknown> {
   const body: { code?: unknown } = await res.json()
   return body.code
@@ -97,7 +139,7 @@ describe("POST /api/auth/sign-up/email", () => {
     const [user] = await api.db.select().from(users)
     expect(user).toMatchObject({
       name: "Ana",
-      email: "ana@lingoblack.test",
+      email: "ana@example.com",
       emailVerified: false,
       uiLocale: "en",
     })
@@ -214,6 +256,58 @@ describe("POST /api/auth/sign-up/email", () => {
     expect(await api.db.select().from(users)).toHaveLength(0)
   })
 
+  // Klopo's address: taken first, it would stop every course import (#184).
+  it.each([
+    "Authors@LingoBlack.INVALID",
+    "ana@lingoblack.test",
+    "ana@example",
+    "ana@lingoblack.localhost",
+  ])("refuses %s, a domain that never gets mail", async (email) => {
+    const res = await post("/sign-up/email", { ...learner, email })
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("EMAIL_RESERVED")
+    expect(await api.db.select().from(users)).toHaveLength(0)
+    expect(await api.db.select().from(accounts)).toHaveLength(0)
+  })
+
+  it("refuses an email over 254 characters, and keeps the invite unclaimed", async () => {
+    // 64 + 1 + 186 + 4 = 255, each label within DNS's 63.
+    const domain = `${"b".repeat(62)}.${"c".repeat(62)}.${"d".repeat(60)}`
+    const email = `${"a".repeat(64)}@${domain}.com`
+    expect(email).toHaveLength(255)
+
+    const res = await post("/sign-up/email", { ...learner, email })
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("EMAIL_TOO_LONG")
+    expect(await api.db.select().from(users)).toHaveLength(0)
+    const [invite] = await api.db.select().from(invites)
+    expect(invite?.claimedAt).toBeNull()
+  })
+
+  it("keeps an https profile image", async () => {
+    const image = "https://lh3.googleusercontent.com/a/ana"
+
+    const res = await post("/sign-up/email", { ...learner, image })
+
+    expect(res.status).toBe(200)
+    const [user] = await api.db.select().from(users)
+    expect(user?.image).toBe(image)
+  })
+
+  it.each([
+    ["over 2,048 characters", `https://example.com/${"x".repeat(2_029)}`],
+    ["not https", "http://example.com/ana.png"],
+    ["a data URL", "data:image/png;base64,AAAA"],
+  ])("refuses a profile image %s", async (_label, image) => {
+    const res = await post("/sign-up/email", { ...learner, image })
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("IMAGE_INVALID")
+    expect(await api.db.select().from(users)).toHaveLength(0)
+  })
+
   it.each([
     ["shorter than 8 characters", "Sh-ort", "PASSWORD_TOO_SHORT"],
     ["over 128 characters", `A-${"x".repeat(127)}`, "PASSWORD_TOO_LONG"],
@@ -285,7 +379,7 @@ describe("invite codes", () => {
 
     const res = await post("/sign-up/email", {
       ...learner,
-      email: "ben@lingoblack.test",
+      email: "ben@example.com",
     })
 
     expect(res.status).toBe(400)
@@ -304,7 +398,7 @@ describe("invite codes", () => {
 
   it("makes exactly one account when two sign-ups race with one code", async () => {
     const results = await Promise.all(
-      ["ana@lingoblack.test", "ben@lingoblack.test"].map((email) =>
+      ["ana@example.com", "ben@example.com"].map((email) =>
         post("/sign-up/email", { ...learner, email })
       )
     )
@@ -404,7 +498,7 @@ describe("POST /api/auth/sign-in/email", () => {
       password: "not the password",
     })
     const unknownEmail = await post("/sign-in/email", {
-      email: "nobody@lingoblack.test",
+      email: "nobody@example.com",
       password: learner.password,
     })
 
@@ -438,10 +532,9 @@ describe("passwords found in a breach", () => {
     const cookie = cookiesOf(await post("/sign-up/email", learner))
     stubBreachedPasswords([breached])
 
-    const res = await post(
-      "/change-password",
+    const res = await changePassword(
       { currentPassword: learner.password, newPassword: breached },
-      { Cookie: cookie }
+      cookie
     )
 
     expect(res.status).toBe(400)
@@ -478,10 +571,9 @@ describe("a signed-in learner changing their account", () => {
   })
 
   it("can't change to a password that breaks the rules", async () => {
-    const res = await post(
-      "/change-password",
+    const res = await changePassword(
       { currentPassword: learner.password, newPassword: "correct-horse" },
-      { Cookie: cookie }
+      cookie
     )
 
     expect(res.status).toBe(400)
@@ -489,21 +581,16 @@ describe("a signed-in learner changing their account", () => {
   })
 
   it("can change to one that follows them", async () => {
-    const res = await post(
-      "/change-password",
+    const res = await changePassword(
       { currentPassword: learner.password, newPassword: "Another-horse" },
-      { Cookie: cookie }
+      cookie
     )
 
     expect(res.status).toBe(200)
   })
 
   it("gets a new name trimmed and cut at 64 characters too", async () => {
-    const res = await post(
-      "/update-user",
-      { name: ` ${"M".repeat(500)}` },
-      { Cookie: cookie }
-    )
+    const res = await updateUser({ name: ` ${"M".repeat(500)}` }, cookie)
     expect(res.status).toBe(200)
 
     const [user] = await api.db.select().from(users)
@@ -511,11 +598,7 @@ describe("a signed-in learner changing their account", () => {
   })
 
   it("can't rename themselves to a name that passes for LingoBlack's", async () => {
-    const res = await post(
-      "/update-user",
-      { name: "LINGOBLACK" },
-      { Cookie: cookie }
-    )
+    const res = await updateUser({ name: "LINGOBLACK" }, cookie)
 
     expect(res.status).toBe(400)
     expect(await codeOf(res)).toBe("NAME_RESERVED")
@@ -523,16 +606,73 @@ describe("a signed-in learner changing their account", () => {
     expect(user?.name).toBe(learner.name)
   })
 
-  it("gets hidden characters dropped from a new name too", async () => {
-    const res = await post(
-      "/update-user",
-      { name: "\u202ELucía\u200B" },
-      { Cookie: cookie }
+  it("can't set a profile image that isn't an https URL", async () => {
+    const res = await answerOf(
+      auth(api.env).api.updateUser({
+        body: { image: "javascript:alert(1)" },
+        headers: new Headers({ Cookie: cookie }),
+        asResponse: true,
+      })
     )
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("IMAGE_INVALID")
+    const [user] = await api.db.select().from(users)
+    expect(user?.image).toBeNull()
+  })
+
+  it("gets hidden characters dropped from a new name too", async () => {
+    const res = await updateUser({ name: "\u202ELucía\u200B" }, cookie)
     expect(res.status).toBe(200)
 
     const [user] = await api.db.select().from(users)
     expect(user?.name).toBe("Lucía")
+  })
+})
+
+describe("auth routes LingoBlack doesn't use", () => {
+  /** Every route Better Auth registers, with a stand-in for each parameter. */
+  function registeredPaths(): string[] {
+    return Object.values(auth(api.env).api)
+      .map((endpoint) => (endpoint as { path?: unknown }).path)
+      .filter((path): path is string => typeof path === "string")
+      .map((path) => path.replace(/:[a-z]+/gi, "x"))
+  }
+
+  it("answer 404, whatever the method", async () => {
+    const unused = registeredPaths().filter(
+      (path) => !AUTH_PATHS_IN_USE.includes(path)
+    )
+    expect(unused).toContain("/verify-password")
+
+    for (const path of unused) {
+      for (const method of ["GET", "POST"]) {
+        const res = await api.request(`/api/auth${path}`, {
+          method,
+          headers: { "Content-Type": "application/json", Origin: TEST_ORIGIN },
+          body: method === "POST" ? "{}" : undefined,
+        })
+        expect(res.status, `${method} ${path}`).toBe(404)
+      }
+    }
+  })
+
+  it.each(["/verify-password/", "//verify-password", "/Verify-Password"])(
+    "answer 404 written as %s too",
+    async (path) => {
+      const res = await post(path, { password: learner.password })
+
+      expect(res.status).toBe(404)
+    }
+  )
+
+  it("leave the routes the app calls answering", async () => {
+    expect(registeredPaths()).toEqual(
+      expect.arrayContaining([...AUTH_PATHS_IN_USE])
+    )
+    const res = await post("/sign-up/email", learner)
+
+    expect(res.status).toBe(200)
   })
 })
 
@@ -620,7 +760,7 @@ describe("the logs", () => {
 })
 
 describe("deleting a learner", () => {
-  it("removes their sessions, accounts, progress and reviews, and keeps their mnemonics", async () => {
+  it("removes their sessions, accounts, progress, reviews and study quarter hours, and keeps their mnemonics", async () => {
     const signUp = await post("/sign-up/email", learner)
     const [user] = await api.db.select().from(users)
     if (user === undefined) throw new Error("sign-up made no learner")
@@ -658,6 +798,7 @@ describe("deleting a learner", () => {
     expect(await api.db.select().from(accounts)).toHaveLength(0)
     expect(await api.db.select().from(userProgress)).toHaveLength(0)
     expect(await api.db.select().from(reviews)).toHaveLength(0)
+    expect(await api.db.select().from(studyQuarterHours)).toHaveLength(0)
     const [kept] = await api.db.select().from(mnemonics)
     expect(kept?.authorId).toBeNull()
   })
@@ -675,5 +816,19 @@ describe("the API's environment", () => {
     expect(apiErrorSchema.parse(await res.json())).toEqual({
       error: { code: "INTERNAL_ERROR" },
     })
+  })
+
+  it("refuses the secret .dev.vars.example ships with, if it was never replaced", async () => {
+    const example = readFileSync(join(apiRoot, ".dev.vars.example"), "utf8")
+    const placeholder = /^BETTER_AUTH_SECRET=(.+)$/m.exec(example)?.[1]
+    expect(placeholder?.length).toBeGreaterThanOrEqual(32)
+
+    const res = await app.request(
+      "/api/auth/get-session",
+      {},
+      { ...api.env, BETTER_AUTH_SECRET: placeholder }
+    )
+
+    expect(res.status).toBe(500)
   })
 })

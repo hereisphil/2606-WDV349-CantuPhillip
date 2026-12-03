@@ -10,7 +10,7 @@ import { progressForCards } from "../db/progress"
 import { recordedReviewIds, saveReviews } from "../db/reviews"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
-import { limitRequests } from "../lib/rate-limit"
+import { consume, learnerKey, limitRequests, refusal } from "../lib/rate-limit"
 import { applyReviews } from "../lib/review-batch"
 import { validate } from "../lib/validate"
 import { requireViewer, viewerId } from "../lib/viewer"
@@ -32,6 +32,12 @@ export const REVIEW_LIMITS = {
 
 reviewRoutes.use(limitRequests("reviews", REVIEW_LIMITS))
 
+/**
+ * Reviews one learner may save in a day, about 10% of the account's daily D1
+ * writes on Workers Free. See docs/security.md, "The database's limits" (#182).
+ */
+export const REVIEW_BUDGET = { windowSeconds: 24 * 60 * 60, max: 1_000 }
+
 // Records reviews the viewer finished and answers with each card's progress.
 reviewRoutes.post(
   "/",
@@ -41,7 +47,12 @@ reviewRoutes.post(
     // The server's clock, never the client's (see lib/review-batch.ts).
     const now = new Date()
     const userId = viewerId(c)
-    const { reviews } = c.req.valid("json")
+    const { reviews, learnerId } = c.req.valid("json")
+    // Made by someone who has since signed out here: never theirs to save
+    // under this account. The app forgets them (use-save-reviews.ts).
+    if (learnerId !== undefined && learnerId !== userId) {
+      return errorResponse(c, "UNAUTHORIZED")
+    }
     const cardIds = [...new Set(reviews.map((review) => review.cardId))]
 
     const [courseOf, saved, recorded] = await Promise.all([
@@ -49,6 +60,7 @@ reviewRoutes.post(
       progressForCards(db, userId, cardIds),
       recordedReviewIds(
         db,
+        userId,
         reviews.map((review) => review.reviewId)
       ),
     ])
@@ -64,6 +76,20 @@ reviewRoutes.post(
       seen.add(review.reviewId)
       return true
     })
+
+    // Only reviews this request saves count, so a retry costs nothing. The
+    // budget is spent before saving: a refusal saves none of the request.
+    if (fresh.length > 0) {
+      const budget = await consume(
+        db,
+        learnerKey("reviews-daily", userId),
+        REVIEW_BUDGET,
+        now.getTime(),
+        fresh.length
+      )
+      const refused = refusal(c, [budget])
+      if (refused !== null) return refused
+    }
 
     const applied = applyReviews(saved, fresh, now)
     // Studying a course adds it to the dashboard. Only fresh reviews count,
