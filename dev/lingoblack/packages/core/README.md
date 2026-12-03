@@ -40,7 +40,7 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `MAX_INFORMATIVE_MS` |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
 | `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
-| `@workspace/core/study/session-reducer` | `startSession`, `sessionReducer`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
+| `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
 | `@workspace/core/form/form-reducer` | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate` |
 
 Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rating-level helpers stay exported for the API and tests.
@@ -120,10 +120,20 @@ const [session, dispatch] = useReducer(sessionReducer, cards, startSession)
 ```
 
 ```text
+meet ──NEXT / KNOW──▶ meet (next new word), or prompt (practice the batch)
+                      ▲
+                      └──── the batch's last word settled, more batches left
+
 prompt ──SUBMIT / REVEAL──▶ answered ──RESOLVE──▶ prompt (next card)
    │                                          └──▶ complete ──RESTART──▶ prompt
    └──KNOW (new word only)──▶ prompt (next card) or complete
 ```
+
+- `startSession(cards)` is a review or practice session: every card is tested, in order.
+- `startLearnSession(cards, { random })` teaches before it tests (#241). It splits the new words into batches of `LEARN_BATCH_SIZE` (5). Each batch is met first (`meet`, course order), then practiced (`prompt`, shuffled with the `random` it is given, so the reducer stays pure). The next batch starts once every word in the round is settled.
+- `NEXT` moves on from a word being met. Meeting saves nothing: a word's first practice is its first review, so its first FSRS rating comes from real recall. `meet` carries `batchSize`, so the app can say "New word 2 of 5".
+- `KNOW` works from `meet` too, and the word leaves the practice that follows.
+- `sessionCounts(state)` gives `{ settled, total }` for the progress bar. A word being met counts once, in its practice.
 
 - Cards are generic: core needs `progress` and `answers`; apps add the prompt, mnemonic, audio and so on.
 - `SUBMIT` evaluates the typed answer; `REVEAL` skips evaluation. Both cap `elapsedMs`.
