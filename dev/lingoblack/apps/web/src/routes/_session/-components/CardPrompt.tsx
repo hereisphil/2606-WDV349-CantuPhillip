@@ -1,10 +1,10 @@
-import { useState, type JSX, type Ref } from "react"
+import { useEffect, useState, type JSX, type Ref } from "react"
 import { Volume2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
-import { canPronounce, pronounce } from "./pronunciation"
+import { canPronounce, pronounce, pronounceUnasked } from "./pronunciation"
 import { promptIds } from "./prompt-ids"
 import type { StudyMode } from "@workspace/core/study/course-progress"
 import type { StudyCard } from "./study-cards"
@@ -41,6 +41,8 @@ type CardPromptProps = {
   answerLanguage: string
   /** Once the answer shows, the instruction to recall it goes away. */
   revealed: boolean
+  /** Changes each time a card comes up, even the same word coming straight back, so its term plays again. */
+  appearance: number
   /** The study session moves focus here when a new word comes up. */
   ref?: Ref<HTMLElement>
 }
@@ -55,9 +57,16 @@ export function CardPrompt({
   learningLanguage,
   answerLanguage,
   revealed,
+  appearance,
   ref,
 }: CardPromptProps): JSX.Element {
   const { format, languageName } = useFormatters()
+  // Hearing the word each time it comes up is how the sound sticks. The term is in the learning
+  // language, so the sound gives nothing away; a card showing the answer side first (#247) waits for it.
+  useEffect(
+    () => pronounceUnasked(card.term, learningLanguage),
+    [card.term, learningLanguage, appearance]
+  )
   const partOfSpeech = messages.partOfSpeech[card.partOfSpeech]
   const grammar =
     card.gender === undefined

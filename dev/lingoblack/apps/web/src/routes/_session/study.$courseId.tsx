@@ -342,6 +342,7 @@ function SessionWorkspace({
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
                 revealed={session.status === "answered"}
+                appearance={session.reviews.length}
               />
               {session.status === "answered" ? (
                 <>
