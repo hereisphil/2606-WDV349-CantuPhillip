@@ -21,6 +21,9 @@ const studyPaths = [
   study,
   `${study}&preview=long-revealed`,
   `${study}&preview=mnemonic-image`,
+  `${study}&preview=meet`,
+  `${study}&preview=meet-last`,
+  `${study}&preview=practice-first`,
 ]
 
 test.describe("study session pseudo-localization", () => {

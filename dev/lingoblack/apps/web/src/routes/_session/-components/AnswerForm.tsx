@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useFormatters } from "@/lib/formatters"
+import { promptIds } from "./prompt-ids"
 
 const messages = {
   label: "Your answer",
@@ -19,7 +20,18 @@ type AnswerFormProps = {
   onSubmit: (answer: string) => void
 }
 
-/** Where the learner types what the term means. Checked by `@workspace/core`'s Evaluator. */
+/**
+ * Takes focus as a typing card appears, so the learner can answer at once. A stable function, so
+ * React calls it once per mount. No scrolling: the study session scrolls the term into view.
+ */
+function focusOnMount(input: HTMLInputElement | null): void {
+  input?.focus({ preventScroll: true })
+}
+
+/**
+ * Where the learner types what the term means. Checked by `@workspace/core`'s Evaluator.
+ * Mount one per card: it takes focus when it appears.
+ */
 export function AnswerForm({
   answerLanguage,
   onSubmit,
@@ -49,6 +61,7 @@ export function AnswerForm({
       <div className="flex gap-2">
         <Input
           id={inputId}
+          ref={focusOnMount}
           // `lang` sets the spell-check and keyboard language for what the learner types.
           lang={answerLanguage}
           value={value}
@@ -58,7 +71,8 @@ export function AnswerForm({
           placeholder={format(messages.placeholder, {
             language: languageName(answerLanguage),
           })}
-          aria-describedby={hintId}
+          // Focus lands here first, so screen readers also read the question and the term.
+          aria-describedby={`${promptIds.instruction} ${promptIds.term} ${hintId}`}
           // Autocorrect would "fix" the very mistakes the Evaluator should see.
           autoComplete="off"
           autoCorrect="off"

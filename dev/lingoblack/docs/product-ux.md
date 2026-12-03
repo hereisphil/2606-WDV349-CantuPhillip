@@ -171,6 +171,15 @@ When UX copy is written:
 
 ---
 
+## Study sessions
+
+- **A learn session teaches a word before it tests it** (#241). The learner meets 5 new words (`LEARN_BATCH_SIZE`), one card each with the term, its audio, meaning, example and mnemonic, and no test. Then those words come back as tests in a shuffled order. A missed word comes back later in the same round. When every word in the round is settled, the next 5 start. The daily 10 new words make two rounds.
+- **Meeting a word saves nothing.** Its first practice is its first review, so the first FSRS rating comes from real recall, not from reading the answer. Leaving mid-batch loses only the meeting: the words are still new next time.
+- **I already know it** sits on the meet card. It settles the word as known and skips both the teaching and the practice for it.
+- Review and practice sessions don't meet anything. Those words were taught already.
+
+---
+
 ## Performance UX (perceived)
 
 Even before the Astro split:

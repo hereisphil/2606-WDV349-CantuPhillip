@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, history, test } from "./api"
+import { openPractice } from "./study"
 
 /**
  * Reviews save as they happen, retry safely and report failures (#112).
@@ -10,7 +11,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Reveals the word on screen and picks a dock choice by its position. */
 async function revealAndPick(page: Page, key: string): Promise<void> {
-  await page.keyboard.press("Space")
+  await page.getByRole("button", { name: "Reveal answer" }).click()
   await expect(
     page.getByRole("group", { name: "Did you know it?" })
   ).toBeVisible()
@@ -28,7 +29,7 @@ test.describe("saving reviews", () => {
     sentReviews,
     sentLearnerIds,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "1") // gato: "No, I didn't"
     await revealAndPick(page, "3") // casa: "Yes, I knew it"
 
@@ -67,7 +68,7 @@ test.describe("when another learner signs in from another tab", () => {
     page,
     sentLearnerIds,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "3")
 
     await expect.poll(() => sentLearnerIds).toEqual(["usr_e2e_01"])
@@ -86,7 +87,7 @@ test.describe("when saving fails", () => {
     page,
     sentReviews,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "3")
 
     const notice = page.getByRole("alert")
