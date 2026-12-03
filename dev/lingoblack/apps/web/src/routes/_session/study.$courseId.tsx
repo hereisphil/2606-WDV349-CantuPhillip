@@ -380,11 +380,12 @@ function SessionWorkspace({
                   meeting
                 >
                   <MnemonicFrame
-                    // Keyed so each word opens on its first mnemonic.
+                    // Keyed so each word opens on its own first mnemonic.
                     key={session.queue[0].cardId}
                     card={session.queue[0]}
                     learningLanguage={learningLanguage}
                     answerLanguage={answerLanguage}
+                    remembersChoice
                   />
                 </AnswerBreakdown>
               ) : session.status === "answered" ? (

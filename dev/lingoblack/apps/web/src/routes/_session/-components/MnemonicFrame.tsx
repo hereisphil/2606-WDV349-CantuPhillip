@@ -5,6 +5,7 @@ import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
+import { chooseMnemonic, chosenMnemonic } from "./mnemonic-choice"
 import { MnemonicImage } from "./MnemonicImage"
 import type { MnemonicStoryPart, StudyCard } from "./study-cards"
 
@@ -31,21 +32,30 @@ type MnemonicFrameProps = {
   learningLanguage: string
   /** BCP 47 tag of the course's meanings, to tell when a story is in another language. */
   answerLanguage: string
+  /** While meeting a word (#241), the story the learner moves to is the one shown first from then on. */
+  remembersChoice?: boolean
 }
 
 /**
- * Mnemonic Caption Overlay Frame (#50, `05 - Study session answer page.png`): opens on the most upvoted, arrows wrap.
- * It remounts for every card, so the position starts over. No mnemonic yet: a same-size placeholder (#240).
+ * Mnemonic Caption Overlay Frame (#50, `05 - Study session answer page.png`): opens on the learner's choice (#241), else
+ * the most upvoted; arrows wrap. It remounts for every card. No mnemonic yet: a same-size placeholder (#240).
  */
 export function MnemonicFrame({
   card,
   learningLanguage,
   answerLanguage,
+  remembersChoice = false,
 }: MnemonicFrameProps): JSX.Element {
   const headingId = useId()
   const { format, plural, rich, languageName } = useFormatters()
-  const [index, setIndex] = useState(0)
   const mnemonics = card.mnemonics ?? []
+  const [index, setIndex] = useState(() => {
+    const chosen = chosenMnemonic(card.cardId)
+    return Math.max(
+      0,
+      mnemonics.findIndex(({ mnemonicId }) => mnemonicId === chosen)
+    )
+  })
   const total = mnemonics.length
   const mnemonic = mnemonics[index]
   if (mnemonic === undefined) {
@@ -72,7 +82,12 @@ export function MnemonicFrame({
   }
 
   const step = (by: 1 | -1): void => {
-    setIndex((current) => (current + by + total) % total)
+    const next = (index + by + total) % total
+    setIndex(next)
+    const chosen = mnemonics[next]
+    if (remembersChoice && chosen !== undefined) {
+      chooseMnemonic(card.cardId, chosen.mnemonicId)
+    }
   }
   const position = { current: index + 1, total }
 
