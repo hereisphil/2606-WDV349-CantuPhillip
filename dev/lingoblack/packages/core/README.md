@@ -35,6 +35,7 @@ The session reducer runs the whole loop for a queue of cards.
 | Import | What it gives you |
 | --- | --- |
 | `@workspace/core/answer/evaluate` | `evaluateAnswer` and the `Evaluation` type |
+| `@workspace/core/answer/same-meaning` | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar) |
 | `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
 | `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `MAX_INFORMATIVE_MS` |
@@ -54,9 +55,14 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 - **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
 - **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact.
 - **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). By default none are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more. `typoRatio` and `maxTypos` change that.
+- **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
 
 `matched` is the accepted answer, as written on the card, that the learner came closest to. Language-specific rules are #135.
+
+### Same meaning — `answer/same-meaning`
+
+A card that shows the meaning and asks for the word (#247) can have more than one right answer: "to be" is ser and estar, "time" is tiempo and hora. `sameMeaningTerms(courseCards)` gives each card the other words in the course that accept its first answer, the meaning the card shows. The API sends them with each study card, and they become the Evaluator's `otherWords`.
 
 ### Rating Mapper — `srs/outcome`
 

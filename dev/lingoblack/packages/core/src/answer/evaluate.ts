@@ -10,8 +10,9 @@ export type Evaluation =
   | {
       readonly verdict: "near"
       readonly matched: string
-      readonly reason: "accent" | "typo"
-      /** Edits needed once accents are ignored; 0 for `reason: "accent"`. */
+      /** `other-word`: another word right for the prompt, not this card's (#247). `matched` is that word. */
+      readonly reason: "accent" | "typo" | "other-word"
+      /** Edits needed once accents are ignored; 0 for `accent` and `other-word`. */
       readonly typos: number
     }
   | { readonly verdict: "wrong" }
@@ -24,6 +25,11 @@ export type EvaluateOptions = {
   readonly typoRatio?: number
   /** Most typos forgiven however long the answer is. Default 2. */
   readonly maxTypos?: number
+  /**
+   * Words that are right for the prompt but not the one the card teaches, like estar for "to be"
+   * on ser's card. Typed with at most wrong accents, and no accepted answer close, they are `near`.
+   */
+  readonly otherWords?: readonly string[]
 }
 
 const DEFAULT_TYPO_RATIO = 0.25
@@ -52,7 +58,21 @@ export function evaluateAnswer(
     if (rank(result) < rank(best)) best = result
     if (best.verdict === "exact") break
   }
-  return best
+  return best.verdict === "wrong"
+    ? otherWord(options.otherWords ?? [], typed)
+    : best
+}
+
+/** No typos forgiven: a slip toward another word is more likely a miss than a match. */
+function otherWord(words: readonly string[], typed: string): Evaluation {
+  const plainTyped = stripAccents(typed)
+  const word = words.find((candidate) => {
+    const target = normalizeAnswer(candidate)
+    return target !== "" && stripAccents(target) === plainTyped
+  })
+  return word === undefined
+    ? { verdict: "wrong" }
+    : { verdict: "near", matched: word, reason: "other-word", typos: 0 }
 }
 
 function compare(
