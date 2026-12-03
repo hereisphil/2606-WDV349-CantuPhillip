@@ -5,12 +5,12 @@ import { BRAND } from "@workspace/schemas/brand"
 import { useViewer } from "@/components/session-provider"
 import { useFormatters } from "@/lib/formatters"
 import type { ViewerPlan } from "@/lib/queries"
+import { NameSection } from "./-components/NameForm"
 
 const messages = {
   title: `Profile · ${BRAND.name}`,
   heading: "Your profile",
   account: "Account",
-  name: "Name",
   email: "Email",
   // Changing it safely needs a verification email (#175).
   emailNote: "You can't change your email yet.",
@@ -39,6 +39,7 @@ function Profile(): JSX.Element {
     <div className={pageClass}>
       <Heading>{messages.heading}</Heading>
       <AccountDetails />
+      <NameSection className={cardClass} />
     </div>
   )
 }
@@ -53,7 +54,6 @@ function AccountDetails(): JSX.Element {
         {messages.account}
       </Heading>
       <dl className="mt-4 grid gap-4 @[30rem]:grid-cols-[8rem_1fr]">
-        <Detail term={messages.name}>{viewer.displayName}</Detail>
         <Detail term={messages.email}>
           <span className="break-words">{viewer.email}</span>
           <span className="block text-muted-foreground">

@@ -18,6 +18,10 @@ const refusals: Partial<Record<string, string>> = {
   PASSWORD_TOO_SHORT: "Password must be at least 8 characters.",
   PASSWORD_TOO_LONG: "Use 128 characters or fewer.",
   NAME_RESERVED: `That name is kept for the ${BRAND.name} team. Choose another one.`,
+  NAME_REQUIRED: "Enter your name.",
+  NAME_TOO_LONG: "Use 64 characters or fewer.",
+  // A password change from the profile page (#244).
+  INVALID_PASSWORD: "That isn't your current password.",
   TERMS_NOT_ACCEPTED: "Check the box to accept the Terms of Service.",
   // One sentence for unknown, used and revoked codes, as the API sends one code.
   INVITE_INVALID:
