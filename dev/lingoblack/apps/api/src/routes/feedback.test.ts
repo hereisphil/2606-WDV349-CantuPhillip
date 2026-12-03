@@ -18,7 +18,7 @@ import {
 import { feedback, requestCounts } from "../db/schema"
 import { addUsers, startTestApi, VIEWER_ID, type TestApi } from "../db/test-d1"
 import { learnerKey } from "../lib/rate-limit"
-import { FEEDBACK_BUDGET } from "./feedback"
+import { FEEDBACK_BUDGET, FEEDBACK_LIMITS } from "./feedback"
 
 const now = new Date("2026-12-03T15:00:00.000Z")
 
@@ -137,6 +137,21 @@ describe("POST /api/feedback", () => {
 
     expect(res.status).toBe(401)
     expect(await api.db.select().from(feedback)).toEqual([])
+  })
+
+  it("allows a few notes a minute, then answers RATE_LIMITED", async () => {
+    const { max, windowSeconds } = FEEDBACK_LIMITS.perLearner
+    for (let sent = 0; sent < max; sent += 1) {
+      expect((await post(note)).status).toBe(201)
+    }
+
+    const refused = await post(note)
+
+    expect(refused.status).toBe(429)
+    expect(Number(refused.headers.get("Retry-After"))).toBeLessThanOrEqual(
+      windowSeconds
+    )
+    expect(await api.db.select().from(feedback)).toHaveLength(max)
   })
 
   describe("the daily cap", () => {
