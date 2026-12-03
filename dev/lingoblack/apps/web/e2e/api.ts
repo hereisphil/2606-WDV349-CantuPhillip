@@ -146,7 +146,14 @@ export type ApiStub = {
   signInRefusal?: AuthRefusal
   /** Refuses `POST /api/auth/sign-up/email` the way Better Auth does. */
   signUpRefusal?: AuthRefusal
+  /** Refuses `POST /api/auth/update-user`, the profile page's rename (#244). */
+  renameRefusal?: AuthRefusal
+  /** Refuses `POST /api/auth/change-password` (#244). */
+  changePasswordRefusal?: AuthRefusal
 }
+
+/** A request the profile page sent to change the account (#244). */
+export type AccountChange = { path: string; body: unknown }
 
 /** A Better Auth refusal: its status and, when it sends one, its code. */
 export type AuthRefusal = { status: number; code?: string }
@@ -184,6 +191,8 @@ const learner = {
   emailVerified: false,
   image: null,
   uiLocale: "en",
+  createdAt: "2026-11-20T15:00:00.000Z",
+  updatedAt: "2026-11-20T15:00:00.000Z",
 }
 
 /** Who signs in from another tab when `otherLearnerSignsIn` is set. */
@@ -215,6 +224,7 @@ async function stubApi(
   stub: ApiStub,
   reviews: ReviewSubmission[],
   learnerIds: (string | undefined)[],
+  accountChanges: AccountChange[],
   feedback: SubmitFeedbackRequest[]
 ): Promise<void> {
   const serverError = {
@@ -388,6 +398,24 @@ async function stubApi(
     signedInNow = true
     return route.fulfill(signedIn)
   })
+  // A rename changes the name the session answers, as the real API does.
+  await page.route(path(/^\/api\/auth\/update-user$/), (route) => {
+    const body = route.request().postDataJSON() as { name?: string }
+    accountChanges.push({ path: "/update-user", body })
+    if (stub.renameRefusal) return route.fulfill(refusal(stub.renameRefusal))
+    current = { ...current, name: body.name ?? current.name }
+    return route.fulfill({ json: { status: true } })
+  })
+  await page.route(path(/^\/api\/auth\/change-password$/), (route) => {
+    accountChanges.push({
+      path: "/change-password",
+      body: route.request().postDataJSON(),
+    })
+    if (stub.changePasswordRefusal) {
+      return route.fulfill(refusal(stub.changePasswordRefusal))
+    }
+    return route.fulfill({ json: { token: "e2e-new-token", user: current } })
+  })
   await page.route(path(/^\/api\/auth\/sign-out$/), (route) => {
     signedInNow = false
     return route.fulfill({ json: { success: true } })
@@ -430,6 +458,8 @@ export const test = base.extend<{
   sentReviews: ReviewSubmission[]
   /** The `learnerId` each `POST /api/reviews` named, in order. */
   sentLearnerIds: (string | undefined)[]
+  /** Every rename and password change the page sent, in order. */
+  sentAccountChanges: AccountChange[]
   /** Every note the page sent to `POST /api/feedback`, in order. */
   sentFeedback: SubmitFeedbackRequest[]
 }>({
@@ -445,14 +475,32 @@ export const test = base.extend<{
     await provide([])
   },
   // eslint-disable-next-line no-empty-pattern
+  sentAccountChanges: async ({}, provide) => {
+    await provide([])
+  },
+  // eslint-disable-next-line no-empty-pattern
   sentFeedback: async ({}, provide) => {
     await provide([])
   },
   page: async (
-    { page, api, sentReviews, sentLearnerIds, sentFeedback },
+    {
+      page,
+      api,
+      sentReviews,
+      sentLearnerIds,
+      sentAccountChanges,
+      sentFeedback,
+    },
     provide
   ) => {
-    await stubApi(page, api, sentReviews, sentLearnerIds, sentFeedback)
+    await stubApi(
+      page,
+      api,
+      sentReviews,
+      sentLearnerIds,
+      sentAccountChanges,
+      sentFeedback
+    )
     await provide(page)
   },
 })

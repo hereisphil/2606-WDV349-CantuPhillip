@@ -1,3 +1,7 @@
+import type {
+  ChangePasswordInput,
+  RenameInput,
+} from "@workspace/schemas/auth/profile"
 import type { SignInInput } from "@workspace/schemas/auth/sign-in"
 import type { SignUpInput } from "@workspace/schemas/auth/sign-up"
 import { createAuthClient } from "better-auth/client"
@@ -45,4 +49,21 @@ export function signUp(
 /** `POST /api/auth/sign-out`. Deletes the session on the server and clears the cookie. */
 export function signOut(): Promise<AuthResult> {
   return resultOf(client.signOut())
+}
+
+/** `POST /api/auth/update-user`. Renames the signed-in learner (#244). */
+export function rename(fields: RenameInput): Promise<AuthResult> {
+  return resultOf(client.updateUser({ name: fields.name }))
+}
+
+/**
+ * `POST /api/auth/change-password`. The API signs out every other device
+ * whatever this sends, and gives this one a new session cookie (#244).
+ */
+export function changePassword(
+  fields: ChangePasswordInput
+): Promise<AuthResult> {
+  return resultOf(
+    client.changePassword({ ...fields, revokeOtherSessions: true })
+  )
 }

@@ -259,6 +259,7 @@ It chooses first, from card ids and progress alone, then loads the full content 
       "reviewId": "7d3c1e9a-2b4f-4c6d-8e1a-5f9b0c2d3e4f",
       "cardId": "es-gato",
       "outcome": "got_it",
+      "exercise": "meaning-typed",
       "reviewedAt": "2026-11-15T03:25:51.000Z",
       "durationMs": 2100
     }
@@ -278,6 +279,7 @@ Each review saves three things together: the card's new state in `user_progress`
 - **Studying a course adds it.** The batch adds each reviewed card's course to the dashboard, so progress never exists for a course the dashboard leaves off. A course already added keeps the date it was first added. Only new reviews count, so a retried old request never brings back a course the learner removed. This happens on the first saved review, not when a session opens: opening a session is a `GET`, and a `GET` never changes anything.
 - **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out. An id is unique per learner: another learner's review with the same id is theirs, never a repeat (#185).
 - **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
+- **How the word was tested.** `exercise` is core's `Exercise` (#245): `meaning-typed`, `listening-flip`, `term-typed` or `picture-flip`. It never changes the schedule, since every exercise rates the same progress. It is logged so the data exists if one day each direction gets its own progress (#137). A client from before #245 sends none, and its review is logged as `meaning-typed`, the only card it had.
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
 
@@ -328,16 +330,20 @@ For staging, use `lingoblack-staging --env staging`. For your local database, `l
 | `POST /api/auth/sign-in/email` | Signs in with `email` and `password`                                     |
 | `GET /api/auth/get-session`    | The signed-in learner and their session, or `null`                       |
 | `POST /api/auth/sign-out`      | Deletes the session on the server and clears the cookie                  |
+| `POST /api/auth/update-user`   | Renames the signed-in learner. The body is `{ name }` and nothing else (#244) |
+| `POST /api/auth/change-password` | Sets a new password from `currentPassword` and `newPassword`, and signs out every other device (#244) |
 
 The web app will call these through Better Auth's client, not by hand.
 
-**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `update-user`, `change-password`, the session and account lists, and the rest. `AUTH_PATHS_IN_USE` and `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` list them, and a test walks every registered route, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password change, password reset and renaming stay in place and tested, so they hold when those features ship.
+**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `change-email`, `delete-user`, the session and account lists, and the rest. `AUTH_PATHS_IN_USE` and `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` list them, and a test walks every registered route, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password reset stay in place and tested, so they hold when that feature ships (#175).
 
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
 - **Sign-up needs an invite code** during the beta. See "Invite codes" below.
 - **A breached password is refused.** Better Auth's `haveibeenpwned` plugin asks `api.pwnedpasswords.com` about every new password and answers `400` with `PASSWORD_COMPROMISED` on a match. It sends the first five characters of the password's SHA-1 hash, never the password. If that service is down, sign-up answers `500` and makes no account. Tests never call it: `src/test-setup.ts` swaps in a stand-in from [`src/lib/test-breach-list.ts`](./src/lib/test-breach-list.ts).
-- **A name** is trimmed and cut at 64 characters, at sign-up and on a later rename, because it is shown under the learner's mnemonics. A blank name is refused.
+- **A name** is trimmed and cut at 64 characters at sign-up, because it is shown under the learner's mnemonics. A blank name is refused.
+- **A rename** (`update-user`) keeps the sign-up form's rules, `displayNameSchema`: `400` with `NAME_REQUIRED` for a blank name, `NAME_TOO_LONG` over 64 characters, `NAME_RESERVED` for one that passes for LingoBlack's or Klopo's. A body with any field but `name` answers `ONLY_NAME_CHANGES`, so the email, the picture and `uiLocale` can't be changed there (#244).
+- **A password change** needs the current password (`INVALID_PASSWORD` otherwise) and keeps the sign-up rules, breach check included. It always signs out every other device: `hooks.before` sets `revokeOtherSessions`, whatever the body says. The device that changed it gets a new session. Better Auth allows 3 tries per 10 seconds from one address.
 - **An email is at most 254 characters, and a profile image an `https` URL of at most 2,048** (#184), checked in `databaseHooks` so every way a user is saved obeys them: `EMAIL_TOO_LONG`, `IMAGE_INVALID`. Nothing shows the image yet.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
@@ -514,7 +520,8 @@ The index on `(user_id, due)` answers the question every session starts with: wh
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                 | The client's `reviewId`, a UUID. With `user_id`, the primary key, so one review is one row (#185)                                     |
 | `user_id`, `card_id` | Who reviewed what                                                                                                                     |
-| `outcome`            | What the learner chose: `missed`, `tough`, `got_it` or `easy`                                                                         |
+| `outcome`            | What the learner chose: `missed`, `tough`, `got_it`, `easy` or `known`                                                                |
+| `exercise`           | How the word was tested (#245). Reviews from before 0018 are all `meaning-typed`                                                      |
 | `rating`             | The FSRS rating the outcome became, 1 to 4                                                                                            |
 | `reviewed_at`        | When, by the server's clock                                                                                                           |
 | `duration_ms`        | Response time, capped at 30 seconds. `NULL` when unknown                                                                              |

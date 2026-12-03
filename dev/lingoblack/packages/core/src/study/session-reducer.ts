@@ -8,7 +8,12 @@ import {
   type ReviewOutcome,
 } from "../srs/outcome"
 import type { CardProgress } from "../srs/progress"
-import { exerciseAnswers, exerciseKind, type ExerciseCard } from "./exercise"
+import {
+  exerciseAnswers,
+  exerciseKind,
+  type Exercise,
+  type ExerciseCard,
+} from "./exercise"
 import { capElapsedMs } from "./timing"
 
 /**
@@ -32,6 +37,8 @@ export type SessionCard = ExerciseCard & {
 export type SessionReview = OutcomeLog & {
   /** Response time from `capElapsedMs`; `null` when unknown. */
   readonly durationMs: number | null
+  /** How the word was tested. */
+  readonly exercise: Exercise
 }
 
 /**
@@ -278,7 +285,10 @@ function settle<T extends SessionCard>(
   const [current, ...rest] = state.queue
   const { progress, log } = applyOutcome(current.progress, outcome, now)
   const card: T = { ...current, progress }
-  const reviews = [...state.reviews, { ...log, durationMs }]
+  const reviews = [
+    ...state.reviews,
+    { ...log, durationMs, exercise: current.exercise },
+  ]
 
   const missed = outcome === "missed"
   const queue = missed ? [...rest, card] : rest

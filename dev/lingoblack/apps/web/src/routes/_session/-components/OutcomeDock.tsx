@@ -23,6 +23,18 @@ import { useFormatters } from "@/lib/formatters"
 
 type OutcomeLabels = Readonly<Partial<Record<AnswerOutcome, string>>>
 
+/**
+ * What opened the dock: a typed answer the Evaluator checked, a reveal without
+ * typing (`evaluation: null`), or a flip card turned over (#245).
+ */
+type Attempt =
+  | { readonly kind: "typed"; readonly evaluation: Evaluation | null }
+  | {
+      readonly kind: "flip"
+      /** What the learner had to think of, for the timing hint. */
+      readonly answer: string
+    }
+
 const messages = {
   // Names the choices for screen readers when no question is shown.
   label: "How did it go?",
@@ -77,9 +89,10 @@ type DockCopy = {
   labels: OutcomeLabels
 }
 
-function copyOf(evaluation: Evaluation | null): DockCopy {
+function copyOf(attempt: Attempt): DockCopy {
+  const evaluation = attempt.kind === "typed" ? attempt.evaluation : null
   if (evaluation === null) {
-    // No verdict above, so the question is what makes the choices make sense.
+    // No verdict above, so the question is what makes the choices make sense. A flip asks it too.
     return {
       label: messages.question,
       showLabel: true,
@@ -115,16 +128,20 @@ function copyOf(evaluation: Evaluation | null): DockCopy {
 }
 
 /**
- * Enter's choice (the amber button): the timing nudge, else "got it" when correct (never "easy", ~54 days out on FSRS-7),
- * else "missed" when wrong or revealed, so it comes back this session. A near miss has none: only the learner knows.
+ * Enter's choice (the amber button): the timing nudge, else "got it" when correct or flipped (never "easy", ~54 days out
+ * on FSRS-7), else "missed" when wrong or revealed, so it comes back this session. A near miss has none: only the learner knows.
  */
 function primaryOf(
-  evaluation: Evaluation | null,
+  attempt: Attempt,
   suggested: AnswerOutcome | null
 ): AnswerOutcome | null {
   if (suggested !== null) {
     return suggested
   }
+  if (attempt.kind === "flip") {
+    return "got_it"
+  }
+  const { evaluation } = attempt
   if (evaluation === null) {
     return "missed"
   }
@@ -194,13 +211,7 @@ function useOutcomeKeys(
 }
 
 type OutcomeDockProps = {
-  /** `null` when the answer was revealed or flipped without typing. */
-  evaluation: Evaluation | null
-  /**
-   * A flip card's answer, the one the learner had to think of (core's `exerciseAnswers(card)[0]`). Its default is
-   * "got it", lowered after a slow flip (#246); a revealed typing card's is "missed".
-   */
-  flipAnswer?: string | undefined
+  attempt: Attempt
   /** Capped response time from the session, for the timing nudge. */
   elapsedMs: number | null
   /** The card's progress before this review. */
@@ -214,8 +225,7 @@ type OutcomeDockProps = {
  * `outcomeChoices` never asks what the answer settled: a wrong answer gets one button, a correct one two.
  */
 export function OutcomeDock({
-  evaluation,
-  flipAnswer,
+  attempt,
   elapsedMs,
   progress,
   onResolve,
@@ -225,18 +235,18 @@ export function OutcomeDock({
   const { format, relativeTime } = useFormatters()
   // When the dock opened, so the due times don't shift while the learner decides.
   const [openedAt] = useState(() => new Date())
-  const { label, showLabel, hint, labels } = copyOf(evaluation)
+  const { label, showLabel, hint, labels } = copyOf(attempt)
+  const evaluation = attempt.kind === "typed" ? attempt.evaluation : null
   const choices = useMemo(
     () => [...outcomeChoices(evaluation)].sort((a, b) => RANK[a] - RANK[b]),
     [evaluation]
   )
-  const primary =
-    flipAnswer === undefined
-      ? primaryOf(
-          evaluation,
-          suggestOutcome({ evaluation, elapsedMs, progress })
-        )
-      : (suggestFlipOutcome({ answer: flipAnswer, elapsedMs }) ?? "got_it")
+  const primary = primaryOf(
+    attempt,
+    attempt.kind === "flip"
+      ? suggestFlipOutcome({ answer: attempt.answer, elapsedMs })
+      : suggestOutcome({ evaluation, elapsedMs, progress })
+  )
   useOutcomeKeys(choices, primary, onResolve)
 
   // A dock with a hint already says when the word comes back.

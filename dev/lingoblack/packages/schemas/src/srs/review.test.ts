@@ -6,6 +6,7 @@ const review = {
   reviewId: "0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f",
   cardId: "es-gato",
   outcome: "got_it",
+  exercise: "meaning-typed",
   reviewedAt: "2026-11-14T20:00:00.000Z",
   durationMs: 2_400,
 }
@@ -36,6 +37,37 @@ describe("submitReviewsRequestSchema", () => {
         reviews: [{ ...review, outcome: "known" }],
       }).success
     ).toBe(true)
+  })
+
+  it("accepts every exercise (#245)", () => {
+    for (const exercise of [
+      "meaning-typed",
+      "listening-flip",
+      "term-typed",
+      "picture-flip",
+    ]) {
+      expect(
+        submitReviewsRequestSchema.safeParse({
+          reviews: [{ ...review, exercise }],
+        }).success
+      ).toBe(true)
+    }
+  })
+
+  it("reads a review with no exercise, from a client before #245, as meaning-typed", () => {
+    const { exercise: _exercise, ...older } = review
+
+    expect(
+      submitReviewsRequestSchema.parse({ reviews: [older] }).reviews[0]
+    ).toEqual({ ...older, exercise: "meaning-typed" })
+  })
+
+  it("rejects an exercise core does not know", () => {
+    expect(
+      submitReviewsRequestSchema.safeParse({
+        reviews: [{ ...review, exercise: "speed-review" }],
+      }).success
+    ).toBe(false)
   })
 
   it("takes outcomes, never raw FSRS ratings", () => {

@@ -1,5 +1,6 @@
-import { useEffect, useState, type JSX, type Ref } from "react"
+import { useEffect, useEffectEvent, useState, type JSX, type Ref } from "react"
 import { Volume2 } from "lucide-react"
+import type { Exercise } from "@workspace/core/study/exercise"
 import { Button } from "@workspace/ui/components/button"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { cn } from "@workspace/ui/lib/utils"
@@ -7,7 +8,7 @@ import { useFormatters } from "@/lib/formatters"
 import { canPronounce, pronounce, pronounceUnasked } from "./pronunciation"
 import { promptIds } from "./prompt-ids"
 import type { StudyMode } from "@workspace/core/study/course-progress"
-import type { StudyCard } from "./study-cards"
+import type { MeaningPicture, StudyCard } from "./study-cards"
 
 const messages = {
   mode: {
@@ -19,6 +20,11 @@ const messages = {
   meet: "New word {current} of {total}",
   learnPractice: "Practice",
   instruction: "What does this mean in {language}?",
+  // One question per exercise (#245): what the learner recalls, and in which language.
+  termInstruction: "How do you say this in {language}?",
+  listeningInstruction: "Listen. What does it mean?",
+  pictureInstruction: "What's this in {language}?",
+  listen: "Play the word",
   partOfSpeech: {
     noun: "Noun",
     verb: "Verb",
@@ -37,6 +43,8 @@ const messages = {
 
 type CardPromptProps = {
   card: StudyCard
+  /** How the card is tested. Its front differs; once revealed every card shows the word. */
+  exercise: Exercise
   mode: StudyMode
   /** BCP 47 tag of `card.term`. */
   learningLanguage: string
@@ -48,34 +56,57 @@ type CardPromptProps = {
   appearance: string
   /** A new word being met, not tested: where it is in its batch. */
   meet?: { current: number; total: number } | undefined
-  /** Off for a flipped listening card (#246): the learner just heard it, and the button stays. */
-  playsOnAppear?: boolean
+  /** Called each time the word starts playing, on its own or by the button: a listening card's think time starts at the first (#246). */
+  onPlay?: (() => void) | undefined
   /** The study session moves focus here when a new word comes up. */
   ref?: Ref<HTMLElement>
 }
 
+/** What the top of the card shows: the word, or one exercise's front. */
+type Face = "term" | "meaning" | "listening" | "picture"
+
+function faceOf(exercise: Exercise, revealed: boolean, meeting: boolean): Face {
+  if (revealed || meeting) return "term"
+  switch (exercise) {
+    case "meaning-typed":
+      return "term"
+    case "term-typed":
+      return "meaning"
+    case "listening-flip":
+      return "listening"
+    case "picture-flip":
+      return "picture"
+  }
+}
+
 /**
- * The top of a study card: the word or phrase to recall, its part of speech,
- * and a button to hear it. It stays on screen above the answer once revealed.
+ * The top of a study card: what to recall from, by exercise (#245). Once
+ * revealed it shows the word, its part of speech and a button to hear it.
  */
 export function CardPrompt({
   card,
+  exercise,
   mode,
   learningLanguage,
   answerLanguage,
   revealed,
   appearance,
   meet,
-  playsOnAppear = true,
+  onPlay,
   ref,
 }: CardPromptProps): JSX.Element {
   const { format, languageName } = useFormatters()
-  // Hearing the word each time it comes up is how the sound sticks. The term is in the learning
-  // language, so the sound gives nothing away; a card showing the answer side first (#247) waits for it.
+  const face = faceOf(exercise, revealed, meet !== undefined)
+  // Hearing the word each time it comes up is how the sound sticks. When the word is the
+  // answer (a meaning or picture front), the sound would give it away, so it waits for the reveal.
+  const playable = face === "term" || face === "listening"
+  const onPlayUnasked = useEffectEvent(() => onPlay?.())
   useEffect(
     () =>
-      playsOnAppear ? pronounceUnasked(card.term, learningLanguage) : undefined,
-    [card.term, learningLanguage, appearance, playsOnAppear]
+      playable
+        ? pronounceUnasked(card.term, learningLanguage, onPlayUnasked)
+        : undefined,
+    [card.term, learningLanguage, appearance, playable]
   )
   const partOfSpeech = messages.partOfSpeech[card.partOfSpeech]
   const grammar =
@@ -109,35 +140,95 @@ export function CardPrompt({
             : messages.mode[mode]}
       </p>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        {revealed ? null : (
-          <p
-            id={promptIds.instruction}
-            className="text-base text-muted-foreground"
-          >
-            {format(messages.instruction, {
-              language: languageName(answerLanguage),
-            })}
-          </p>
+        {face === "term" ? (
+          <>
+            {revealed ? null : (
+              <Instruction>
+                {format(messages.instruction, {
+                  language: languageName(answerLanguage),
+                })}
+              </Instruction>
+            )}
+            {/* `lang` so screen readers and speech pick the right voice for the term. */}
+            <p
+              id={promptIds.term}
+              lang={learningLanguage}
+              className="font-heading text-4xl font-bold tracking-tight text-balance break-words sm:text-6xl"
+            >
+              {card.term}
+            </p>
+            <p className="text-sm text-muted-foreground">{grammar}</p>
+            {canPronounce ? (
+              // Keyed so a new card starts with a fresh button, never a leftover spinner.
+              <PronounceButton
+                key={card.cardId}
+                text={card.term}
+                lang={learningLanguage}
+              />
+            ) : null}
+          </>
+        ) : face === "meaning" ? (
+          <>
+            <Instruction>
+              {format(messages.termInstruction, {
+                language: languageName(learningLanguage),
+              })}
+            </Instruction>
+            <p
+              id={promptIds.term}
+              lang={answerLanguage}
+              className="font-heading text-4xl font-bold tracking-tight text-balance break-words sm:text-6xl"
+            >
+              {card.answers[0]}
+            </p>
+            <p className="text-sm text-muted-foreground">{grammar}</p>
+          </>
+        ) : face === "listening" ? (
+          <>
+            <Instruction>{messages.listeningInstruction}</Instruction>
+            <PronounceButton
+              key={card.cardId}
+              text={card.term}
+              lang={learningLanguage}
+              label={messages.listen}
+              large
+              onPlay={onPlay}
+            />
+          </>
+        ) : (
+          <>
+            {card.meaningPicture === undefined ? null : (
+              <Picture picture={card.meaningPicture} />
+            )}
+            <Instruction>
+              {format(messages.pictureInstruction, {
+                language: languageName(learningLanguage),
+              })}
+            </Instruction>
+          </>
         )}
-        {/* `lang` so screen readers and speech pick the right voice for the term. */}
-        <p
-          id={promptIds.term}
-          lang={learningLanguage}
-          className="font-heading text-4xl font-bold tracking-tight text-balance break-words sm:text-6xl"
-        >
-          {card.term}
-        </p>
-        <p className="text-sm text-muted-foreground">{grammar}</p>
-        {canPronounce ? (
-          // Keyed so a new card starts with a fresh button, never a leftover spinner.
-          <PronounceButton
-            key={card.cardId}
-            text={card.term}
-            lang={learningLanguage}
-          />
-        ) : null}
       </div>
     </section>
+  )
+}
+
+/** The question above the prompt. The answer field reads it as its description. */
+function Instruction({ children }: { children: string }): JSX.Element {
+  return (
+    <p id={promptIds.instruction} className="text-base text-muted-foreground">
+      {children}
+    </p>
+  )
+}
+
+/** A picture of the meaning, alone: no caption, which would give the answer away. */
+function Picture({ picture }: { picture: MeaningPicture }): JSX.Element {
+  return (
+    <img
+      src={picture.src}
+      alt={picture.alt}
+      className="size-40 object-contain sm:size-48"
+    />
   )
 }
 
@@ -150,29 +241,26 @@ function wait(ms: number): Promise<void> {
   })
 }
 
-type PronounceButtonProps = {
-  text: string
-  /** BCP 47 tag of `text`. */
-  lang: string
-  /** The listening card's (#246): the card's one big control. */
-  large?: boolean
-  /** Its accessible name, when not "Play pronunciation". */
-  label?: string
-  /** Called on each press that plays. */
-  onPlay?: () => void
-}
-
 /**
  * Plays the term. The speaker icon turns into a spinner until the audio
  * starts, for at least {@link MIN_LOADING_MS}.
  */
-export function PronounceButton({
+function PronounceButton({
   text,
   lang,
-  large = false,
   label = messages.pronounce,
+  large = false,
   onPlay,
-}: PronounceButtonProps): JSX.Element {
+}: {
+  text: string
+  /** BCP 47 tag of `text`. */
+  lang: string
+  label?: string
+  /** The listening card's front, where the sound is the whole prompt. */
+  large?: boolean
+  /** Called on each press that plays. */
+  onPlay?: (() => void) | undefined
+}): JSX.Element {
   const [isStarting, setIsStarting] = useState(false)
 
   async function play(): Promise<void> {
@@ -186,7 +274,7 @@ export function PronounceButton({
     <Button
       variant="secondary"
       size="icon-touch"
-      className={cn("rounded-full", large && "size-24 shadow-sm sm:size-28")}
+      className={cn("rounded-full", large && "size-24")}
       aria-label={label}
       // Not `disabled`: that would drop keyboard focus mid-press. Repeat presses are ignored instead.
       aria-busy={isStarting}

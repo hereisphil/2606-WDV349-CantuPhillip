@@ -1,4 +1,6 @@
 import {
+  DISPLAY_NAME_MAX_LENGTH,
+  displayNameSchema,
   isReservedDisplayName,
   tidyDisplayName,
 } from "@workspace/schemas/auth/display-name"
@@ -44,14 +46,16 @@ export const AUTH_PATHS_IN_USE: readonly string[] = [
   "/sign-in/email",
   "/sign-out",
   "/get-session",
+  // The profile page (#244): a new name, and a new password.
+  "/update-user",
+  "/change-password",
 ]
 
 // Every other route Better Auth registers answers 404 (#184). Turn one back on
-// only with the feature that needs it: `update-user` with renaming, say.
+// only with the feature that needs it: `change-email` with a verification email, say.
 const UNUSED_AUTH_PATHS = [
   "/account-info",
   "/change-email",
-  "/change-password",
   "/delete-user",
   "/delete-user/callback",
   "/error",
@@ -70,7 +74,6 @@ const UNUSED_AUTH_PATHS = [
   "/sign-in/social",
   "/unlink-account",
   "/update-session",
-  "/update-user",
   "/verify-email",
   "/verify-password",
 ]
@@ -154,6 +157,49 @@ function checkProfileFields(user: { email?: unknown; image?: unknown }): void {
 function savableName(name: string): string | null {
   const tidy = tidyDisplayName(name)
   return tidy === "" || isReservedDisplayName(tidy) ? null : tidy
+}
+
+/**
+ * Why a new name is refused, by the rules the sign-up form keeps
+ * (`displayNameSchema`), or `null` when it is fine.
+ */
+function nameRefusal(name: unknown): APIError | null {
+  if (typeof name === "string" && displayNameSchema.safeParse(name).success) {
+    return null
+  }
+  if (typeof name === "string" && isReservedDisplayName(name)) {
+    return new APIError("BAD_REQUEST", {
+      code: "NAME_RESERVED",
+      message: `That name is kept for the ${BRAND.name} team`,
+    })
+  }
+  if (typeof name === "string" && tidyDisplayName(name) !== "") {
+    return new APIError("BAD_REQUEST", {
+      code: "NAME_TOO_LONG",
+      message: `Use a name of ${String(DISPLAY_NAME_MAX_LENGTH)} characters or fewer`,
+    })
+  }
+  return new APIError("BAD_REQUEST", {
+    code: "NAME_REQUIRED",
+    message: "Enter a name",
+  })
+}
+
+/**
+ * `/update-user` changes the name and nothing else (#244). The picture and the
+ * email wait for features that need them (#107, #175).
+ */
+function checkRename(body: unknown): void {
+  const fields =
+    typeof body === "object" && body !== null ? Object.keys(body) : []
+  if (fields.length !== 1 || fields[0] !== "name") {
+    throw new APIError("BAD_REQUEST", {
+      code: "ONLY_NAME_CHANGES",
+      message: "Only the name can be changed here",
+    })
+  }
+  const refusal = nameRefusal(bodyField(body, "name"))
+  if (refusal !== null) throw refusal
 }
 
 /**
@@ -268,14 +314,17 @@ function authOptions(env: Env): BetterAuthOptions {
           })
         }
         const name = bodyField(ctx.body, "name")
-        const naming =
-          ctx.path === "/sign-up/email" || ctx.path === "/update-user"
-        if (naming && typeof name === "string" && isReservedDisplayName(name)) {
+        if (
+          ctx.path === "/sign-up/email" &&
+          typeof name === "string" &&
+          isReservedDisplayName(name)
+        ) {
           throw new APIError("BAD_REQUEST", {
             code: "NAME_RESERVED",
             message: `That name is kept for the ${BRAND.name} team`,
           })
         }
+        if (ctx.path === "/update-user") checkRename(ctx.body)
         const password = newPassword(ctx.path, ctx.body)
         if (typeof password === "string" && !meetsPasswordRules(password)) {
           throw new APIError("BAD_REQUEST", {
@@ -291,6 +340,16 @@ function authOptions(env: Env): BetterAuthOptions {
             throw inviteInvalid()
           }
         }
+        // A new password signs out every other device, whatever the body asks:
+        // whoever knew the old one is shut out too (#175, #244).
+        if (ctx.path === "/change-password") {
+          return {
+            context: {
+              body: { ...(ctx.body as object), revokeOtherSessions: true },
+            },
+          }
+        }
+        return undefined
       }),
       // A sign-up that claimed an invite and then failed gives it back: two
       // sign-ups racing one email, say. README, "Invite codes".

@@ -70,10 +70,15 @@ export type ExerciseMaterials = {
 export function pickExercise(
   progress: CardProgress,
   materials: ExerciseMaterials,
-  random: () => number
+  random: () => number,
+  /** The exercises the app can draw. `meaning-typed` is always one. */
+  drawable: readonly Exercise[] = EXERCISES
 ): Exercise {
   if (progress.state !== "review") return "meaning-typed"
   const offered = EXERCISES.filter((exercise) => {
+    if (exercise !== "meaning-typed" && !drawable.includes(exercise)) {
+      return false
+    }
     switch (exercise) {
       case "meaning-typed":
       case "term-typed":

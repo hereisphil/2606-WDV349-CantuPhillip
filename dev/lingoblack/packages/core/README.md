@@ -137,6 +137,7 @@ The reducer ignores `SUBMIT` and `REVEAL` on a flip card and `FLIP` on a typed c
 - A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
 - A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`.
 - `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
+- `drawable`, optional, lists the exercises the app can draw. `meaning-typed` is always offered. The web app lists each exercise once its card is ready for learners (#246, #247, #248).
 
 ### Study session — `study/session-reducer`
 
@@ -165,7 +166,7 @@ prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ pro
 - `SUBMIT` evaluates the typed answer against `exerciseAnswers(card)`; `REVEAL` skips evaluation. `FLIP` does the same for a flip card. All three cap `elapsedMs`.
 - `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
 - `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
-- `reviews` keeps every review (including each miss) with its `durationMs`, ready for `POST /api/reviews`.
+- `reviews` keeps every review (including each miss) with its `durationMs` and `exercise`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
 - Any other `status × event` pair leaves the state unchanged; the tests cover every pair.
 

@@ -14,6 +14,8 @@ export const sessionResponseSchema = z
       email: z.email(),
       /** The app's own language for this learner. */
       uiLocale: languageTagSchema,
+      /** When the account was made, shown on the profile page (#244). */
+      createdAt: z.iso.datetime(),
     }),
   })
   .nullable()

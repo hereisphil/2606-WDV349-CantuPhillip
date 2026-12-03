@@ -69,6 +69,7 @@ function review(
     reviewId: crypto.randomUUID(),
     cardId,
     outcome,
+    exercise: "meaning-typed",
     reviewedAt: reviewedAt.toISOString(),
     durationMs: 4_000,
   }
@@ -399,6 +400,7 @@ describe("the review log", () => {
         userId: VIEWER_ID,
         cardId: "spanish-1",
         outcome: "missed",
+        exercise: "meaning-typed",
         rating: 1,
         reviewedAt: earlier,
         durationMs: 4_000,
@@ -416,6 +418,7 @@ describe("the review log", () => {
         userId: VIEWER_ID,
         cardId: "spanish-1",
         outcome: "got_it",
+        exercise: "meaning-typed",
         rating: 3,
         reviewedAt: now,
         durationMs: 4_000,
@@ -449,6 +452,56 @@ describe("the review log", () => {
         priorState: "new",
       }),
     ])
+  })
+
+  it("keeps how each word was tested (#245)", async () => {
+    await addPublishedCourse(api.db, "spanish", 4)
+    const exercises = [
+      "meaning-typed",
+      "listening-flip",
+      "term-typed",
+      "picture-flip",
+    ] as const
+
+    await submit(
+      exercises.map((exercise, i) => ({
+        ...review(`spanish-${String(i + 1)}`),
+        exercise,
+      }))
+    )
+
+    const logged = new Map(
+      (await loggedRows()).map((row) => [row.cardId, row.exercise])
+    )
+    expect([1, 2, 3, 4].map((i) => logged.get(`spanish-${String(i)}`))).toEqual(
+      exercises
+    )
+  })
+
+  it("logs a review from a client before #245 as meaning-typed", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    const { exercise: _exercise, ...older } = review("spanish-1")
+
+    const res = await post({ reviews: [older] })
+
+    expect(res.status).toBe(200)
+    expect((await loggedRows()).map((row) => row.exercise)).toEqual([
+      "meaning-typed",
+    ])
+  })
+
+  it("refuses an exercise core does not know, and saves nothing", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+
+    const res = await post({
+      reviews: [{ ...review("spanish-1"), exercise: "speed-review" }],
+    })
+
+    expect(res.status).toBe(400)
+    expect(apiErrorSchema.parse(await res.json())).toEqual({
+      error: { code: "INVALID_REQUEST" },
+    })
+    expect(await loggedRows()).toEqual([])
   })
 
   it("caps a response time the client did not cap", async () => {

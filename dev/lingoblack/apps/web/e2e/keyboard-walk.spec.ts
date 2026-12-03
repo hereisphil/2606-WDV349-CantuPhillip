@@ -129,6 +129,7 @@ test.describe("every stop on every page", () => {
       "/courses",
       "/courses/spanish-core-1000",
       "/settings",
+      "/profile",
       // A prompt, a revealed card, a typed answer with the outcome dock, and the summary.
       "/study/spanish-core-1000?mode=learn",
       "/study/spanish-core-1000?mode=learn&preview=mnemonic-image",

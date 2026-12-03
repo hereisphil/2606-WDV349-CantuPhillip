@@ -8,7 +8,10 @@ import {
 } from "@workspace/schemas/api/feedback"
 import type { MnemonicStoryPart } from "@workspace/schemas/content/mnemonic"
 import { progressStateSchema } from "@workspace/schemas/srs/progress"
-import { reviewOutcomeSchema } from "@workspace/schemas/srs/review"
+import {
+  exerciseSchema,
+  reviewOutcomeSchema,
+} from "@workspace/schemas/srs/review"
 import { sql, type SQL } from "drizzle-orm"
 import {
   check,
@@ -62,6 +65,7 @@ const PARTS_OF_SPEECH = enumValues(partOfSpeechSchema)
 const GENDERS = enumValues(grammaticalGenderSchema)
 const PROGRESS_STATES = enumValues(progressStateSchema)
 const OUTCOMES = enumValues(reviewOutcomeSchema)
+const EXERCISES = enumValues(exerciseSchema)
 const MOODS = enumValues(feedbackMoodSchema)
 
 /**
@@ -398,6 +402,10 @@ export const reviews = sqliteTable(
       .references(() => cards.id, { onDelete: "cascade" }),
     /** How it went, in LingoBlack's terms: what the learner chose. */
     outcome: text("outcome", { enum: OUTCOMES }).notNull(),
+    /** How the word was tested (#245). Reviews from before then were all typed. */
+    exercise: text("exercise", { enum: EXERCISES })
+      .notNull()
+      .default("meaning-typed"),
     /** The FSRS rating the outcome became, 1 (forgot) to 4 (effortless). */
     rating: integer("rating").notNull(),
     /** When it happened, by the server's clock. */
@@ -421,6 +429,7 @@ export const reviews = sqliteTable(
     // "What did this learner study, and when?" in time order.
     index("reviews_user_reviewed_at_idx").on(t.userId, t.reviewedAt),
     check("reviews_outcome_check", oneOf(t.outcome, OUTCOMES)),
+    check("reviews_exercise_check", oneOf(t.exercise, EXERCISES)),
     check("reviews_rating_check", sql`${t.rating} between 1 and 4`),
     check(
       "reviews_duration_check",

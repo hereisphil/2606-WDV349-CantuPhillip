@@ -49,6 +49,7 @@ function review(cardId: string): ReviewSubmission {
     reviewId: crypto.randomUUID(),
     cardId,
     outcome: "got_it",
+    exercise: "meaning-typed",
     reviewedAt: new Date().toISOString(),
     durationMs: 3_000,
   }
