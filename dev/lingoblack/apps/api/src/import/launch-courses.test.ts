@@ -34,6 +34,12 @@ function read(name: string): CourseFile {
 /** A beginner's first words should be things and actions, not grammar. */
 const MIN_NOUNS_AND_VERBS = 0.75
 
+/**
+ * Words at the start of each course that must have a starter story (#242). A
+ * tester meets 10 new words a day, so this many cover their first days.
+ */
+const WORDS_WITH_STORIES = 50
+
 it("has at least two launch courses", () => {
   expect(files.length).toBeGreaterThanOrEqual(2)
 })
@@ -101,10 +107,20 @@ describe.each(files)("%s", (name) => {
     expect(wrong.map((card) => card.term)).toEqual([])
   })
 
-  it("starts with starter stories, so the first words have one", () => {
-    expect(cards.slice(0, 10).every((card) => card.mnemonics?.length)).toBe(
-      true
+  it("gives each starter story a keyword that sounds like the word", () => {
+    const wrong = cards.filter((card) =>
+      (card.mnemonics ?? []).some(
+        (mnemonic) => !mnemonic.story.some((part) => part.kind === "keyword")
+      )
     )
+    expect(wrong.map((card) => card.term)).toEqual([])
+  })
+
+  it("starts with starter stories, so a tester's first week has one on every word", () => {
+    const missing = cards
+      .slice(0, WORDS_WITH_STORIES)
+      .filter((card) => !card.mnemonics?.length)
+    expect(missing.map((card) => card.term)).toEqual([])
   })
 })
 

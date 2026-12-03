@@ -405,7 +405,43 @@
       "example": {
         "text": "Je veux un sandwich.",
         "translation": "I want a sandwich."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-vouloir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Only a "
+            },
+            {
+              "kind": "keyword",
+              "text": "fool"
+            },
+            {
+              "kind": "plain",
+              "text": " wants "
+            },
+            {
+              "kind": "keyword",
+              "text": "war"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "vouloir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to want."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-avoir",
@@ -416,7 +452,35 @@
       "example": {
         "text": "J'ai deux frères.",
         "translation": "I have two brothers."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-avoir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "What do kings have? "
+            },
+            {
+              "kind": "keyword",
+              "text": "A war"
+            },
+            {
+              "kind": "plain",
+              "text": " chest full of gold: "
+            },
+            {
+              "kind": "term",
+              "text": "avoir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to have."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-etre",
@@ -427,7 +491,31 @@
       "example": {
         "text": "Je suis de Montréal.",
         "translation": "I'm from Montreal."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-etre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Let her"
+            },
+            {
+              "kind": "plain",
+              "text": " be, she just wants to be herself: "
+            },
+            {
+              "kind": "term",
+              "text": "être"
+            },
+            {
+              "kind": "plain",
+              "text": ", to be."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-aller",
@@ -438,7 +526,35 @@
       "example": {
         "text": "Je vais au marché.",
         "translation": "I'm going to the market."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-aller-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Let's go down the "
+            },
+            {
+              "kind": "keyword",
+              "text": "alley"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "aller"
+            },
+            {
+              "kind": "plain",
+              "text": ", to go."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-parler",
@@ -449,7 +565,35 @@
       "example": {
         "text": "Je parle un peu français.",
         "translation": "I speak a little French."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-parler-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Pirates call a "
+            },
+            {
+              "kind": "keyword",
+              "text": "parley"
+            },
+            {
+              "kind": "plain",
+              "text": " to talk it over: "
+            },
+            {
+              "kind": "term",
+              "text": "parler"
+            },
+            {
+              "kind": "plain",
+              "text": ", to speak."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-pain",
@@ -461,7 +605,35 @@
       "example": {
         "text": "J'achète du pain tous les matins.",
         "translation": "I buy bread every morning."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-pain-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You bake the bread in a "
+            },
+            {
+              "kind": "keyword",
+              "text": "pan"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "pain"
+            },
+            {
+              "kind": "plain",
+              "text": ", bread."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-lait",
@@ -473,7 +645,35 @@
       "example": {
         "text": "Le chat boit du lait.",
         "translation": "The cat drinks milk."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-lait-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "latte"
+            },
+            {
+              "kind": "plain",
+              "text": " is coffee with lots of milk: "
+            },
+            {
+              "kind": "term",
+              "text": "lait"
+            },
+            {
+              "kind": "plain",
+              "text": ", milk."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-fruit",
@@ -485,7 +685,35 @@
       "example": {
         "text": "Je mange un fruit chaque jour.",
         "translation": "I eat a piece of fruit every day."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-fruit-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The fruit at this stall is "
+            },
+            {
+              "kind": "keyword",
+              "text": "free"
+            },
+            {
+              "kind": "plain",
+              "text": "! "
+            },
+            {
+              "kind": "term",
+              "text": "fruit"
+            },
+            {
+              "kind": "plain",
+              "text": ", fruit."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-pomme",
@@ -497,7 +725,35 @@
       "example": {
         "text": "La pomme est rouge.",
         "translation": "The apple is red."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-pomme-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "pom"
+            },
+            {
+              "kind": "plain",
+              "text": "egranate was once called a seeded apple: "
+            },
+            {
+              "kind": "term",
+              "text": "pomme"
+            },
+            {
+              "kind": "plain",
+              "text": ", apple."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-riz",
@@ -509,7 +765,35 @@
       "example": {
         "text": "Nous mangeons du riz avec du poulet.",
         "translation": "We eat rice with chicken."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-riz-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Rice grows in wet fields, tall as a "
+            },
+            {
+              "kind": "keyword",
+              "text": "reed"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "riz"
+            },
+            {
+              "kind": "plain",
+              "text": ", rice."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-poulet",
@@ -521,7 +805,35 @@
       "example": {
         "text": "Le poulet est délicieux.",
         "translation": "The chicken is delicious."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-poulet-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A chicken gets hoisted up on a "
+            },
+            {
+              "kind": "keyword",
+              "text": "pulley"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "poulet"
+            },
+            {
+              "kind": "plain",
+              "text": ", chicken."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-viande",
@@ -533,7 +845,35 @@
       "example": {
         "text": "Je ne mange pas de viande.",
         "translation": "I don't eat meat."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-viande-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "Vienna"
+            },
+            {
+              "kind": "plain",
+              "text": " sausage is made of meat: "
+            },
+            {
+              "kind": "term",
+              "text": "viande"
+            },
+            {
+              "kind": "plain",
+              "text": ", meat."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-poisson",
@@ -545,7 +885,35 @@
       "example": {
         "text": "Le poisson est frais.",
         "translation": "The fish is fresh."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-poisson-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Don't eat that "
+            },
+            {
+              "kind": "keyword",
+              "text": "poison"
+            },
+            {
+              "kind": "plain",
+              "text": " fish! "
+            },
+            {
+              "kind": "term",
+              "text": "poisson"
+            },
+            {
+              "kind": "plain",
+              "text": ", fish."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-oeuf",
@@ -557,7 +925,31 @@
       "example": {
         "text": "Je voudrais deux œufs.",
         "translation": "I'd like two eggs."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-oeuf-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Oof"
+            },
+            {
+              "kind": "plain",
+              "text": "! You drop the egg: "
+            },
+            {
+              "kind": "term",
+              "text": "œuf"
+            },
+            {
+              "kind": "plain",
+              "text": ", egg."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-fromage",
@@ -569,7 +961,35 @@
       "example": {
         "text": "J'aime le fromage.",
         "translation": "I like cheese."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-fromage-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The best cheese comes "
+            },
+            {
+              "kind": "keyword",
+              "text": "from Madge"
+            },
+            {
+              "kind": "plain",
+              "text": "'s farm: "
+            },
+            {
+              "kind": "term",
+              "text": "fromage"
+            },
+            {
+              "kind": "plain",
+              "text": ", cheese."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-soupe",
@@ -581,7 +1001,35 @@
       "example": {
         "text": "La soupe est chaude.",
         "translation": "The soup is hot."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-soupe-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You slurp a bowl of hot "
+            },
+            {
+              "kind": "keyword",
+              "text": "soup"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "soupe"
+            },
+            {
+              "kind": "plain",
+              "text": ", soup."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-petit-dejeuner",
@@ -593,7 +1041,43 @@
       "example": {
         "text": "Le petit-déjeuner est prêt.",
         "translation": "Breakfast is ready."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-petit-dejeuner-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "petty"
+            },
+            {
+              "kind": "plain",
+              "text": " snack starts the "
+            },
+            {
+              "kind": "keyword",
+              "text": "day's journey"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "petit-déjeuner"
+            },
+            {
+              "kind": "plain",
+              "text": ", breakfast."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-diner",
@@ -605,7 +1089,35 @@
       "example": {
         "text": "Le dîner est à huit heures.",
         "translation": "Dinner is at eight."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-diner-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You eat dinner at a "
+            },
+            {
+              "kind": "keyword",
+              "text": "diner"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "dîner"
+            },
+            {
+              "kind": "plain",
+              "text": ", dinner."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-cuisiner",
@@ -616,7 +1128,35 @@
       "example": {
         "text": "J'aime cuisiner le dimanche.",
         "translation": "I like to cook on Sundays."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-cuisiner-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A chef cooks fine "
+            },
+            {
+              "kind": "keyword",
+              "text": "cuisine"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "cuisiner"
+            },
+            {
+              "kind": "plain",
+              "text": ", to cook."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-famille",
@@ -628,7 +1168,39 @@
       "example": {
         "text": "Ma famille est grande.",
         "translation": "My family is big."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-famille-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Fa"
+            },
+            {
+              "kind": "plain",
+              "text": "ther and "
+            },
+            {
+              "kind": "keyword",
+              "text": "me"
+            },
+            {
+              "kind": "plain",
+              "text": ", the whole family at the table: "
+            },
+            {
+              "kind": "term",
+              "text": "famille"
+            },
+            {
+              "kind": "plain",
+              "text": ", family."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-mere",
@@ -640,7 +1212,35 @@
       "example": {
         "text": "Ma mère cuisine très bien.",
         "translation": "My mother cooks very well."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-mere-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "mare"
+            },
+            {
+              "kind": "plain",
+              "text": " is a horse's mother: "
+            },
+            {
+              "kind": "term",
+              "text": "mère"
+            },
+            {
+              "kind": "plain",
+              "text": ", mother."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-pere",
@@ -652,7 +1252,35 @@
       "example": {
         "text": "Mon père travaille dans une banque.",
         "translation": "My father works at a bank."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-pere-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Dad cuts a "
+            },
+            {
+              "kind": "keyword",
+              "text": "pear"
+            },
+            {
+              "kind": "plain",
+              "text": " in half to share: "
+            },
+            {
+              "kind": "term",
+              "text": "père"
+            },
+            {
+              "kind": "plain",
+              "text": ", father."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-fils",
@@ -664,7 +1292,35 @@
       "example": {
         "text": "Son fils a cinq ans.",
         "translation": "Her son is five years old."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-fils-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your son keeps running up the "
+            },
+            {
+              "kind": "keyword",
+              "text": "fees"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "fils"
+            },
+            {
+              "kind": "plain",
+              "text": ", son."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-fille",
@@ -676,7 +1332,35 @@
       "example": {
         "text": "Ma fille étudie à l'université.",
         "translation": "My daughter studies at the university."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-fille-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your daughter sends a postcard from "
+            },
+            {
+              "kind": "keyword",
+              "text": "Fiji"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "fille"
+            },
+            {
+              "kind": "plain",
+              "text": ", daughter."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-frere",
@@ -688,7 +1372,35 @@
       "example": {
         "text": "Mon frère joue au foot.",
         "translation": "My brother plays soccer."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-frere-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your brother becomes a "
+            },
+            {
+              "kind": "keyword",
+              "text": "friar"
+            },
+            {
+              "kind": "plain",
+              "text": ", and now everyone calls him Brother: "
+            },
+            {
+              "kind": "term",
+              "text": "frère"
+            },
+            {
+              "kind": "plain",
+              "text": ", brother."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-soeur",
@@ -700,7 +1412,35 @@
       "example": {
         "text": "Ma sœur a un chien.",
         "translation": "My sister has a dog."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-soeur-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your sister insists you call her "
+            },
+            {
+              "kind": "keyword",
+              "text": "sir"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "sœur"
+            },
+            {
+              "kind": "plain",
+              "text": ", sister."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-ami",
@@ -712,7 +1452,35 @@
       "example": {
         "text": "Mon ami habite à Paris.",
         "translation": "My friend lives in Paris."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-ami-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your friend "
+            },
+            {
+              "kind": "keyword",
+              "text": "Amy"
+            },
+            {
+              "kind": "plain",
+              "text": " waves hello: "
+            },
+            {
+              "kind": "term",
+              "text": "ami"
+            },
+            {
+              "kind": "plain",
+              "text": ", friend."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-amie",
@@ -724,7 +1492,35 @@
       "example": {
         "text": "Mon amie parle espagnol.",
         "translation": "My friend speaks Spanish."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-amie-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your friend "
+            },
+            {
+              "kind": "keyword",
+              "text": "Amy"
+            },
+            {
+              "kind": "plain",
+              "text": " signs her name with an extra e: "
+            },
+            {
+              "kind": "term",
+              "text": "amie"
+            },
+            {
+              "kind": "plain",
+              "text": ", friend."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-enfant",
@@ -736,7 +1532,35 @@
       "example": {
         "text": "L'enfant joue dans le parc.",
         "translation": "The child is playing in the park."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-enfant-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "An "
+            },
+            {
+              "kind": "keyword",
+              "text": "infant"
+            },
+            {
+              "kind": "plain",
+              "text": " is a very small child: "
+            },
+            {
+              "kind": "term",
+              "text": "enfant"
+            },
+            {
+              "kind": "plain",
+              "text": ", child."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-nom",
@@ -748,7 +1572,31 @@
       "example": {
         "text": "Quel est ton nom ?",
         "translation": "What is your name?"
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-nom-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Nom"
+            },
+            {
+              "kind": "plain",
+              "text": "inate a friend by name: "
+            },
+            {
+              "kind": "term",
+              "text": "nom"
+            },
+            {
+              "kind": "plain",
+              "text": ", name."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-chien",
@@ -760,7 +1608,35 @@
       "example": {
         "text": "Le chien dort sur le canapé.",
         "translation": "The dog sleeps on the sofa."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-chien-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your dog gnaws on your "
+            },
+            {
+              "kind": "keyword",
+              "text": "shin"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "chien"
+            },
+            {
+              "kind": "plain",
+              "text": ", dog."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-chat",
@@ -772,7 +1648,35 @@
       "example": {
         "text": "Le chat est à la fenêtre.",
         "translation": "The cat is at the window."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-chat-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The cat sits on the sofa like a "
+            },
+            {
+              "kind": "keyword",
+              "text": "shah"
+            },
+            {
+              "kind": "plain",
+              "text": " on a throne: "
+            },
+            {
+              "kind": "term",
+              "text": "chat"
+            },
+            {
+              "kind": "plain",
+              "text": ", cat."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-habiter",
@@ -783,7 +1687,35 @@
       "example": {
         "text": "J'habite dans une grande ville.",
         "translation": "I live in a big city."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-habiter-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Every animal lives in its own "
+            },
+            {
+              "kind": "keyword",
+              "text": "habitat"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "habiter"
+            },
+            {
+              "kind": "plain",
+              "text": ", to live."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-maison",
@@ -795,7 +1727,35 @@
       "example": {
         "text": "Ma maison est petite.",
         "translation": "My house is small."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-maison-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "mason"
+            },
+            {
+              "kind": "plain",
+              "text": " built your house brick by brick: "
+            },
+            {
+              "kind": "term",
+              "text": "maison"
+            },
+            {
+              "kind": "plain",
+              "text": ", house."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-cuisine",
@@ -807,7 +1767,35 @@
       "example": {
         "text": "Ma mère est dans la cuisine.",
         "translation": "My mother is in the kitchen."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-cuisine-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Fine "
+            },
+            {
+              "kind": "keyword",
+              "text": "cuisine"
+            },
+            {
+              "kind": "plain",
+              "text": " comes out of the kitchen: "
+            },
+            {
+              "kind": "term",
+              "text": "cuisine"
+            },
+            {
+              "kind": "plain",
+              "text": ", kitchen."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-toilettes",
@@ -819,7 +1807,35 @@
       "example": {
         "text": "Où sont les toilettes ?",
         "translation": "Where is the bathroom?"
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-toilettes-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The "
+            },
+            {
+              "kind": "keyword",
+              "text": "toilets"
+            },
+            {
+              "kind": "plain",
+              "text": " are in the bathroom: "
+            },
+            {
+              "kind": "term",
+              "text": "toilettes"
+            },
+            {
+              "kind": "plain",
+              "text": ", bathroom."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-table",
@@ -831,7 +1847,35 @@
       "example": {
         "text": "Le repas est sur la table.",
         "translation": "The meal is on the table."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-table-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Set the "
+            },
+            {
+              "kind": "keyword",
+              "text": "table"
+            },
+            {
+              "kind": "plain",
+              "text": ", said the French way: "
+            },
+            {
+              "kind": "term",
+              "text": "table"
+            },
+            {
+              "kind": "plain",
+              "text": ", table."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-chaise",
@@ -843,7 +1887,35 @@
       "example": {
         "text": "Il y a une chaise dans la cuisine.",
         "translation": "There is a chair in the kitchen."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-chaise-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Stretch out on a "
+            },
+            {
+              "kind": "keyword",
+              "text": "chaise"
+            },
+            {
+              "kind": "plain",
+              "text": " lounge, a long chair: "
+            },
+            {
+              "kind": "term",
+              "text": "chaise"
+            },
+            {
+              "kind": "plain",
+              "text": ", chair."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-lit",
@@ -855,7 +1927,35 @@
       "example": {
         "text": "Le lit est très confortable.",
         "translation": "The bed is very comfortable."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-lit-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your friend "
+            },
+            {
+              "kind": "keyword",
+              "text": "Lee"
+            },
+            {
+              "kind": "plain",
+              "text": " is still in bed: "
+            },
+            {
+              "kind": "term",
+              "text": "lit"
+            },
+            {
+              "kind": "plain",
+              "text": ", bed."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-porte",
@@ -867,7 +1967,35 @@
       "example": {
         "text": "Ferme la porte, s'il te plaît.",
         "translation": "Close the door, please."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-porte-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "porter"
+            },
+            {
+              "kind": "plain",
+              "text": " holds the door for you: "
+            },
+            {
+              "kind": "term",
+              "text": "porte"
+            },
+            {
+              "kind": "plain",
+              "text": ", door."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-fenetre",
