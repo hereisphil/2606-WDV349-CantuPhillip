@@ -302,6 +302,22 @@ It answers `201` with the note's id: `{ "id": "…" }`. The **Send feedback** di
 - **20 a day per learner**, 5 a minute (`FEEDBACK_BUDGET`, `FEEDBACK_LIMITS`). Past either, `429 RATE_LIMITED` with `Retry-After`.
 - A body the schema refuses answers `INVALID_REQUEST` and saves nothing.
 
+#### Reading feedback
+
+Nothing in the app shows the notes. Read the newest 50 with `wrangler`, from `apps/api`:
+
+```bash
+bunx wrangler d1 execute lingoblack-production --env production --remote --command "
+  SELECT datetime(f.created_at / 1000, 'unixepoch') AS sent_utc,
+         u.email, f.mood, f.page, f.course_id, c.term AS word, f.message
+  FROM feedback f
+  JOIN users u ON u.id = f.user_id
+  LEFT JOIN cards c ON c.id = f.card_id
+  ORDER BY f.created_at DESC LIMIT 50"
+```
+
+For staging, use `lingoblack-staging --env staging`. For your local database, `lingoblack --local`. To see only what came in since you last looked, add `WHERE f.created_at > unixepoch('2026-12-03') * 1000` before `ORDER BY`, with the date you last read them. `word` is empty when the note came from outside a session, or when its card no longer exists: `course_id` and the page still say where it was sent.
+
 ### `/api/auth/*`: sign-in (#108)
 
 [Better Auth](https://www.better-auth.com/) owns every route under `/api/auth`. [`src/lib/auth.ts`](./src/lib/auth.ts) configures it, and `app.ts` hands it the request.
