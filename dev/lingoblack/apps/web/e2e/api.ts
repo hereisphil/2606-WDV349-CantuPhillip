@@ -127,6 +127,8 @@ export type ApiStub = {
   coursesHtml?: boolean
   /** Replaces what `GET /api/history` answers. */
   history?: Partial<StudyHistoryData>
+  /** A review session has the Spanish words due, each answered right before, so any exercise can test them (#245). */
+  reviewsDue?: boolean
   /** Answers `POST /api/reviews` with a server error. */
   reviewsFail?: boolean
   /** Answers `POST /api/feedback` with a server error. */
@@ -166,6 +168,20 @@ function refusal({ status, code }: AuthRefusal): {
     json: { message: "Not shown to learners", ...(code && { code }) },
   }
 }
+
+/** Progress for a word learned a few days ago and due now: in review, so `pickExercise` may test it any way. */
+const dueForReview = {
+  state: "review",
+  due: hoursAgo(1),
+  lastReview: hoursAgo(73),
+  stability: 3,
+  stabilityFast: 3,
+  difficulty: 5,
+  reps: 3,
+  lapses: 0,
+  learningStep: 0,
+  scheduledDays: 3,
+} as const
 
 /** The learner every spec is signed in as, unless it starts signed out. */
 const learner = {
@@ -343,6 +359,18 @@ async function stubApi(
     }
     const session = spanishLearnSession()
     const mode = url.searchParams.get("mode") ?? "review"
+    if (mode === "review" && stub.reviewsDue === true) {
+      return route.fulfill({
+        json: {
+          ...session,
+          mode,
+          cards: session.cards.map((card) => ({
+            ...card,
+            progress: { ...card.progress, ...dueForReview },
+          })),
+        },
+      })
+    }
     // A new learner has words to learn and nothing yet to review or practice.
     return route.fulfill({
       json: mode === "learn" ? session : { ...session, mode, cards: [] },

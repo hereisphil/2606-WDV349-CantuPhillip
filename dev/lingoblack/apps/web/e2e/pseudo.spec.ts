@@ -15,7 +15,7 @@ const sizes = [
   { width: 1440, height: 900, fold: true },
 ] as const
 
-/** Study screens with the most text: a prompt, a revealed answer, and a mnemonic with its arrows. */
+/** Study screens with the most text: a prompt, a revealed answer, a mnemonic with its arrows, and both sides of a listening card. */
 const study = "/study/spanish-core-1000?mode=learn"
 const studyPaths = [
   study,
@@ -24,6 +24,8 @@ const studyPaths = [
   `${study}&preview=meet`,
   `${study}&preview=meet-last`,
   `${study}&preview=practice-first`,
+  `${study}&preview=listening`,
+  `${study}&preview=listening-flipped`,
 ]
 
 test.describe("study session pseudo-localization", () => {
