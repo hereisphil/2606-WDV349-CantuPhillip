@@ -16,11 +16,11 @@ import {
 export const RATE_LIMIT_ROW_MS = 24 * 60 * 60 * 1000
 
 /** How long a tester's feedback is kept, as the Privacy Policy says (#243). */
-export const FEEDBACK_KEEP_MS = 365 * 24 * 60 * 60 * 1000
+export const FEEDBACK_KEEP_MS = 30 * 24 * 60 * 60 * 1000
 
 /**
  * Deletes rows past their use: idle rate-limit counts, expired sessions and
- * verification codes, and feedback older than a year. Run daily.
+ * verification codes, and feedback older than 30 days. Run daily.
  */
 export async function deleteExpiredRows(
   db: Database,

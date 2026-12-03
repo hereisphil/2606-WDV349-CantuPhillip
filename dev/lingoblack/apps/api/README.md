@@ -299,7 +299,7 @@ It answers `201` with the note's id: `{ "id": "…" }`. The **Send feedback** di
 - **`message`** is trimmed, then 1 to 2,000 characters. **`mood`** is `unhappy`, `okay`, `happy` or `null` ("How's it going?" skipped).
 - **`page`** is the path the tester was on. In a study session, `courseId` and `cardId` name the course and the word on screen, so a note about a word says which word. Both are `null` elsewhere.
 - **Stamped by the server's clock**, like reviews.
-- **20 a day per learner**, 5 a minute (`FEEDBACK_BUDGET`, `FEEDBACK_LIMITS`). Past either, `429 RATE_LIMITED` with `Retry-After`.
+- **5 a day and 20 in 30 days per learner** (`FEEDBACK_CAPS`), and 5 a minute (`FEEDBACK_LIMITS`). Past any, `429 RATE_LIMITED` with `Retry-After`.
 - A body the schema refuses answers `INVALID_REQUEST` and saves nothing.
 
 #### Reading feedback
@@ -316,7 +316,7 @@ bunx wrangler d1 execute lingoblack-production --env production --remote --comma
   ORDER BY f.created_at DESC LIMIT 50"
 ```
 
-For staging, use `lingoblack-staging --env staging`. For your local database, `lingoblack --local`. To see only what came in since you last looked, add `WHERE f.created_at > unixepoch('2026-12-03') * 1000` before `ORDER BY`, with the date you last read them. `word` is empty when the note came from outside a session, or when its card no longer exists: `course_id` and the page still say where it was sent.
+For staging, use `lingoblack-staging --env staging`. For your local database, `lingoblack --local`. To see only what came in since you last looked, add `WHERE f.created_at > unixepoch('2026-12-03') * 1000` before `ORDER BY`, with the date you last read them. **Read them at least every 30 days:** the daily cleanup deletes a note 30 days after it was sent. `word` is empty when the note came from outside a session, or when its card no longer exists: `course_id` and the page still say where it was sent.
 
 ### `/api/auth/*`: sign-in (#108)
 
@@ -345,7 +345,7 @@ The web app will call these through Better Auth's client, not by hand.
 - **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in LingoBlack's own `request_counts` table (#185). A refused request writes nothing. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
 - **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
 - **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
-- **Each learner may send 20 feedback notes a day** (`FEEDBACK_BUDGET` in `src/routes/feedback.ts`, #243), and 5 a minute (`FEEDBACK_LIMITS`, with 300 a minute per address). Only a note the schema accepts spends the daily count. Past it, `429 RATE_LIMITED` with `Retry-After`, and the app keeps the text.
+- **Each learner may send 5 feedback notes a day and 20 in 30 days** (`FEEDBACK_CAPS` in `src/routes/feedback.ts`, #243), and 5 a minute (`FEEDBACK_LIMITS`, with 300 a minute per address). The caps count the learner's saved notes in `feedback`, inside the insert (`src/db/feedback.ts`), not in `request_counts`: the cleanup deletes those rows after a day, which would reset a 30-day count. Notes are kept 30 days, so the longest cap window can't be longer, and a test says so. Only a note the schema accepts counts. Past a cap, `429 RATE_LIMITED` with `Retry-After` until the oldest note in that window ages out, and the app keeps the text.
 - `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
 - **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of LingoBlack's own routes. The web app maps the `code` to copy and never shows the English `message`.
@@ -482,7 +482,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `user_progress` | learner and card              | Core's `CardProgress`, one column per field. No row means never seen                                                                     |
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
-| `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after a year |
+| `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews and feedback, and keeps their mnemonics without an author.
 

@@ -15,10 +15,10 @@ import {
   vi,
 } from "vitest"
 
-import { feedback, requestCounts } from "../db/schema"
+import { feedback } from "../db/schema"
 import { addUsers, startTestApi, VIEWER_ID, type TestApi } from "../db/test-d1"
-import { learnerKey } from "../lib/rate-limit"
-import { FEEDBACK_BUDGET, FEEDBACK_LIMITS } from "./feedback"
+import { FEEDBACK_KEEP_MS } from "../lib/cleanup"
+import { FEEDBACK_CAPS, FEEDBACK_LIMITS } from "./feedback"
 
 const now = new Date("2026-12-03T15:00:00.000Z")
 
@@ -154,41 +154,75 @@ describe("POST /api/feedback", () => {
     expect(await api.db.select().from(feedback)).toHaveLength(max)
   })
 
-  describe("the daily cap", () => {
-    async function spend(count: number): Promise<void> {
-      await api.db.insert(requestCounts).values({
-        key: learnerKey("feedback-daily", VIEWER_ID),
-        count,
-        windowStart: now.getTime(),
-      })
+  describe("the caps: 5 a day, 20 in 30 days", () => {
+    const hour = 60 * 60 * 1000
+    const { perDay, perMonth } = FEEDBACK_CAPS
+
+    /** Notes already saved, `hoursAgo` each, as if sent then. */
+    async function sent(...hoursAgo: number[]): Promise<void> {
+      await api.db.insert(feedback).values(
+        hoursAgo.map((hours, index) => ({
+          id: `earlier-${String(index)}`,
+          userId: VIEWER_ID,
+          message: "Earlier",
+          page: "/dashboard",
+          createdAt: new Date(now.getTime() - hours * hour),
+        }))
+      )
     }
 
-    it("saves the note that uses the last place, then refuses", async () => {
-      await spend(FEEDBACK_BUDGET.max - 1)
-
-      expect((await post(note)).status).toBe(201)
+    async function expectRefused(retryAfterSeconds: number): Promise<void> {
+      const before = await api.db.select().from(feedback)
       const refused = await post(note)
 
       expect(refused.status).toBe(429)
-      expect(refused.headers.get("Retry-After")).toBe(
-        String(FEEDBACK_BUDGET.windowSeconds)
-      )
       expect(await errorCode(refused)).toBe("RATE_LIMITED")
-      expect(await api.db.select().from(feedback)).toHaveLength(1)
+      expect(refused.headers.get("Retry-After")).toBe(String(retryAfterSeconds))
+      expect(await api.db.select().from(feedback)).toHaveLength(before.length)
+    }
+
+    it("saves the day's fifth note, then refuses until the oldest is a day old", async () => {
+      await sent(1, 2, 3, 20)
+
+      expect((await post(note)).status).toBe(201)
+      await expectRefused(4 * 60 * 60)
+    })
+
+    it("refuses a 21st note in 30 days on a day with none sent", async () => {
+      // 20 notes, one a day from yesterday back: today's cap is empty.
+      await sent(...Array.from({ length: 20 }, (_, day) => (day + 1) * 24))
+
+      expect(perMonth.max).toBe(20)
+      // Room comes when the oldest, 20 days ago, turns 30 days old.
+      await expectRefused(10 * 24 * 60 * 60)
+    })
+
+    it("doesn't count notes older than 30 days, which the cleanup deletes", async () => {
+      const longAgo = FEEDBACK_KEEP_MS / hour + 1
+      await sent(...Array.from({ length: perMonth.max }, () => longAgo))
+
+      expect((await post(note)).status).toBe(201)
     })
 
     it("charges nothing for a note the schema refuses", async () => {
-      await spend(FEEDBACK_BUDGET.max - 1)
+      await sent(1, 2, 3, 4)
 
       expect((await post({ ...note, message: "" })).status).toBe(400)
       expect((await post(note)).status).toBe(201)
     })
 
     it("opens again a day later", async () => {
-      await spend(FEEDBACK_BUDGET.max)
-      vi.setSystemTime(now.getTime() + FEEDBACK_BUDGET.windowSeconds * 1000)
+      await sent(1, 2, 3, 4, 5)
+      vi.setSystemTime(now.getTime() + perDay.windowSeconds * 1000)
 
       expect((await post(note)).status).toBe(201)
+    })
+
+    it("never counts past the notes it keeps", () => {
+      // The caps read the feedback table: a longer window would count deleted notes as room.
+      expect(perMonth.windowSeconds * 1000).toBeLessThanOrEqual(
+        FEEDBACK_KEEP_MS
+      )
     })
   })
 })

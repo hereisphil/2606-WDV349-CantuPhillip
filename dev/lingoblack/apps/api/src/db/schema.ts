@@ -448,7 +448,7 @@ export const studyQuarterHours = sqliteTable(
 
 /**
  * A beta tester's note (#243): what they wrote, the page, and in a session the
- * course and word. Gone with the learner, or after a year (`lib/cleanup.ts`).
+ * course and word. Gone with the learner, or after 30 days (`lib/cleanup.ts`).
  */
 export const feedback = sqliteTable(
   "feedback",

@@ -500,7 +500,6 @@ describe("every route with a learner's data", () => {
     "reviews-daily",
     "enrollment",
     "feedback",
-    "feedback-daily",
   ]
 
   const learnerRoutes = [

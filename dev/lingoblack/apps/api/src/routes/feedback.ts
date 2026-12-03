@@ -5,9 +5,10 @@ import {
 import { Hono } from "hono"
 
 import { database } from "../db/client"
-import { feedback } from "../db/schema"
+import { saveWithinCaps } from "../db/feedback"
 import type { AppEnv } from "../env"
-import { consume, learnerKey, limitRequests, refusal } from "../lib/rate-limit"
+import { FEEDBACK_KEEP_MS } from "../lib/cleanup"
+import { limitRequests, refusal } from "../lib/rate-limit"
 import { validate } from "../lib/validate"
 import { requireViewer, viewerId } from "../lib/viewer"
 
@@ -25,34 +26,40 @@ export const FEEDBACK_LIMITS = {
 
 feedbackRoutes.use(limitRequests("feedback", FEEDBACK_LIMITS))
 
+const DAY_SECONDS = 24 * 60 * 60
+
 /**
- * Notes one learner may send in a day, like the review budget (#182). A busy
- * tester sends a few; 20 keeps one account from filling the table.
+ * Notes one learner may send: 5 a day and 20 in 30 days (owner, 2026-12-03).
+ * Counted from the notes kept, so no window may outlast `FEEDBACK_KEEP_MS`.
  */
-export const FEEDBACK_BUDGET = { windowSeconds: 24 * 60 * 60, max: 20 }
+export const FEEDBACK_CAPS = {
+  perDay: { windowSeconds: DAY_SECONDS, max: 5 },
+  perMonth: { windowSeconds: FEEDBACK_KEEP_MS / 1000, max: 20 },
+}
 
 // Saves one note with the page and, in a session, the course and word.
 feedbackRoutes.post(
   "/",
   validate("json", submitFeedbackRequestSchema),
   async (c) => {
-    const db = database(c.env.DB)
-    const userId = viewerId(c)
-    const now = new Date()
-    // Spent only by a note the schema accepted, so a refused one costs nothing.
-    const budget = await consume(
-      db,
-      learnerKey("feedback-daily", userId),
-      FEEDBACK_BUDGET,
-      now.getTime()
-    )
-    const refused = refusal(c, [budget])
-    if (refused !== null) return refused
-
     const id = crypto.randomUUID()
-    await db
-      .insert(feedback)
-      .values({ id, userId, ...c.req.valid("json"), createdAt: now })
+    // A note the schema refused never got here, so it costs nothing.
+    const result = await saveWithinCaps(
+      database(c.env.DB),
+      {
+        id,
+        userId: viewerId(c),
+        ...c.req.valid("json"),
+        createdAt: new Date(),
+      },
+      [FEEDBACK_CAPS.perDay, FEEDBACK_CAPS.perMonth]
+    )
+    if (!result.saved) {
+      const refused = refusal(c, [
+        { allowed: false, retryAfter: result.retryAfter },
+      ])
+      if (refused !== null) return refused
+    }
 
     const body: SubmitFeedbackResponse = { id }
     return c.json(body, 201)

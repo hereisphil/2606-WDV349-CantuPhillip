@@ -105,7 +105,7 @@ const messages = {
           list: [
             "Your account and learning data: until you delete your account",
             "A session: until you sign out, or 7 days after your last visit. We delete it within a day after that.",
-            "Feedback you send: 1 year, or until you delete your account",
+            "Feedback you send: 30 days, or until you delete your account",
             "Request counts with your IP address: deleted within 2 days of your last request",
             "Visit counts in PostHog: up to 1 year",
             "Database backups: up to 30 days",
