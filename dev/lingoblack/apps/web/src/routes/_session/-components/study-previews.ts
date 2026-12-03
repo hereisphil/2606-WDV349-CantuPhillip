@@ -409,8 +409,7 @@ export const studyPreviews = {
   },
   "mnemonic-no-image": {
     group: "mnemonic",
-    description:
-      "One mnemonic, no picture: the term fills the frame, no arrows",
+    description: "One mnemonic, no picture yet: says one is coming, no arrows",
     cards: () => [noImage()],
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
