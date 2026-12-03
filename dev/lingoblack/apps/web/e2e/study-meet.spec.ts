@@ -35,4 +35,31 @@ test.describe("meeting new words", () => {
     await expect(card(page, "New word 1 of 5")).toContainText("gato")
     await expect(mnemonic(page)).toContainText("kenji.k")
   })
+
+  test("the label says where the learner is, and the bar counts words settled", async ({
+    page,
+  }) => {
+    await keepPracticeOrder(page)
+    await page.goto(study, { waitUntil: "networkidle" })
+    const bar = page.getByRole("progressbar", { name: "Session progress" })
+    for (const [n, term] of ["gato", "casa", "comer", "rápido"].entries()) {
+      await expect(card(page, `New word ${String(n + 1)} of 5`)).toContainText(
+        term
+      )
+      // Meeting a word settles nothing.
+      await expect(bar).toHaveAttribute("aria-valuenow", "0")
+      await page.getByRole("button", { name: "Next", exact: true }).click()
+    }
+    await expect(card(page, "New word 5 of 5")).toBeVisible()
+    await page.getByRole("button", { name: "Next", exact: true }).click()
+
+    await expect(card(page, "Practice")).toContainText("gato")
+    await expect(page.getByText("5 words left")).toBeVisible()
+    await page.getByRole("textbox", { name: "Your answer" }).fill("cat")
+    await page.keyboard.press("Enter")
+    await page.keyboard.press("Enter")
+    await expect(card(page, "Practice")).toContainText("casa")
+    await expect(bar).toHaveAttribute("aria-valuenow", "1")
+    await expect(page.getByText("4 words left")).toBeVisible()
+  })
 })
