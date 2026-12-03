@@ -1,18 +1,23 @@
 import { describe, expect, it, vi } from "vitest"
 
+import wranglerConfig from "../wrangler.jsonc?raw"
 import gate from "./index"
+import { SECURITY_HEADERS } from "./security-headers"
 
 const USER = "beta"
 const PASS = "a-long-random-staging-password"
 
 /** A service binding that records what it was sent. */
-function binding(body: string): Fetcher & { requests: Request[] } {
+function binding(
+  body: string,
+  headers: Record<string, string> = {}
+): Fetcher & { requests: Request[] } {
   const requests: Request[] = []
   return {
     requests,
     fetch: vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       requests.push(new Request(input, init))
-      return Promise.resolve(new Response(body))
+      return Promise.resolve(new Response(body, { headers }))
     }),
     connect: vi.fn(),
   } as unknown as Fetcher & { requests: Request[] }
@@ -183,5 +188,110 @@ describe("which environments skip the password", () => {
     expect(res.status).toBe(401)
     expect(await res.text()).toBe("Staging access is not configured.")
     expect(env.ASSETS.requests).toHaveLength(0)
+  })
+})
+
+describe("the security headers", () => {
+  function expectSecured(res: Response): void {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(res.headers.get(name), name).toBe(value)
+    }
+  }
+
+  const PAGE = "<!doctype html><title>LingoBlack</title>"
+  const JSON_ANSWER = '{"status":"ok"}'
+
+  function servedEnv(environment: string): Env {
+    return stagingEnv({
+      ENVIRONMENT: environment,
+      ASSETS: binding(PAGE, { "Content-Type": "text/html; charset=utf-8" }),
+      API: binding(JSON_ANSWER, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      }),
+    } as unknown as Partial<Env>)
+  }
+
+  it.each(["production", "staging"])(
+    "go on an HTML page on %s, which keeps its own headers and body",
+    async (environment) => {
+      const res = await gate.fetch(
+        get("/courses/spanish-starter", { Authorization: basic(USER, PASS) }),
+        servedEnv(environment)
+      )
+
+      expect(res.status).toBe(200)
+      expect(res.headers.get("Content-Type")).toBe("text/html; charset=utf-8")
+      expectSecured(res)
+      expect(await res.text()).toBe(PAGE)
+    }
+  )
+
+  it.each(["production", "staging"])(
+    "go on an /api/* answer on %s, which keeps its own headers and body",
+    async (environment) => {
+      const res = await gate.fetch(
+        get("/api/health", { Authorization: basic(USER, PASS) }),
+        servedEnv(environment)
+      )
+
+      expect(res.headers.get("Content-Type")).toBe("application/json")
+      expect(res.headers.get("Cache-Control")).toBe("no-store")
+      expectSecured(res)
+      expect(await res.text()).toBe(JSON_ANSWER)
+    }
+  )
+
+  it("replace any the API sends, so the gate's are the ones that count", async () => {
+    const env = stagingEnv({
+      ENVIRONMENT: "production",
+      API: binding(JSON_ANSWER, { "X-Frame-Options": "SAMEORIGIN" }),
+    } as unknown as Partial<Env>)
+
+    const res = await gate.fetch(get("/api/health"), env)
+
+    expect(res.headers.get("X-Frame-Options")).toBe("DENY")
+  })
+
+  it("go on the staging gate's 401", async () => {
+    const res = await gate.fetch(get("/"), stagingEnv())
+
+    expect(res.status).toBe(401)
+    expect(res.headers.get("WWW-Authenticate")).toContain("Basic")
+    expectSecured(res)
+  })
+
+  it("go on the 401 when staging's password isn't set", async () => {
+    const env = stagingEnv({
+      BASIC_AUTH_PASS: undefined,
+    } as unknown as Partial<Env>)
+
+    const res = await gate.fetch(get("/"), env)
+
+    expect(res.status).toBe(401)
+    expectSecured(res)
+  })
+
+  it("go on the 503 from a gate with no API", async () => {
+    const env = stagingEnv({
+      ENVIRONMENT: "production",
+      API: undefined,
+    } as unknown as Partial<Env>)
+
+    const res = await gate.fetch(get("/api/health"), env)
+
+    expect(res.status).toBe(503)
+    expectSecured(res)
+  })
+
+  it("reach production's pages and files: its Worker runs for every path", () => {
+    // Full-line comments only, so dropping them leaves plain JSON.
+    const config = JSON.parse(wranglerConfig.replace(/^\s*\/\/.*$/gm, "")) as {
+      assets: { run_worker_first: unknown }
+      env: { staging: { assets: { run_worker_first: unknown } } }
+    }
+
+    expect(config.assets.run_worker_first).toBe(true)
+    expect(config.env.staging.assets.run_worker_first).toBe(true)
   })
 })

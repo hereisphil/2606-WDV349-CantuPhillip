@@ -65,20 +65,19 @@ function getSystemTheme(): ResolvedTheme {
   return window.matchMedia(COLOR_SCHEME_QUERY).matches ? "dark" : "light"
 }
 
+// A class, not an injected <style>: the Content Security Policy refuses inline
+// styles (#168). The rule lives in packages/ui/src/styles/globals.css.
+const THEME_SWITCHING_CLASS = "theme-switching"
+
 function disableTransitionsTemporarily(): () => void {
-  const style = document.createElement("style")
-  style.appendChild(
-    document.createTextNode(
-      "*,*::before,*::after{-webkit-transition:none!important;transition:none!important}"
-    )
-  )
-  document.head.appendChild(style)
+  const root = document.documentElement
+  root.classList.add(THEME_SWITCHING_CLASS)
 
   return () => {
     window.getComputedStyle(document.body)
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        style.remove()
+        root.classList.remove(THEME_SWITCHING_CLASS)
       })
     })
   }
