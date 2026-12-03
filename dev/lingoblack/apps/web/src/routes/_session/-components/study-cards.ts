@@ -38,7 +38,7 @@ export type SessionStudyCard = ProgressCard & { readonly exercise: Exercise }
  * The exercises learners get. Each joins when its card is ready: listening
  * with a voice check (#246), production (#247), pictures (#248).
  */
-const DRAWABLE_EXERCISES: readonly Exercise[] = ["meaning-typed"]
+const DRAWABLE_EXERCISES: readonly Exercise[] = ["meaning-typed", "term-typed"]
 
 type WithExercisesOptions = {
   /** Like `Math.random`. Previews pass `seededRandom` so they stay the same. */
@@ -69,7 +69,7 @@ export function withExercises(
  * their fixture cards are not in the database, so the API never sent them.
  */
 export function withNewProgress(
-  cards: readonly StudyCard[],
+  cards: readonly (StudyCard & Pick<ProgressCard, "sameMeaning">)[],
   now: Date
 ): ProgressCard[] {
   return cards.map((card) => ({

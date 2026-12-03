@@ -1,6 +1,6 @@
 import type { Exercise } from "@workspace/core/study/exercise"
 import type { SessionEvent } from "@workspace/core/study/session-reducer"
-import type { Mnemonic, StudyCard } from "./study-cards"
+import type { Mnemonic, ProgressCard, StudyCard } from "./study-cards"
 
 /** What the session header renders. `view` overrides replace the derived values. */
 export type SessionView = {
@@ -22,7 +22,7 @@ export type StudyPreview = {
    * The session's cards, given every seeded card in the open course. Leave it
    * out to use the real queue for the course and mode.
    */
-  cards?: (seeded: readonly StudyCard[]) => readonly StudyCard[]
+  cards?: (seeded: readonly StudyCard[]) => readonly PreviewCard[]
   /** Set with `cards` that bring their own content, so `lang` stays right on any course. */
   languages?: { learning: string; answer: string }
   /** Meets the cards before testing them, as a learn session does (#241). Practice keeps their order. */
@@ -39,6 +39,9 @@ export type StudyPreview = {
   /** Shows the page for a session that couldn't load, instead of the session. */
   loadFailed?: true
 }
+
+/** A fixture card, with the other words of its meaning the API would send (#247). */
+export type PreviewCard = StudyCard & Pick<ProgressCard, "sameMeaning">
 
 export const studyPreviewGroups = {
   progress: "Progress",
@@ -251,6 +254,29 @@ function finish(cards: readonly StudyCard[], count: number): SessionEvent[] {
     { type: "RESOLVE", outcome: "got_it", now: new Date() },
   ])
 }
+
+// Production cards (#247): ser shares "to be" with estar, so it gets a hint; fenêtre is French.
+const ser: PreviewCard = {
+  cardId: "preview-ser",
+  term: "ser",
+  partOfSpeech: "verb",
+  answers: ["to be", "be"],
+  phonetic: "/seɾ/",
+  example: { text: "Soy de México.", translation: "I'm from Mexico." },
+  sameMeaning: ["estar"],
+}
+
+const fenetre: PreviewCard = {
+  cardId: "preview-fenetre",
+  term: "fenêtre",
+  partOfSpeech: "noun",
+  gender: "feminine",
+  answers: ["window"],
+  phonetic: "/fə.nɛtʁ/",
+  example: { text: "Ouvre la fenêtre.", translation: "Open the window." },
+}
+
+const french = { learning: "fr", answer: "en" } as const
 
 function submit(answer: string): SessionEvent[] {
   return [{ type: "SUBMIT", answer, elapsedMs: null }]
@@ -475,6 +501,44 @@ export const studyPreviews = {
     languages: spanish,
     exercises: ["term-typed"],
     events: () => submit("csa"),
+  },
+  "production-hint": {
+    group: "exercise",
+    description: "ser and estar both mean to be: the example is a hint",
+    cards: () => [ser],
+    languages: spanish,
+    exercises: ["term-typed"],
+  },
+  "production-french": {
+    group: "exercise",
+    description: "A French word, with the French accent bar",
+    cards: () => [fenetre],
+    languages: french,
+    exercises: ["term-typed"],
+  },
+  "production-correct": {
+    group: "exercise",
+    description: "Typed the word: the card shows and plays it",
+    cards: () => [casa],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("casa"),
+  },
+  "production-accent": {
+    group: "exercise",
+    description: "The word without its accent (cafe)",
+    cards: () => [cafe],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("cafe"),
+  },
+  "production-other-word": {
+    group: "exercise",
+    description: "estar on ser's card: near, never wrong",
+    cards: () => [ser],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("estar"),
   },
   picture: {
     group: "exercise",
