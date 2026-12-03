@@ -37,7 +37,7 @@ export function pronounce(text: string, lang: string): Promise<void> {
  * Plays the term on its own when its card appears (#239). Off switches it off for everyone until
  * the learner's own setting lands with #249.
  */
-export const PRONOUNCE_ON_APPEAR = true
+const PRONOUNCE_ON_APPEAR = true
 
 /**
  * Browsers play sound only after the learner has used the page: a click on the dashboard's "Start"
