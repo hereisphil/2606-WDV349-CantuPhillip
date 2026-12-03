@@ -24,17 +24,31 @@ export function hasVoiceIn(
   )
 }
 
+/** The browser's voices, or none where speech is missing or only partly there. */
+function voices(): readonly SpeechSynthesisVoice[] {
+  if (!canPronounce) return []
+  try {
+    return window.speechSynthesis.getVoices()
+  } catch {
+    return []
+  }
+}
+
 /** Whether this browser has a voice for `lang` now. Call after {@link voicesReady}. */
 export function hasVoiceFor(lang: string): boolean {
-  return canPronounce && hasVoiceIn(window.speechSynthesis.getVoices(), lang)
+  return hasVoiceIn(voices(), lang)
 }
 
 /** Resolves once the browser has listed its voices, or after a second. Never rejects. */
 export function voicesReady(): Promise<void> {
-  if (!canPronounce || window.speechSynthesis.getVoices().length > 0) {
+  const synth = canPronounce ? window.speechSynthesis : null
+  if (
+    synth === null ||
+    typeof synth.addEventListener !== "function" ||
+    voices().length > 0
+  ) {
     return Promise.resolve()
   }
-  const synth = window.speechSynthesis
   return new Promise((resolve) => {
     const done = (): void => {
       window.clearTimeout(timer)
