@@ -13,7 +13,10 @@ import {
   type AnswerOutcome,
 } from "@workspace/core/srs/outcome"
 import type { CardProgress } from "@workspace/core/srs/progress"
-import { suggestOutcome } from "@workspace/core/study/timing"
+import {
+  suggestFlipOutcome,
+  suggestOutcome,
+} from "@workspace/core/study/timing"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
@@ -191,8 +194,13 @@ function useOutcomeKeys(
 }
 
 type OutcomeDockProps = {
-  /** `null` when the answer was revealed without typing. */
+  /** `null` when the answer was revealed or flipped without typing. */
   evaluation: Evaluation | null
+  /**
+   * A flip card's answer, the one the learner had to think of (core's `exerciseAnswers(card)[0]`). Its default is
+   * "got it", lowered after a slow flip (#246); a revealed typing card's is "missed".
+   */
+  flipAnswer?: string | undefined
   /** Capped response time from the session, for the timing nudge. */
   elapsedMs: number | null
   /** The card's progress before this review. */
@@ -207,6 +215,7 @@ type OutcomeDockProps = {
  */
 export function OutcomeDock({
   evaluation,
+  flipAnswer,
   elapsedMs,
   progress,
   onResolve,
@@ -221,10 +230,13 @@ export function OutcomeDock({
     () => [...outcomeChoices(evaluation)].sort((a, b) => RANK[a] - RANK[b]),
     [evaluation]
   )
-  const primary = primaryOf(
-    evaluation,
-    suggestOutcome({ evaluation, elapsedMs, progress })
-  )
+  const primary =
+    flipAnswer === undefined
+      ? primaryOf(
+          evaluation,
+          suggestOutcome({ evaluation, elapsedMs, progress })
+        )
+      : (suggestFlipOutcome({ answer: flipAnswer, elapsedMs }) ?? "got_it")
   useOutcomeKeys(choices, primary, onResolve)
 
   // A dock with a hint already says when the word comes back.

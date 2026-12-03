@@ -446,6 +446,23 @@ export const studyPreviews = {
     exercise: "listening-flip",
     events: () => [{ type: "FLIP", elapsedMs: null }],
   },
+  // `suggestFlipOutcome` calls "cat" quick under 2.9 s: tough from 5.8 s, missed from 11.6 s.
+  "listening-slow": {
+    group: "listening",
+    description: "A slow flip: the dock suggests I think so",
+    cards: () => [gato],
+    languages: spanish,
+    exercise: "listening-flip",
+    events: () => [{ type: "FLIP", elapsedMs: 8_000 }],
+  },
+  "listening-very-slow": {
+    group: "listening",
+    description: "A very slow flip: the dock suggests No, I didn't",
+    cards: () => [gato],
+    languages: spanish,
+    exercise: "listening-flip",
+    events: () => [{ type: "FLIP", elapsedMs: 15_000 }],
+  },
 
   "mnemonic-image": {
     group: "mnemonic",

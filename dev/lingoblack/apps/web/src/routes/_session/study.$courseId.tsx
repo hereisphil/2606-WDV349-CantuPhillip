@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router"
 import { canMarkKnown, type AnswerOutcome } from "@workspace/core/srs/outcome"
 import type { StudyMode } from "@workspace/core/study/course-progress"
+import { exerciseAnswers, exerciseKind } from "@workspace/core/study/exercise"
 import {
   sessionCounts,
   sessionReducer,
@@ -476,6 +477,11 @@ function SessionWorkspace({
           // Keyed so a requeued word that comes straight back gets a fresh dock.
           key={session.reviews.length}
           evaluation={session.evaluation}
+          flipAnswer={
+            exerciseKind(session.queue[0].exercise) === "flip"
+              ? exerciseAnswers(session.queue[0])[0]
+              : undefined
+          }
           elapsedMs={session.elapsedMs}
           progress={session.queue[0].progress}
           onResolve={onResolve}
