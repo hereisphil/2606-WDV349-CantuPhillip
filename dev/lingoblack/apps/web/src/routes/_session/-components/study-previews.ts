@@ -39,6 +39,7 @@ export type StudyPreview = {
 
 export const studyPreviewGroups = {
   progress: "Progress",
+  meet: "Meet",
   card: "Card",
   answer: "Answer",
   mnemonic: "Mnemonic",
@@ -318,6 +319,33 @@ export const studyPreviews = {
     view: (derived) => ({ ...derived, total: 1250, completed: 312 }),
   },
 
+  // A learn session meets a batch of new words, then practices them (#241).
+  meet: {
+    group: "meet",
+    description:
+      'Meeting a new word: meaning, example, mnemonic, Next and "I already know it"',
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+  },
+  "meet-last": {
+    group: "meet",
+    description:
+      "The last word in a batch, with no mnemonic yet: the placeholders",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    events: () => [{ type: "NEXT" }, { type: "NEXT" }],
+  },
+  "practice-first": {
+    group: "meet",
+    description: "The first practice card of a round, after meeting its words",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    events: () => [{ type: "NEXT" }, { type: "NEXT" }, { type: "NEXT" }],
+  },
+
   // Prompt content the seeded courses don't cover.
   "long-text": {
     group: "card",
@@ -331,15 +359,9 @@ export const studyPreviews = {
     cards: () => [kana],
     languages: { learning: "ja", answer: "en" },
   },
-  "new-word": {
-    group: "card",
-    description: 'A new word: offers "I already know it"',
-    cards: () => [casa],
-    languages: spanish,
-  },
   "missed-word": {
     group: "card",
-    description: 'Missed earlier this session: no "I already know it"',
+    description: "Missed earlier this session: back to type again",
     cards: () => [casa],
     languages: spanish,
     events: () => [
