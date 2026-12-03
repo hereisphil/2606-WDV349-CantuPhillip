@@ -443,8 +443,9 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `user_progress` | learner and card              | Core's `CardProgress`, one column per field. No row means never seen                                                                     |
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
+| `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after a year |
 
-Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress and reviews, and keeps their mnemonics without an author.
+Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews and feedback, and keeps their mnemonics without an author.
 
 Migration `0006` enrolled every learner who already had progress in a course in that course, so no one's courses disappeared when enrollments arrived.
 

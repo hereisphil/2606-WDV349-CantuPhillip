@@ -1,13 +1,18 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import {
+  feedback,
   rateLimits,
   requestCounts,
   sessions,
   verifications,
 } from "../db/schema"
 import { addUsers, startTestApi, VIEWER_ID, type TestApi } from "../db/test-d1"
-import { deleteExpiredRows, RATE_LIMIT_ROW_MS } from "./cleanup"
+import {
+  deleteExpiredRows,
+  FEEDBACK_KEEP_MS,
+  RATE_LIMIT_ROW_MS,
+} from "./cleanup"
 
 const now = new Date("2026-11-20T04:00:00.000Z").getTime()
 const minute = 60_000
@@ -117,5 +122,26 @@ describe("deleteExpiredRows", () => {
       .select({ id: verifications.id })
       .from(verifications)
     expect(left).toEqual([{ id: "live" }])
+  })
+
+  it("deletes feedback a year after it was sent", async () => {
+    const note = { userId: VIEWER_ID, message: "Hi", page: "/dashboard" }
+    await api.db.insert(feedback).values([
+      {
+        ...note,
+        id: "old",
+        createdAt: new Date(now - FEEDBACK_KEEP_MS - minute),
+      },
+      {
+        ...note,
+        id: "recent",
+        createdAt: new Date(now - FEEDBACK_KEEP_MS + minute),
+      },
+    ])
+
+    await deleteExpiredRows(api.db, now)
+
+    const left = await api.db.select({ id: feedback.id }).from(feedback)
+    expect(left).toEqual([{ id: "recent" }])
   })
 })
