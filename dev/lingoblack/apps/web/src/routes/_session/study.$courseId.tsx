@@ -211,7 +211,7 @@ function initialSession({
 >): SessionState<SessionStudyCard> {
   const seeded = previewOf(preview)
   const previewCards = seeded?.cards?.(cards)
-  const start = withExercises(
+  const picked = withExercises(
     previewCards === undefined
       ? cards
       : withNewProgress(previewCards, new Date()),
@@ -220,6 +220,14 @@ function initialSession({
       audio: canPronounce,
     }
   )
+  const forced = seeded?.exercises
+  const start =
+    forced === undefined
+      ? picked
+      : picked.map((card, i) => ({
+          ...card,
+          exercise: forced[i % forced.length] ?? card.exercise,
+        }))
   const learn =
     seeded?.learn === true || (mode === "learn" && seeded?.cards === undefined)
   const first = learn

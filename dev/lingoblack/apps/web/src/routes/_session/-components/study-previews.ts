@@ -1,3 +1,4 @@
+import type { Exercise } from "@workspace/core/study/exercise"
 import type { SessionEvent } from "@workspace/core/study/session-reducer"
 import type { Mnemonic, StudyCard } from "./study-cards"
 
@@ -27,6 +28,8 @@ export type StudyPreview = {
   /** Meets the cards before testing them, as a learn session does (#241). Practice keeps their order. */
   // Without it, a preview's own cards are tested straight away.
   learn?: true
+  /** How the cards are tested, in turn. Without it, as a real session picks (#245). */
+  exercises?: readonly Exercise[]
   /** Replayed in order after the session starts. */
   events?: (cards: readonly StudyCard[]) => readonly SessionEvent[]
   /** Header-only overrides, for queues longer than the seeded cards. */
@@ -42,6 +45,7 @@ export const studyPreviewGroups = {
   meet: "Meet",
   card: "Card",
   answer: "Answer",
+  exercise: "Exercise",
   mnemonic: "Mnemonic",
   errors: "Errors",
 } as const
@@ -75,6 +79,13 @@ const casa: StudyCard = {
     text: "Mi casa es tu casa.",
     translation: "My house is your house.",
   },
+}
+
+/** Casa with a picture of a house, as #248 will give it. */
+const pictured: StudyCard = {
+  ...casa,
+  cardId: "preview-casa-picture",
+  meaningPicture: { src: "/meaning-pictures/casa.svg", alt: "A house" },
 }
 
 const longContent: StudyCard = {
@@ -423,6 +434,62 @@ export const studyPreviews = {
     cards: () => [longContent],
     languages: spanish,
     events: () => submit("where is the nearest bathroom please"),
+  },
+
+  // One per exercise (#245): the front, then the answer side with the dock.
+  listening: {
+    group: "exercise",
+    description: "Listening card: hear the word, think of the meaning, flip",
+    cards: () => [casa],
+    languages: spanish,
+    exercises: ["listening-flip"],
+  },
+  "listening-flipped": {
+    group: "exercise",
+    description: "A quick flip: the dock's default is Yes, I knew it",
+    cards: () => [casa],
+    languages: spanish,
+    exercises: ["listening-flip"],
+    events: () => [{ type: "FLIP", elapsedMs: 2_000 }],
+  },
+  // `suggestFlipOutcome` calls a "house" flip slow from 7 s, very slow from 14 s.
+  "listening-slow": {
+    group: "exercise",
+    description: "A slow flip: the dock's default moves to I think so",
+    cards: () => [casa],
+    languages: spanish,
+    exercises: ["listening-flip"],
+    events: () => [{ type: "FLIP", elapsedMs: 9_000 }],
+  },
+  production: {
+    group: "exercise",
+    description: "Production card: see the meaning, type the word in Spanish",
+    cards: () => [casa],
+    languages: spanish,
+    exercises: ["term-typed"],
+  },
+  "production-typo": {
+    group: "exercise",
+    description: "A typo in the Spanish word (csa)",
+    cards: () => [casa],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("csa"),
+  },
+  picture: {
+    group: "exercise",
+    description: "Picture card: see the meaning, think of the word, flip",
+    cards: () => [pictured],
+    languages: spanish,
+    exercises: ["picture-flip"],
+  },
+  "picture-flipped": {
+    group: "exercise",
+    description: "The picture card flipped: the word, its sound and meaning",
+    cards: () => [pictured],
+    languages: spanish,
+    exercises: ["picture-flip"],
+    events: () => [{ type: "FLIP", elapsedMs: 2_000 }],
   },
 
   "mnemonic-image": {
