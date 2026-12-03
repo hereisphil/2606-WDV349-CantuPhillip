@@ -37,7 +37,8 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/answer/evaluate` | `evaluateAnswer` and the `Evaluation` type |
 | `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
-| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `MAX_INFORMATIVE_MS` |
+| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `MAX_INFORMATIVE_MS` |
+| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAnswers` |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
 | `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
 | `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
@@ -110,7 +111,25 @@ The scheduler is ts-fsrs v6's **FSRS-7** preset with 90% desired retention, buil
 - `capElapsedMs(ms)` drops broken measurements (negative, `NaN`, infinite) and caps long gaps at 30 s. Store the result as a review's `durationMs`.
 - `suggestOutcome({ evaluation, elapsedMs, progress })` returns an outcome to pre-highlight, or `null`. A quick exact answer suggests `easy` (never on a first review); a quick near answer suggests `got_it`, a slow one `tough`. "Quick" is 2 s plus 0.3 s per character. Timing never lowers a grade on its own.
 
+- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the dock's default, `got_it`, stands. There is no visible countdown: that is Speed Review (#134).
+
 Measuring the time and pausing it while the tab is hidden are app concerns.
+
+### Exercises: `study/exercise`
+
+A session can test one word in more than one way (#245). Every exercise ends in the same outcomes, Rating Mapper and FSRS, so a word has one memory whichever way it was tested.
+
+| Exercise | Kind | The learner… | Answer (`exerciseAnswers`) |
+| --- | --- | --- | --- |
+| `meaning-typed` | typed | sees the word, types its meaning | `answers` |
+| `listening-flip` | flip | hears the word, thinks of its meaning, flips (#246) | `answers` |
+| `term-typed` | typed | sees the meaning, types the word (#247) | `[term]` |
+| `picture-flip` | flip | sees a picture of the meaning, thinks of the word, flips (#248) | `[term]` |
+
+- **Typed**: `SUBMIT` checks the answer with the Evaluator, or `REVEAL` skips it, as before.
+- **Flip**: `FLIP` turns the card over with nothing to check (`evaluation: null`), so the learner may pick any of the four outcomes. `suggestFlipOutcome` moves the default down after a slow flip.
+
+The reducer ignores `SUBMIT` and `REVEAL` on a flip card and `FLIP` on a typed card. A missed card comes back as the same exercise.
 
 ### Study session — `study/session-reducer`
 
@@ -124,7 +143,7 @@ meet ──NEXT / KNOW──▶ meet (next new word), or prompt (practice the ba
                       ▲
                       └──── the batch's last word settled, more batches left
 
-prompt ──SUBMIT / REVEAL──▶ answered ──RESOLVE──▶ prompt (next card)
+prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ prompt (next card)
    │                                          └──▶ complete ──RESTART──▶ prompt
    └──KNOW (new word only)──▶ prompt (next card) or complete
 ```
@@ -135,8 +154,8 @@ prompt ──SUBMIT / REVEAL──▶ answered ──RESOLVE──▶ prompt (ne
 - `KNOW` works from `meet` too, and the word leaves the practice that follows.
 - `sessionCounts(state)` gives `{ settled, total }` for the progress bar. A word being met counts once, in its practice.
 
-- Cards are generic: core needs `progress` and `answers`; apps add the prompt, mnemonic, audio and so on.
-- `SUBMIT` evaluates the typed answer; `REVEAL` skips evaluation. Both cap `elapsedMs`.
+- Cards are generic: core needs `progress`, `exercise`, `term` and `answers`; apps add the mnemonic, audio and so on.
+- `SUBMIT` evaluates the typed answer against `exerciseAnswers(card)`; `REVEAL` skips evaluation. `FLIP` does the same for a flip card. All three cap `elapsedMs`.
 - `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
 - `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
 - `reviews` keeps every review (including each miss) with its `durationMs`, ready for `POST /api/reviews`.

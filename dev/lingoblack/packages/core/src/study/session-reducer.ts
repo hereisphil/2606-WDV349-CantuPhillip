@@ -8,6 +8,7 @@ import {
   type ReviewOutcome,
 } from "../srs/outcome"
 import type { CardProgress } from "../srs/progress"
+import { exerciseAnswers, exerciseKind, type ExerciseCard } from "./exercise"
 import { capElapsedMs } from "./timing"
 
 /**
@@ -19,11 +20,12 @@ export const LEARN_BATCH_SIZE = 5
 // The study-session state machine (docs/state-management.md; diagram in
 // packages/core/README.md). Any other status × event pair is a no-op.
 
-/** The least a card needs to be studied. Apps extend it with the prompt, mnemonic, audio… */
-export type SessionCard = {
+/**
+ * The least a card needs to be studied: its progress, how it is tested this
+ * session, and its answers. Apps extend it with the mnemonic, audio…
+ */
+export type SessionCard = ExerciseCard & {
   readonly progress: CardProgress
-  /** Accepted answers for typing; any one counts. */
-  readonly answers: readonly string[]
 }
 
 /** One review in this session, ready to persist. */
@@ -66,9 +68,9 @@ export type SessionState<T extends SessionCard> =
   | ({ readonly status: "prompt" } & InProgress<T>)
   | ({
       readonly status: "answered"
-      /** What the learner typed; `null` if they revealed without typing. */
+      /** What the learner typed; `null` if they revealed or flipped. */
       readonly answer: string | null
-      /** `null` if revealed without typing. */
+      /** `null` if revealed or flipped: nothing was typed to check. */
       readonly evaluation: Evaluation | null
       readonly elapsedMs: number | null
     } & InProgress<T>)
@@ -87,8 +89,13 @@ export type SessionEvent =
     }
   /** The learner met the word on screen and moves on. Saves nothing. */
   | { readonly type: "NEXT" }
-  /** The learner revealed the answer without typing. */
+  /** The learner revealed a typed card's answer without typing. */
   | { readonly type: "REVEAL"; readonly elapsedMs: number | null }
+  /**
+   * The learner thought of the answer and flipped a flip card, to rate
+   * themselves. Ignored on a typed card, as SUBMIT and REVEAL are on a flip card.
+   */
+  | { readonly type: "FLIP"; readonly elapsedMs: number | null }
   /**
    * "I already know it": settles a new word as `known` with no test, and moves
    * on. Ignored unless the card on screen passes `canMarkKnown`.
@@ -179,27 +186,32 @@ export function sessionReducer<T extends SessionCard>(
     case "prompt":
       switch (event.type) {
         case "SUBMIT":
-          return {
-            status: "answered",
-            queue: state.queue,
-            finished: state.finished,
-            reviews: state.reviews,
-            upcoming: state.upcoming,
-            answer: event.answer,
-            evaluation: evaluateAnswer(state.queue[0].answers, event.answer),
-            elapsedMs: cappedOrNull(event.elapsedMs),
-          }
+          return isTyped(state)
+            ? answer(state, {
+                answer: event.answer,
+                evaluation: evaluateAnswer(
+                  exerciseAnswers(state.queue[0]),
+                  event.answer
+                ),
+                elapsedMs: event.elapsedMs,
+              })
+            : state
         case "REVEAL":
-          return {
-            status: "answered",
-            queue: state.queue,
-            finished: state.finished,
-            reviews: state.reviews,
-            upcoming: state.upcoming,
-            answer: null,
-            evaluation: null,
-            elapsedMs: cappedOrNull(event.elapsedMs),
-          }
+          return isTyped(state)
+            ? answer(state, {
+                answer: null,
+                evaluation: null,
+                elapsedMs: event.elapsedMs,
+              })
+            : state
+        case "FLIP":
+          return isTyped(state)
+            ? state
+            : answer(state, {
+                answer: null,
+                evaluation: null,
+                elapsedMs: event.elapsedMs,
+              })
         case "KNOW":
           return canMarkKnown(state.queue[0].progress)
             ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
@@ -211,6 +223,37 @@ export function sessionReducer<T extends SessionCard>(
       return event.type === "RESOLVE" ? resolve(state, event) : state
     case "complete":
       return event.type === "RESTART" ? startSession(state.finished) : state
+  }
+}
+
+function isTyped<T extends SessionCard>(
+  state: Extract<SessionState<T>, { status: "prompt" }>
+): boolean {
+  return exerciseKind(state.queue[0].exercise) === "typed"
+}
+
+/** Shows the card on screen's answer. Caps the response time. */
+function answer<T extends SessionCard>(
+  state: Extract<SessionState<T>, { status: "prompt" }>,
+  {
+    answer,
+    evaluation,
+    elapsedMs,
+  }: {
+    answer: string | null
+    evaluation: Evaluation | null
+    elapsedMs: number | null
+  }
+): SessionState<T> {
+  return {
+    status: "answered",
+    queue: state.queue,
+    finished: state.finished,
+    reviews: state.reviews,
+    upcoming: state.upcoming,
+    answer,
+    evaluation,
+    elapsedMs: cappedOrNull(elapsedMs),
   }
 }
 
