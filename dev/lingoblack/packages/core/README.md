@@ -38,7 +38,8 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
 | `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `MAX_INFORMATIVE_MS` |
-| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAnswers` |
+| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAnswers`, `pickExercise`, `ExerciseMaterials` |
+| `@workspace/core/random/seeded-random` | `seededRandom`: a repeatable `Math.random` for tests and previews |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
 | `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
 | `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
@@ -130,6 +131,12 @@ A session can test one word in more than one way (#245). Every exercise ends in 
 - **Flip**: `FLIP` turns the card over with nothing to check (`evaluation: null`), so the learner may pick any of the four outcomes. `suggestFlipOutcome` moves the default down after a slow flip.
 
 The reducer ignores `SUBMIT` and `REVEAL` on a flip card and `FLIP` on a typed card. A missed card comes back as the same exercise.
+
+`pickExercise(progress, materials, random)` says how to test a word, before the session starts:
+
+- A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
+- A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`.
+- `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
 
 ### Study session — `study/session-reducer`
 

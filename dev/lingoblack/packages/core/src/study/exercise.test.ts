@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest"
+import { seededRandom } from "../random/seeded-random"
+import { applyOutcome } from "../srs/outcome"
+import { createProgress, type CardProgress } from "../srs/progress"
 import {
   EXERCISES,
   exerciseAnswers,
   exerciseKind,
+  pickExercise,
   type Exercise,
+  type ExerciseMaterials,
 } from "./exercise"
 
 const casa = { term: "casa", answers: ["house", "home"] }
@@ -33,5 +38,75 @@ describe("exerciseAnswers", () => {
   it("asks for the word when its meaning or a picture is the prompt", () => {
     expect(answersFor("term-typed")).toEqual(["casa"])
     expect(answersFor("picture-flip")).toEqual(["casa"])
+  })
+})
+
+describe("pickExercise", () => {
+  const now = new Date("2026-11-10T15:00:00.000Z")
+  const later = new Date("2026-11-20T15:00:00.000Z")
+  const fresh = createProgress("card_casa", now)
+  const inReview = applyOutcome(fresh, "got_it", now).progress
+  const learning = applyOutcome(fresh, "missed", now).progress
+  const relearning = applyOutcome(inReview, "missed", later).progress
+  const everything: ExerciseMaterials = { audio: true, meaningPicture: true }
+  const nothing: ExerciseMaterials = { audio: false, meaningPicture: false }
+
+  /** Every exercise picked over many draws. */
+  const picks = (
+    progress: CardProgress,
+    materials: ExerciseMaterials
+  ): Set<Exercise> => {
+    const random = seededRandom("picks")
+    return new Set(
+      Array.from({ length: 200 }, () =>
+        pickExercise(progress, materials, random)
+      )
+    )
+  }
+
+  it("tests a word not yet answered right as today: see the word, type the meaning", () => {
+    expect(inReview.state).toBe("review")
+    for (const progress of [fresh, learning, relearning]) {
+      expect(picks(progress, everything)).toEqual(new Set(["meaning-typed"]))
+    }
+  })
+
+  it("gives a word in review any exercise it has", () => {
+    expect(picks(inReview, everything)).toEqual(new Set(EXERCISES))
+  })
+
+  it("offers listening only with audio, and a picture only with a meaning picture", () => {
+    expect(picks(inReview, nothing)).toEqual(
+      new Set(["meaning-typed", "term-typed"])
+    )
+    expect(picks(inReview, { audio: true, meaningPicture: false })).toEqual(
+      new Set(["meaning-typed", "term-typed", "listening-flip"])
+    )
+    expect(picks(inReview, { audio: false, meaningPicture: true })).toEqual(
+      new Set(["meaning-typed", "term-typed", "picture-flip"])
+    )
+  })
+
+  it("picks evenly by the randomness it is given", () => {
+    expect(pickExercise(inReview, everything, () => 0)).toBe("meaning-typed")
+    expect(pickExercise(inReview, everything, () => 0.25)).toBe(
+      "listening-flip"
+    )
+    expect(pickExercise(inReview, everything, () => 0.5)).toBe("term-typed")
+    expect(pickExercise(inReview, everything, () => 0.999)).toBe("picture-flip")
+  })
+
+  it("is repeatable with a seeded random source", () => {
+    const run = (): Exercise[] => {
+      const random = seededRandom("es-starter")
+      return Array.from({ length: 10 }, () =>
+        pickExercise(inReview, everything, random)
+      )
+    }
+    expect(run()).toEqual(run())
+  })
+
+  it("survives a random source that returns 1", () => {
+    expect(pickExercise(inReview, nothing, () => 1)).toBe("term-typed")
   })
 })
