@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState, type JSX } from "react"
+import { useEffect, useReducer, useRef, type JSX } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
+import {
+  savedNoticeReducer,
+  startSavedNotice,
+} from "@workspace/core/form/saved-notice-reducer"
 import { changePasswordSchema } from "@workspace/schemas/auth/profile"
 import { Button } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
@@ -39,13 +43,13 @@ export function PasswordSection({
   className: string
 }): JSX.Element {
   // Each change starts a fresh, empty form, so no password stays on screen.
-  const [changes, setChanges] = useState(0)
+  const [notice, dispatch] = useReducer(savedNoticeReducer, startSavedNotice)
   const changedRef = useRef<HTMLParagraphElement>(null)
 
   // The form under the focus was just replaced, so focus says it worked.
   useEffect(() => {
-    if (changes > 0) changedRef.current?.focus()
-  }, [changes])
+    if (notice.status === "saved") changedRef.current?.focus()
+  }, [notice])
 
   return (
     <section aria-labelledby="password-heading" className={className}>
@@ -56,9 +60,12 @@ export function PasswordSection({
         {messages.signsOut}
       </Text>
       <PasswordForm
-        key={changes}
+        key={notice.form}
         onChanged={() => {
-          setChanges((count) => count + 1)
+          dispatch({ type: "SAVED" })
+        }}
+        onEdited={() => {
+          dispatch({ type: "EDITED" })
         }}
       />
       <p
@@ -67,13 +74,20 @@ export function PasswordSection({
         tabIndex={-1}
         className="mt-3 text-base outline-none empty:hidden"
       >
-        {changes > 0 ? messages.changed : ""}
+        {notice.status === "saved" ? messages.changed : ""}
       </p>
     </section>
   )
 }
 
-function PasswordForm({ onChanged }: { onChanged: () => void }): JSX.Element {
+function PasswordForm({
+  onChanged,
+  onEdited,
+}: {
+  onChanged: () => void
+  /** A change or a new try: the last "changed" is no longer news. */
+  onEdited: () => void
+}): JSX.Element {
   const viewer = useViewer()
   const queryClient = useQueryClient()
   const { state, dispatch, submit } = useAuthForm(
@@ -89,7 +103,14 @@ function PasswordForm({ onChanged }: { onChanged: () => void }): JSX.Element {
   const fieldErrors = state.status === "idle" ? state.fieldErrors : {}
 
   return (
-    <form className="mt-4 flex flex-col gap-4" onSubmit={submit} noValidate>
+    <form
+      className="mt-4 flex flex-col gap-4"
+      onSubmit={(event) => {
+        onEdited()
+        submit(event)
+      }}
+      noValidate
+    >
       {/* Tells a password manager which account the new password is for. */}
       <input
         type="email"
@@ -106,6 +127,7 @@ function PasswordForm({ onChanged }: { onChanged: () => void }): JSX.Element {
         autoComplete="current-password"
         value={state.fields.currentPassword}
         onChange={(value) => {
+          onEdited()
           dispatch({ type: "FIELD_CHANGED", field: "currentPassword", value })
         }}
         errors={fieldErrors.currentPassword}
@@ -118,6 +140,7 @@ function PasswordForm({ onChanged }: { onChanged: () => void }): JSX.Element {
         autoComplete="new-password"
         value={state.fields.newPassword}
         onChange={(value) => {
+          onEdited()
           dispatch({ type: "FIELD_CHANGED", field: "newPassword", value })
         }}
         hint={messages.newHint}

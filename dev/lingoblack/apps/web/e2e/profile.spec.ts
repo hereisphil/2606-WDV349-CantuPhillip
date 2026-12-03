@@ -111,6 +111,24 @@ test.describe("the profile page", () => {
     ])
   })
 
+  test("says saved only until the name changes again", async ({ page }) => {
+    await openProfile(page)
+    const saved = page.locator(
+      "section[aria-labelledby=name-heading] [role=status]"
+    )
+
+    await page.getByLabel("Display name").fill("Lucía")
+    await page.getByRole("button", { name: "Save name" }).click()
+    await expect(saved).toHaveText("Your new name is saved.")
+
+    // A refusal on the next try must not sit under an old "saved".
+    await page.getByLabel("Display name").fill("Klopo")
+    await expect(saved).toHaveText("")
+    await page.getByRole("button", { name: "Save name" }).click()
+    await expect(page.locator("#name-error")).toBeVisible()
+    await expect(saved).toHaveText("")
+  })
+
   test("refuses a blank name without sending it", async ({
     page,
     sentAccountChanges,

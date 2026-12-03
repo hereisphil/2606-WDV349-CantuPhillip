@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState, type JSX } from "react"
+import { useEffect, useReducer, useRef, type JSX } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
+import {
+  savedNoticeReducer,
+  startSavedNotice,
+} from "@workspace/core/form/saved-notice-reducer"
 import { renameSchema } from "@workspace/schemas/auth/profile"
 import { Button } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
@@ -31,13 +35,13 @@ const reducer = createFormReducer<Field>(validateWith(renameSchema))
 export function NameSection({ className }: { className: string }): JSX.Element {
   const viewer = useViewer()
   // Each save starts a fresh form holding the name as saved.
-  const [saves, setSaves] = useState(0)
+  const [notice, dispatch] = useReducer(savedNoticeReducer, startSavedNotice)
   const savedRef = useRef<HTMLParagraphElement>(null)
 
   // The form under the focus was just replaced, so focus says it is saved.
   useEffect(() => {
-    if (saves > 0) savedRef.current?.focus()
-  }, [saves])
+    if (notice.status === "saved") savedRef.current?.focus()
+  }, [notice])
 
   return (
     <section aria-labelledby="name-heading" className={className}>
@@ -45,10 +49,13 @@ export function NameSection({ className }: { className: string }): JSX.Element {
         {messages.heading}
       </Heading>
       <NameForm
-        key={saves}
+        key={notice.form}
         name={viewer.displayName}
         onSaved={() => {
-          setSaves((count) => count + 1)
+          dispatch({ type: "SAVED" })
+        }}
+        onEdited={() => {
+          dispatch({ type: "EDITED" })
         }}
       />
       <p
@@ -57,7 +64,7 @@ export function NameSection({ className }: { className: string }): JSX.Element {
         tabIndex={-1}
         className="mt-3 text-base outline-none empty:hidden"
       >
-        {saves > 0 ? messages.saved : ""}
+        {notice.status === "saved" ? messages.saved : ""}
       </p>
     </section>
   )
@@ -66,9 +73,12 @@ export function NameSection({ className }: { className: string }): JSX.Element {
 function NameForm({
   name,
   onSaved,
+  onEdited,
 }: {
   name: string
   onSaved: () => void
+  /** A change or a new try: the last "saved" is no longer news. */
+  onEdited: () => void
 }): JSX.Element {
   const queryClient = useQueryClient()
   const { state, dispatch, submit } = useAuthForm(
@@ -84,7 +94,14 @@ function NameForm({
   const busy = state.status === "submitting" || state.status === "success"
 
   return (
-    <form className="mt-4 flex flex-col gap-4" onSubmit={submit} noValidate>
+    <form
+      className="mt-4 flex flex-col gap-4"
+      onSubmit={(event) => {
+        onEdited()
+        submit(event)
+      }}
+      noValidate
+    >
       <FormField
         id="name"
         label={messages.label}
@@ -93,6 +110,7 @@ function NameForm({
         autoComplete="nickname"
         value={state.fields.name}
         onChange={(value) => {
+          onEdited()
           dispatch({ type: "FIELD_CHANGED", field: "name", value })
         }}
         hint={messages.hint}
