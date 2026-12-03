@@ -709,7 +709,7 @@
             },
             {
               "kind": "plain",
-              "text": ", fruit."
+              "text": "."
             }
           ]
         }
@@ -1615,16 +1615,12 @@
           "contentLocale": "en",
           "story": [
             {
-              "kind": "plain",
-              "text": "Your dog gnaws on your "
-            },
-            {
               "kind": "keyword",
-              "text": "shin"
+              "text": "She an'"
             },
             {
               "kind": "plain",
-              "text": ": "
+              "text": " her dog go everywhere together: "
             },
             {
               "kind": "term",
@@ -1871,7 +1867,7 @@
             },
             {
               "kind": "plain",
-              "text": ", table."
+              "text": "."
             }
           ]
         }

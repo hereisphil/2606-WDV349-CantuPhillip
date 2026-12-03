@@ -476,7 +476,7 @@
             },
             {
               "kind": "plain",
-              "text": "! "
+              "text": ", the same in both languages: "
             },
             {
               "kind": "term",
@@ -484,7 +484,7 @@
             },
             {
               "kind": "plain",
-              "text": ", no."
+              "text": "."
             }
           ]
         }
@@ -1192,15 +1192,15 @@
           "story": [
             {
               "kind": "plain",
-              "text": "A candlelit dinner "
+              "text": "After a big dinner you "
             },
             {
               "kind": "keyword",
-              "text": "scene"
+              "text": "say, nah"
             },
             {
               "kind": "plain",
-              "text": ": "
+              "text": " to dessert: "
             },
             {
               "kind": "term",
@@ -1271,7 +1271,7 @@
           "story": [
             {
               "kind": "plain",
-              "text": "Your "
+              "text": "The most "
             },
             {
               "kind": "keyword",
@@ -1279,7 +1279,7 @@
             },
             {
               "kind": "plain",
-              "text": " faces at the table: "
+              "text": " faces sit at your table: "
             },
             {
               "kind": "term",
@@ -1519,7 +1519,7 @@
           "story": [
             {
               "kind": "plain",
-              "text": "Your sister flies with him, another "
+              "text": "Your sister flies too: an "
             },
             {
               "kind": "keyword",
@@ -1527,7 +1527,7 @@
             },
             {
               "kind": "plain",
-              "text": ", ah! "
+              "text": ", ah, airwoman! "
             },
             {
               "kind": "term",
