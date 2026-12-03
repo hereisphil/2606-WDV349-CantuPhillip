@@ -140,14 +140,18 @@ test.describe("profile pseudo-localization", () => {
       test(`${mode} ${width}x${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height })
         await page.goto(`/profile?pseudo=${mode}`, { waitUntil: "load" })
-        // The longest copy: every field error on both forms.
+        // The longest copy: every field error on both forms. Scoped by section,
+        // since pseudo text renames the buttons and other forms share the page.
+        await page.locator("#name").fill("")
         await page
-          .getByRole("button")
-          .filter({ hasText: /\S/ })
-          .first()
-          .waitFor()
-        await page.locator("form button[type=submit]").first().click()
-        await page.locator("form button[type=submit]").last().click()
+          .locator("section[aria-labelledby=name-heading] button[type=submit]")
+          .click()
+        await page
+          .locator(
+            "section[aria-labelledby=password-heading] button[type=submit]"
+          )
+          .click()
+        await expect(page.locator("#name-error")).toBeVisible()
         await expect(page.locator("#newPassword-error")).toBeVisible()
 
         const pageWidth = await page.evaluate(
