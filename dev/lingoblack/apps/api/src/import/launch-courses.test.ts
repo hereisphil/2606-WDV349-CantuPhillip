@@ -36,9 +36,9 @@ const MIN_NOUNS_AND_VERBS = 0.75
 
 /**
  * Words at the start of each course that must have a starter story (#242). A
- * tester meets 10 new words a day, so this many cover their first days.
+ * tester meets 10 new words a day, so this many cover their first week.
  */
-const WORDS_WITH_STORIES = 50
+const WORDS_WITH_STORIES = 70
 
 it("has at least two launch courses", () => {
   expect(files.length).toBeGreaterThanOrEqual(2)

@@ -2003,7 +2003,35 @@
       "example": {
         "text": "Ouvre la fenêtre.",
         "translation": "Open the window."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-fenetre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "To "
+            },
+            {
+              "kind": "keyword",
+              "text": "defenestrate"
+            },
+            {
+              "kind": "plain",
+              "text": " is to throw something out of a window: "
+            },
+            {
+              "kind": "term",
+              "text": "fenêtre"
+            },
+            {
+              "kind": "plain",
+              "text": ", window."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-cle",
@@ -2015,7 +2043,35 @@
       "example": {
         "text": "Où sont mes clés ?",
         "translation": "Where are my keys?"
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-cle-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Press your key into "
+            },
+            {
+              "kind": "keyword",
+              "text": "clay"
+            },
+            {
+              "kind": "plain",
+              "text": " to make a copy: "
+            },
+            {
+              "kind": "term",
+              "text": "clé"
+            },
+            {
+              "kind": "plain",
+              "text": ", key."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-dormir",
@@ -2026,7 +2082,35 @@
       "example": {
         "text": "Je veux dormir huit heures.",
         "translation": "I want to sleep eight hours."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-dormir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You sleep in a college "
+            },
+            {
+              "kind": "keyword",
+              "text": "dorm"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "dormir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to sleep."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-jour",
@@ -2038,7 +2122,35 @@
       "example": {
         "text": "Il y a sept jours dans une semaine.",
         "translation": "There are seven days in a week."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-jour-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You write in your "
+            },
+            {
+              "kind": "keyword",
+              "text": "journal"
+            },
+            {
+              "kind": "plain",
+              "text": " every day: "
+            },
+            {
+              "kind": "term",
+              "text": "jour"
+            },
+            {
+              "kind": "plain",
+              "text": ", day."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-nuit",
@@ -2050,7 +2162,35 @@
       "example": {
         "text": "Je travaille la nuit.",
         "translation": "I work at night."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-nuit-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "In the "
+            },
+            {
+              "kind": "keyword",
+              "text": "wee"
+            },
+            {
+              "kind": "plain",
+              "text": " hours of the night: "
+            },
+            {
+              "kind": "term",
+              "text": "nuit"
+            },
+            {
+              "kind": "plain",
+              "text": ", night."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-matin",
@@ -2062,7 +2202,35 @@
       "example": {
         "text": "Je cours le matin.",
         "translation": "I run in the morning."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-matin-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "matinee"
+            },
+            {
+              "kind": "plain",
+              "text": " was first a morning show: "
+            },
+            {
+              "kind": "term",
+              "text": "matin"
+            },
+            {
+              "kind": "plain",
+              "text": ", morning."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-semaine",
@@ -2074,7 +2242,31 @@
       "example": {
         "text": "Je vais à la salle de sport trois fois par semaine.",
         "translation": "I go to the gym three times a week."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-semaine-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Seven men"
+            },
+            {
+              "kind": "plain",
+              "text": ", one for each day of the week: "
+            },
+            {
+              "kind": "term",
+              "text": "semaine"
+            },
+            {
+              "kind": "plain",
+              "text": ", week."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-an",
@@ -2086,7 +2278,35 @@
       "example": {
         "text": "J'ai vingt ans.",
         "translation": "I'm twenty years old."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-an-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "An "
+            },
+            {
+              "kind": "keyword",
+              "text": "annual"
+            },
+            {
+              "kind": "plain",
+              "text": " party comes once a year: "
+            },
+            {
+              "kind": "term",
+              "text": "an"
+            },
+            {
+              "kind": "plain",
+              "text": ", year."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-heure",
@@ -2098,7 +2318,31 @@
       "example": {
         "text": "Quelle heure est-il ?",
         "translation": "What time is it?"
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-heure-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Err"
+            },
+            {
+              "kind": "plain",
+              "text": ", how long is an hour again? "
+            },
+            {
+              "kind": "term",
+              "text": "heure"
+            },
+            {
+              "kind": "plain",
+              "text": ", hour."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-aujourd-hui",
@@ -2109,7 +2353,35 @@
       "example": {
         "text": "Il fait chaud aujourd'hui.",
         "translation": "It's hot today."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-aujourd-hui-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Today? "
+            },
+            {
+              "kind": "keyword",
+              "text": "Oh, sure, Dewey"
+            },
+            {
+              "kind": "plain",
+              "text": "! "
+            },
+            {
+              "kind": "term",
+              "text": "aujourd'hui"
+            },
+            {
+              "kind": "plain",
+              "text": ", today."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-temps",
@@ -2121,7 +2393,35 @@
       "example": {
         "text": "Je n'ai pas le temps.",
         "translation": "I don't have time."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-temps-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Time to work on your "
+            },
+            {
+              "kind": "keyword",
+              "text": "tan"
+            },
+            {
+              "kind": "plain",
+              "text": ": the weather is perfect! "
+            },
+            {
+              "kind": "term",
+              "text": "temps"
+            },
+            {
+              "kind": "plain",
+              "text": ", time."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-travailler",
@@ -2132,7 +2432,35 @@
       "example": {
         "text": "Je travaille du lundi au vendredi.",
         "translation": "I work Monday to Friday."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-travailler-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You "
+            },
+            {
+              "kind": "keyword",
+              "text": "travel"
+            },
+            {
+              "kind": "plain",
+              "text": " a lot for work: "
+            },
+            {
+              "kind": "term",
+              "text": "travailler"
+            },
+            {
+              "kind": "plain",
+              "text": ", to work."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-travail",
@@ -2144,7 +2472,31 @@
       "example": {
         "text": "Mon travail est près d'ici.",
         "translation": "My job is near here."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-travail-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Travail"
+            },
+            {
+              "kind": "plain",
+              "text": " is an old English word for hard work: "
+            },
+            {
+              "kind": "term",
+              "text": "travail"
+            },
+            {
+              "kind": "plain",
+              "text": ", work."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-ecole",
@@ -2156,7 +2508,35 @@
       "example": {
         "text": "Les enfants vont à l'école.",
         "translation": "The children go to school."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-ecole-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The bell rings "
+            },
+            {
+              "kind": "keyword",
+              "text": "a call"
+            },
+            {
+              "kind": "plain",
+              "text": " to class: "
+            },
+            {
+              "kind": "term",
+              "text": "école"
+            },
+            {
+              "kind": "plain",
+              "text": ", school."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-apprendre",
@@ -2167,7 +2547,35 @@
       "example": {
         "text": "Je veux apprendre le français.",
         "translation": "I want to learn French."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-apprendre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "An "
+            },
+            {
+              "kind": "keyword",
+              "text": "apprentice"
+            },
+            {
+              "kind": "plain",
+              "text": " learns the trade: "
+            },
+            {
+              "kind": "term",
+              "text": "apprendre"
+            },
+            {
+              "kind": "plain",
+              "text": ", to learn."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-comprendre",
@@ -2178,7 +2586,35 @@
       "example": {
         "text": "Je ne comprends pas la question.",
         "translation": "I don't understand the question."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-comprendre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You "
+            },
+            {
+              "kind": "keyword",
+              "text": "comprehend"
+            },
+            {
+              "kind": "plain",
+              "text": " it at last: you understand! "
+            },
+            {
+              "kind": "term",
+              "text": "comprendre"
+            },
+            {
+              "kind": "plain",
+              "text": ", to understand."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-lire",
@@ -2189,7 +2625,35 @@
       "example": {
         "text": "Je lis un livre chaque mois.",
         "translation": "I read a book every month."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-lire-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You read the song's "
+            },
+            {
+              "kind": "keyword",
+              "text": "lyrics"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "lire"
+            },
+            {
+              "kind": "plain",
+              "text": ", to read."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-livre",
@@ -2201,7 +2665,35 @@
       "example": {
         "text": "Le livre est sur la table.",
         "translation": "The book is on the table."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-livre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You read a whole book about the "
+            },
+            {
+              "kind": "keyword",
+              "text": "liver"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "livre"
+            },
+            {
+              "kind": "plain",
+              "text": ", book."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-ecrire",
@@ -2212,7 +2704,35 @@
       "example": {
         "text": "J'écris une lettre à ma grand-mère.",
         "translation": "I'm writing a letter to my grandmother."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-ecrire-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You want "
+            },
+            {
+              "kind": "keyword",
+              "text": "a career"
+            },
+            {
+              "kind": "plain",
+              "text": " writing: "
+            },
+            {
+              "kind": "term",
+              "text": "écrire"
+            },
+            {
+              "kind": "plain",
+              "text": ", to write."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-savoir",
@@ -2223,7 +2743,35 @@
       "example": {
         "text": "Je ne sais pas.",
         "translation": "I don't know."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-fr-starter-savoir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "savvy"
+            },
+            {
+              "kind": "plain",
+              "text": " person knows things: "
+            },
+            {
+              "kind": "term",
+              "text": "savoir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to know."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "fr-starter-pouvoir",
