@@ -1,13 +1,18 @@
 import { useEffect, type JSX } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { X } from "lucide-react"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { MessageSquare, X } from "lucide-react"
+import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
+import {
+  FeedbackDialog,
+  type FeedbackAbout,
+} from "@/components/feedback-dialog"
 import { ThemeMenu } from "@/components/theme-control"
 import { useFormatters } from "@/lib/formatters"
 
 const messages = {
   exit: "Exit",
+  feedback: "Feedback",
   exitKey: "Esc",
   progressLabel: "Session progress",
   progressValue: {
@@ -26,6 +31,8 @@ type SessionHeaderProps = {
   total: number
   /** Cards finished so far. #49 supplies this from the session reducer. */
   completed: number
+  /** The course and the word on screen, sent with a feedback note (#243). */
+  feedbackAbout: FeedbackAbout
 }
 
 /** Leaves the session for the dashboard when the learner presses Escape. */
@@ -56,6 +63,7 @@ export function SessionHeader({
   title,
   total,
   completed,
+  feedbackAbout,
 }: SessionHeaderProps): JSX.Element {
   const { plural } = useFormatters()
   useExitOnEscape()
@@ -119,7 +127,23 @@ export function SessionHeader({
           ) : null}
         </div>
         {/* Same "Theme" menu as the app's phone header, so it reads the same everywhere. */}
-        <div className="col-start-2 row-start-1 shrink-0 justify-self-end md:col-start-3">
+        <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 justify-self-end md:col-start-3">
+          <FeedbackDialog
+            about={feedbackAbout}
+            trigger={
+              <Button
+                variant="ghost"
+                size="touch"
+                className="max-w-32 gap-1.5 px-2 py-1 text-start text-sm leading-tight font-semibold"
+              />
+            }
+            triggerContent={
+              <>
+                <MessageSquare aria-hidden="true" />
+                {messages.feedback}
+              </>
+            }
+          />
           <ThemeMenu placement="topBar" />
         </div>
       </div>

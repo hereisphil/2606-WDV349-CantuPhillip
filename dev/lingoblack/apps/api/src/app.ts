@@ -7,6 +7,7 @@ import { handleError, handleNotFound } from "./lib/errors"
 import { requireSameOrigin } from "./lib/same-origin"
 import { catalogRoutes } from "./routes/catalog"
 import { courseRoutes } from "./routes/courses"
+import { feedbackRoutes } from "./routes/feedback"
 import { historyRoutes } from "./routes/history"
 import { pulseRoutes } from "./routes/pulse"
 import { reviewRoutes } from "./routes/reviews"
@@ -42,5 +43,6 @@ app.route("/catalog", catalogRoutes)
 app.route("/courses", courseRoutes)
 app.route("/reviews", reviewRoutes)
 app.route("/history", historyRoutes)
+app.route("/feedback", feedbackRoutes)
 // Cookieless PostHog (#211): first-party proxy, no database.
 app.route("/pulse", pulseRoutes)

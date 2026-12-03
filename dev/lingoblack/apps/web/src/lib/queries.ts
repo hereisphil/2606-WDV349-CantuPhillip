@@ -17,6 +17,11 @@ import {
   type Enrollment,
 } from "@workspace/schemas/api/enrollment"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
+import {
+  submitFeedbackResponseSchema,
+  type SubmitFeedbackRequest,
+  type SubmitFeedbackResponse,
+} from "@workspace/schemas/api/feedback"
 import { studyHistorySchema } from "@workspace/schemas/api/history"
 import { sessionResponseSchema } from "@workspace/schemas/auth/session"
 import {
@@ -229,6 +234,16 @@ export function submitReviews(
   request: SubmitReviewsRequest
 ): Promise<SubmitReviewsResponse> {
   return apiRequest("/api/reviews", submitReviewsResponseSchema, {
+    method: "POST",
+    body: JSON.stringify(request),
+  })
+}
+
+/** `POST /api/feedback`: one beta tester's note (#243). */
+export function submitFeedback(
+  request: SubmitFeedbackRequest
+): Promise<SubmitFeedbackResponse> {
+  return apiRequest("/api/feedback", submitFeedbackResponseSchema, {
     method: "POST",
     body: JSON.stringify(request),
   })

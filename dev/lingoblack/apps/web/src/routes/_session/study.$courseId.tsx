@@ -328,7 +328,16 @@ function SessionWorkspace({
 
   return (
     <>
-      <SessionHeader title={title} total={total} completed={completed} />
+      <SessionHeader
+        title={title}
+        total={total}
+        completed={completed}
+        feedbackAbout={{
+          courseId: course.courseId,
+          cardId:
+            session.status === "complete" ? null : session.queue[0].cardId,
+        }}
+      />
       <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="flex w-full max-w-xl flex-col gap-6">
           {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&

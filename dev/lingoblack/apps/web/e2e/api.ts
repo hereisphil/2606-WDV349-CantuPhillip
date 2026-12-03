@@ -1,6 +1,7 @@
 import { test as base, type Page } from "@playwright/test"
 import type { CatalogCourse } from "@workspace/schemas/api/catalog"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
+import type { SubmitFeedbackRequest } from "@workspace/schemas/api/feedback"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
 import type { ReviewSubmission } from "@workspace/schemas/srs/review"
 import { catalogPreviews } from "../src/routes/_catalog/-components/catalog-previews"
@@ -128,6 +129,8 @@ export type ApiStub = {
   history?: Partial<StudyHistoryData>
   /** Answers `POST /api/reviews` with a server error. */
   reviewsFail?: boolean
+  /** Answers `POST /api/feedback` with a server error. */
+  feedbackFail?: boolean
   /** Starts signed out: `GET /api/auth/get-session` answers `null`. */
   signedOut?: boolean
   /** The session ends: `GET /api/courses` answers UNAUTHORIZED, as the API does. */
@@ -205,7 +208,8 @@ async function stubApi(
   stub: ApiStub,
   reviews: ReviewSubmission[],
   learnerIds: (string | undefined)[],
-  accountChanges: AccountChange[]
+  accountChanges: AccountChange[],
+  feedback: SubmitFeedbackRequest[]
 ): Promise<void> {
   const serverError = {
     status: 500,
@@ -409,6 +413,14 @@ async function stubApi(
       stub.reviewsFail ? serverError : { json: { progress: [] } }
     )
   })
+  await page.route(path(/^\/api\/feedback$/), async (route) => {
+    feedback.push(route.request().postDataJSON() as SubmitFeedbackRequest)
+    await route.fulfill(
+      stub.feedbackFail
+        ? serverError
+        : { status: 201, json: { id: crypto.randomUUID() } }
+    )
+  })
 }
 
 export const test = base.extend<{
@@ -420,6 +432,8 @@ export const test = base.extend<{
   sentLearnerIds: (string | undefined)[]
   /** Every rename and password change the page sent, in order. */
   sentAccountChanges: AccountChange[]
+  /** Every note the page sent to `POST /api/feedback`, in order. */
+  sentFeedback: SubmitFeedbackRequest[]
 }>({
   api: [{}, { option: true }],
   // Playwright needs an object pattern first, even an empty one. `provide` is
@@ -436,11 +450,29 @@ export const test = base.extend<{
   sentAccountChanges: async ({}, provide) => {
     await provide([])
   },
+  // eslint-disable-next-line no-empty-pattern
+  sentFeedback: async ({}, provide) => {
+    await provide([])
+  },
   page: async (
-    { page, api, sentReviews, sentLearnerIds, sentAccountChanges },
+    {
+      page,
+      api,
+      sentReviews,
+      sentLearnerIds,
+      sentAccountChanges,
+      sentFeedback,
+    },
     provide
   ) => {
-    await stubApi(page, api, sentReviews, sentLearnerIds, sentAccountChanges)
+    await stubApi(
+      page,
+      api,
+      sentReviews,
+      sentLearnerIds,
+      sentAccountChanges,
+      sentFeedback
+    )
     await provide(page)
   },
 })

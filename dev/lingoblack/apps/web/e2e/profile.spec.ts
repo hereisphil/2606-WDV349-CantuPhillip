@@ -37,6 +37,7 @@ test.describe("the account menu", () => {
     await expect(page.getByRole("menuitem")).toHaveText([
       "View Profile",
       "Learning Settings",
+      "Send feedback",
       "Sign out",
     ])
   })
