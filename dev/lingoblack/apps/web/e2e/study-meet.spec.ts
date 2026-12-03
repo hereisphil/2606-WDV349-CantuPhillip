@@ -62,4 +62,49 @@ test.describe("meeting new words", () => {
     await expect(bar).toHaveAttribute("aria-valuenow", "1")
     await expect(page.getByText("4 words left")).toBeVisible()
   })
+
+  test("Enter moves on, with its hint on hover only", async ({ page }) => {
+    await page.goto(study, { waitUntil: "networkidle" })
+    const next = page.getByRole("button", { name: "Next", exact: true })
+    await expect(next).toHaveAttribute("aria-keyshortcuts", "Enter")
+    const hint = next.locator("kbd")
+    await expect(hint).toHaveCSS("opacity", "0")
+    await next.hover()
+    await expect(hint).toHaveCSS("opacity", "1")
+
+    await page.mouse.move(0, 0)
+    await page.keyboard.press("Enter")
+    await expect(card(page, "New word 2 of 5")).toBeFocused()
+  })
+
+  test("Enter held down moves on one word, not more", async ({ page }) => {
+    await page.goto(study, { waitUntil: "networkidle" })
+    await page.keyboard.down("Enter")
+    await expect(card(page, "New word 2 of 5")).toBeVisible()
+    // The keys that repeat while Enter is held must not skip the word.
+    await page.keyboard.down("Enter")
+    await page.keyboard.down("Enter")
+    await page.keyboard.up("Enter")
+    await expect(card(page, "New word 2 of 5")).toBeVisible()
+
+    // The same with the Next button focused.
+    await page.getByRole("button", { name: "Next", exact: true }).focus()
+    await page.keyboard.down("Enter")
+    await expect(card(page, "New word 3 of 5")).toBeVisible()
+    await page.keyboard.down("Enter")
+    await page.keyboard.down("Enter")
+    await page.keyboard.up("Enter")
+    await expect(card(page, "New word 3 of 5")).toBeVisible()
+  })
+
+  test("Enter on I already know it settles the word, not Next", async ({
+    page,
+    sentReviews,
+  }) => {
+    await page.goto(study, { waitUntil: "networkidle" })
+    await page.getByRole("button", { name: "I already know it" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(card(page, "New word 2 of 5")).toBeVisible()
+    await expect.poll(() => sentReviews.length).toBe(1)
+  })
 })
