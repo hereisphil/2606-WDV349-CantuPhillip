@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { cardSchema } from "../content/card"
+import { CARD_TEXT_LIMITS, cardSchema } from "../content/card"
 import { courseSchema } from "../content/course"
 import { idSchema } from "../content/id"
 import { timeZoneSchema } from "../locale/time-zone"
@@ -44,6 +44,14 @@ export type StudyQuery = z.infer<typeof studyQuerySchema>
  */
 export const studyCardSchema = cardSchema.extend({
   progress: cardProgressSchema,
+  /**
+   * Other words in the course that the first answer also translates to, from core's
+   * `sameMeaningTerms` (#247). A card asking for the word accepts them as near. Absent when none.
+   */
+  sameMeaning: z
+    .array(z.string().min(1).max(CARD_TEXT_LIMITS.term))
+    .max(CARD_TEXT_LIMITS.answers)
+    .optional(),
 })
 
 export type StudyCardData = z.infer<typeof studyCardSchema>
