@@ -92,4 +92,56 @@ test.describe("study session summary", () => {
     ).toContainText("gato")
     await expect(page.getByText("5 words left")).toBeVisible()
   })
+
+  test("Enter goes back to the dashboard, with its hint on hover only", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=complete`, { waitUntil: "networkidle" })
+    await expect(summary(page)).toBeFocused()
+    const back = page.getByRole("link", { name: "Back to dashboard" })
+    await expect(back).toHaveAttribute("aria-keyshortcuts", "Enter")
+    const hint = back.locator("kbd")
+    await expect(hint).toHaveCSS("opacity", "0")
+    await back.hover()
+    await expect(hint).toHaveCSS("opacity", "1")
+
+    await page.mouse.move(0, 0)
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(/\/dashboard$/)
+  })
+
+  test("Enter held down from the last card stays on the summary", async ({
+    page,
+  }) => {
+    await page.goto(study, { waitUntil: "networkidle" })
+    for (let word = 0; word < WORDS - 1; word += 1) {
+      await revealAndPick(page, "3")
+    }
+    // A right answer, so the dock's Enter settles the last word ("Got it").
+    await page.keyboard.type("how are you")
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("group", { name: "How did it go?" })
+    ).toBeVisible()
+    // The keys that repeat while Enter is held must not go on past the summary.
+    await page.keyboard.down("Enter")
+    await expect(summary(page)).toBeFocused()
+    await page.keyboard.down("Enter")
+    await page.keyboard.down("Enter")
+    await page.keyboard.up("Enter")
+    await expect(summary(page)).toBeVisible()
+    await expect(page).toHaveURL(/\/study\//)
+  })
+
+  test("Enter on Study these words again still starts over", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=complete`, { waitUntil: "networkidle" })
+    await page.getByRole("button", { name: "Study these words again" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("textbox", { name: "Your answer" })
+    ).toBeFocused()
+    await expect(page).toHaveURL(/\/study\//)
+  })
 })
