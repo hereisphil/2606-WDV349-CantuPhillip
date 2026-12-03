@@ -21,6 +21,8 @@ const messages = {
   positionAnnounced: "Mnemonic {current} of {total}.",
   previous: "Previous mnemonic",
   next: "Next mnemonic",
+  // A word with no story yet (#240). The plan is one on every word.
+  storyComingSoon: "A memory story for this word is coming soon.",
 } as const
 
 type MnemonicFrameProps = {
@@ -33,13 +35,13 @@ type MnemonicFrameProps = {
 
 /**
  * Mnemonic Caption Overlay Frame (#50, `05 - Study session answer page.png`): opens on the most upvoted, arrows wrap.
- * The answer remounts for every card, so the position starts over each time.
+ * It remounts for every card, so the position starts over. No mnemonic yet: a same-size placeholder (#240).
  */
 export function MnemonicFrame({
   card,
   learningLanguage,
   answerLanguage,
-}: MnemonicFrameProps): JSX.Element | null {
+}: MnemonicFrameProps): JSX.Element {
   const headingId = useId()
   const { format, plural, rich, languageName } = useFormatters()
   const [index, setIndex] = useState(0)
@@ -47,7 +49,26 @@ export function MnemonicFrame({
   const total = mnemonics.length
   const mnemonic = mnemonics[index]
   if (mnemonic === undefined) {
-    return null
+    return (
+      <section
+        aria-labelledby={headingId}
+        className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      >
+        <FrameHeading id={headingId} />
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-center sm:gap-6">
+          <MnemonicImage
+            image={undefined}
+            term={card.term}
+            learningLanguage={learningLanguage}
+            imageLanguage={answerLanguage}
+            className="mx-auto max-w-xs sm:max-w-none"
+          />
+          <Text className="text-lg leading-8 text-muted-foreground">
+            {messages.storyComingSoon}
+          </Text>
+        </div>
+      </section>
+    )
   }
 
   const step = (by: 1 | -1): void => {
@@ -84,15 +105,7 @@ export function MnemonicFrame({
       className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Heading
-          level={2}
-          weight="semibold"
-          id={headingId}
-          className="flex items-center gap-2 font-sans text-sm text-foreground"
-        >
-          <ThumbsUp aria-hidden="true" className="size-4" />
-          {messages.heading}
-        </Heading>
+        <FrameHeading id={headingId} />
         {total > 1 ? (
           <MnemonicNav
             position={position}
@@ -158,6 +171,20 @@ export function MnemonicFrame({
         />
       ) : null}
     </section>
+  )
+}
+
+function FrameHeading({ id }: { id: string }): JSX.Element {
+  return (
+    <Heading
+      level={2}
+      weight="semibold"
+      id={id}
+      className="flex items-center gap-2 font-sans text-sm text-foreground"
+    >
+      <ThumbsUp aria-hidden="true" className="size-4" />
+      {messages.heading}
+    </Heading>
   )
 }
 

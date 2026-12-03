@@ -414,6 +414,13 @@ export const studyPreviews = {
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
   },
+  "mnemonic-none": {
+    group: "mnemonic",
+    description: "No mnemonic yet: a placeholder says a story is coming",
+    cards: () => [casa],
+    languages: spanish,
+    events: () => [{ type: "REVEAL", elapsedMs: null }],
+  },
   "mnemonic-broken-image": {
     group: "mnemonic",
     description: "A picture that fails to load falls back to the term",
