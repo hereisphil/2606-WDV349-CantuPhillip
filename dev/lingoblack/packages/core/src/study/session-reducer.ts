@@ -10,6 +10,12 @@ import {
 import type { CardProgress } from "../srs/progress"
 import { capElapsedMs } from "./timing"
 
+/**
+ * New words met before they are practiced. Working memory holds about four
+ * new items (Cowan, 2001); 5 makes the daily 10 two even rounds (#241).
+ */
+export const LEARN_BATCH_SIZE = 5
+
 // The study-session state machine (docs/state-management.md; diagram in
 // packages/core/README.md). Any other status × event pair is a no-op.
 
@@ -26,16 +32,37 @@ export type SessionReview = OutcomeLog & {
   readonly durationMs: number | null
 }
 
+/**
+ * A later step of a learn session: meet a batch of new words, or practice
+ * them. Review sessions have none.
+ */
+export type SessionPhase<T extends SessionCard> = {
+  readonly step: "meet" | "practice"
+  /** In the order they will be shown. */
+  readonly cards: readonly T[]
+}
+
 type InProgress<T extends SessionCard> = {
-  /** Cards still to study; the first is on screen. */
+  /** Cards still to meet or study in this step; the first is on screen. */
   readonly queue: readonly [T, ...T[]]
   /** Cards finished, with updated progress, in the order they finished. */
   readonly finished: readonly T[]
   /** Every review so far, including each miss of a requeued card. */
   readonly reviews: readonly SessionReview[]
+  /** What comes after the queue, in order. Empty in a review session. */
+  readonly upcoming: readonly SessionPhase<T>[]
 }
 
 export type SessionState<T extends SessionCard> =
+  /**
+   * A new word shown with its meaning and mnemonic, no test. Meeting saves
+   * nothing: the word's first practice is its first review.
+   */
+  | ({
+      readonly status: "meet"
+      /** Words in this batch, so the app can say "New word 2 of 5". */
+      readonly batchSize: number
+    } & InProgress<T>)
   | ({ readonly status: "prompt" } & InProgress<T>)
   | ({
       readonly status: "answered"
@@ -58,6 +85,8 @@ export type SessionEvent =
       readonly answer: string
       readonly elapsedMs: number | null
     }
+  /** The learner met the word on screen and moves on. Saves nothing. */
+  | { readonly type: "NEXT" }
   /** The learner revealed the answer without typing. */
   | { readonly type: "REVEAL"; readonly elapsedMs: number | null }
   /**
@@ -85,16 +114,50 @@ export type SessionEvent =
 export function startSession<T extends SessionCard>(
   cards: readonly T[]
 ): SessionState<T> {
-  const [first, ...rest] = cards
-  if (first === undefined) {
-    return { status: "complete", finished: [], reviews: [] }
+  return enter({ step: "practice", cards }, [], [], [])
+}
+
+export type LearnSessionOptions = {
+  /** A number in [0, 1), like `Math.random`. Shuffles each practice round. */
+  readonly random: () => number
+  readonly batchSize?: number
+}
+
+/**
+ * The first state for new words: meet a batch in course order, practice it
+ * in a shuffled order, then the next batch. No cards means complete.
+ */
+export function startLearnSession<T extends SessionCard>(
+  cards: readonly T[],
+  { random, batchSize = LEARN_BATCH_SIZE }: LearnSessionOptions
+): SessionState<T> {
+  const size = Math.max(1, Math.floor(batchSize))
+  const phases: SessionPhase<T>[] = []
+  for (let start = 0; start < cards.length; start += size) {
+    const batch = cards.slice(start, start + size)
+    phases.push(
+      { step: "meet", cards: batch },
+      { step: "practice", cards: shuffled(batch, random) }
+    )
   }
-  return {
-    status: "prompt",
-    queue: [first, ...rest],
-    finished: [],
-    reviews: [],
-  }
+  const [first, ...rest] = phases
+  return first === undefined
+    ? { status: "complete", finished: [], reviews: [] }
+    : enter(first, rest, [], [])
+}
+
+/** Words settled so far, and in all, for the progress bar. */
+export function sessionCounts<T extends SessionCard>(
+  state: SessionState<T>
+): { readonly settled: number; readonly total: number } {
+  const settled = state.finished.length
+  if (state.status === "complete") return { settled, total: settled }
+  // A word being met is counted in the practice step that follows it.
+  const queued = state.status === "meet" ? 0 : state.queue.length
+  const upcoming = state.upcoming
+    .filter((phase) => phase.step === "practice")
+    .reduce((sum, phase) => sum + phase.cards.length, 0)
+  return { settled, total: settled + queued + upcoming }
 }
 
 export function sessionReducer<T extends SessionCard>(
@@ -102,6 +165,17 @@ export function sessionReducer<T extends SessionCard>(
   event: SessionEvent
 ): SessionState<T> {
   switch (state.status) {
+    case "meet":
+      switch (event.type) {
+        case "NEXT":
+          return meetNext(state, state.queue.slice(1), state)
+        case "KNOW":
+          return canMarkKnown(state.queue[0].progress)
+            ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
+            : state
+        default:
+          return state
+      }
     case "prompt":
       switch (event.type) {
         case "SUBMIT":
@@ -110,6 +184,7 @@ export function sessionReducer<T extends SessionCard>(
             queue: state.queue,
             finished: state.finished,
             reviews: state.reviews,
+            upcoming: state.upcoming,
             answer: event.answer,
             evaluation: evaluateAnswer(state.queue[0].answers, event.answer),
             elapsedMs: cappedOrNull(event.elapsedMs),
@@ -120,6 +195,7 @@ export function sessionReducer<T extends SessionCard>(
             queue: state.queue,
             finished: state.finished,
             reviews: state.reviews,
+            upcoming: state.upcoming,
             answer: null,
             evaluation: null,
             elapsedMs: cappedOrNull(event.elapsedMs),
@@ -146,9 +222,12 @@ function resolve<T extends SessionCard>(
   return settle(state, event.outcome, state.elapsedMs, event.now)
 }
 
-/** Records the card on screen's outcome and moves to the next card. */
+/**
+ * Records the card on screen's outcome and moves to the next card. A word
+ * settled while being met leaves the practice that follows too.
+ */
 function settle<T extends SessionCard>(
-  state: InProgress<T>,
+  state: Extract<SessionState<T>, { queue: unknown }>,
   outcome: ReviewOutcome,
   durationMs: number | null,
   now: Date
@@ -162,10 +241,91 @@ function settle<T extends SessionCard>(
   const queue = missed ? [...rest, card] : rest
   const finished = missed ? state.finished : [...state.finished, card]
 
-  const [next, ...later] = queue
-  return next === undefined
+  if (state.status === "meet") {
+    const id = current.progress.cardId
+    const upcoming = state.upcoming.map((phase) => ({
+      step: phase.step,
+      cards: phase.cards.filter((c) => c.progress.cardId !== id),
+    }))
+    return meetNext(state, rest, { finished, reviews, upcoming })
+  }
+
+  const [first, ...later] = queue
+  return first === undefined
+    ? advance(state.upcoming, finished, reviews)
+    : {
+        status: "prompt",
+        queue: [first, ...later],
+        finished,
+        reviews,
+        upcoming: state.upcoming,
+      }
+}
+
+/** Shows the next word to meet, or the next step once there are none. */
+function meetNext<T extends SessionCard>(
+  state: Extract<SessionState<T>, { status: "meet" }>,
+  rest: readonly T[],
+  {
+    finished,
+    reviews,
+    upcoming,
+  }: Pick<InProgress<T>, "finished" | "reviews" | "upcoming">
+): SessionState<T> {
+  const [first, ...later] = rest
+  return first === undefined
+    ? advance(upcoming, finished, reviews)
+    : {
+        status: "meet",
+        batchSize: state.batchSize,
+        queue: [first, ...later],
+        finished,
+        reviews,
+        upcoming,
+      }
+}
+
+/** Starts the first upcoming step that has cards left, or completes. */
+function advance<T extends SessionCard>(
+  upcoming: readonly SessionPhase<T>[],
+  finished: readonly T[],
+  reviews: readonly SessionReview[]
+): SessionState<T> {
+  const [phase, ...rest] = upcoming
+  return phase === undefined
     ? { status: "complete", finished, reviews }
-    : { status: "prompt", queue: [next, ...later], finished, reviews }
+    : enter(phase, rest, finished, reviews)
+}
+
+function enter<T extends SessionCard>(
+  phase: SessionPhase<T>,
+  upcoming: readonly SessionPhase<T>[],
+  finished: readonly T[],
+  reviews: readonly SessionReview[]
+): SessionState<T> {
+  const [first, ...rest] = phase.cards
+  if (first === undefined) return advance(upcoming, finished, reviews)
+  const queue: [T, ...T[]] = [first, ...rest]
+  return phase.step === "meet"
+    ? {
+        status: "meet",
+        batchSize: phase.cards.length,
+        queue,
+        finished,
+        reviews,
+        upcoming,
+      }
+    : { status: "prompt", queue, finished, reviews, upcoming }
+}
+
+/** Fisher–Yates with the caller's randomness, so the reducer stays pure. */
+function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[result[i], result[j]] = [result[j] as T, result[i] as T]
+  }
+  return result
 }
 
 function cappedOrNull(elapsedMs: number | null): number | null {

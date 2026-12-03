@@ -552,7 +552,7 @@ To add a word, add a row to the `cards` insert with the next `position` in its c
 
 Real courses reach a database as course files ([`docs/course-files.md`](../../docs/course-files.md)), never through the prototype seed.
 
-The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for LingoBlack under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first ten words of each have a starter mnemonic. [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, and a clean import beside the seed.
+The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for LingoBlack under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first 70 words of each, a tester's first week at 10 new words a day, have a starter mnemonic (#242). [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, and a clean import beside the seed.
 
 ```bash
 bun run db:import-course courses/spanish-starter.json                          # into your local database

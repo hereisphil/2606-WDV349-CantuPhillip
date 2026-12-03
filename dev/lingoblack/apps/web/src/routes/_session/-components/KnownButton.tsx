@@ -15,7 +15,7 @@ export function KnownButton({ onKnow }: { onKnow: () => void }): JSX.Element {
     <Button
       variant="ghost"
       size="touch"
-      className="gap-2 self-center px-4 text-base font-semibold text-muted-foreground hover:text-foreground"
+      className="shrink-0 gap-2 self-center px-3 text-base font-semibold whitespace-nowrap text-muted-foreground hover:text-foreground sm:px-4"
       onClick={onKnow}
     >
       <Check aria-hidden="true" className="size-5" />

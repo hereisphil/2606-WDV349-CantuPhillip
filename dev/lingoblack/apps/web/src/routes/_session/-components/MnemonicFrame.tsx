@@ -5,6 +5,7 @@ import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
+import { chooseMnemonic, chosenMnemonic } from "./mnemonic-choice"
 import { MnemonicImage } from "./MnemonicImage"
 import type { MnemonicStoryPart, StudyCard } from "./study-cards"
 
@@ -21,6 +22,8 @@ const messages = {
   positionAnnounced: "Mnemonic {current} of {total}.",
   previous: "Previous mnemonic",
   next: "Next mnemonic",
+  // A word with no story yet (#240). The plan is one on every word.
+  storyComingSoon: "A memory story for this word is coming soon.",
 } as const
 
 type MnemonicFrameProps = {
@@ -29,29 +32,62 @@ type MnemonicFrameProps = {
   learningLanguage: string
   /** BCP 47 tag of the course's meanings, to tell when a story is in another language. */
   answerLanguage: string
+  /** While meeting a word (#241), the story the learner moves to is the one shown first from then on. */
+  remembersChoice?: boolean
 }
 
 /**
- * Mnemonic Caption Overlay Frame (#50, `05 - Study session answer page.png`): opens on the most upvoted, arrows wrap.
- * The answer remounts for every card, so the position starts over each time.
+ * Mnemonic Caption Overlay Frame (#50, `05 - Study session answer page.png`): opens on the learner's choice (#241), else
+ * the most upvoted; arrows wrap. It remounts for every card. No mnemonic yet: a same-size placeholder (#240).
  */
 export function MnemonicFrame({
   card,
   learningLanguage,
   answerLanguage,
-}: MnemonicFrameProps): JSX.Element | null {
+  remembersChoice = false,
+}: MnemonicFrameProps): JSX.Element {
   const headingId = useId()
   const { format, plural, rich, languageName } = useFormatters()
-  const [index, setIndex] = useState(0)
   const mnemonics = card.mnemonics ?? []
+  const [index, setIndex] = useState(() => {
+    const chosen = chosenMnemonic(card.cardId)
+    return Math.max(
+      0,
+      mnemonics.findIndex(({ mnemonicId }) => mnemonicId === chosen)
+    )
+  })
   const total = mnemonics.length
   const mnemonic = mnemonics[index]
   if (mnemonic === undefined) {
-    return null
+    return (
+      <section
+        aria-labelledby={headingId}
+        className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      >
+        <FrameHeading id={headingId} />
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-center sm:gap-6">
+          <MnemonicImage
+            image={undefined}
+            term={card.term}
+            learningLanguage={learningLanguage}
+            imageLanguage={answerLanguage}
+            className="mx-auto max-w-xs sm:max-w-none"
+          />
+          <Text className="text-lg leading-8 text-muted-foreground">
+            {messages.storyComingSoon}
+          </Text>
+        </div>
+      </section>
+    )
   }
 
   const step = (by: 1 | -1): void => {
-    setIndex((current) => (current + by + total) % total)
+    const next = (index + by + total) % total
+    setIndex(next)
+    const chosen = mnemonics[next]
+    if (remembersChoice && chosen !== undefined) {
+      chooseMnemonic(card.cardId, chosen.mnemonicId)
+    }
   }
   const position = { current: index + 1, total }
 
@@ -84,15 +120,7 @@ export function MnemonicFrame({
       className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Heading
-          level={2}
-          weight="semibold"
-          id={headingId}
-          className="flex items-center gap-2 font-sans text-sm text-foreground"
-        >
-          <ThumbsUp aria-hidden="true" className="size-4" />
-          {messages.heading}
-        </Heading>
+        <FrameHeading id={headingId} />
         {total > 1 ? (
           <MnemonicNav
             position={position}
@@ -158,6 +186,20 @@ export function MnemonicFrame({
         />
       ) : null}
     </section>
+  )
+}
+
+function FrameHeading({ id }: { id: string }): JSX.Element {
+  return (
+    <Heading
+      level={2}
+      weight="semibold"
+      id={id}
+      className="flex items-center gap-2 font-sans text-sm text-foreground"
+    >
+      <ThumbsUp aria-hidden="true" className="size-4" />
+      {messages.heading}
+    </Heading>
   )
 }
 

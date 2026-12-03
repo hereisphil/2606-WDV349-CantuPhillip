@@ -1,5 +1,5 @@
-import { useState, type JSX } from "react"
-import { Link } from "@tanstack/react-router"
+import { useEffect, useEffectEvent, useState, type JSX } from "react"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, RotateCcw } from "lucide-react"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
 import { summarizeSession } from "@workspace/core/study/summary"
@@ -24,6 +24,7 @@ const messages = {
   remembered: "remembered the first time",
   minutes: { one: "minute studied", other: "minutes studied" },
   back: "Back to dashboard",
+  enterKey: "Enter",
   again: "Study these words again",
 } as const
 
@@ -46,6 +47,45 @@ function focusOnMount(element: HTMLElement | null): void {
   element?.focus()
 }
 
+/** Enter and Space already act on these when they have focus. */
+const interactive =
+  "a[href], button, input, textarea, select, summary, [role='button'], [contenteditable='true']"
+
+/**
+ * Enter goes back to the dashboard, like the amber button in the outcome dock. A focused control keeps
+ * Enter, so it still restarts from "Study these words again".
+ */
+function useEnterGoesBack(): void {
+  const navigate = useNavigate()
+  const onKeyDown = useEffectEvent((event: KeyboardEvent): void => {
+    if (
+      event.key !== "Enter" ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      // Enter held down from the last card must not carry on to the dashboard.
+      event.repeat ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey ||
+      (event.target instanceof Element &&
+        event.target.closest(interactive) !== null)
+    ) {
+      return
+    }
+    event.preventDefault()
+    void navigate({ to: "/dashboard" })
+  })
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => onKeyDown(event)
+    window.addEventListener("keydown", listener)
+    return () => {
+      window.removeEventListener("keydown", listener)
+    }
+  }, [])
+}
+
 /** The end of a session (`07 - Study session final page.png`): what got done, and what's next. */
 export function SessionSummary({
   finished,
@@ -55,6 +95,7 @@ export function SessionSummary({
   onRestart,
 }: SessionSummaryProps): JSX.Element {
   const { number, percent, plural, format, relativeTime } = useFormatters()
+  useEnterGoesBack()
   const { words, rememberedFirstTime, nextDue } = summarizeSession(
     finished,
     reviews
@@ -139,11 +180,19 @@ export function SessionSummary({
           to="/dashboard"
           className={cn(
             buttonVariants({ variant: "cta", size: "touch-xl" }),
-            "rounded-xl text-base"
+            "relative rounded-xl text-base"
           )}
+          aria-keyshortcuts="Enter"
         >
           <ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
           {messages.back}
+          {/* Shortcut hint only on hover or keyboard focus, and only with a mouse or trackpad, as in the dock. */}
+          <kbd
+            aria-hidden="true"
+            className="pointer-events-none absolute end-3 hidden rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-sm font-medium text-muted-foreground opacity-0 transition-opacity group-hover/button:opacity-100 group-focus-visible/button:opacity-100 motion-reduce:transition-none pointer-fine:block"
+          >
+            {messages.enterKey}
+          </kbd>
         </Link>
         <Button
           variant="outline"

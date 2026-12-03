@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "./api"
+import { openPractice } from "./study"
 
 /**
- * After Reveal or Submit, the word and meaning sit clear of the header and dock.
- * A plain `focus()` once scrolled phones past the meaning.
+ * A card opens with the cursor in its answer field (#239). After Reveal or Submit, the word
+ * and meaning sit clear of the header and dock: a plain `focus()` once scrolled phones past it.
  */
 const path = "/study/spanish-core-1000?mode=learn"
 
@@ -53,29 +54,61 @@ test.describe("study session reveal", () => {
   for (const { width, height } of sizes) {
     test(`Reveal answer at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await page.goto(path, { waitUntil: "networkidle" })
+      await openPractice(page, path)
       await page.getByRole("button", { name: "Reveal answer" }).click()
       await expectWordAndMeaningInView(page)
     })
 
     test(`Submit at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await page.goto(path, { waitUntil: "networkidle" })
+      await openPractice(page, path)
       await page.getByRole("textbox").fill("dog")
       await page.getByRole("button", { name: "Submit" }).click()
       await expectWordAndMeaningInView(page)
     })
 
-    test(`Space to reveal after scrolling down at ${width}x${height}`, async ({
+    test(`The answer field takes focus with the term in view at ${width}x${height}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height })
-      await page.goto(path, { waitUntil: "networkidle" })
-      await page.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight)
-      })
-      await page.keyboard.press("Space")
+      await openPractice(page, path)
+      const field = page.getByRole("textbox", { name: "Your answer" })
+      await expect(field).toBeFocused()
+      // Read with the question and the term, so focus landing here skips neither.
+      await expect(field).toHaveAccessibleDescription(
+        /What does this mean in English\?\s*gato/
+      )
+      await expect(
+        page.locator("main p", { hasText: /^gato$/ })
+      ).toBeInViewport()
+
+      // Typing needs no click first.
+      await page.keyboard.type("cat")
+      await page.keyboard.press("Enter")
       await expectWordAndMeaningInView(page)
     })
   }
+
+  test("Space types a space and never reveals the answer", async ({ page }) => {
+    await openPractice(page, path)
+    const field = page.getByRole("textbox", { name: "Your answer" })
+    await page.keyboard.type("el gato")
+    await expect(field).toHaveValue("el gato")
+
+    // Not from the page either: Reveal answer is a button, one Tab away.
+    await page.locator("header").click()
+    await page.keyboard.press("Space")
+    await expect(page.getByRole("region", { name: "Answer" })).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).not.toHaveAttribute("aria-keyshortcuts")
+
+    await field.focus()
+    await page.keyboard.press("Tab")
+    await expect(page.getByRole("button", { name: "Submit" })).toBeFocused()
+    await page.keyboard.press("Tab")
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).toBeFocused()
+  })
 })

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "./api"
+import { meetWords } from "./study"
 
 const INVITE = "7K3QM9XW2HJ5RTV8BNCF4PZ6YD"
 
@@ -98,7 +99,8 @@ test.describe("signed out, a visitor", () => {
 
     // Straight into the course's first words, not the dashboard.
     await expect(page).toHaveURL(/\/study\/spanish-core-1000\?mode=learn/)
-    // The answer box has focus, as it should, so reveal with the button.
+    // New words are met first (#241). Then the answer box has focus, so reveal with the button.
+    await meetWords(page)
     await page.getByRole("button", { name: "Reveal answer" }).click()
     const dock = page.getByRole("group", { name: "Did you know it?" })
     await expect(dock).toBeVisible()
@@ -173,7 +175,7 @@ test.describe("signed out, a visitor", () => {
     await signUpFromCourse(page)
     await expect(page).toHaveURL(/\/study\/spanish-core-1000\?mode=learn/)
     await expect(
-      page.getByRole("button", { name: "Reveal answer" })
+      page.getByRole("button", { name: "Next", exact: true })
     ).toBeVisible()
   })
 })
