@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
+import { displayNameSchema } from "@workspace/schemas/auth/display-name"
+import { sessionResponseSchema } from "@workspace/schemas/auth/session"
 import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
-import { APIError } from "better-auth/api"
 import { eq } from "drizzle-orm"
 import {
   afterAll,
@@ -89,39 +90,30 @@ function cookiesOf(res: Response): string {
     .join("; ")
 }
 
-// Both answer 404 over HTTP (#184). Called on Better Auth itself, the rules
-// they keep stay tested for when renaming and password change ship.
+/** `POST /change-password` as the profile page sends it (#244). */
 function changePassword(
-  body: { currentPassword: string; newPassword: string },
+  body: {
+    currentPassword: string
+    newPassword: string
+    revokeOtherSessions?: boolean
+  },
   cookie: string
 ): Promise<Response> {
-  return answerOf(
-    auth(api.env).api.changePassword({
-      body,
-      headers: new Headers({ Cookie: cookie }),
-      asResponse: true,
-    })
-  )
+  return post("/change-password", body, { Cookie: cookie })
 }
 
-function updateUser(body: { name: string }, cookie: string): Promise<Response> {
-  return answerOf(
-    auth(api.env).api.updateUser({
-      body,
-      headers: new Headers({ Cookie: cookie }),
-      asResponse: true,
-    })
-  )
+/** `POST /update-user` as the profile page sends it (#244). */
+function updateUser(body: object, cookie: string): Promise<Response> {
+  return post("/update-user", body, { Cookie: cookie })
 }
 
-/** A refusal from `hooks.before` as the response HTTP would have sent. */
-async function answerOf(call: Promise<Response>): Promise<Response> {
-  try {
-    return await call
-  } catch (error) {
-    if (!(error instanceof APIError)) throw error
-    return Response.json(error.body, { status: error.statusCode })
-  }
+/** The learner a cookie is signed in as, or `null`. */
+async function sessionUser(cookie: string): Promise<{ name: string } | null> {
+  const res = await api.request("/api/auth/get-session", {
+    headers: { Cookie: cookie },
+  })
+  const body: { user: { name: string } } | null = await res.json()
+  return body?.user ?? null
 }
 
 async function codeOf(res: Response): Promise<unknown> {
@@ -144,6 +136,15 @@ describe("POST /api/auth/sign-up/email", () => {
       uiLocale: "en",
     })
     expect(await api.db.select().from(sessions)).toHaveLength(1)
+
+    // The session the web app reads, with the day the profile page shows.
+    const session = await api.request("/api/auth/get-session", {
+      headers: { Cookie: cookiesOf(res) },
+    })
+    const parsed = sessionResponseSchema.parse(await session.json())
+    expect(Date.parse(parsed?.user.createdAt ?? "")).toBe(
+      user?.createdAt.getTime()
+    )
   })
 
   it("records which Terms of Service the learner accepted, and when", async () => {
@@ -580,45 +581,122 @@ describe("a signed-in learner changing their account", () => {
     expect(await codeOf(res)).toBe("PASSWORD_TOO_WEAK")
   })
 
-  it("can change to one that follows them", async () => {
+  it("can change to one that follows them, then signs in with it", async () => {
     const res = await changePassword(
       { currentPassword: learner.password, newPassword: "Another-horse" },
       cookie
     )
-
     expect(res.status).toBe(200)
+
+    const old = await post("/sign-in/email", {
+      email: learner.email,
+      password: learner.password,
+    })
+    const fresh = await post("/sign-in/email", {
+      email: learner.email,
+      password: "Another-horse",
+    })
+    expect(old.status).toBe(401)
+    expect(fresh.status).toBe(200)
   })
 
-  it("gets a new name trimmed and cut at 64 characters too", async () => {
-    const res = await updateUser({ name: ` ${"M".repeat(500)}` }, cookie)
+  it("can't change it without the current password", async () => {
+    const res = await changePassword(
+      { currentPassword: "Not-my-password", newPassword: "Another-horse" },
+      cookie
+    )
+
+    expect(res.status).toBe(400)
+    expect(await codeOf(res)).toBe("INVALID_PASSWORD")
+  })
+
+  it("signs out every other device, even when the body says not to", async () => {
+    const phone = cookiesOf(
+      await post("/sign-in/email", {
+        email: learner.email,
+        password: learner.password,
+      })
+    )
+    expect(await sessionUser(phone)).not.toBeNull()
+
+    const res = await changePassword(
+      {
+        currentPassword: learner.password,
+        newPassword: "Another-horse",
+        revokeOtherSessions: false,
+      },
+      cookie
+    )
+    expect(res.status).toBe(200)
+
+    expect(await sessionUser(phone)).toBeNull()
+    // The device that changed it gets a new session and stays signed in.
+    expect(await sessionUser(cookiesOf(res))).not.toBeNull()
+  })
+
+  it("can't change a password or a name while signed out", async () => {
+    const password = await changePassword(
+      { currentPassword: learner.password, newPassword: "Another-horse" },
+      ""
+    )
+    const name = await updateUser({ name: "Lucía" }, "")
+
+    expect(password.status).toBe(401)
+    expect(name.status).toBe(401)
+  })
+
+  it("can rename themselves, and the session says the new name", async () => {
+    const res = await updateUser({ name: "  Lucía  " }, cookie)
     expect(res.status).toBe(200)
 
     const [user] = await api.db.select().from(users)
-    expect(user?.name).toBe("M".repeat(64))
+    expect(user?.name).toBe("Lucía")
+    expect(await sessionUser(cookie)).toMatchObject({ name: "Lucía" })
   })
 
-  it("can't rename themselves to a name that passes for LingoBlack's", async () => {
-    const res = await updateUser({ name: "LINGOBLACK" }, cookie)
+  it.each([
+    ["blank", " \u200B ", "NAME_REQUIRED"],
+    ["over 64 characters", "M".repeat(65), "NAME_TOO_LONG"],
+    ["LingoBlack's", "LINGOBLACK", "NAME_RESERVED"],
+    ["Klopo's", "Kl0po", "NAME_RESERVED"],
+  ])("can't take a name sign-up refuses: %s", async (_, name, code) => {
+    expect(displayNameSchema.safeParse(name).success).toBe(false)
+
+    const res = await updateUser({ name }, cookie)
 
     expect(res.status).toBe(400)
-    expect(await codeOf(res)).toBe("NAME_RESERVED")
+    expect(await codeOf(res)).toBe(code)
     const [user] = await api.db.select().from(users)
     expect(user?.name).toBe(learner.name)
   })
 
-  it("can't set a profile image that isn't an https URL", async () => {
-    const res = await answerOf(
-      auth(api.env).api.updateUser({
-        body: { image: "javascript:alert(1)" },
-        headers: new Headers({ Cookie: cookie }),
-        asResponse: true,
-      })
-    )
+  it("can take a name of exactly 64 characters", async () => {
+    const res = await updateUser({ name: "M".repeat(64) }, cookie)
+
+    expect(res.status).toBe(200)
+    const [user] = await api.db.select().from(users)
+    expect(user?.name).toBe("M".repeat(64))
+  })
+
+  it.each([
+    { name: "Lucía", image: "https://example.com/me.png" },
+    { image: "javascript:alert(1)" },
+    { email: "someone@example.com" },
+    { uiLocale: "es-419" },
+    { name: "Lucía", termsVersion: "0" },
+    {},
+  ])("can change nothing but the name: %o", async (body) => {
+    const res = await updateUser(body, cookie)
 
     expect(res.status).toBe(400)
-    expect(await codeOf(res)).toBe("IMAGE_INVALID")
+    expect(await codeOf(res)).toBe("ONLY_NAME_CHANGES")
     const [user] = await api.db.select().from(users)
-    expect(user?.image).toBeNull()
+    expect(user).toMatchObject({
+      name: learner.name,
+      email: learner.email,
+      image: null,
+      uiLocale: "en",
+    })
   })
 
   it("gets hidden characters dropped from a new name too", async () => {
@@ -644,6 +722,12 @@ describe("auth routes LingoBlack doesn't use", () => {
       (path) => !AUTH_PATHS_IN_USE.includes(path)
     )
     expect(unused).toContain("/verify-password")
+    // Open for the profile page (#244), and nothing else of the account.
+    expect(unused).not.toContain("/update-user")
+    expect(unused).not.toContain("/change-password")
+    expect(unused).toEqual(
+      expect.arrayContaining(["/change-email", "/delete-user"])
+    )
 
     for (const path of unused) {
       for (const method of ["GET", "POST"]) {
@@ -733,6 +817,16 @@ describe("the logs", () => {
       for (let attempt = 0; attempt < 4; attempt += 1) {
         await post("/sign-in/email", { email: learner.email, password: wrong })
       }
+      // The profile page (#244): a wrong current password, then a weak new one.
+      await changePassword(
+        { currentPassword: wrong, newPassword: "Another-horse" },
+        cookie
+      )
+      await changePassword(
+        { currentPassword: learner.password, newPassword: weak },
+        cookie
+      )
+      await updateUser({ name: "LingoBlack" }, cookie)
       await post("/sign-out", {}, { Cookie: cookiesOf(signUp) })
 
       const text = JSON.stringify(logged)

@@ -4,8 +4,6 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   ChevronsUpDown,
-  CreditCard,
-  Image as ImageIcon,
   LayoutDashboard,
   Library,
   LogOut,
@@ -43,10 +41,8 @@ const messages = {
   accountMenuPrefix: "Account menu, ",
   dashboard: "Dashboard",
   courses: "Courses",
-  community: "Community",
   profile: "View Profile",
   settings: "Learning Settings",
-  plan: "Subscription / Plan",
   feedback: "Send feedback",
   signOut: "Sign out",
 } as const
@@ -68,12 +64,8 @@ const railLinks = [
     icon: Library,
     exact: false,
   },
-  {
-    to: "/community" as const,
-    label: messages.community,
-    icon: ImageIcon,
-    exact: false,
-  },
+  // Community joins once it exists (#187). A "Coming soon" page reads as
+  // unfinished to a beta tester (#244). The plan is on the profile page.
 ]
 
 function RailLink({
@@ -82,7 +74,7 @@ function RailLink({
   icon: Icon,
   exact = false,
 }: {
-  to: "/dashboard" | "/courses" | "/community"
+  to: "/dashboard" | "/courses"
   label: string
   icon: typeof LayoutDashboard
   exact?: boolean
@@ -133,17 +125,13 @@ function AccountMenuItems(): JSX.Element {
   return (
     <>
       <DropdownMenuGroup>
-        <DropdownMenuItem render={<Link to="/dashboard" />}>
+        <DropdownMenuItem render={<Link to="/profile" />}>
           <UserIcon aria-hidden="true" />
           {messages.profile}
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link to="/settings" />}>
           <SlidersHorizontal aria-hidden="true" />
           {messages.settings}
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link to="/pricing" />}>
-          <CreditCard aria-hidden="true" />
-          {messages.plan}
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
