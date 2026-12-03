@@ -27,6 +27,7 @@ function review(
     reviewId: crypto.randomUUID(),
     cardId,
     outcome,
+    exercise: "meaning-typed",
     reviewedAt: clientTime(minutes),
     durationMs: null,
   }
@@ -143,10 +144,16 @@ describe("applyReviews", () => {
     const fresh = createProgress("es-gato", tenMinutesAgo)
     const missed = applyOutcome(fresh, "missed", tenMinutesAgo)
     expect(recorded).toEqual([
-      { ...missed.log, reviewId: first.reviewId, durationMs: null },
+      {
+        ...missed.log,
+        reviewId: first.reviewId,
+        exercise: "meaning-typed",
+        durationMs: null,
+      },
       {
         ...applyOutcome(missed.progress, "got_it", now).log,
         reviewId: second.reviewId,
+        exercise: "meaning-typed",
         durationMs: null,
       },
     ])

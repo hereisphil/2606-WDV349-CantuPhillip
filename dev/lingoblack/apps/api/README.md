@@ -259,6 +259,7 @@ It chooses first, from card ids and progress alone, then loads the full content 
       "reviewId": "7d3c1e9a-2b4f-4c6d-8e1a-5f9b0c2d3e4f",
       "cardId": "es-gato",
       "outcome": "got_it",
+      "exercise": "meaning-typed",
       "reviewedAt": "2026-11-15T03:25:51.000Z",
       "durationMs": 2100
     }
@@ -278,6 +279,7 @@ Each review saves three things together: the card's new state in `user_progress`
 - **Studying a course adds it.** The batch adds each reviewed card's course to the dashboard, so progress never exists for a course the dashboard leaves off. A course already added keeps the date it was first added. Only new reviews count, so a retried old request never brings back a course the learner removed. This happens on the first saved review, not when a session opens: opening a session is a `GET`, and a `GET` never changes anything.
 - **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out. An id is unique per learner: another learner's review with the same id is theirs, never a repeat (#185).
 - **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
+- **How the word was tested.** `exercise` is core's `Exercise` (#245): `meaning-typed`, `listening-flip`, `term-typed` or `picture-flip`. It never changes the schedule, since every exercise rates the same progress. It is logged so the data exists if one day each direction gets its own progress (#137). A client from before #245 sends none, and its review is logged as `meaning-typed`, the only card it had.
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
 
@@ -518,7 +520,8 @@ The index on `(user_id, due)` answers the question every session starts with: wh
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                 | The client's `reviewId`, a UUID. With `user_id`, the primary key, so one review is one row (#185)                                     |
 | `user_id`, `card_id` | Who reviewed what                                                                                                                     |
-| `outcome`            | What the learner chose: `missed`, `tough`, `got_it` or `easy`                                                                         |
+| `outcome`            | What the learner chose: `missed`, `tough`, `got_it`, `easy` or `known`                                                                |
+| `exercise`           | How the word was tested (#245). Reviews from before 0018 are all `meaning-typed`                                                      |
 | `rating`             | The FSRS rating the outcome became, 1 to 4                                                                                            |
 | `reviewed_at`        | When, by the server's clock                                                                                                           |
 | `duration_ms`        | Response time, capped at 30 seconds. `NULL` when unknown                                                                              |

@@ -66,6 +66,7 @@ export function applyReviews(
     return {
       ...after.log,
       reviewId: review.reviewId,
+      exercise: review.exercise,
       durationMs:
         review.durationMs === null ? null : capElapsedMs(review.durationMs),
     }

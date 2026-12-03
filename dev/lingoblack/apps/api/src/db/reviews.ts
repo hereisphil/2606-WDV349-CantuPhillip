@@ -25,6 +25,7 @@ function reviewToRow(userId: string, review: RecordedReview): NewReviewRow {
     userId,
     cardId: review.cardId,
     outcome: review.outcome,
+    exercise: review.exercise,
     rating: review.rating,
     reviewedAt: new Date(review.reviewedAt),
     durationMs: review.durationMs,

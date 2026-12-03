@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Preview picture for "casa" until #248 brings licensed meaning pictures: a house. -->
+  <rect x="20" y="172" width="160" height="8" rx="4" fill="#6b8f3e"/>
+  <rect x="46" y="92" width="108" height="82" fill="#e9d8b4"/>
+  <polygon points="32,98 100,38 168,98" fill="#b5462f"/>
+  <rect x="128" y="46" width="14" height="30" fill="#7a3a28"/>
+  <rect x="88" y="128" width="26" height="46" rx="2" fill="#7a4a2a"/>
+  <circle cx="108" cy="152" r="2.5" fill="#f2c14e"/>
+  <rect x="58" y="110" width="22" height="22" fill="#9fc7e6" stroke="#5a4632" stroke-width="3"/>
+  <rect x="122" y="110" width="22" height="22" fill="#9fc7e6" stroke="#5a4632" stroke-width="3"/>
+</svg>

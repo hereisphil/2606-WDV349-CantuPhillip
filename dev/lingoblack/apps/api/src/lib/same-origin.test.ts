@@ -42,6 +42,7 @@ function body(): string {
     reviewId: crypto.randomUUID(),
     cardId: "spanish-1",
     outcome: "got_it",
+    exercise: "meaning-typed",
     reviewedAt: new Date().toISOString(),
     durationMs: 3_000,
   }
