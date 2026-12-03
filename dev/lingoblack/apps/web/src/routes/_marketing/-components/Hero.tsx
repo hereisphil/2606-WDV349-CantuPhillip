@@ -20,7 +20,9 @@ export function Hero(): JSX.Element {
   const hintId = useId()
   const ctaRef = useRef<HTMLAnchorElement>(null)
   // A returning learner gets a way back to their courses (#238).
-  const signedIn = Boolean(useOptionalViewer())
+  const viewer = useOptionalViewer()
+  const loading = viewer === undefined
+  const signedIn = Boolean(viewer)
   // The header hides its own amber button while this one is on screen.
   useReportHeroCta(ctaRef)
   return (
@@ -53,30 +55,36 @@ export function Hero(): JSX.Element {
             <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
           </Link>
         ) : (
-          <>
-            <Link
-              ref={ctaRef}
-              to="/courses"
-              aria-describedby={hintId}
-              onClick={() => {
-                track({ name: "cta_clicked", properties: { location: "hero" } })
-              }}
-              className={cn(
-                buttonVariants({ variant: "cta", size: "touch-xl" }),
-                "w-full px-8 sm:w-auto sm:min-w-72"
-              )}
-            >
-              {messages.browse}
-              <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
-            </Link>
-            <p
-              id={hintId}
-              className="text-base text-balance text-muted-foreground"
-            >
-              {messages.browseHint}
-            </p>
-          </>
+          // Until the session answers, the visitor's button holds its place
+          // unseen (and out of the tab order), so nothing moves when it settles.
+          <Link
+            ref={ctaRef}
+            to="/courses"
+            aria-describedby={loading ? undefined : hintId}
+            onClick={() => {
+              track({ name: "cta_clicked", properties: { location: "hero" } })
+            }}
+            className={cn(
+              buttonVariants({ variant: "cta", size: "touch-xl" }),
+              "w-full px-8 sm:w-auto sm:min-w-72",
+              loading && "invisible"
+            )}
+          >
+            {messages.browse}
+            <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
+          </Link>
         )}
+        {/* Only a visitor reads the hint. The line keeps its height for
+            everyone else, so the links below never jump. */}
+        <p
+          id={hintId}
+          className={cn(
+            "text-base text-balance text-muted-foreground",
+            (signedIn || loading) && "invisible"
+          )}
+        >
+          {messages.browseHint}
+        </p>
         <Link
           to="/"
           hash={marketingSections.whyMnemonics}
