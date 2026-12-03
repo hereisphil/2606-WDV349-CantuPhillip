@@ -1,4 +1,11 @@
-import { useId, useRef, useState, type JSX, type ReactElement } from "react"
+import {
+  useId,
+  useRef,
+  useState,
+  type JSX,
+  type ReactElement,
+  type ReactNode,
+} from "react"
 import { useLocation } from "@tanstack/react-router"
 import { useMutation } from "@tanstack/react-query"
 import { Frown, Meh, Smile } from "lucide-react"
@@ -57,8 +64,9 @@ export type FeedbackAbout = {
 type FeedbackDialogProps = {
   /** Opens it from outside, as the account menu does. */
   handle?: DialogHandle
-  /** A button that opens it, rendered in place. */
+  /** A button that opens it, rendered in place, and what it says. */
   trigger?: ReactElement
+  triggerContent?: ReactNode
   about?: FeedbackAbout
 }
 
@@ -69,6 +77,7 @@ type FeedbackDialogProps = {
 export function FeedbackDialog({
   handle: outerHandle,
   trigger,
+  triggerContent,
   about,
 }: FeedbackDialogProps): JSX.Element {
   const [ownHandle] = useState(createDialogHandle)
@@ -112,7 +121,9 @@ export function FeedbackDialog({
   return (
     <Dialog handle={handle}>
       {trigger === undefined ? null : (
-        <DialogTrigger handle={handle} render={trigger} />
+        <DialogTrigger handle={handle} render={trigger}>
+          {triggerContent}
+        </DialogTrigger>
       )}
       <DialogContent keepMounted closeLabel={messages.close}>
         <DialogHeader>

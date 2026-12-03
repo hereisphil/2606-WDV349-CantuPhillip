@@ -9,12 +9,14 @@ import {
   LayoutDashboard,
   Library,
   LogOut,
+  MessageSquare,
   SlidersHorizontal,
   UserIcon,
 } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
+import { appFeedbackDialog } from "@/components/feedback-handle"
 import { MenuGlyph } from "@/components/menu-glyph"
 import { PlanBadge } from "@/components/plan-badge"
 import { ThemeMenu } from "@/components/theme-control"
@@ -45,6 +47,7 @@ const messages = {
   profile: "View Profile",
   settings: "Learning Settings",
   plan: "Subscription / Plan",
+  feedback: "Send feedback",
   signOut: "Sign out",
 } as const
 
@@ -141,6 +144,17 @@ function AccountMenuItems(): JSX.Element {
         <DropdownMenuItem render={<Link to="/pricing" />}>
           <CreditCard aria-hidden="true" />
           {messages.plan}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem
+          onClick={() => {
+            appFeedbackDialog.open(null)
+          }}
+        >
+          <MessageSquare aria-hidden="true" />
+          {messages.feedback}
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
