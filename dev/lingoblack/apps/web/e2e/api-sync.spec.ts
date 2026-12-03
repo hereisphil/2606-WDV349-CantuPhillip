@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, history, test } from "./api"
+import { openPractice } from "./study"
 
 /**
  * Reviews save as they happen, retry safely and report failures (#112).
@@ -28,7 +29,7 @@ test.describe("saving reviews", () => {
     sentReviews,
     sentLearnerIds,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "1") // gato: "No, I didn't"
     await revealAndPick(page, "3") // casa: "Yes, I knew it"
 
@@ -67,7 +68,7 @@ test.describe("when another learner signs in from another tab", () => {
     page,
     sentLearnerIds,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "3")
 
     await expect.poll(() => sentLearnerIds).toEqual(["usr_e2e_01"])
@@ -86,7 +87,7 @@ test.describe("when saving fails", () => {
     page,
     sentReviews,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "3")
 
     const notice = page.getByRole("alert")

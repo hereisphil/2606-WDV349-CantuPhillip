@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "./api"
+import { openPractice } from "./study"
 
 /**
  * The session summary (#51): what a real session added up to, focus on the
@@ -28,7 +29,7 @@ test.describe("study session summary", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 })
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     for (let word = 0; word < WORDS; word += 1) {
       await revealAndPick(page, "3") // "Yes, I knew it"
     }
@@ -49,7 +50,7 @@ test.describe("study session summary", () => {
   })
 
   test("A missed word counts once, but not as remembered", async ({ page }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "1") // "No, I didn't": back at the end of the queue
     for (let word = 0; word < WORDS; word += 1) {
       await revealAndPick(page, "3")
@@ -62,7 +63,7 @@ test.describe("study session summary", () => {
 
   test("Each round counts only its own minutes", async ({ page }) => {
     await page.clock.install()
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     const stats = page.getByRole("list", { name: "Session results" })
 
     await page.clock.runFor(3 * 60_000)
@@ -87,9 +88,9 @@ test.describe("study session summary", () => {
     await expect(
       page.getByRole("textbox", { name: "Your answer" })
     ).toBeFocused()
-    await expect(
-      page.getByRole("region", { name: "Learn new words" })
-    ).toContainText("gato")
+    await expect(page.getByRole("region", { name: "Practice" })).toContainText(
+      "gato"
+    )
     await expect(page.getByText("5 words left")).toBeVisible()
   })
 
@@ -113,7 +114,7 @@ test.describe("study session summary", () => {
   test("Enter held down from the last card stays on the summary", async ({
     page,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     for (let word = 0; word < WORDS - 1; word += 1) {
       await revealAndPick(page, "3")
     }

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "./api"
+import { openPractice } from "./study"
 
 /**
  * A card opens with the cursor in its answer field (#239). After Reveal or Submit, the word
@@ -53,14 +54,14 @@ test.describe("study session reveal", () => {
   for (const { width, height } of sizes) {
     test(`Reveal answer at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await page.goto(path, { waitUntil: "networkidle" })
+      await openPractice(page, path)
       await page.getByRole("button", { name: "Reveal answer" }).click()
       await expectWordAndMeaningInView(page)
     })
 
     test(`Submit at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
-      await page.goto(path, { waitUntil: "networkidle" })
+      await openPractice(page, path)
       await page.getByRole("textbox").fill("dog")
       await page.getByRole("button", { name: "Submit" }).click()
       await expectWordAndMeaningInView(page)
@@ -70,7 +71,7 @@ test.describe("study session reveal", () => {
       page,
     }) => {
       await page.setViewportSize({ width, height })
-      await page.goto(path, { waitUntil: "networkidle" })
+      await openPractice(page, path)
       const field = page.getByRole("textbox", { name: "Your answer" })
       await expect(field).toBeFocused()
       // Read with the question and the term, so focus landing here skips neither.
@@ -89,7 +90,7 @@ test.describe("study session reveal", () => {
   }
 
   test("Space types a space and never reveals the answer", async ({ page }) => {
-    await page.goto(path, { waitUntil: "networkidle" })
+    await openPractice(page, path)
     const field = page.getByRole("textbox", { name: "Your answer" })
     await page.keyboard.type("el gato")
     await expect(field).toHaveValue("el gato")

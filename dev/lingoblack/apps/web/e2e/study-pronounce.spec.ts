@@ -48,7 +48,7 @@ test.describe("study session pronunciation", () => {
     await recordSpeech(page)
     await page.goto(study, { waitUntil: "networkidle" })
     await expect(
-      page.getByRole("region", { name: "Learn new words" })
+      page.getByRole("region", { name: "New word 1 of 5" })
     ).toContainText("gato")
     expect(await spoken(page)).toEqual([])
     // The speaker button still works.

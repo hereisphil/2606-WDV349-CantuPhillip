@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "./api"
+import { openPractice } from "./study"
 
 /**
  * The response timer (#51) shows only as the dock's nudge, so that is checked.
@@ -10,13 +11,13 @@ const study = "/study/spanish-core-1000?mode=learn"
 /** Answers the first word (gato) so the casa prompt mounts, and its timer starts. */
 async function openCasa(page: Page): Promise<void> {
   await page.clock.install()
-  await page.goto(study, { waitUntil: "networkidle" })
+  await openPractice(page, study)
   await page.getByRole("textbox").fill("cat")
   await page.getByRole("button", { name: "Submit" }).click()
   await page.keyboard.press("Enter")
-  await expect(
-    page.getByRole("region", { name: "Learn new words" })
-  ).toContainText("casa")
+  await expect(page.getByRole("region", { name: "Practice" })).toContainText(
+    "casa"
+  )
 }
 
 async function setTabHidden(page: Page, hidden: boolean): Promise<void> {

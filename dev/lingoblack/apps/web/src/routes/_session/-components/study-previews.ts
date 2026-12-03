@@ -24,6 +24,9 @@ export type StudyPreview = {
   cards?: (seeded: readonly StudyCard[]) => readonly StudyCard[]
   /** Set with `cards` that bring their own content, so `lang` stays right on any course. */
   languages?: { learning: string; answer: string }
+  /** Meets the cards before testing them, as a learn session does (#241). Practice keeps their order. */
+  // Without it, a preview's own cards are tested straight away.
+  learn?: true
   /** Replayed in order after the session starts. */
   events?: (cards: readonly StudyCard[]) => readonly SessionEvent[]
   /** Header-only overrides, for queues longer than the seeded cards. */

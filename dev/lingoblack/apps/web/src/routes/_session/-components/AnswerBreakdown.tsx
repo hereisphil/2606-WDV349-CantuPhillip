@@ -1,8 +1,10 @@
 import type { JSX, ReactNode } from "react"
+import { cn } from "@workspace/ui/lib/utils"
 import type { StudyCard } from "./study-cards"
 
 const messages = {
   region: "Answer",
+  meetRegion: "About this word",
   meaning: "Meaning",
   // Read before the phonetic guide by screen readers only.
   pronunciation: "Pronunciation: ",
@@ -19,6 +21,11 @@ type AnswerBreakdownProps = {
   verdict?: ReactNode
   /** Shown after the meaning and example, still inside the answer: the mnemonic (#50). */
   children?: ReactNode
+  /**
+   * A word being met (#241) shows all of this at once, with no reveal, so
+   * nothing takes focus: the prompt keeps it, as on any new card.
+   */
+  meeting?: boolean
 }
 
 /** Room below the answer's top edge that must be on screen, so the meaning shows. */
@@ -54,13 +61,18 @@ export function AnswerBreakdown({
   answerLanguage,
   verdict,
   children,
+  meeting = false,
 }: AnswerBreakdownProps): JSX.Element {
   return (
     <section
-      ref={focusOnMount}
-      tabIndex={-1}
-      aria-label={messages.region}
-      className="flex animate-in flex-col gap-4 duration-300 outline-none fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+      ref={meeting ? undefined : focusOnMount}
+      tabIndex={meeting ? undefined : -1}
+      aria-label={meeting ? messages.meetRegion : messages.region}
+      className={cn(
+        "flex flex-col gap-4 outline-none",
+        !meeting &&
+          "animate-in duration-300 fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+      )}
     >
       {verdict}
       {/* One card with two parts on phones; two cards side by side from sm up. */}

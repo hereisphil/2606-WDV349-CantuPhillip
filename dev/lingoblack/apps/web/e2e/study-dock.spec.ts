@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "./api"
+import { openPractice } from "./study"
 
 /**
  * The Session Outcome Dock (#51): Enter picks the default, 1 to 4 pick by
@@ -33,7 +34,7 @@ function answerField(page: Page): Locator {
 
 /** The prompt card, named by the session kind in its corner. */
 function prompt(page: Page): Locator {
-  return page.getByRole("region", { name: "Learn new words" })
+  return page.getByRole("region", { name: "Practice" })
 }
 
 test.describe("study session outcome dock", () => {
@@ -43,7 +44,7 @@ test.describe("study session outcome dock", () => {
   test("Enter confirms a correct answer and moves focus to the next word's answer", async ({
     page,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await page.getByRole("textbox").fill("cat")
     await page.getByRole("button", { name: "Submit" }).click()
 
@@ -58,7 +59,7 @@ test.describe("study session outcome dock", () => {
   })
 
   test("Each choice says when the word comes back", async ({ page }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await page.getByRole("button", { name: "Reveal answer" }).click()
 
     const choices = dock(page, "Did you know it?")
@@ -114,7 +115,7 @@ test.describe("study session outcome dock", () => {
   })
 
   test("A wrong answer comes back later in the session", async ({ page }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await page.getByRole("textbox").fill("banana")
     await page.getByRole("button", { name: "Submit" }).click()
 
@@ -133,7 +134,7 @@ test.describe("study session outcome dock", () => {
   test("Revealing offers four plain choices, and the keys pick by position", async ({
     page,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await page.getByRole("button", { name: "Reveal answer" }).click()
 
     const choices = dock(page, "Did you know it?")
@@ -152,7 +153,7 @@ test.describe("study session outcome dock", () => {
   test("Revealing nudges toward “No, I didn't”, which Enter confirms", async ({
     page,
   }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await page.getByRole("button", { name: "Reveal answer" }).click()
 
     await expect(

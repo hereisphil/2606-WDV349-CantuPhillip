@@ -10,7 +10,9 @@ import {
 import { canMarkKnown, type AnswerOutcome } from "@workspace/core/srs/outcome"
 import type { StudyMode } from "@workspace/core/study/course-progress"
 import {
+  sessionCounts,
   sessionReducer,
+  startLearnSession,
   startSession,
   type SessionEvent,
   type SessionState,
@@ -25,6 +27,7 @@ import { track } from "@/lib/analytics"
 import { sessionQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { CardPrompt } from "./-components/CardPrompt"
+import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
 import { AnswerVerdict } from "./-components/AnswerVerdict"
@@ -187,13 +190,18 @@ function previewOf(
     : undefined
 }
 
-/** The API's cards with their saved progress. A preview may swap in fixture cards (as new) and replay events. */
+/** Fisher–Yates keeps the order when every pick is the last item. */
+const keepOrder = (): number => 1 - Number.EPSILON
+
+/** The API's cards with their saved progress. A learn session meets its new words before it tests them (#241). */
+// A preview may swap in fixture cards (as new) and replay events. Only `learn` previews meet, in a fixed order.
 function initialSession({
   cards,
+  mode,
   preview,
 }: Pick<
   SessionWorkspaceProps,
-  "cards" | "preview"
+  "cards" | "mode" | "preview"
 >): SessionState<SessionStudyCard> {
   const seeded = previewOf(preview)
   const previewCards = seeded?.cards?.(cards)
@@ -201,8 +209,15 @@ function initialSession({
     previewCards === undefined
       ? cards
       : withNewProgress(previewCards, new Date())
+  const learn =
+    seeded?.learn === true || (mode === "learn" && seeded?.cards === undefined)
+  const first = learn
+    ? startLearnSession(start, {
+        random: seeded === undefined ? Math.random : keepOrder,
+      })
+    : startSession(start)
   const events = seeded?.events?.(start) ?? []
-  return events.reduce(sessionReducer<SessionStudyCard>, startSession(start))
+  return events.reduce(sessionReducer<SessionStudyCard>, first)
 }
 
 const previewSaveFailed = {
@@ -218,7 +233,7 @@ function SessionWorkspace({
 }: SessionWorkspaceProps): JSX.Element {
   const [session, dispatch] = useReducer(
     sessionReducer<SessionStudyCard>,
-    { cards, preview },
+    { cards, mode, preview },
     initialSession
   )
   const seeded = previewOf(preview)
@@ -271,13 +286,17 @@ function SessionWorkspace({
   const onKnow = (elapsedMs: number | null): void => {
     settle({ type: "KNOW", elapsedMs, now: new Date() })
   }
+  // Meeting a word saves nothing (#241): the next word, or the practice, comes up.
+  const onNext = (): void => {
+    settle({ type: "NEXT" })
+  }
 
   // Derive, don't store (docs/state-management.md).
-  const queued = session.status === "complete" ? 0 : session.queue.length
+  const counts = sessionCounts(session)
   const derived: SessionView = {
     title: course.title,
-    total: session.finished.length + queued,
-    completed: session.finished.length,
+    total: counts.total,
+    completed: counts.settled,
   }
   const { title, total, completed } = seeded?.view?.(derived) ?? derived
 
@@ -341,10 +360,34 @@ function SessionWorkspace({
                 mode={mode}
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
-                revealed={session.status === "answered"}
-                appearance={session.reviews.length}
+                revealed={session.status !== "prompt"}
+                // Meeting and practicing the same word are two appearances, as is a missed word coming back.
+                appearance={`${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`}
+                meet={
+                  session.status === "meet"
+                    ? {
+                        current: session.batchSize - session.queue.length + 1,
+                        total: session.batchSize,
+                      }
+                    : undefined
+                }
               />
-              {session.status === "answered" ? (
+              {session.status === "meet" ? (
+                <AnswerBreakdown
+                  card={session.queue[0]}
+                  learningLanguage={learningLanguage}
+                  answerLanguage={answerLanguage}
+                  meeting
+                >
+                  <MnemonicFrame
+                    // Keyed so each word opens on its first mnemonic.
+                    key={session.queue[0].cardId}
+                    card={session.queue[0]}
+                    learningLanguage={learningLanguage}
+                    answerLanguage={answerLanguage}
+                  />
+                </AnswerBreakdown>
+              ) : session.status === "answered" ? (
                 <>
                   <AnswerBreakdown
                     card={session.queue[0]}
@@ -375,9 +418,6 @@ function SessionWorkspace({
                     dispatch({ type: "SUBMIT", answer, elapsedMs })
                   }}
                   onReveal={onReveal}
-                  onKnow={
-                    canMarkKnown(session.queue[0].progress) ? onKnow : undefined
-                  }
                 />
               )}
             </>
@@ -385,6 +425,13 @@ function SessionWorkspace({
         </div>
       </main>
       {/* Outside <main> so it can span the bottom of the screen, as the header spans the top. */}
+      {total > 0 && session.status === "meet" ? (
+        <MeetDock
+          key={session.queue[0].cardId}
+          onNext={onNext}
+          onKnow={canMarkKnown(session.queue[0].progress) ? onKnow : undefined}
+        />
+      ) : null}
       {total > 0 && session.status === "answered" ? (
         <OutcomeDock
           // Keyed so a requeued word that comes straight back gets a fresh dock.

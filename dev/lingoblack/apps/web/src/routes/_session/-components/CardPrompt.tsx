@@ -15,6 +15,9 @@ const messages = {
     learn: "Learn new words",
     practice: "Practice tricky words",
   },
+  // A learn session's steps (#241): meet a few new words, then practice them.
+  meet: "New word {current} of {total}",
+  learnPractice: "Practice",
   instruction: "What does this mean in {language}?",
   partOfSpeech: {
     noun: "Noun",
@@ -39,10 +42,12 @@ type CardPromptProps = {
   learningLanguage: string
   /** BCP 47 tag the learner answers in. */
   answerLanguage: string
-  /** Once the answer shows, the instruction to recall it goes away. */
+  /** Once the answer shows, or while a word is being met, the instruction to recall it goes away. */
   revealed: boolean
   /** Changes each time a card comes up, even the same word coming straight back, so its term plays again. */
-  appearance: number
+  appearance: string
+  /** A new word being met, not tested: where it is in its batch. */
+  meet?: { current: number; total: number } | undefined
   /** The study session moves focus here when a new word comes up. */
   ref?: Ref<HTMLElement>
 }
@@ -58,6 +63,7 @@ export function CardPrompt({
   answerLanguage,
   revealed,
   appearance,
+  meet,
   ref,
 }: CardPromptProps): JSX.Element {
   const { format, languageName } = useFormatters()
@@ -92,7 +98,11 @@ export function CardPrompt({
         id="session-mode"
         className="self-end text-sm font-semibold text-foreground"
       >
-        {messages.mode[mode]}
+        {meet !== undefined
+          ? format(messages.meet, meet)
+          : mode === "learn"
+            ? messages.learnPractice
+            : messages.mode[mode]}
       </p>
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         {revealed ? null : (
