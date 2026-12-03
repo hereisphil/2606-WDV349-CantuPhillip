@@ -154,6 +154,7 @@ function DialogDescription({
 }
 
 export {
+  // eslint-disable-next-line react-refresh/only-export-components
   createDialogHandle,
   Dialog,
   DialogClose,

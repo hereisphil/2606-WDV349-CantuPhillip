@@ -8,7 +8,7 @@ import {
 } from "react"
 import { useLocation } from "@tanstack/react-router"
 import { useMutation } from "@tanstack/react-query"
-import { Frown, Meh, Smile } from "lucide-react"
+import { CircleAlert, CircleCheck, Frown, Meh, Smile } from "lucide-react"
 import {
   feedbackMoodSchema,
   MAX_FEEDBACK_LENGTH,
@@ -28,6 +28,7 @@ import {
   type DialogHandle,
 } from "@workspace/ui/components/dialog"
 import { Spinner } from "@workspace/ui/components/spinner"
+import { ApiError } from "@/lib/api"
 import { useFormatters } from "@/lib/formatters"
 import { submitFeedback } from "@/lib/queries"
 
@@ -43,7 +44,25 @@ const messages = {
   cancel: "Cancel",
   send: "Send",
   sending: "Sending",
+  thanks: "Thank you! Your note is on its way.",
+  done: "Done",
+  failed: {
+    RATE_LIMITED: "That's a lot of notes for now. Please try later.",
+    NETWORK_ERROR: "Couldn't send. Check your connection and try again.",
+    other: "Couldn't send your note. It's still here, so try again.",
+  },
 } as const
+
+/** How long the thank-you shows before the dialog closes by itself. */
+const THANKS_MS = 2_500
+
+function failureMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "RATE_LIMITED") return messages.failed.RATE_LIMITED
+    if (error.code === "NETWORK_ERROR") return messages.failed.NETWORK_ERROR
+  }
+  return messages.failed.other
+}
 
 const moods: readonly {
   value: FeedbackMood
@@ -83,6 +102,7 @@ export function FeedbackDialog({
   const [ownHandle] = useState(createDialogHandle)
   const handle = outerHandle ?? ownHandle
   const formRef = useRef<HTMLFormElement>(null)
+  const closeTimer = useRef<number | undefined>(undefined)
   const page = useLocation({ select: (location) => location.pathname })
   const { format, number } = useFormatters()
   const id = useId()
@@ -91,9 +111,13 @@ export function FeedbackDialog({
 
   const send = useMutation({
     mutationFn: submitFeedback,
+    // A retry could save the note twice. Send is right there to try again.
+    retry: false,
     onSuccess: () => {
       formRef.current?.reset()
-      handle.close()
+      closeTimer.current = window.setTimeout(() => {
+        handle.close()
+      }, THANKS_MS)
     },
   })
 
@@ -119,7 +143,15 @@ export function FeedbackDialog({
   }
 
   return (
-    <Dialog handle={handle}>
+    <Dialog
+      handle={handle}
+      onOpenChangeComplete={(open) => {
+        if (open) return
+        window.clearTimeout(closeTimer.current)
+        // A failed note's text stays in the form; only the message goes.
+        send.reset()
+      }}
+    >
       {trigger === undefined ? null : (
         <DialogTrigger handle={handle} render={trigger}>
           {triggerContent}
@@ -129,10 +161,33 @@ export function FeedbackDialog({
         <DialogHeader>
           <DialogTitle>{messages.title}</DialogTitle>
           <DialogDescription>{messages.description}</DialogDescription>
+          {/* Always there, so a screen reader announces the thanks. */}
+          <div role="status" className="empty:-mt-2">
+            {send.isSuccess ? (
+              <p className="flex items-start gap-2 text-lg font-semibold text-foreground-strong">
+                <CircleCheck
+                  aria-hidden="true"
+                  className="mt-1 size-5 shrink-0"
+                />
+                {messages.thanks}
+              </p>
+            ) : null}
+          </div>
         </DialogHeader>
+        {send.isSuccess ? (
+          <DialogFooter>
+            <DialogClose
+              ref={(button: HTMLButtonElement | null) => button?.focus()}
+              render={<Button variant="outline" size="touch-lg" />}
+            >
+              {messages.done}
+            </DialogClose>
+          </DialogFooter>
+        ) : null}
         <form
           ref={formRef}
-          className="flex flex-col gap-5"
+          hidden={send.isSuccess}
+          className="flex flex-col gap-5 [&[hidden]]:hidden"
           onSubmit={(event) => {
             event.preventDefault()
             onSubmit(event.currentTarget)
@@ -184,6 +239,18 @@ export function FeedbackDialog({
               ))}
             </div>
           </fieldset>
+          {send.isError ? (
+            <p
+              role="alert"
+              className="flex items-start gap-2 text-base text-destructive"
+            >
+              <CircleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0"
+              />
+              {failureMessage(send.error)}
+            </p>
+          ) : null}
           <DialogFooter>
             <DialogClose render={<Button variant="outline" size="touch-lg" />}>
               {messages.cancel}
