@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import { displayNameSchema } from "@workspace/schemas/auth/display-name"
+import { sessionResponseSchema } from "@workspace/schemas/auth/session"
 import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import { eq } from "drizzle-orm"
 import {
@@ -135,6 +136,15 @@ describe("POST /api/auth/sign-up/email", () => {
       uiLocale: "en",
     })
     expect(await api.db.select().from(sessions)).toHaveLength(1)
+
+    // The session the web app reads, with the day the profile page shows.
+    const session = await api.request("/api/auth/get-session", {
+      headers: { Cookie: cookiesOf(res) },
+    })
+    const parsed = sessionResponseSchema.parse(await session.json())
+    expect(Date.parse(parsed?.user.createdAt ?? "")).toBe(
+      user?.createdAt.getTime()
+    )
   })
 
   it("records which Terms of Service the learner accepted, and when", async () => {

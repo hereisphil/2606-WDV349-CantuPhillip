@@ -70,6 +70,8 @@ export type Viewer = {
   email: string
   plan: ViewerPlan
   uiLocale: string
+  /** When they made their account, as an ISO timestamp (UTC). */
+  joinedAt: string
 }
 
 /**
@@ -84,9 +86,16 @@ export const sessionQuery = queryOptions({
       sessionResponseSchema
     )
     if (session === null) return null
-    const { id, name, email, uiLocale } = session.user
+    const { id, name, email, uiLocale, createdAt } = session.user
     // Everyone is on the free plan until there is billing.
-    return { id, displayName: name, email, plan: "free", uiLocale }
+    return {
+      id,
+      displayName: name,
+      email,
+      plan: "free",
+      uiLocale,
+      joinedAt: createdAt,
+    }
   },
   staleTime: 5 * 60_000,
 })

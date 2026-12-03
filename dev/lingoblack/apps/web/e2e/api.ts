@@ -165,6 +165,8 @@ const learner = {
   emailVerified: false,
   image: null,
   uiLocale: "en",
+  createdAt: "2026-11-20T15:00:00.000Z",
+  updatedAt: "2026-11-20T15:00:00.000Z",
 }
 
 /** Who signs in from another tab when `otherLearnerSignsIn` is set. */
