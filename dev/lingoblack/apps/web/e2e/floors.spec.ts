@@ -23,6 +23,7 @@ const paths = [
   ...overviewPreviewNames.map(
     (name) => `/courses/spanish-core-1000?preview=${name}`
   ),
+  "/profile",
 ]
 
 const MIN_TEXT_PX = 14

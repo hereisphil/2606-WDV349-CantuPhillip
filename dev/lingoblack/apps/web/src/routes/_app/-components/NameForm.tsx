@@ -74,7 +74,8 @@ function NameForm({
   const { state, dispatch, submit } = useAuthForm(
     reducer,
     { name },
-    rename,
+    // The name as the schema tidied it, so the menu shows what was saved.
+    (fields) => rename(renameSchema.parse(fields)),
     async () => {
       await queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey })
       onSaved()

@@ -131,3 +131,32 @@ test.describe("catalog pseudo-localization", () => {
     })
   }
 })
+
+test.describe("profile pseudo-localization", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+
+  for (const mode of modes) {
+    for (const { width, height } of sizes) {
+      test(`${mode} ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto(`/profile?pseudo=${mode}`, { waitUntil: "load" })
+        // The longest copy: every field error on both forms.
+        await page
+          .getByRole("button")
+          .filter({ hasText: /\S/ })
+          .first()
+          .waitFor()
+        await page.locator("form button[type=submit]").first().click()
+        await page.locator("form button[type=submit]").last().click()
+        await expect(page.locator("#newPassword-error")).toBeVisible()
+
+        const pageWidth = await page.evaluate(
+          () => document.documentElement.scrollWidth
+        )
+        expect(pageWidth, "the page scrolls sideways").toBeLessThanOrEqual(
+          width
+        )
+      })
+    }
+  }
+})
