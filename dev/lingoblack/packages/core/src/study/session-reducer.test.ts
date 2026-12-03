@@ -214,6 +214,22 @@ describe("exercises", () => {
     })
   })
 
+  it("SUBMIT on a term-typed card takes another word with the meaning as near (#247)", () => {
+    const ser = {
+      ...card("card_ser", "ser", "to be", "term-typed"),
+      sameMeaning: ["estar"],
+    }
+    expect(run(startSession([ser]), submit("estar"))).toMatchObject({
+      status: "answered",
+      evaluation: { verdict: "near", reason: "other-word", matched: "estar" },
+    })
+    // Asked the meaning, estar is just a wrong answer.
+    const recognition = { ...ser, exercise: "meaning-typed" as const }
+    expect(run(startSession([recognition]), submit("estar"))).toMatchObject({
+      evaluation: { verdict: "wrong" },
+    })
+  })
+
   it("FLIP shows a flip card's answer with nothing to evaluate", () => {
     expect(run(flipping, flip(4_000))).toEqual({
       status: "answered",

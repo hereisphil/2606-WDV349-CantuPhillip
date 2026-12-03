@@ -39,7 +39,7 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
 | `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `MAX_INFORMATIVE_MS` |
-| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAnswers`, `pickExercise`, `ExerciseMaterials` |
+| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials` |
 | `@workspace/core/random/seeded-random` | `seededRandom`: a repeatable `Math.random` for tests and previews |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
 | `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
@@ -137,6 +137,8 @@ A session can test one word in more than one way (#245). Every exercise ends in 
 - **Flip**: `FLIP` turns the card over with nothing to check (`evaluation: null`), so the learner may pick any of the four outcomes. `suggestFlipOutcome` moves the default down after a slow flip.
 
 The reducer ignores `SUBMIT` and `REVEAL` on a flip card and `FLIP` on a typed card. A missed card comes back as the same exercise.
+
+When the meaning is the prompt, another word can be right too: "to be" is ser and estar. `exerciseOtherWords` gives `term-typed` and `picture-flip` cards their `sameMeaning` words, which the reducer passes to the Evaluator as `otherWords`, so estar on ser's card is `near` (`reason: "other-word"`), never wrong.
 
 `pickExercise(progress, materials, random)` says how to test a word, before the session starts:
 

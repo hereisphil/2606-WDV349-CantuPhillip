@@ -6,6 +6,7 @@ import {
   EXERCISES,
   exerciseAnswers,
   exerciseKind,
+  exerciseOtherWords,
   pickExercise,
   type Exercise,
   type ExerciseMaterials,
@@ -38,6 +39,23 @@ describe("exerciseAnswers", () => {
   it("asks for the word when its meaning or a picture is the prompt", () => {
     expect(answersFor("term-typed")).toEqual(["casa"])
     expect(answersFor("picture-flip")).toEqual(["casa"])
+  })
+})
+
+describe("exerciseOtherWords", () => {
+  const ser = { term: "ser", answers: ["to be"], sameMeaning: ["estar"] }
+  const otherWordsFor = (exercise: Exercise): readonly string[] =>
+    exerciseOtherWords({ ...ser, exercise })
+
+  it("accepts the other words when the meaning or a picture is the prompt", () => {
+    expect(otherWordsFor("term-typed")).toEqual(["estar"])
+    expect(otherWordsFor("picture-flip")).toEqual(["estar"])
+  })
+
+  it("has none when the word is the prompt, or when no word shares it", () => {
+    expect(otherWordsFor("meaning-typed")).toEqual([])
+    expect(otherWordsFor("listening-flip")).toEqual([])
+    expect(exerciseOtherWords({ ...casa, exercise: "term-typed" })).toEqual([])
   })
 })
 
