@@ -495,7 +495,13 @@ describe("every route with a learner's data", () => {
   // Public routes count per address (the catalog) or hold no learner data.
   const PUBLIC = /^\/api\/(?:health|auth\/|catalog(?:\/|$))/
   // Every per-learner count the API keeps. A new one belongs here.
-  const LEARNER_COUNTS = ["reads", "reviews", "reviews-daily", "enrollment"]
+  const LEARNER_COUNTS = [
+    "reads",
+    "reviews",
+    "reviews-daily",
+    "enrollment",
+    "feedback",
+  ]
 
   const learnerRoutes = [
     ...new Set(
@@ -528,6 +534,7 @@ describe("every route with a learner's data", () => {
         "GET /api/courses/spanish/study",
         "GET /api/history",
         "POST /api/reviews",
+        "POST /api/feedback",
       ])
     )
   })

@@ -2,6 +2,10 @@ import {
   grammaticalGenderSchema,
   partOfSpeechSchema,
 } from "@workspace/schemas/content/card"
+import {
+  feedbackMoodSchema,
+  MAX_FEEDBACK_LENGTH,
+} from "@workspace/schemas/api/feedback"
 import type { MnemonicStoryPart } from "@workspace/schemas/content/mnemonic"
 import { progressStateSchema } from "@workspace/schemas/srs/progress"
 import {
@@ -62,6 +66,7 @@ const GENDERS = enumValues(grammaticalGenderSchema)
 const PROGRESS_STATES = enumValues(progressStateSchema)
 const OUTCOMES = enumValues(reviewOutcomeSchema)
 const EXERCISES = enumValues(exerciseSchema)
+const MOODS = enumValues(feedbackMoodSchema)
 
 /**
  * `column IN ('a', 'b', …)` from a Zod enum, so SQL refuses what the schemas
@@ -448,4 +453,43 @@ export const studyQuarterHours = sqliteTable(
     quarterHour: integer("quarter_hour").notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.quarterHour] })]
+)
+
+/**
+ * A beta tester's note (#243): what they wrote, the page, and in a session the
+ * course and word. Gone with the learner, or after 30 days (`lib/cleanup.ts`).
+ */
+export const feedback = sqliteTable(
+  "feedback",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    message: text("message").notNull(),
+    /** "How's it going?", or `null` when the tester skipped it. */
+    mood: text("mood", { enum: MOODS }),
+    /** The path the tester was on, such as `/study/spanish-starter`. */
+    page: text("page").notNull(),
+    // Plain ids, no foreign keys: a note about a word keeps saying which word
+    // after that course is imported again or deleted.
+    courseId: text("course_id"),
+    cardId: text("card_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(now),
+  },
+  (t) => [
+    // "What's new?" reads the newest first, and the cleanup deletes the oldest.
+    index("feedback_created_at_idx").on(t.createdAt),
+    index("feedback_user_id_idx").on(t.userId),
+    check(
+      "feedback_message_check",
+      sql`length(${t.message}) between 1 and ${sql.raw(String(MAX_FEEDBACK_LENGTH))}`
+    ),
+    check(
+      "feedback_mood_check",
+      sql`${t.mood} is null or ${oneOf(t.mood, MOODS)}`
+    ),
+  ]
 )

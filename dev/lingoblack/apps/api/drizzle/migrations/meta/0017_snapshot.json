@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d4ede2bb-af8a-448d-8f6c-83fb12ce802c",
+  "id": "cb4c8c87-15a6-4ce5-9e3f-6ffb7a556d04",
   "prevId": "6c4e55d8-7db5-4a18-abe0-248f2b4f8e25",
   "tables": {
     "accounts": {
@@ -433,6 +433,111 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "feedback": {
+      "name": "feedback",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mood": {
+          "name": "mood",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "page": {
+          "name": "page",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "course_id": {
+          "name": "course_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "card_id": {
+          "name": "card_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+        }
+      },
+      "indexes": {
+        "feedback_created_at_idx": {
+          "name": "feedback_created_at_idx",
+          "columns": [
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "feedback_user_id_idx": {
+          "name": "feedback_user_id_idx",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "feedback_user_id_users_id_fk": {
+          "name": "feedback_user_id_users_id_fk",
+          "tableFrom": "feedback",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "feedback_message_check": {
+          "name": "feedback_message_check",
+          "value": "length(\"feedback\".\"message\") between 1 and 2000"
+        },
+        "feedback_mood_check": {
+          "name": "feedback_mood_check",
+          "value": "\"feedback\".\"mood\" is null or \"feedback\".\"mood\" in ('unhappy', 'okay', 'happy')"
+        }
+      }
+    },
     "invites": {
       "name": "invites",
       "columns": {
@@ -750,14 +855,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "exercise": {
-          "name": "exercise",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'meaning-typed'"
-        },
         "rating": {
           "name": "rating",
           "type": "integer",
@@ -888,10 +985,6 @@
         "reviews_outcome_check": {
           "name": "reviews_outcome_check",
           "value": "\"reviews\".\"outcome\" in ('missed', 'tough', 'got_it', 'easy', 'known')"
-        },
-        "reviews_exercise_check": {
-          "name": "reviews_exercise_check",
-          "value": "\"reviews\".\"exercise\" in ('meaning-typed', 'listening-flip', 'term-typed', 'picture-flip')"
         },
         "reviews_rating_check": {
           "name": "reviews_rating_check",

@@ -317,9 +317,9 @@ describe("reviews", () => {
   })
 
   it("marks every review saved before #245 meaning-typed, and keeps the trigger", () => {
-    // Every migration before 0017, a saved review, then 0017 itself.
+    // Every migration before 0018, a saved review, then 0018 itself.
     const all = migrations()
-    const at = all.findIndex((m) => m.name.startsWith("0017_"))
+    const at = all.findIndex((m) => m.name.startsWith("0018_review_exercise"))
     const old = new DatabaseSync(":memory:")
     old.exec("PRAGMA foreign_keys = ON")
     const run = (list: typeof all): void => {
@@ -670,5 +670,36 @@ describe("request_counts (#185)", () => {
     expect(old.prepare("SELECT key FROM rate_limits").all()).toEqual([
       { key: "203.0.113.7/sign-in/email" },
     ])
+  })
+})
+
+describe("feedback (#243)", () => {
+  const note = (message: string, mood = "null"): string => `
+    INSERT INTO feedback (id, user_id, message, mood, page)
+    VALUES ('fb_${message.length}', 'usr_prototype_01', '${message}', ${mood}, '/dashboard')`
+
+  it("keeps a note with or without a mood", () => {
+    db.exec(note("Love it", "'happy'"))
+    db.exec(note("Hi"))
+
+    expect(count("feedback")).toBe(2)
+  })
+
+  it("refuses an empty message and one over 2,000 characters", () => {
+    expect(() => db.exec(note(""))).toThrow(/feedback_message_check/)
+    expect(() => db.exec(note("x".repeat(2_001)))).toThrow(
+      /feedback_message_check/
+    )
+  })
+
+  it("refuses a mood the schema does not know", () => {
+    expect(() => db.exec(note("Hm", "'angry'"))).toThrow(/feedback_mood_check/)
+  })
+
+  it("goes with the learner", () => {
+    db.exec(note("Hi"))
+    db.exec("DELETE FROM users")
+
+    expect(count("feedback")).toBe(0)
   })
 })
