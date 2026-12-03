@@ -189,7 +189,7 @@ The decision applies **going forward**. Existing components are not refactored f
 
 - **The machine is in core.** `createFormReducer(validate)` in `packages/core/src/form/form-reducer.ts`: `status: "idle" | "submitting" | "error" | "success"`, with events `FIELD_CHANGED`, `SUBMITTED`, `SUBMIT_SUCCEEDED` and `SUBMIT_FAILED`. Its test covers every event from every status. It holds no copy: field messages come from the Zod schema the app passes in, and a refusal is the server's code.
 - **Validation runs inside `SUBMITTED`.** The app wraps a schema with `validateWith(signInSchema)`. An invalid form stays `idle` with `fieldErrors`. A valid one becomes `submitting`.
-- **The request starts in the submit handler, not in an effect.** `useAuthForm` (`routes/_auth/-components/use-auth-form.ts`) calls the pure reducer to learn what this submit does, dispatches the same event, and sends only when the next status is `submitting`. Nothing watches `status` in a `useEffect`, so there is no flag pattern and no need for `use-effect-reducer` here.
+- **The request starts in the submit handler, not in an effect.** `useAuthForm` (`src/lib/use-auth-form.ts`, shared by the auth forms and the profile page) calls the pure reducer to learn what this submit does, dispatches the same event, and sends only when the next status is `submitting`. Nothing watches `status` in a `useEffect`, so there is no flag pattern and no need for `use-effect-reducer` here.
 - **A second submit is a no-op.** While `submitting`, the reducer returns the same state, and the hook sends nothing.
 
 ---
