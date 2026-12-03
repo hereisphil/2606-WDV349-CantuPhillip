@@ -6,17 +6,21 @@ import { cn } from "@workspace/ui/lib/utils"
 import { BrandMark } from "@/components/brand-mark"
 import { useReportHeroCta } from "@/components/hero-cta"
 import { marketingSections } from "@/components/marketing-sections"
+import { useOptionalViewer } from "@/components/session-provider"
 import { track } from "@/lib/analytics"
 
 const messages = {
   browse: "Pick your first course",
   browseHint: "See every course first. No account needed.",
+  dashboard: "Go to your dashboard",
   howItWorks: "See how it works",
 } as const
 
 export function Hero(): JSX.Element {
   const hintId = useId()
   const ctaRef = useRef<HTMLAnchorElement>(null)
+  // A returning learner gets a way back to their courses (#238).
+  const signedIn = Boolean(useOptionalViewer())
   // The header hides its own amber button while this one is on screen.
   useReportHeroCta(ctaRef)
   return (
@@ -33,26 +37,46 @@ export function Hero(): JSX.Element {
         sticks the first time you meet it.
       </p>
 
-      {/* One main action (#198): the catalog, where every sign-up starts. */}
+      {/* One main action (#198): the catalog, where every sign-up starts.
+          A signed-in learner's is their dashboard instead (#238). */}
       <div className="mt-10 flex w-full max-w-xs flex-col items-center gap-3 sm:mt-12 sm:max-w-none">
-        <Link
-          ref={ctaRef}
-          to="/courses"
-          aria-describedby={hintId}
-          onClick={() => {
-            track({ name: "cta_clicked", properties: { location: "hero" } })
-          }}
-          className={cn(
-            buttonVariants({ variant: "cta", size: "touch-xl" }),
-            "w-full px-8 sm:w-auto sm:min-w-72"
-          )}
-        >
-          {messages.browse}
-          <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
-        </Link>
-        <p id={hintId} className="text-base text-balance text-muted-foreground">
-          {messages.browseHint}
-        </p>
+        {signedIn ? (
+          <Link
+            ref={ctaRef}
+            to="/dashboard"
+            className={cn(
+              buttonVariants({ variant: "cta", size: "touch-xl" }),
+              "w-full px-8 sm:w-auto sm:min-w-72"
+            )}
+          >
+            {messages.dashboard}
+            <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
+          </Link>
+        ) : (
+          <>
+            <Link
+              ref={ctaRef}
+              to="/courses"
+              aria-describedby={hintId}
+              onClick={() => {
+                track({ name: "cta_clicked", properties: { location: "hero" } })
+              }}
+              className={cn(
+                buttonVariants({ variant: "cta", size: "touch-xl" }),
+                "w-full px-8 sm:w-auto sm:min-w-72"
+              )}
+            >
+              {messages.browse}
+              <ArrowRight aria-hidden="true" className="rtl:rotate-180" />
+            </Link>
+            <p
+              id={hintId}
+              className="text-base text-balance text-muted-foreground"
+            >
+              {messages.browseHint}
+            </p>
+          </>
+        )}
         <Link
           to="/"
           hash={marketingSections.whyMnemonics}
