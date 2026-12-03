@@ -10,7 +10,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Reveals the word on screen and picks a dock choice by its position. */
 async function revealAndPick(page: Page, key: string): Promise<void> {
-  await page.keyboard.press("Space")
+  await page.getByRole("button", { name: "Reveal answer" }).click()
   await expect(
     page.getByRole("group", { name: "Did you know it?" })
   ).toBeVisible()
