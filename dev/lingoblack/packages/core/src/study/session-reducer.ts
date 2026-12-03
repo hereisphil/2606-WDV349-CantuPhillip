@@ -1,7 +1,9 @@
 import { evaluateAnswer, type Evaluation } from "../answer/evaluate"
 import {
   applyOutcome,
+  canMarkKnown,
   outcomeChoices,
+  type AnswerOutcome,
   type OutcomeLog,
   type ReviewOutcome,
 } from "../srs/outcome"
@@ -59,12 +61,21 @@ export type SessionEvent =
   /** The learner revealed the answer without typing. */
   | { readonly type: "REVEAL"; readonly elapsedMs: number | null }
   /**
+   * "I already know it": settles a new word as `known` with no test, and moves
+   * on. Ignored unless the card on screen passes `canMarkKnown`.
+   */
+  | {
+      readonly type: "KNOW"
+      readonly elapsedMs: number | null
+      readonly now: Date
+    }
+  /**
    * Ignored unless the outcome is in `outcomeChoices`. `missed` requeues the
    * card at the back until it is no longer missed.
    */
   | {
       readonly type: "RESOLVE"
-      readonly outcome: ReviewOutcome
+      readonly outcome: AnswerOutcome
       readonly now: Date
     }
   /** Study the same cards again. */
@@ -113,6 +124,10 @@ export function sessionReducer<T extends SessionCard>(
             evaluation: null,
             elapsedMs: cappedOrNull(event.elapsedMs),
           }
+        case "KNOW":
+          return canMarkKnown(state.queue[0].progress)
+            ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
+            : state
         default:
           return state
       }
@@ -128,17 +143,22 @@ function resolve<T extends SessionCard>(
   event: Extract<SessionEvent, { type: "RESOLVE" }>
 ): SessionState<T> {
   if (!outcomeChoices(state.evaluation).includes(event.outcome)) return state
+  return settle(state, event.outcome, state.elapsedMs, event.now)
+}
 
+/** Records the card on screen's outcome and moves to the next card. */
+function settle<T extends SessionCard>(
+  state: InProgress<T>,
+  outcome: ReviewOutcome,
+  durationMs: number | null,
+  now: Date
+): SessionState<T> {
   const [current, ...rest] = state.queue
-  const { progress, log } = applyOutcome(
-    current.progress,
-    event.outcome,
-    event.now
-  )
+  const { progress, log } = applyOutcome(current.progress, outcome, now)
   const card: T = { ...current, progress }
-  const reviews = [...state.reviews, { ...log, durationMs: state.elapsedMs }]
+  const reviews = [...state.reviews, { ...log, durationMs }]
 
-  const missed = event.outcome === "missed"
+  const missed = outcome === "missed"
   const queue = missed ? [...rest, card] : rest
   const finished = missed ? state.finished : [...state.finished, card]
 

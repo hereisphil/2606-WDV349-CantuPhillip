@@ -28,6 +28,11 @@ const submit = (
   elapsedMs,
 })
 const reveal: SessionEvent = { type: "REVEAL", elapsedMs: 2_000 }
+const know = (elapsedMs: number | null = 1_500): SessionEvent => ({
+  type: "KNOW",
+  elapsedMs,
+  now,
+})
 const resolve = (
   outcome: "missed" | "tough" | "got_it" | "easy"
 ): SessionEvent => ({ type: "RESOLVE", outcome, now })
@@ -105,6 +110,58 @@ describe("prompt", () => {
       evaluation: null,
       elapsedMs: 2_000,
     })
+  })
+
+  it("KNOW settles a new word as known, without a test, and moves on", () => {
+    const next = run(prompt, know())
+    if (next.status !== "prompt") throw new Error("expected prompt")
+
+    expect(next.queue).toEqual([dog])
+    expect(next.finished.map((c) => c.prompt)).toEqual(["cat"])
+    expect(next.finished[0]?.progress.state).toBe("review")
+    expect(next.reviews).toEqual([
+      expect.objectContaining({
+        cardId: "card_cat",
+        outcome: "known",
+        rating: 4,
+        durationMs: 1_500,
+      }),
+    ])
+  })
+
+  it("KNOW on the last card completes the session", () => {
+    const end = run(prompt, know(), know())
+    expect(end.status).toBe("complete")
+    if (end.status !== "complete") return
+    expect(end.finished.map((c) => c.prompt)).toEqual(["cat", "dog"])
+    expect(end.reviews.map((r) => r.outcome)).toEqual(["known", "known"])
+  })
+
+  it("KNOW caps the response time and drops a broken one", () => {
+    const capped = run(prompt, know(5 * 60 * 1000))
+    const broken = run(prompt, know(-1))
+    if (capped.status !== "prompt" || broken.status !== "prompt") {
+      throw new Error("expected prompt")
+    }
+    expect(capped.reviews[0]?.durationMs).toBe(30_000)
+    expect(broken.reviews[0]?.durationMs).toBeNull()
+  })
+
+  it("ignores KNOW on a word that isn't new", () => {
+    // Missed once this session, the cat is learning when it comes back.
+    const afterMiss = run(
+      startSession([cat]),
+      submit("nope"),
+      resolve("missed")
+    )
+    expect(afterMiss.status).toBe("prompt")
+    expect(sessionReducer(afterMiss, know())).toBe(afterMiss)
+
+    // A word already in review, from an earlier session.
+    const reviewed = run(prompt, submit("gato"), resolve("got_it"))
+    if (reviewed.status !== "prompt") throw new Error("expected prompt")
+    const due = startSession(reviewed.finished)
+    expect(sessionReducer(due, know())).toBe(due)
   })
 
   it.each([
@@ -194,6 +251,7 @@ describe("answered", () => {
   it.each([
     ["SUBMIT", submit("gato")],
     ["REVEAL", reveal],
+    ["KNOW", know()],
     ["RESTART", restart],
   ])("ignores %s", (_, event) => {
     expect(sessionReducer(answered, event)).toBe(answered)
@@ -211,6 +269,7 @@ describe("complete", () => {
   it.each([
     ["SUBMIT", submit("gato")],
     ["REVEAL", reveal],
+    ["KNOW", know()],
     ["RESOLVE", resolve("got_it")],
   ])("ignores %s", (_, event) => {
     expect(sessionReducer(complete, event)).toBe(complete)

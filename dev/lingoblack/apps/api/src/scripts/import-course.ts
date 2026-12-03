@@ -83,6 +83,17 @@ const rows = (JSON.parse(answer) as { results: CheckRow[] }[]).flatMap(
 )
 const plan = planImport(file, rows)
 
+if (plan.authorEmailHeldBy.length > 0) {
+  fail(
+    [
+      "Another account holds the starter author's email, so the import can't add Klopo:",
+      ...plan.authorEmailHeldBy.map((id) => `  user ${id}`),
+      "",
+      "Sign-up refuses reserved domains now, so this account predates that (#184).",
+      "Delete it, then run the import again.",
+    ].join("\n")
+  )
+}
 if (plan.takenCardIds.length > 0 || plan.takenMnemonicIds.length > 0) {
   fail(
     [
@@ -134,7 +145,8 @@ const statements = importStatements(file, {
   removeMissing: options.removeMissing,
 })
 const dir = mkdtempSync(join(tmpdir(), "lingoblack-import-"))
-const sqlPath = join(dir, `${file.course.courseId}.sql`)
+// A fixed name: nothing from the file reaches a path (#185).
+const sqlPath = join(dir, "import.sql")
 try {
   writeFileSync(sqlPath, `${statements.join(";\n")};\n`)
   wrangler(options.target, ["--yes", "--file", sqlPath])

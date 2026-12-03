@@ -472,6 +472,16 @@
   }
 }
 
+/* While the theme changes, nothing animates, so every color flips in one frame.
+   apps/web's theme-provider sets the class for two frames (#168). */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  -webkit-transition: none !important;
+  transition: none !important;
+}
+
 /* The brand mark's backlight. It is `none` in the light theme. */
 @utility mark-halo {
   filter: var(--mark-halo);

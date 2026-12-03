@@ -16,7 +16,7 @@ import {
   vi,
 } from "vitest"
 
-import { enrollments, rateLimits, userProgress } from "../db/schema"
+import { enrollments, requestCounts, userProgress } from "../db/schema"
 import {
   AUTHOR_ID,
   VIEWER_ID,
@@ -177,6 +177,14 @@ describe("DELETE /api/courses/:courseId/enrollment", () => {
   it("answers NOT_FOUND for a course that does not exist", async () => {
     await expectError(await send("DELETE", "nope"), 404, "NOT_FOUND")
   })
+
+  it("answers NOT_FOUND for a draft the learner never added, as for a course that does not exist (#185)", async () => {
+    await addCourse(api.db, "draft", 1)
+    await addEnrollment(api.db, "draft", AUTHOR_ID)
+
+    await expectError(await send("DELETE", "draft"), 404, "NOT_FOUND")
+    expect(await addedBy(AUTHOR_ID)).toEqual(["draft"])
+  })
 })
 
 describe("adding a course back", () => {
@@ -239,11 +247,10 @@ describe("guards", () => {
   it("refuses a learner past the minute's limit", async () => {
     // Stands in for 60 requests: the count the limiter would have reached.
     const key = `lingoblack|enrollment|learner:${VIEWER_ID}`
-    await api.db.insert(rateLimits).values({
-      id: key,
+    await api.db.insert(requestCounts).values({
       key,
       count: ENROLLMENT_LIMITS.perLearner.max,
-      lastRequest: Date.now(),
+      windowStart: Date.now(),
     })
 
     const res = await send("PUT", "spanish")

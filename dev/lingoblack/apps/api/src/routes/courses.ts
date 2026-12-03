@@ -13,6 +13,7 @@ import {
   type Enrollment,
 } from "@workspace/schemas/api/enrollment"
 import {
+  MAX_SESSION_CARDS,
   studyParamsSchema,
   studyQuerySchema,
   type StudySession,
@@ -24,18 +25,17 @@ import {
   cardCountByCourse,
   cardIdsInOrder,
   cardsById,
-  findCourse,
   findPublishedCourse,
   findStudyableCourse,
   listAddedCourses,
 } from "../db/content"
 import { addToDashboard, removeFromDashboard } from "../db/enrollments"
 import { courseProgress, progressByCourse } from "../db/progress"
-import { reviewsSince, type CourseReview } from "../db/reviews"
+import { firstSightingsSince } from "../db/reviews"
 import type { Database } from "../db/client"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
-import { limitRequests } from "../lib/rate-limit"
+import { limitReads, limitRequests } from "../lib/rate-limit"
 import { validate } from "../lib/validate"
 import { requireViewer, viewerId } from "../lib/viewer"
 
@@ -58,46 +58,51 @@ async function newWordsStartedToday(
   now: Date,
   timeZone: string
 ): Promise<Map<string, number>> {
-  const firstSightings: CourseReview[] = await reviewsSince(
+  const firstSightings = await firstSightingsSince(
     db,
     userId,
-    new Date(now.getTime() - TWO_DAYS_MS),
-    { firstSightingsOnly: true }
+    new Date(now.getTime() - TWO_DAYS_MS)
   )
   return newWordsStartedOn(firstSightings, localDate(now, timeZone), timeZone)
 }
 
 // The courses the viewer added, with where they stand in each: the dashboard.
-courseRoutes.get("/", validate("query", coursesQuerySchema), async (c) => {
-  const db = database(c.env.DB)
-  const now = new Date()
-  const userId = viewerId(c)
-  const { timeZone } = c.req.valid("query")
+courseRoutes.get(
+  "/",
+  limitReads,
+  validate("query", coursesQuerySchema),
+  async (c) => {
+    const db = database(c.env.DB)
+    const now = new Date()
+    const userId = viewerId(c)
+    const { timeZone } = c.req.valid("query")
 
-  const [courses, cardCounts, progress, startedToday] = await Promise.all([
-    listAddedCourses(db, userId),
-    cardCountByCourse(db),
-    progressByCourse(db, userId),
-    newWordsStartedToday(db, userId, now, timeZone),
-  ])
+    const [courses, cardCounts, progress, startedToday] = await Promise.all([
+      listAddedCourses(db, userId),
+      cardCountByCourse(db),
+      progressByCourse(db, userId),
+      newWordsStartedToday(db, userId, now, timeZone),
+    ])
 
-  const body: CoursesResponse = {
-    courses: courses.map((course) => ({
-      ...course,
-      ...summarizeCourseProgress(
-        cardCounts.get(course.courseId) ?? 0,
-        progress.get(course.courseId) ?? [],
-        now,
-        startedToday.get(course.courseId) ?? 0
-      ),
-    })),
+    const body: CoursesResponse = {
+      courses: courses.map((course) => ({
+        ...course,
+        ...summarizeCourseProgress(
+          cardCounts.get(course.courseId) ?? 0,
+          progress.get(course.courseId) ?? [],
+          now,
+          startedToday.get(course.courseId) ?? 0
+        ),
+      })),
+    }
+    return c.json(body)
   }
-  return c.json(body)
-})
+)
 
 // One session's cards for a course: ?mode=review (default), learn or practice.
 courseRoutes.get(
   "/:courseId/study",
+  limitReads,
   validate("param", studyParamsSchema),
   validate("query", studyQuerySchema),
   async (c) => {
@@ -128,7 +133,8 @@ courseRoutes.get(
       })),
       mode,
       { now, extra, newStartedToday: startedToday.get(courseId) ?? 0 }
-    )
+      // Learn is already bounded by the daily limit and `extra`.
+    ).slice(0, mode === "learn" ? undefined : MAX_SESSION_CARDS)
 
     const content = await cardsById(
       db,
@@ -190,11 +196,13 @@ courseRoutes.delete(
     const db = database(c.env.DB)
     const { courseId } = c.req.valid("param")
 
-    // Any course, drafts included: a course unpublished later can still go.
-    const course = await findCourse(db, courseId)
+    const userId = viewerId(c)
+    // A course unpublished later can still go. A draft the viewer never
+    // added answers like one that does not exist, so a guess learns nothing.
+    const course = await findStudyableCourse(db, userId, courseId)
     if (course === null) return errorResponse(c, "NOT_FOUND")
 
-    await removeFromDashboard(db, viewerId(c), courseId)
+    await removeFromDashboard(db, userId, courseId)
     const body: Enrollment = { courseId, added: false, addedAt: null }
     return c.json(body)
   }

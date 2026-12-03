@@ -12,10 +12,17 @@ export const HOME_PATH = "/dashboard"
  */
 export function safeReturnPath(value: unknown): string | undefined {
   if (typeof value !== "string" || !value.startsWith("/")) return undefined
+  // A URL parser drops tabs and newlines: `/<tab>/x.com` is `//x.com`.
+  if (/\p{Cc}/u.test(value)) return undefined
   if (value.startsWith("//") || value.startsWith("/\\")) return undefined
   // Back to the form itself would loop.
   if (/^\/sign(in|up)(?![\w-])/.test(value)) return undefined
   return value
+}
+
+/** Where Start learning returns a visitor once they sign up or in (#174). */
+export function learnReturnPath(courseId: string): string {
+  return `/study/${encodeURIComponent(courseId)}?mode=learn`
 }
 
 /**

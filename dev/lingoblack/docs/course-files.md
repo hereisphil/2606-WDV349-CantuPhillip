@@ -22,8 +22,8 @@ Always `"lingoblack-course/1"`. A later version of the format gets a new value, 
 
 | Field | Holds |
 | --- | --- |
-| `courseId` | The course's id, 1 to 64 characters. Lowercase words joined by hyphens: `spanish-kitchen` |
-| `title` | The name learners see |
+| `courseId` | The course's id, 1 to 64 characters: lowercase `a-z`, digits, `.`, `-` and `_` only. Lowercase words joined by hyphens: `spanish-kitchen` |
+| `title` | The name learners see. Up to 100 characters |
 | `learningLanguage` | What the course teaches: the language of each word. A language tag such as `es`, `pt-BR` or `ja` |
 | `answerLanguage` | What the meanings and translations are written in. A language tag |
 | `description` | A sentence or two for the catalog, in `answerLanguage`. Up to 280 characters |
@@ -40,13 +40,13 @@ One entry per word, **in the order learners meet them**: the first card is posit
 
 | Field | Holds |
 | --- | --- |
-| `cardId` | The word's id. **Unique across every course**, not just this file, so start it with the course: `es-kitchen-cocinar` |
-| `term` | The word or phrase, in `learningLanguage` |
+| `cardId` | The word's id. **Unique across every course**, not just this file, so start it with the course: `es-kitchen-cocinar`. The same characters as `courseId` |
+| `term` | The word or phrase, in `learningLanguage`. Up to 100 characters |
 | `partOfSpeech` | `noun`, `verb`, `adjective`, `adverb` or `phrase` |
 | `gender` | `masculine`, `feminine` or `neuter`, only for words that have one |
-| `answers` | Every accepted meaning, in `answerLanguage`. The first is the one shown on reveal |
-| `phonetic` | IPA, or a romanization for non-Latin scripts |
-| `example` | `{ "text": "…", "translation": "…" }`: a sentence using the word, and what it means |
+| `answers` | Every accepted meaning, in `answerLanguage`. The first is the one shown on reveal. Up to 10, each up to 100 characters |
+| `phonetic` | IPA, or a romanization for non-Latin scripts. Up to 100 characters |
+| `example` | `{ "text": "…", "translation": "…" }`: a sentence using the word, and what it means. Each up to 300 characters |
 | `mnemonics` | Up to 3 starter mnemonics. Optional |
 
 At least one card, and at most 5,000.
@@ -57,7 +57,7 @@ The same shape a learner's mnemonic has, without what belongs to learners:
 
 | Field | Holds |
 | --- | --- |
-| `mnemonicId` | Unique across every course. Start it with `mn-` and the card: `mn-es-kitchen-cocinar-1` |
+| `mnemonicId` | Unique across every course. Start it with `mn-` and the card: `mn-es-kitchen-cocinar-1`. The same characters as `courseId` |
 | `contentLocale` | What the story is written in. A language tag, usually `answerLanguage` |
 | `story` | Parts, never markup: `plain` text, the `term` being learned, and the `keyword` that sounds like it |
 | `image` | Optional: `{ "src": "/mnemonics/…", "alt": "…" }`. A path on LingoBlack's own site, and a description of the picture |

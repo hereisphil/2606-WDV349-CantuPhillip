@@ -10,13 +10,22 @@ function isSecureOrLocal(value: string): boolean {
   return protocol === "https:" || LOCAL_HOSTS.has(hostname)
 }
 
+/** How `apps/api/.dev.vars.example` starts its secret, which is long enough to pass `min(32)`. */
+const PLACEHOLDER_PREFIX = "replace-me"
+
 /**
  * What `apps/api` needs besides its bindings. A missing or weak value fails
  * loudly on the first request that signs anyone in (docs/security.md).
  */
 export const apiEnvSchema = z.object({
   /** Signs session cookies. `wrangler secret put`, or `.dev.vars` locally. */
-  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_SECRET: z
+    .string()
+    .min(32)
+    .refine(
+      (secret) => !secret.startsWith(PLACEHOLDER_PREFIX),
+      "Replace the .dev.vars.example placeholder: openssl rand -base64 32"
+    ),
   /** The origin learners see, with no path: sign-in trusts only this origin. */
   BETTER_AUTH_URL: z.url().refine(isSecureOrLocal),
 })

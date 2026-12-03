@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { submitReviewsRequestSchema } from "./review"
+import { MAX_REVIEWS_PER_REQUEST, submitReviewsRequestSchema } from "./review"
 
 const review = {
   reviewId: "0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f",
@@ -26,6 +26,14 @@ describe("submitReviewsRequestSchema", () => {
     expect(
       submitReviewsRequestSchema.safeParse({
         reviews: [{ ...review, durationMs: null }],
+      }).success
+    ).toBe(true)
+  })
+
+  it("accepts a new word the learner already knew (#158)", () => {
+    expect(
+      submitReviewsRequestSchema.safeParse({
+        reviews: [{ ...review, outcome: "known" }],
       }).success
     ).toBe(true)
   })
@@ -70,15 +78,16 @@ describe("submitReviewsRequestSchema", () => {
     )
   })
 
-  it("caps a batch at 500 reviews", () => {
+  it("caps a batch at 100 reviews", () => {
     const reviews = (count: number): (typeof review)[] =>
       Array.from({ length: count }, () => review)
 
+    expect(MAX_REVIEWS_PER_REQUEST).toBe(100)
     expect(
-      submitReviewsRequestSchema.safeParse({ reviews: reviews(500) }).success
+      submitReviewsRequestSchema.safeParse({ reviews: reviews(100) }).success
     ).toBe(true)
     expect(
-      submitReviewsRequestSchema.safeParse({ reviews: reviews(501) }).success
+      submitReviewsRequestSchema.safeParse({ reviews: reviews(101) }).success
     ).toBe(false)
   })
 })

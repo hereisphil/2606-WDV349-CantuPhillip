@@ -27,7 +27,7 @@ const STAGING_ORIGIN = "https://lingoblack-staging.thereisphil.workers.dev"
 
 const learner = {
   name: "Ana",
-  email: "ana@lingoblack.test",
+  email: "ana@example.com",
   password: "Correct-horse-battery",
   acceptedTermsVersion: TERMS_VERSION,
   inviteCode: testInviteCode(),
@@ -151,7 +151,7 @@ describe("rate limiting", () => {
         "/sign-up/email",
         {
           ...learner,
-          email: `ana${String(attempt)}@lingoblack.test`,
+          email: `ana${String(attempt)}@example.com`,
           inviteCode: testInviteCode(attempt + 1),
         },
         fromOneAddress

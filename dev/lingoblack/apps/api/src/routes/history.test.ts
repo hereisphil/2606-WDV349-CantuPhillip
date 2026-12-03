@@ -1,4 +1,8 @@
-import { DAILY_GOAL_WORDS, localDate } from "@workspace/core/study/history"
+import {
+  DAILY_GOAL_WORDS,
+  localDate,
+  retentionStart,
+} from "@workspace/core/study/history"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import {
   studyHistorySchema,
@@ -15,7 +19,12 @@ import {
   vi,
 } from "vitest"
 
-import { studyQuarterHours } from "../db/reviews"
+import {
+  cardsSeenSince,
+  firstSightingsSince,
+  recallCountsSince,
+  studyQuarterHours,
+} from "../db/reviews"
 import {
   VIEWER_ID,
   addPublishedCourse,
@@ -234,5 +243,60 @@ describe("study days from quarter hours", () => {
       "2026-11-14T10:15:00.000Z",
       "2026-11-14T10:00:00.000Z",
     ])
+  })
+})
+
+describe("what history loads stays small (#182)", () => {
+  const since = new Date("2026-11-01T00:00:00.000Z")
+
+  it("loads a card once per quarter hour, however often it was reviewed", async () => {
+    // A missed word comes back again and again in one session.
+    await addReviewLog(
+      api.db,
+      Array.from({ length: 40 }, (_, index) => ({
+        cardId: "spanish-1",
+        at: new Date(Date.UTC(2026, 10, 14, 10, 0, index)).toISOString(),
+        outcome: index % 2 === 0 ? ("missed" as const) : ("got_it" as const),
+      }))
+    )
+
+    expect(await cardsSeenSince(api.db, VIEWER_ID, since)).toEqual([
+      { cardId: "spanish-1", reviewedAt: "2026-11-14T10:00:00.000Z" },
+    ])
+    expect(await recallCountsSince(api.db, VIEWER_ID, since)).toEqual({
+      recalls: 40,
+      remembered: 20,
+    })
+  })
+
+  it("loads each first sighting once, at its earliest", async () => {
+    await addReviewLog(api.db, [
+      { cardId: "spanish-1", at: "2026-11-14T10:05:00Z", priorState: "new" },
+      { cardId: "spanish-1", at: "2026-11-14T10:01:00Z", priorState: "new" },
+      { cardId: "spanish-1", at: "2026-11-14T10:09:00Z" },
+      { cardId: "spanish-2", at: "2026-11-14T11:00:00Z" },
+    ])
+
+    expect(await firstSightingsSince(api.db, VIEWER_ID, since)).toEqual([
+      {
+        cardId: "spanish-1",
+        courseId: "spanish",
+        reviewedAt: "2026-11-14T10:01:00.000Z",
+      },
+    ])
+  })
+
+  it("counts memory from exactly 30 days ago", async () => {
+    const start = retentionStart(now).getTime()
+    await addReviewLog(api.db, [
+      {
+        cardId: "spanish-1",
+        at: new Date(start - 1).toISOString(),
+        outcome: "missed",
+      },
+      { cardId: "spanish-2", at: new Date(start).toISOString() },
+    ])
+
+    expect((await history()).retentionPercent).toBe(100)
   })
 })

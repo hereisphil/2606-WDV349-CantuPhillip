@@ -7,7 +7,13 @@ import { cardProgressSchema } from "./progress"
  * How a card went, in LingoBlack's terms: core's `ReviewOutcome`. Stable codes,
  * not copy; apps map them to labels ("Got it", "I wasn't sure", …).
  */
-export const reviewOutcomeSchema = z.enum(["missed", "tough", "got_it", "easy"])
+export const reviewOutcomeSchema = z.enum([
+  "missed",
+  "tough",
+  "got_it",
+  "easy",
+  "known",
+])
 
 export type ReviewOutcomeData = z.infer<typeof reviewOutcomeSchema>
 
@@ -31,9 +37,9 @@ export const reviewSubmissionSchema = z.object({
 
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>
 
-// Far above a real session (a few dozen reviews, plus repeats of missed
-// words), low enough that one request cannot make the Worker do unbounded work.
-const MAX_REVIEWS_PER_REQUEST = 500
+// Above a real session (the app sends one review a request), and about 600 D1
+// rows written at most. See docs/security.md, "The database's limits" (#182).
+export const MAX_REVIEWS_PER_REQUEST = 100
 
 /**
  * A batch of reviews, oldest first, applied in order. A missed word comes back
@@ -44,6 +50,11 @@ export const submitReviewsRequestSchema = z.object({
     .array(reviewSubmissionSchema)
     .nonempty()
     .max(MAX_REVIEWS_PER_REQUEST),
+  /**
+   * The learner who made these reviews. When it is not the session's, as in a
+   * tab left open across a sign-out and a new sign-in, nothing is saved.
+   */
+  learnerId: z.string().min(1).max(64).optional(),
 })
 
 export type SubmitReviewsRequest = z.infer<typeof submitReviewsRequestSchema>

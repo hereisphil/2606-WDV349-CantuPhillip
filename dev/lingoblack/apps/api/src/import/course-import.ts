@@ -47,18 +47,19 @@ function mnemonicIds(file: CourseFile): string[] {
 
 /** A row the checks read back: what kind of finding it is, and its id. */
 export type CheckRow = {
-  kind: "existing" | "foreign-card" | "foreign-mnemonic"
+  kind: "existing" | "foreign-card" | "foreign-mnemonic" | "author-email"
   id: string
 }
 
 /**
- * Read-only queries to run before importing. Each answers rows of `CheckRow`:
- * the course's current words, and ids in the file that belong to someone else.
+ * Read-only queries to run before importing, answering `CheckRow`s: the course's
+ * words, ids in the file someone else has, and another account with Klopo's email.
  */
 export function importChecks(file: CourseFile): string[] {
   const courseId = text(file.course.courseId)
   return [
     `SELECT 'existing' AS kind, id FROM cards WHERE course_id = ${courseId}`,
+    `SELECT 'author-email' AS kind, id FROM users WHERE email = ${text(STARTER_AUTHOR.email)} AND id <> ${text(STARTER_AUTHOR.id)}`,
     ...inGroups(file.cards.map((card) => card.cardId)).map(
       (ids) =>
         `SELECT 'foreign-card' AS kind, id FROM cards WHERE id IN (${ids}) AND course_id <> ${courseId}`
@@ -77,6 +78,8 @@ export type ImportPlan = {
   takenCardIds: string[]
   /** Mnemonic ids in the file that a learner or another course already uses. */
   takenMnemonicIds: string[]
+  /** Accounts other than Klopo's that hold Klopo's email. */
+  authorEmailHeldBy: string[]
 }
 
 /** Reads the checks' rows: what this import would remove, and what it can't take. */
@@ -94,6 +97,7 @@ export function planImport(
     removedCards: ids("existing").filter((id) => !inFile.has(id)),
     takenCardIds: ids("foreign-card"),
     takenMnemonicIds: ids("foreign-mnemonic"),
+    authorEmailHeldBy: ids("author-email"),
   }
 }
 

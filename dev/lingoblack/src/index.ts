@@ -1,4 +1,10 @@
+import { withSecurityHeaders } from "./security-headers"
+
 const REALM = "LingoBlack Staging"
+
+// The gate has no attempt limit, so its password must be too long to guess:
+// `openssl rand -base64 18` or longer (#184). A shorter one keeps staging closed.
+const MIN_PASSWORD_LENGTH = 24
 
 function unauthorized(message: string): Response {
   return new Response(message, {
@@ -33,57 +39,79 @@ function apiUnavailable(): Response {
   return Response.json({ error: { code: "INTERNAL_ERROR" } }, { status: 503 })
 }
 
+// The API signs in with cookies and never reads `Authorization`. On staging it
+// holds the gate's password, which the API Worker has no reason to see (#184).
+function withoutCredentials(request: Request): Request {
+  const headers = new Headers(request.headers)
+  headers.delete("Authorization")
+  return new Request(request, { headers })
+}
+
 // Without this, /api/* falls through to the SPA fallback and answers with index.html.
 function serve(request: Request, env: Env): Promise<Response> | Response {
   const { pathname } = new URL(request.url)
   if (pathname === "/api" || pathname.startsWith("/api/")) {
-    return env.API ? env.API.fetch(request) : apiUnavailable()
+    return env.API
+      ? env.API.fetch(withoutCredentials(request))
+      : apiUnavailable()
   }
   return env.ASSETS.fetch(request)
 }
 
+async function handle(request: Request, env: Env): Promise<Response> {
+  // Closed unless this is production: a missing or mistyped ENVIRONMENT asks
+  // for the password rather than opening staging (#184).
+  if (env.ENVIRONMENT === "production") {
+    return serve(request, env)
+  }
+
+  // Fail closed: if the gate is enabled but secrets are missing or weak, deny.
+  if (
+    !env.BASIC_AUTH_USER ||
+    !env.BASIC_AUTH_PASS ||
+    env.BASIC_AUTH_PASS.length < MIN_PASSWORD_LENGTH
+  ) {
+    return unauthorized("Staging access is not configured.")
+  }
+
+  const authHeader = request.headers.get("Authorization")
+  if (!authHeader) {
+    return unauthorized("Access Denied")
+  }
+
+  const [scheme, encoded] = authHeader.split(" ")
+  if (scheme !== "Basic" || !encoded) {
+    return unauthorized("Access Denied")
+  }
+
+  let decoded: string
+  try {
+    decoded = atob(encoded)
+  } catch {
+    return unauthorized("Access Denied")
+  }
+
+  // Split only on the first ":" — passwords may legitimately contain colons.
+  const separator = decoded.indexOf(":")
+  const username = separator === -1 ? decoded : decoded.slice(0, separator)
+  const password = separator === -1 ? "" : decoded.slice(separator + 1)
+
+  const userOk = await timingSafeEqual(username, env.BASIC_AUTH_USER)
+  const passOk = await timingSafeEqual(password, env.BASIC_AUTH_PASS)
+
+  if (userOk && passOk) {
+    return serve(request, env)
+  }
+
+  // Re-issue 401 (not 403) so the browser re-prompts for credentials.
+  return unauthorized("Invalid Credentials")
+}
+
 export default {
+  // Every answer, the 401s and the 503 included, carries the security
+  // headers (#168). Production runs this for every path, not only /api/*
+  // (run_worker_first in wrangler.jsonc), so its pages do too.
   async fetch(request: Request, env: Env): Promise<Response> {
-    // Only gate staging. Production and local skip the password check.
-    if (env.ENVIRONMENT !== "staging") {
-      return serve(request, env)
-    }
-
-    // Fail closed: if the gate is enabled but secrets are missing, deny.
-    if (!env.BASIC_AUTH_USER || !env.BASIC_AUTH_PASS) {
-      return unauthorized("Staging access is not configured.")
-    }
-
-    const authHeader = request.headers.get("Authorization")
-    if (!authHeader) {
-      return unauthorized("Access Denied")
-    }
-
-    const [scheme, encoded] = authHeader.split(" ")
-    if (scheme !== "Basic" || !encoded) {
-      return unauthorized("Access Denied")
-    }
-
-    let decoded: string
-    try {
-      decoded = atob(encoded)
-    } catch {
-      return unauthorized("Access Denied")
-    }
-
-    // Split only on the first ":" — passwords may legitimately contain colons.
-    const separator = decoded.indexOf(":")
-    const username = separator === -1 ? decoded : decoded.slice(0, separator)
-    const password = separator === -1 ? "" : decoded.slice(separator + 1)
-
-    const userOk = await timingSafeEqual(username, env.BASIC_AUTH_USER)
-    const passOk = await timingSafeEqual(password, env.BASIC_AUTH_PASS)
-
-    if (userOk && passOk) {
-      return serve(request, env)
-    }
-
-    // Re-issue 401 (not 403) so the browser re-prompts for credentials.
-    return unauthorized("Invalid Credentials")
+    return withSecurityHeaders(await handle(request, env))
   },
 }

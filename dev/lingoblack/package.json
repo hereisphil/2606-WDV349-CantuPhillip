@@ -10,7 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "turbo typecheck",
-    "test": "turbo test",
+    "test": "turbo test && vitest run --dir src",
     "knip": "knip",
     "deps:update": "bash scripts/update-deps.sh",
     "cf-typegen": "wrangler types && bun run --cwd apps/api cf-typegen",
@@ -26,6 +26,7 @@
     "prettier-plugin-tailwindcss": "^0.8.0",
     "turbo": "^2.11.10",
     "typescript": "~6",
+    "vitest": "^5.1.0",
     "wrangler": "^4.103.0"
   },
   "packageManager": "bun@1.3.13",

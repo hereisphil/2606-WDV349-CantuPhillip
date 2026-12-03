@@ -5,6 +5,8 @@ import { inviteCodeSchema } from "./invite"
 
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
+/** The longest address SMTP carries (RFC 5321). The API refuses longer ones too. */
+export const EMAIL_MAX_LENGTH = 254
 
 /**
  * The Terms of Service a learner accepts at sign-up: their "last updated"
@@ -39,12 +41,36 @@ export const passwordSchema = PASSWORD_RULES.reduce(
     .max(PASSWORD_MAX_LENGTH, "Use 128 characters or fewer.")
 )
 
+/**
+ * Top-level domains that never deliver mail (RFC 2606, RFC 6761). Klopo, the
+ * starter author, has one, so no learner may: they'd take its address first.
+ */
+const RESERVED_EMAIL_DOMAINS = new Set([
+  "invalid",
+  "test",
+  "example",
+  "localhost",
+])
+
+/** True when an address ends in a reserved domain, in any case, trailing dot or not. */
+export function isReservedEmail(email: string): boolean {
+  const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase()
+  const topLevel = domain.replace(/\.$/, "").split(".").at(-1) ?? ""
+  return RESERVED_EMAIL_DOMAINS.has(topLevel)
+}
+
 /** Sign-up form input, and the body of `POST /api/auth/sign-up/email`. */
 export const signUpSchema = z.object({
   /** The beta's single-use invite code (#191). First, as on the form. */
   inviteCode: inviteCodeSchema,
   name: displayNameSchema,
-  email: z.email("Enter a valid email address."),
+  email: z
+    .email("Enter a valid email address.")
+    .max(EMAIL_MAX_LENGTH, "Use 254 characters or fewer.")
+    .refine(
+      (email) => !isReservedEmail(email),
+      "Use an email address that can get mail."
+    ),
   password: passwordSchema,
   /** The Terms the learner ticked: `TERMS_VERSION`, or "" when unticked. */
   acceptedTermsVersion: z.literal(
