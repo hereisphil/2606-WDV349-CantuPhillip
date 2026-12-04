@@ -249,6 +249,12 @@ async function stubApi(
   let signedInNow = stub.signedOut !== true
   let current = learner
 
+  // Saving changes what the next GET answers, as the real API does.
+  let settings: LearnerSettings = {
+    ...DEFAULT_LEARNER_SETTINGS,
+    ...stub.settings,
+  }
+
   // Which courses are on the dashboard. Adding one, or a first review, changes it.
   const published = stub.catalog ?? catalogPreviews.default.courses
   const added = new Set(
@@ -266,19 +272,23 @@ async function stubApi(
     learningLanguage: course.learningLanguage,
     answerLanguage: course.answerLanguage,
     dueCount: 0,
-    newAvailable: Math.min(10, course.wordCount),
+    newAvailable: Math.min(settings.newWordsPerDay, course.wordCount),
     masteredCount: 0,
     learningCount: 0,
     unseenCount: course.wordCount,
     trickyCount: 0,
     lastReviewedAt: null,
   })
+  // A lower new words a day lowers what each course offers, as the API does (#249).
   const dashboardCourses = (): CourseSummary[] =>
     stub.newLearner
       ? published
           .filter((course) => added.has(course.courseId))
           .map(freshSummary)
-      : (stub.courses ?? courses)
+      : (stub.courses ?? courses).map((course) => ({
+          ...course,
+          newAvailable: Math.min(course.newAvailable, settings.newWordsPerDay),
+        }))
 
   // Anything not stubbed below is a missing route, so a spec fails loudly.
   await page.route(path(/^\/api\//), (route) =>
@@ -450,11 +460,6 @@ async function stubApi(
       stub.reviewsFail ? serverError : { json: { progress: [] } }
     )
   })
-  // Saving changes what the next GET answers, as the real API does.
-  let settings: LearnerSettings = {
-    ...DEFAULT_LEARNER_SETTINGS,
-    ...stub.settings,
-  }
   await page.route(path(/^\/api\/settings$/), async (route) => {
     if (route.request().method() !== "PUT") {
       return route.fulfill({ json: settings })
