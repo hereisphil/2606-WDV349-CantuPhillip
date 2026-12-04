@@ -130,6 +130,8 @@ The cards for one session, in the order to study them. `?mode=` picks the kind:
 
 A review or practice session sends at most 100 cards (`MAX_SESSION_CARDS` in `@workspace/schemas/api/study`, #182), the most needed first, so a learner back after a month with hundreds due gets a session that fits one sitting, and the dashboard's count says how many remain after it. Learn is already bounded: 10 a day plus at most 100 `extra`.
 
+A card whose first meaning another word in the course also has carries `sameMeaning`, those words: ser's is `["estar"]`, since both mean "to be". A card that shows the meaning and asks for the word (#247) accepts them as near, never wrong. Core's `sameMeaningTerms` finds them, from the same query that lists the course's cards, so it adds no round trip. A card no other word shares has no `sameMeaning`.
+
 ### `PUT` and `DELETE /api/courses/:courseId/enrollment`
 
 Adds a course to the viewer's dashboard, or takes it off (#174). Both answer where the course stands now:

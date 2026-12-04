@@ -20,6 +20,7 @@
   },
   "exports": {
     "./answer/evaluate": "./src/answer/evaluate.ts",
+    "./answer/same-meaning": "./src/answer/same-meaning.ts",
     "./form/form-reducer": "./src/form/form-reducer.ts",
     "./form/saved-notice-reducer": "./src/form/saved-notice-reducer.ts",
     "./random/seeded-random": "./src/random/seeded-random.ts",

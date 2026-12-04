@@ -34,7 +34,7 @@ async function fakeSpeech(
   }, voices)
 }
 
-/** Every review card comes up as listening: of meaning and listening, 0.6 picks the second. */
+/** Every review card comes up as listening: of meaning, listening and term, 0.6 picks the second. */
 async function pickListening(page: Page): Promise<void> {
   await page.addInitScript(() => {
     Math.random = () => 0.6

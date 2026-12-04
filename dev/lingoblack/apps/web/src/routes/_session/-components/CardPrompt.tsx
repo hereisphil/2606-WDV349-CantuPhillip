@@ -8,7 +8,7 @@ import { useFormatters } from "@/lib/formatters"
 import { canPronounce, pronounce, pronounceUnasked } from "./pronunciation"
 import { promptIds } from "./prompt-ids"
 import type { StudyMode } from "@workspace/core/study/course-progress"
-import type { MeaningPicture, StudyCard } from "./study-cards"
+import type { MeaningPicture, ProgressCard, StudyCard } from "./study-cards"
 
 const messages = {
   mode: {
@@ -24,6 +24,8 @@ const messages = {
   termInstruction: "How do you say this in {language}?",
   listeningInstruction: "Listen. What does it mean?",
   pictureInstruction: "What's this in {language}?",
+  // Shown when another word has the same meaning, like ser and estar for "to be" (#247).
+  hint: "<label>Hint:</label> <sentence>{sentence}</sentence>",
   listen: "Play the word",
   partOfSpeech: {
     noun: "Noun",
@@ -42,7 +44,8 @@ const messages = {
 } as const
 
 type CardPromptProps = {
-  card: StudyCard
+  /** `sameMeaning` adds a hint to a production card (#247). */
+  card: StudyCard & Pick<ProgressCard, "sameMeaning">
   /** How the card is tested. Its front differs; once revealed every card shows the word. */
   exercise: Exercise
   mode: StudyMode
@@ -95,7 +98,7 @@ export function CardPrompt({
   onPlay,
   ref,
 }: CardPromptProps): JSX.Element {
-  const { format, languageName } = useFormatters()
+  const { format, languageName, rich } = useFormatters()
   const face = faceOf(exercise, revealed, meet !== undefined)
   // Hearing the word each time it comes up is how the sound sticks. When the word is the
   // answer (a meaning or picture front), the sound would give it away, so it waits for the reveal.
@@ -182,6 +185,26 @@ export function CardPrompt({
               {card.answers[0]}
             </p>
             <p className="text-sm text-muted-foreground">{grammar}</p>
+            {/* The example's translation tells ser from estar without giving the word away, which a
+                blanked-out example can't: the verb is conjugated in it. */}
+            {(card.sameMeaning?.length ?? 0) > 0 ? (
+              <p className="max-w-prose text-base text-muted-foreground">
+                {rich(
+                  messages.hint,
+                  {
+                    label: (text) => (
+                      <span className="font-semibold text-foreground">
+                        {text}
+                      </span>
+                    ),
+                    sentence: (text) => (
+                      <span lang={answerLanguage}>{text}</span>
+                    ),
+                  },
+                  { sentence: card.example.translation }
+                )}
+              </p>
+            ) : null}
           </>
         ) : face === "listening" ? (
           <>

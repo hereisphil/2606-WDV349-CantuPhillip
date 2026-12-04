@@ -11,6 +11,7 @@ import type { CardProgress } from "../srs/progress"
 import {
   exerciseAnswers,
   exerciseKind,
+  exerciseOtherWords,
   type Exercise,
   type ExerciseCard,
 } from "./exercise"
@@ -198,7 +199,8 @@ export function sessionReducer<T extends SessionCard>(
                 answer: event.answer,
                 evaluation: evaluateAnswer(
                   exerciseAnswers(state.queue[0]),
-                  event.answer
+                  event.answer,
+                  { otherWords: exerciseOtherWords(state.queue[0]) }
                 ),
                 elapsedMs: event.elapsedMs,
               })

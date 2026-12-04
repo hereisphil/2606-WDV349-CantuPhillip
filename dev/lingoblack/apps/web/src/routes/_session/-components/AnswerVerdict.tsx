@@ -8,6 +8,8 @@ const messages = {
   exact: "Correct!",
   accent: "Almost! Check the accents.",
   typo: "So close! Just a typo.",
+  // estar on ser's card (#247): right for the meaning, but not the word the card teaches.
+  otherWord: "That works too! This card asks for another word.",
   wrong: "Not quite",
   // One template so translators can move the answer within the sentence.
   youAnswered: "You answered <answer>{answer}</answer>",
@@ -42,7 +44,12 @@ function verdictOf(evaluation: Evaluation): {
       return { title: messages.exact, tone: "success" }
     case "near":
       return {
-        title: evaluation.reason === "accent" ? messages.accent : messages.typo,
+        title:
+          evaluation.reason === "other-word"
+            ? messages.otherWord
+            : evaluation.reason === "accent"
+              ? messages.accent
+              : messages.typo,
         tone: "warning",
       }
     case "wrong":
@@ -54,7 +61,7 @@ type AnswerVerdictProps = {
   evaluation: Evaluation
   /** What the learner typed. */
   answer: string
-  /** BCP 47 tag of `answer`. */
+  /** BCP 47 tag of `answer`: the learning language on a production card (#247). */
   answerLanguage: string
 }
 

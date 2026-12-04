@@ -1,3 +1,4 @@
+import { sameMeaningTerms } from "@workspace/core/answer/same-meaning"
 import { createProgress } from "@workspace/core/srs/progress"
 import {
   sessionCards,
@@ -18,12 +19,13 @@ import {
   studyQuerySchema,
   type StudySession,
 } from "@workspace/schemas/api/study"
+import { CARD_TEXT_LIMITS } from "@workspace/schemas/content/card"
 import { Hono } from "hono"
 
 import { database } from "../db/client"
 import {
   cardCountByCourse,
-  cardIdsInOrder,
+  cardMeaningsInOrder,
   cardsById,
   findPublishedCourse,
   findStudyableCourse,
@@ -118,8 +120,8 @@ courseRoutes.get(
 
     // Choose from ids and progress alone, then load only the chosen cards'
     // content, so a 1,000-word course costs what a 10-word session needs.
-    const [cardIds, saved, startedToday] = await Promise.all([
-      cardIdsInOrder(db, courseId),
+    const [meanings, saved, startedToday] = await Promise.all([
+      cardMeaningsInOrder(db, courseId),
       courseProgress(db, userId, courseId),
       mode === "learn"
         ? newWordsStartedToday(db, userId, now, timeZone)
@@ -127,7 +129,7 @@ courseRoutes.get(
     ])
     const savedByCard = new Map(saved.map((card) => [card.cardId, card]))
     const chosen = sessionCards(
-      cardIds.map((cardId) => ({
+      meanings.map(({ cardId }) => ({
         // No saved progress means the viewer has never seen the card.
         progress: savedByCard.get(cardId) ?? createProgress(cardId, now),
       })),
@@ -140,12 +142,24 @@ courseRoutes.get(
       db,
       chosen.map(({ progress }) => progress.cardId)
     )
+    // Words a card asking for the word also accepts: estar on ser's "to be".
+    const sameMeaning = sameMeaningTerms(meanings)
     const body: StudySession = {
       course,
       mode,
       cards: chosen.flatMap(({ progress }) => {
         const card = content.get(progress.cardId)
-        return card === undefined ? [] : [{ ...card, progress }]
+        if (card === undefined) return []
+        const others = sameMeaning.get(progress.cardId) ?? []
+        return [
+          {
+            ...card,
+            progress,
+            ...(others.length > 0 && {
+              sameMeaning: others.slice(0, CARD_TEXT_LIMITS.answers),
+            }),
+          },
+        ]
       }),
     }
     return c.json(body)

@@ -38,6 +38,8 @@ export type ExerciseCard = {
   readonly term: string
   /** Accepted meanings, in the answer language. */
   readonly answers: readonly string[]
+  /** Other words with the first meaning, like estar for ser: the API's `sameMeaning` (#247). */
+  readonly sameMeaning?: readonly string[] | undefined
 }
 
 /**
@@ -52,6 +54,21 @@ export function exerciseAnswers(card: ExerciseCard): readonly string[] {
     case "term-typed":
     case "picture-flip":
       return [card.term]
+  }
+}
+
+/**
+ * Words that are right for the prompt but not the card's own, graded `near` by the Evaluator:
+ * estar when ser's meaning, "to be", is the prompt. None when the word is the prompt.
+ */
+export function exerciseOtherWords(card: ExerciseCard): readonly string[] {
+  switch (card.exercise) {
+    case "meaning-typed":
+    case "listening-flip":
+      return []
+    case "term-typed":
+    case "picture-flip":
+      return card.sameMeaning ?? []
   }
 }
 

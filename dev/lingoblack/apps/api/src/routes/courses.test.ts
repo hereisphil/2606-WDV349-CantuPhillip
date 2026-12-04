@@ -18,7 +18,7 @@ import {
   vi,
 } from "vitest"
 
-import { users } from "../db/schema"
+import { cards as cardsTable, users } from "../db/schema"
 import {
   AUTHOR_ID,
   addCourse,
@@ -446,6 +446,34 @@ describe("GET /api/courses/:courseId/study", () => {
     const { cards } = await getStudy("spanish/study?mode=learn&extra=100")
 
     expect(cards.map((card) => card.cardId)).toEqual(cardIds.slice(0, 110))
+  })
+
+  it("sends each card the other words its meaning also translates to (#247)", async () => {
+    const ids = await addPublishedCourse(api.db, "spanish", 4)
+    const words = [
+      { term: "ser", answers: ["to be", "be"] },
+      { term: "estar", answers: ["to be", "be"] },
+      { term: "hora", answers: ["hour", "time"] },
+      { term: "tiempo", answers: ["time", "weather"] },
+    ] as const
+    for (const [index, word] of words.entries()) {
+      await api.db
+        .update(cardsTable)
+        .set({ term: word.term, answers: [...word.answers] })
+        .where(eq(cardsTable.id, String(ids[index])))
+    }
+
+    const { cards } = await getStudy("spanish/study?mode=learn")
+
+    expect(
+      cards.map(({ term, sameMeaning }) => ({ term, sameMeaning }))
+    ).toEqual([
+      { term: "ser", sameMeaning: ["estar"] },
+      { term: "estar", sameMeaning: ["ser"] },
+      // tiempo accepts "time", not "hour", the meaning hora shows.
+      { term: "hora", sameMeaning: undefined },
+      { term: "tiempo", sameMeaning: ["hora"] },
+    ])
   })
 })
 

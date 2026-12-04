@@ -41,6 +41,7 @@ export type SessionStudyCard = ProgressCard & { readonly exercise: Exercise }
 const DRAWABLE_EXERCISES: readonly Exercise[] = [
   "meaning-typed",
   "listening-flip",
+  "term-typed",
 ]
 
 type WithExercisesOptions = {
@@ -72,7 +73,7 @@ export function withExercises(
  * their fixture cards are not in the database, so the API never sent them.
  */
 export function withNewProgress(
-  cards: readonly StudyCard[],
+  cards: readonly (StudyCard & Pick<ProgressCard, "sameMeaning">)[],
   now: Date
 ): ProgressCard[] {
   return cards.map((card) => ({
