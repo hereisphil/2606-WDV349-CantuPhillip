@@ -110,20 +110,55 @@ jobs:
         working-directory: dev/lingoblack/apps/api
         run: bunx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"
 
-  # WCAG axe on *.a11y.spec.ts. Serves an audit build (previews + no devtools).
-  #
   # axe and e2e run inside Microsoft's Playwright image, which already holds
   # Chromium, its system libraries and the CJK fonts pseudo.spec.ts needs.
   # Installing those per run (`playwright install --with-deps`) pulled ~35 MB
   # from Ubuntu's mirror and stalled past the job limit on a slow one (#264).
-  # The tag must match @playwright/test in bun.lock: each Playwright release
-  # expects its own browser build.
+  #
+  # Each Playwright release expects its own browser build, so the image tag
+  # comes from bun.lock rather than being written here: a bump of
+  # @playwright/test, by hand or by the weekly update, moves both. (That bot
+  # pushes with GITHUB_TOKEN, which may not edit workflow files.)
+  playwright:
+    name: playwright image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    defaults:
+      run:
+        working-directory: dev/lingoblack
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        with:
+          sparse-checkout: dev/lingoblack/scripts
+
+      - name: Image from bun.lock
+        id: image
+        timeout-minutes: 2
+        run: |
+          image=$(bash scripts/playwright-image.sh) || {
+            echo "::error::Can't pick a Playwright image from bun.lock (above)."
+            exit 1
+          }
+          docker manifest inspect "$image" > /dev/null || {
+            echo "::error::$image isn't published. bun.lock asks for that Playwright version: wait for Microsoft's image, or hold @playwright/test in apps/web/package.json at a version that has one."
+            exit 1
+          }
+          echo "Browser jobs run in $image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+  # WCAG axe on *.a11y.spec.ts. Serves an audit build (previews + no devtools).
   axe:
     name: axe
+    needs: playwright
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      image: ${{ needs.playwright.outputs.image }}
     defaults:
       run:
         working-directory: dev/lingoblack
@@ -160,10 +195,11 @@ jobs:
   # Same Playwright image as axe, above.
   e2e:
     name: e2e (${{ matrix.shard }}/4)
+    needs: playwright
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      image: ${{ needs.playwright.outputs.image }}
     strategy:
       fail-fast: false
       matrix:
@@ -202,16 +238,17 @@ jobs:
   # updating branch protection first.
   validate:
     name: validate
-    needs: [checks, axe, e2e]
+    needs: [checks, playwright, axe, e2e]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require checks, axe, and e2e
         run: |
           if [ "${{ needs.checks.result }}" != "success" ] || \
+             [ "${{ needs.playwright.result }}" != "success" ] || \
              [ "${{ needs.axe.result }}" != "success" ] || \
              [ "${{ needs.e2e.result }}" != "success" ]; then
-            echo "::error::One or more required jobs failed (checks=${{ needs.checks.result }}, axe=${{ needs.axe.result }}, e2e=${{ needs.e2e.result }})."
+            echo "::error::One or more required jobs failed (checks=${{ needs.checks.result }}, playwright=${{ needs.playwright.result }}, axe=${{ needs.axe.result }}, e2e=${{ needs.e2e.result }})."
             exit 1
           fi
           echo "All required jobs passed."
