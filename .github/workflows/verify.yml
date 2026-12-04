@@ -111,10 +111,19 @@ jobs:
         run: bunx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"
 
   # WCAG axe on *.a11y.spec.ts. Serves an audit build (previews + no devtools).
+  #
+  # axe and e2e run inside Microsoft's Playwright image, which already holds
+  # Chromium, its system libraries and the CJK fonts pseudo.spec.ts needs.
+  # Installing those per run (`playwright install --with-deps`) pulled ~35 MB
+  # from Ubuntu's mirror and stalled past the job limit on a slow one (#264).
+  # The tag must match @playwright/test in bun.lock: each Playwright release
+  # expects its own browser build.
   axe:
     name: axe
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
     defaults:
       run:
         working-directory: dev/lingoblack
@@ -128,10 +137,10 @@ jobs:
         with:
           node-version-file: dev/lingoblack/.nvmrc
 
+      # setup-bun unpacks with `unzip`, which the image doesn't have. npm
+      # fetches the same Bun release from its registry instead.
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.13
+        run: npm install --global bun@1.3.13
 
       - name: Install Dependencies
         run: bun install --frozen-lockfile
@@ -141,10 +150,6 @@ jobs:
         env:
           VITE_A11Y_AUDIT: "1"
 
-      - name: Install Playwright Chromium
-        run: bunx playwright install --with-deps chromium
-        working-directory: dev/lingoblack/apps/web
-
       - name: Accessibility (axe)
         run: bun run test:a11y
         working-directory: dev/lingoblack/apps/web
@@ -152,10 +157,13 @@ jobs:
           CI: true
 
   # Behavioral browser suite (floors, journeys, pseudo, …), 4 parallel shards.
+  # Same Playwright image as axe, above.
   e2e:
     name: e2e (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
     strategy:
       fail-fast: false
       matrix:
@@ -174,9 +182,7 @@ jobs:
           node-version-file: dev/lingoblack/.nvmrc
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.13
+        run: npm install --global bun@1.3.13
 
       - name: Install Dependencies
         run: bun install --frozen-lockfile
@@ -185,10 +191,6 @@ jobs:
         run: bun run build
         env:
           VITE_A11Y_AUDIT: "1"
-
-      - name: Install Playwright Chromium
-        run: bunx playwright install --with-deps chromium
-        working-directory: dev/lingoblack/apps/web
 
       - name: Browser e2e
         run: bun run test:e2e -- --shard=${{ matrix.shard }}/4
