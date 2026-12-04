@@ -69,7 +69,7 @@ The `playwright image` job fails, naming what to change, when:
 - `bun.lock` holds two Playwright versions (`@playwright/test`, `playwright`, `playwright-core`). Find which package holds the other one with `grep -n '"playwright' bun.lock`.
 - Microsoft hasn't published an image for the version yet. It ships one with each release, and `minimumReleaseAge` keeps us 3 days behind, so this should be rare. Hold `@playwright/test` at the last version that has an image, or re-run later.
 
-**Inside the image.** It has Node and git but no `unzip`, which `oven-sh/setup-bun` needs, so these jobs install Bun with `npm install --global bun@<version>`. `setup-node` still runs, so `.nvmrc` picks Node there as everywhere else. When you bump Bun, change it in every job of `verify.yml`, this `npm install` line included.
+**Inside the image.** It has Node and git but no `unzip`, which `oven-sh/setup-bun` needs, so these jobs install Bun with `npm install --global --allow-scripts=bun bun@<version>` (npm skips a global package's install script unless it's allowed). The container runs as root while the checkout belongs to the runner's user, so a step adds the workspace to git's `safe.directory`; without it, lefthook's install in `bun install` fails with "dubious ownership". `setup-node` still runs, so `.nvmrc` picks Node there as everywhere else. When you bump Bun, change it in every job of `verify.yml`, this `npm install` line included.
 
 **Timeouts.** Every step that downloads something (checkout, Node, Bun, `bun install`) has its own `timeout-minutes`, a few times its usual length. A slow source then fails that one step in minutes and the log names it. Re-run the job. Pulling the image happens before the first step, so it can't carry a timeout of its own.
 
