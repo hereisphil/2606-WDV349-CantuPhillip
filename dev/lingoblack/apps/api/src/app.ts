@@ -11,6 +11,7 @@ import { feedbackRoutes } from "./routes/feedback"
 import { historyRoutes } from "./routes/history"
 import { pulseRoutes } from "./routes/pulse"
 import { reviewRoutes } from "./routes/reviews"
+import { settingsRoutes } from "./routes/settings"
 
 /**
  * The LingoBlack API. Every route lives under `/api`, so the same paths work behind
@@ -44,5 +45,6 @@ app.route("/courses", courseRoutes)
 app.route("/reviews", reviewRoutes)
 app.route("/history", historyRoutes)
 app.route("/feedback", feedbackRoutes)
+app.route("/settings", settingsRoutes)
 // Cookieless PostHog (#211): first-party proxy, no database.
 app.route("/pulse", pulseRoutes)

@@ -26,6 +26,7 @@
     "./api/error": "./src/api/error.ts",
     "./api/feedback": "./src/api/feedback.ts",
     "./api/health": "./src/api/health.ts",
+    "./api/settings": "./src/api/settings.ts",
     "./api/history": "./src/api/history.ts",
     "./api/study": "./src/api/study.ts",
     "./auth/display-name": "./src/auth/display-name.ts",

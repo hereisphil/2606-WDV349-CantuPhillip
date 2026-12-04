@@ -34,12 +34,6 @@ export function pronounce(text: string, lang: string): Promise<void> {
 }
 
 /**
- * Plays the term on its own when its card appears (#239). Off switches it off for everyone until
- * the learner's own setting lands with #249.
- */
-const PRONOUNCE_ON_APPEAR = true
-
-/**
  * Browsers play sound only after the learner has used the page: a click on the dashboard's "Start"
  * counts, a refresh doesn't. Where the browser can't say, try anyway: a refusal fails quietly.
  */
@@ -48,15 +42,15 @@ function mayPlaySound(): boolean {
 }
 
 /**
- * Speaks `text` unasked, if allowed, and calls `onPlay` as it starts trying. Returns how to stop it, for when the
- * card changes or the session ends.
+ * Speaks `text` unasked (#239), if allowed, and calls `onPlay` as it starts trying. Returns how to stop it, for when
+ * the card changes or the session ends. Only call it while the learner's auto-play setting is on (#249).
  */
 export function pronounceUnasked(
   text: string,
   lang: string,
   onPlay?: () => void
 ): () => void {
-  if (!PRONOUNCE_ON_APPEAR || !canPronounce || !mayPlaySound()) {
+  if (!canPronounce || !mayPlaySound()) {
     return () => {}
   }
   // A tick late, so a card that's gone at once (React's development double mount) never starts.

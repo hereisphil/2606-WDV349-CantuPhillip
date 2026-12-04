@@ -19,6 +19,7 @@ import {
   type SessionEvent,
   type SessionState,
 } from "@workspace/core/study/session-reducer"
+import { DEFAULT_LEARNER_SETTINGS } from "@workspace/schemas/api/settings"
 import type { Course } from "@workspace/schemas/content/course"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
@@ -26,7 +27,7 @@ import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { ApiError } from "@/lib/api"
 import { track } from "@/lib/analytics"
-import { sessionQuery, studySessionQuery } from "@/lib/queries"
+import { sessionQuery, settingsQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { CardPrompt } from "./-components/CardPrompt"
 import { FlipButton } from "./-components/FlipButton"
@@ -128,19 +129,25 @@ export const Route = createFileRoute("/_session/study/$courseId")({
         const { spanishLearnSession } =
           await import("./-components/study-fixture")
         const session = spanishLearnSession()
+        const { autoPlay } = DEFAULT_LEARNER_SETTINGS
         return deps.mode === "learn"
-          ? session
-          : { ...session, mode: deps.mode, cards: [] }
+          ? { ...session, autoPlay }
+          : { ...session, mode: deps.mode, cards: [], autoPlay }
       }
     }
     try {
-      const [session] = await Promise.all([
+      const [session, autoPlay] = await Promise.all([
         context.queryClient.fetchQuery(
           studySessionQuery({ courseId: params.courseId, ...deps })
         ),
+        // Read before the first card shows, so a learner who turned it off never hears it (#249).
+        context.queryClient.ensureQueryData(settingsQuery).then(
+          (settings) => settings.autoPlay,
+          () => DEFAULT_LEARNER_SETTINGS.autoPlay
+        ),
         voices,
       ])
-      return session
+      return { ...session, autoPlay }
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
         throw notFound()
@@ -154,7 +161,7 @@ export const Route = createFileRoute("/_session/study/$courseId")({
 })
 
 function StudySession(): JSX.Element {
-  const { course, cards } = Route.useLoaderData()
+  const { course, cards, autoPlay } = Route.useLoaderData()
   const { mode, extra, preview } = Route.useSearch()
 
   if (previewOf(preview)?.loadFailed === true && preview !== undefined) {
@@ -181,6 +188,7 @@ function StudySession(): JSX.Element {
       cards={cards}
       mode={mode}
       preview={preview}
+      autoPlay={autoPlay}
     />
   )
 }
@@ -191,6 +199,8 @@ type SessionWorkspaceProps = {
   cards: readonly ProgressCard[]
   mode: StudyMode
   preview: StudyPreviewName | undefined
+  /** The learner's auto-play setting (#249). */
+  autoPlay: boolean
 }
 
 function previewOf(
@@ -257,6 +267,7 @@ function SessionWorkspace({
   cards,
   mode,
   preview,
+  autoPlay,
 }: SessionWorkspaceProps): JSX.Element {
   const [session, dispatch] = useReducer(
     sessionReducer<SessionStudyCard>,
@@ -428,6 +439,7 @@ function SessionWorkspace({
                 answerLanguage={answerLanguage}
                 revealed={session.status !== "prompt"}
                 appearance={appearance}
+                autoPlay={autoPlay}
                 onPlay={onPlay}
                 meet={
                   session.status === "meet"

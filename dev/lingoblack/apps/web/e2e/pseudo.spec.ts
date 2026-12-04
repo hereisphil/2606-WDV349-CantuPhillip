@@ -172,3 +172,31 @@ test.describe("profile pseudo-localization", () => {
     }
   }
 })
+
+test.describe("settings pseudo-localization", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+
+  for (const mode of modes) {
+    for (const { width, height } of sizes) {
+      test(`${mode} ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto(`/settings?pseudo=${mode}`, { waitUntil: "load" })
+        // The longest copy: auto-play off adds a line, and both cards say Saved.
+        await page.locator("input[role=switch]").focus()
+        await page.keyboard.press("Space")
+        await expect(
+          page.locator(
+            "section[aria-labelledby=auto-play-heading] [role=status]"
+          )
+        ).not.toBeEmpty()
+
+        const pageWidth = await page.evaluate(
+          () => document.documentElement.scrollWidth
+        )
+        expect(pageWidth, "the page scrolls sideways").toBeLessThanOrEqual(
+          width
+        )
+      })
+    }
+  }
+})

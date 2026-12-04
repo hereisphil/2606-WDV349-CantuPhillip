@@ -1,0 +1,201 @@
+import type { Locator, Page } from "@playwright/test"
+import { expect, test } from "./api"
+
+// Learning Settings (#249): new words a day and auto-play, saved on change.
+// Runs at desktop width and 375 px.
+
+async function openSettings(page: Page): Promise<void> {
+  await page.goto("/settings", { waitUntil: "networkidle" })
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Learning Settings" })
+  ).toBeVisible()
+}
+
+/** A choice, clicked where a learner would: its label. */
+function choose(page: Page, newWords: string): Promise<void> {
+  return page
+    .getByRole("group", { name: "New words a day" })
+    .getByText(newWords, { exact: true })
+    .click()
+}
+
+const autoPlay = (page: Page): Locator =>
+  page.getByRole("switch", { name: "Play words automatically" })
+
+/** One card's quiet "Saved", or why it failed. */
+const status = (
+  page: Page,
+  card: "New words a day" | "Play words automatically"
+): Locator => page.getByRole("region", { name: card }).getByRole("status")
+
+test.describe("Learning Settings", () => {
+  test("opens from the account menu", async ({ page }) => {
+    await page.goto("/dashboard", { waitUntil: "networkidle" })
+    await page
+      .getByRole("button", { name: /^Account menu, Ana/ })
+      .filter({ visible: true })
+      .click()
+    await page.getByRole("menuitem", { name: "Learning Settings" }).click()
+
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page.getByRole("radio", { name: "10" })).toBeChecked()
+    await expect(autoPlay(page)).toBeChecked()
+  })
+
+  test("saves new words a day on change, with a quiet Saved", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    await choose(page, "15")
+
+    await expect(page.getByRole("radio", { name: "15" })).toBeChecked()
+    await expect(status(page, "New words a day")).toHaveText("Saved")
+    expect(sentSettings).toEqual([{ newWordsPerDay: 15, autoPlay: true }])
+  })
+
+  test("saves auto-play on change, keeping new words a day", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    await choose(page, "5")
+    await expect(status(page, "New words a day")).toHaveText("Saved")
+    await autoPlay(page).focus()
+    await page.keyboard.press("Space")
+
+    await expect(autoPlay(page)).not.toBeChecked()
+    await expect(status(page, "Play words automatically")).toHaveText("Saved")
+    expect(sentSettings).toEqual([
+      { newWordsPerDay: 5, autoPlay: true },
+      { newWordsPerDay: 5, autoPlay: false },
+    ])
+  })
+
+  test("Saved never moves the next card from under the pointer", async ({
+    page,
+  }) => {
+    await openSettings(page)
+    const card = page.getByRole("region", { name: "Play words automatically" })
+    const before = await card.boundingBox()
+    await choose(page, "15")
+    await expect(status(page, "New words a day")).toHaveText("Saved")
+
+    expect((await card.boundingBox())?.y).toBe(before?.y)
+  })
+
+  test("the arrow keys move between the choices", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    await page.getByRole("radio", { name: "10" }).focus()
+    await page.keyboard.press("ArrowRight")
+
+    await expect(page.getByRole("radio", { name: "15" })).toBeChecked()
+    await expect.poll(() => sentSettings.length).toBe(1)
+  })
+
+  test("the dashboard follows a new number at once", async ({ page }) => {
+    await page.goto("/dashboard", { waitUntil: "networkidle" })
+    await expect(
+      page.getByRole("link", {
+        name: "Learn 10 new words in Spanish Core 1000",
+      })
+    ).toBeVisible()
+
+    await openSettings(page)
+    await choose(page, "5")
+    await expect(status(page, "New words a day")).toHaveText("Saved")
+    await page.goBack({ waitUntil: "networkidle" })
+
+    await expect(
+      page.getByRole("link", { name: "Learn 5 new words in Spanish Core 1000" })
+    ).toBeVisible()
+  })
+})
+
+test.describe("with settings saved before", () => {
+  test.use({ api: { settings: { newWordsPerDay: 20, autoPlay: false } } })
+
+  test("shows them", async ({ page }) => {
+    await openSettings(page)
+
+    await expect(page.getByRole("radio", { name: "20" })).toBeChecked()
+    await expect(autoPlay(page)).not.toBeChecked()
+    await expect(
+      page.getByText("You can always press the speaker to hear a word.")
+    ).toBeVisible()
+  })
+})
+
+test.describe("auto-play in the next session", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+
+  /** Records what would be spoken, before the app loads. */
+  async function recordSpeech(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+      const spoken: string[] = []
+      Object.assign(window, { spoken })
+      Object.defineProperty(window, "speechSynthesis", {
+        value: {
+          speak(utterance: SpeechSynthesisUtterance) {
+            spoken.push(utterance.text)
+            utterance.dispatchEvent(new Event("start"))
+          },
+          cancel() {},
+          getVoices: () => [],
+        },
+      })
+    })
+  }
+
+  const spoken = (page: Page): Promise<string[]> =>
+    page.evaluate(() => (window as { spoken?: string[] }).spoken ?? [])
+
+  /** From the dashboard by its button: a click, so the browser allows sound. */
+  async function startLearning(page: Page): Promise<void> {
+    await page.goto("/dashboard", { waitUntil: "networkidle" })
+    await page
+      .getByRole("link", { name: "Learn 10 new words in Spanish Core 1000" })
+      .click()
+    await expect(
+      page.getByRole("region", { name: "New word 1 of 5" })
+    ).toContainText("gato")
+  }
+
+  test("on, the first word plays on its own", async ({ page }) => {
+    await recordSpeech(page)
+    await startLearning(page)
+
+    await expect.poll(() => spoken(page)).toEqual(["gato"])
+  })
+
+  test("turned off, nothing plays until the learner asks", async ({ page }) => {
+    await recordSpeech(page)
+    await openSettings(page)
+    await autoPlay(page).focus()
+    await page.keyboard.press("Space")
+    await expect(status(page, "Play words automatically")).toHaveText("Saved")
+
+    await startLearning(page)
+    await page.getByRole("button", { name: "Play pronunciation" }).click()
+
+    // Only the button's: auto-play would have spoken first.
+    await expect.poll(() => spoken(page)).toEqual(["gato"])
+  })
+})
+
+test.describe("when a save fails", () => {
+  test.use({ api: { settingsFail: true } })
+
+  test("says so and shows what is still saved", async ({ page }) => {
+    await openSettings(page)
+    await choose(page, "20")
+
+    await expect(page.getByRole("alert")).toHaveText(
+      "That didn't save. Check your connection, then try again."
+    )
+    await expect(page.getByRole("radio", { name: "10" })).toBeChecked()
+  })
+})
