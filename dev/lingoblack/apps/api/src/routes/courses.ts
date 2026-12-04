@@ -1,6 +1,7 @@
 import { sameMeaningTerms } from "@workspace/core/answer/same-meaning"
 import { createProgress } from "@workspace/core/srs/progress"
 import {
+  isSeen,
   sessionCards,
   summarizeCourseProgress,
 } from "@workspace/core/study/course-progress"
@@ -128,11 +129,12 @@ courseRoutes.get(
         : new Map<string, number>(),
     ])
     const savedByCard = new Map(saved.map((card) => [card.cardId, card]))
+    const inOrder = meanings.map(({ cardId }) => ({
+      // No saved progress means the viewer has never seen the card.
+      progress: savedByCard.get(cardId) ?? createProgress(cardId, now),
+    }))
     const chosen = sessionCards(
-      meanings.map(({ cardId }) => ({
-        // No saved progress means the viewer has never seen the card.
-        progress: savedByCard.get(cardId) ?? createProgress(cardId, now),
-      })),
+      inOrder,
       mode,
       { now, extra, newStartedToday: startedToday.get(courseId) ?? 0 }
       // Learn is already bounded by the daily limit and `extra`.
@@ -144,9 +146,14 @@ courseRoutes.get(
     )
     // Words a card asking for the word also accepts: estar on ser's "to be".
     const sameMeaning = sameMeaningTerms(meanings)
+    const unseen =
+      mode === "learn"
+        ? inOrder.filter(({ progress }) => !isSeen(progress)).length
+        : 0
     const body: StudySession = {
       course,
       mode,
+      newLeft: Math.max(0, unseen - chosen.length),
       cards: chosen.flatMap(({ progress }) => {
         const card = content.get(progress.cardId)
         if (card === undefined) return []

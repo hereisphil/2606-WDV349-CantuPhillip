@@ -176,6 +176,7 @@ export function spanishLearnSession(now = new Date()): StudySession {
       answerLanguage: "en",
     },
     mode: "learn",
+    newLeft: 0,
     cards: spanishCards.map((card) => ({
       ...card,
       progress: createProgress(card.cardId, now),

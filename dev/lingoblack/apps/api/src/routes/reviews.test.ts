@@ -2,6 +2,7 @@ import { applyOutcome } from "@workspace/core/srs/outcome"
 import { createProgress } from "@workspace/core/srs/progress"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
+import { studyHistorySchema } from "@workspace/schemas/api/history"
 import { studySessionSchema } from "@workspace/schemas/api/study"
 import {
   MAX_REVIEWS_PER_REQUEST,
@@ -654,6 +655,57 @@ describe("after a review", () => {
     vi.setSystemTime(new Date(String(progress?.due)))
 
     expect(await cardIds("review")).toEqual(["spanish-1"])
+  })
+})
+
+describe("learning more than today's new words (#258)", () => {
+  const day = 24 * 60 * 60 * 1000
+
+  async function learn(extra?: number): Promise<{
+    cardIds: string[]
+    newLeft: number
+  }> {
+    const more = extra === undefined ? "" : `&extra=${String(extra)}`
+    const res = await api.request(
+      `/api/courses/spanish/study?mode=learn${more}`
+    )
+    const session = studySessionSchema.parse(await res.json())
+    return {
+      cardIds: session.cards.map((card) => card.cardId),
+      newLeft: session.newLeft,
+    }
+  }
+
+  async function newAvailable(): Promise<number | undefined> {
+    const res = await api.request("/api/courses")
+    return coursesResponseSchema.parse(await res.json()).courses[0]
+      ?.newAvailable
+  }
+
+  it("counts the extra words toward today, and tomorrow starts fresh", async () => {
+    const all = await addPublishedCourse(api.db, "spanish", 30)
+    await addEnrollment(api.db, "spanish")
+
+    const today = await learn()
+    await submit(today.cardIds.map((cardId) => review(cardId)))
+    const extra = await learn(5)
+    await submit(extra.cardIds.map((cardId) => review(cardId)))
+
+    // The next unseen words, in course order: 11 to 15.
+    expect(extra.cardIds).toEqual(all.slice(10, 15))
+    // Fifteen started today: nothing new is left today, without asking.
+    expect(await newAvailable()).toBe(0)
+    expect(await learn()).toEqual({ cardIds: [], newLeft: 15 })
+    expect((await learn(5)).cardIds).toEqual(all.slice(15, 20))
+
+    const history = await api.request("/api/history")
+    const { days } = studyHistorySchema.parse(await history.json())
+    expect(days.at(-1)?.wordsStudied).toBe(15)
+
+    vi.setSystemTime(new Date(now.getTime() + day))
+
+    expect(await newAvailable()).toBe(10)
+    expect((await learn()).cardIds).toEqual(all.slice(15, 25))
   })
 })
 
