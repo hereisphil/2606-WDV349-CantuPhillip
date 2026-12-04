@@ -172,6 +172,26 @@ ON CONFLICT (id) DO UPDATE SET
   example_translation = excluded.example_translation,
   updated_at = cast(unixepoch('subsecond') * 1000 as integer);
 
+-- Pictures of the meaning, for the picture card (#248). Files live in
+-- apps/web/public/meaning-pictures. Some words have none, on purpose, so a
+-- course shows both: a word with no picture never gets a picture card.
+UPDATE cards SET
+  meaning_image_src = CASE id
+    WHEN 'es-gato' THEN '/meaning-pictures/cat.svg'
+    WHEN 'es-casa' THEN '/meaning-pictures/house.svg'
+    WHEN 'ja-neko' THEN '/meaning-pictures/cat.svg'
+    WHEN 'ja-mizu' THEN '/meaning-pictures/water.svg'
+    WHEN 'pt-pao' THEN '/meaning-pictures/bread.svg'
+  END,
+  meaning_image_alt = CASE id
+    WHEN 'es-gato' THEN 'A cat'
+    WHEN 'es-casa' THEN 'A house'
+    WHEN 'ja-neko' THEN 'A cat'
+    WHEN 'ja-mizu' THEN 'A drop of water'
+    WHEN 'pt-pao' THEN 'A loaf of bread'
+  END
+WHERE id IN ('es-gato', 'es-casa', 'ja-neko', 'ja-mizu', 'pt-pao');
+
 -- ---------------------------------------------------------------------------
 -- Mnemonics
 -- ---------------------------------------------------------------------------

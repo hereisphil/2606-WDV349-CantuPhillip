@@ -84,11 +84,11 @@ const casa: StudyCard = {
   },
 }
 
-/** Casa with a picture of a house, as #248 will give it. */
+/** Casa with its picture of a house, as the starter courses give it (#248). */
 const pictured: StudyCard = {
   ...casa,
   cardId: "preview-casa-picture",
-  meaningPicture: { src: "/meaning-pictures/casa.svg", alt: "A house" },
+  meaningImage: { src: "/meaning-pictures/house.svg", alt: "A house" },
 }
 
 const longContent: StudyCard = {

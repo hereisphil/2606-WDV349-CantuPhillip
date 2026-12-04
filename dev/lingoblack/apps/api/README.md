@@ -132,6 +132,8 @@ A review or practice session sends at most 100 cards (`MAX_SESSION_CARDS` in `@w
 
 A card whose first meaning another word in the course also has carries `sameMeaning`, those words: ser's is `["estar"]`, since both mean "to be". A card that shows the meaning and asks for the word (#247) accepts them as near, never wrong. Core's `sameMeaningTerms` finds them, from the same query that lists the course's cards, so it adds no round trip. A card no other word shares has no `sameMeaning`.
 
+A card with a picture of its meaning carries `meaningImage`, `{ src, alt }` (#248): `src` is a file under `/meaning-pictures/` on LingoBlack's own site, and `alt` names the thing in the answer language. The web app gives only those cards a picture card. A card without one has no `meaningImage`.
+
 ### `PUT` and `DELETE /api/courses/:courseId/enrollment`
 
 Adds a course to the viewer's dashboard, or takes it off (#174). Both answer where the course stands now:
@@ -485,7 +487,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
 | `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
 | `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
-| `cards`         | word in a course              | `position` orders new words; `answers` is a JSON array                                                                                   |
+| `cards`         | word in a course              | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248)        |
 | `mnemonics`     | memory hook on a card         | `story` is JSON parts, never markup; `content_locale`; `author_id` goes `null` if the author leaves                                      |
 | `user_progress` | learner and card              | Core's `CardProgress`, one column per field. No row means never seen                                                                     |
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
@@ -582,7 +584,7 @@ When a Better Auth plugin needs a new table or column (passkeys in #107, say), a
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`         | `usr_prototype_01`, the learner `useViewer()` has stood in for since MS 1, plus five mnemonic authors (`usr_seed_*`)                                 |
 | `courses`       | Spanish Core 1000, Japanese Hiragana & Katakana, French Travel Phrases, Portuguese Essentials. All published, with `Written for LingoBlack` as the source |
-| `cards`         | 16 words: 5 Spanish, 4 Japanese, 4 French, 3 Portuguese                                                                                              |
+| `cards`         | 16 words: 5 Spanish, 4 Japanese, 4 French, 3 Portuguese. Five have a picture of their meaning (#248)                                                 |
 | `mnemonics`     | 6 stories on three Spanish cards, two with a picture                                                                                                 |
 | `enrollments`   | `usr_prototype_01` in all four courses                                                                                                               |
 | `user_progress` | None. Every card starts new; reviews fill it in                                                                                                      |
@@ -594,6 +596,7 @@ Things worth knowing:
 - **Each language is its own column.** A course has `learning_language` and `answer_language`; a mnemonic has `content_locale`. None of them is a learner's `ui_locale` ([`docs/i18n.md`](../../docs/i18n.md)).
 - **Some Spanish cards have no mnemonic, and some mnemonics have no picture**, on purpose, so those screens show up in a real course.
 - **Pictures** are files in [`apps/web/public/mnemonics`](../web/public/mnemonics). `image_src` is the path the browser asks for.
+- **Meaning pictures** (#248) are files in [`apps/web/public/meaning-pictures`](../web/public/meaning-pictures), named for what they show (`house.svg`), with their license and credit beside them. A card's `meaning_image_src` and `meaning_image_alt` come as a pair, and only a card with one gets a picture card. Some seeded words have none, so both show up.
 
 To add a word, add a row to the `cards` insert with the next `position` in its course. The comments at the top of the file cover the two quoting rules (SQL doubles a quote, JSON uses double quotes).
 
@@ -601,7 +604,7 @@ To add a word, add a row to the `cards` insert with the next `position` in its c
 
 Real courses reach a database as course files ([`docs/course-files.md`](../../docs/course-files.md)), never through the prototype seed.
 
-The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for LingoBlack under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first 70 words of each, a tester's first week at 10 new words a day, have a starter mnemonic (#242). [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, and a clean import beside the seed.
+The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for LingoBlack under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first 70 words of each, a tester's first week at 10 new words a day, have a starter mnemonic (#242). 46 nouns in each have a picture of their meaning for the picture card (#248), from [`apps/web/public/meaning-pictures`](../web/public/meaning-pictures). [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, meaning pictures that exist and name what they show, and a clean import beside the seed.
 
 ```bash
 bun run db:import-course courses/spanish-starter.json                          # into your local database
