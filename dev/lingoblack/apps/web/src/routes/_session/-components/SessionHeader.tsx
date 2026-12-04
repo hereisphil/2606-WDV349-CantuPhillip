@@ -1,13 +1,20 @@
 import { useEffect, type JSX } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { X } from "lucide-react"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { MessageSquare, Volume2, VolumeX, X } from "lucide-react"
+import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
+import {
+  FeedbackDialog,
+  type FeedbackAbout,
+} from "@/components/feedback-dialog"
 import { ThemeMenu } from "@/components/theme-control"
 import { useFormatters } from "@/lib/formatters"
 
 const messages = {
   exit: "Exit",
+  feedback: "Feedback",
+  // A toggle: its pressed state says on or off, so the name stays the same.
+  autoPlay: "Sound",
   exitKey: "Esc",
   progressLabel: "Session progress",
   progressValue: {
@@ -26,6 +33,10 @@ type SessionHeaderProps = {
   total: number
   /** Cards finished so far. #49 supplies this from the session reducer. */
   completed: number
+  /** The course and the word on screen, sent with a feedback note (#243). */
+  feedbackAbout: FeedbackAbout
+  /** This session's auto-play (#269). Left out where the browser can't speak. */
+  autoPlay?: { on: boolean; onToggle: () => void } | undefined
 }
 
 /** Leaves the session for the dashboard when the learner presses Escape. */
@@ -56,6 +67,8 @@ export function SessionHeader({
   title,
   total,
   completed,
+  feedbackAbout,
+  autoPlay,
 }: SessionHeaderProps): JSX.Element {
   const { plural } = useFormatters()
   useExitOnEscape()
@@ -119,10 +132,56 @@ export function SessionHeader({
           ) : null}
         </div>
         {/* Same "Theme" menu as the app's phone header, so it reads the same everywhere. */}
-        <div className="col-start-2 row-start-1 shrink-0 justify-self-end md:col-start-3">
+        <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 justify-self-end md:col-start-3">
+          {autoPlay === undefined ? null : (
+            <AutoPlayToggle on={autoPlay.on} onToggle={autoPlay.onToggle} />
+          )}
+          <FeedbackDialog
+            about={feedbackAbout}
+            trigger={
+              <Button
+                variant="ghost"
+                size="touch"
+                className="max-w-32 gap-1.5 px-2 py-1 text-start text-sm leading-tight font-semibold"
+              />
+            }
+            triggerContent={
+              <>
+                <MessageSquare aria-hidden="true" />
+                {messages.feedback}
+              </>
+            }
+          />
           <ThemeMenu placement="topBar" />
         </div>
       </div>
     </header>
+  )
+}
+
+/**
+ * Mutes or restores words playing on their own, for this session only (#269).
+ * The saved setting (#249) is where it starts. Speaker buttons play either way.
+ */
+function AutoPlayToggle({
+  on,
+  onToggle,
+}: {
+  on: boolean
+  onToggle: () => void
+}): JSX.Element {
+  const Icon = on ? Volume2 : VolumeX
+  return (
+    <Button
+      variant="ghost"
+      size="touch"
+      aria-pressed={on}
+      onClick={onToggle}
+      className="max-w-32 min-w-11 gap-1.5 px-3 py-1 text-start text-sm leading-tight font-semibold sm:px-2"
+    >
+      <Icon aria-hidden="true" />
+      {/* Icon only on phones, as Exit is, so the top row still fits at 375 px. */}
+      <span className="sr-only sm:not-sr-only">{messages.autoPlay}</span>
+    </Button>
   )
 }

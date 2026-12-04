@@ -18,6 +18,19 @@ export const reviewOutcomeSchema = z.enum([
 export type ReviewOutcomeData = z.infer<typeof reviewOutcomeSchema>
 
 /**
+ * How the word was tested: core's `Exercise` (#245). Every exercise rates the
+ * same progress; the log keeps which one, in case directions split (#137).
+ */
+export const exerciseSchema = z.enum([
+  "meaning-typed",
+  "listening-flip",
+  "term-typed",
+  "picture-flip",
+])
+
+export type ExerciseData = z.infer<typeof exerciseSchema>
+
+/**
  * One finished review: what happened, never the result. The server schedules
  * with core's `applyOutcome`, so a client can't send a made-up due date.
  */
@@ -26,6 +39,8 @@ export const reviewSubmissionSchema = z.object({
   reviewId: z.uuid(),
   cardId: idSchema,
   outcome: reviewOutcomeSchema,
+  /** A client from before #245 sends none: it only had the typing card. */
+  exercise: exerciseSchema.default("meaning-typed"),
   /** When the learner settled the outcome, UTC ISO 8601. */
   reviewedAt: z.iso.datetime(),
   /**

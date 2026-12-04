@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import {
   courseFileSchema,
@@ -31,8 +31,23 @@ function read(name: string): CourseFile {
   )
 }
 
+/** Where the web app serves meaning pictures from (#248). */
+const meaningPictures = join(apiRoot, "../web/public/meaning-pictures")
+
+/**
+ * Nouns with a picture of their meaning (#248). Most of a starter course's nouns have a clear one;
+ * words like "week" or "name" don't, and get no picture card.
+ */
+const MIN_PICTURED_NOUNS = 0.5
+
 /** A beginner's first words should be things and actions, not grammar. */
 const MIN_NOUNS_AND_VERBS = 0.75
+
+/**
+ * Words at the start of each course that must have a starter story (#242). A
+ * tester meets 10 new words a day, so this many cover their first week.
+ */
+const WORDS_WITH_STORIES = 70
 
 it("has at least two launch courses", () => {
   expect(files.length).toBeGreaterThanOrEqual(2)
@@ -101,14 +116,68 @@ describe.each(files)("%s", (name) => {
     expect(wrong.map((card) => card.term)).toEqual([])
   })
 
-  it("starts with starter stories, so the first words have one", () => {
-    expect(cards.slice(0, 10).every((card) => card.mnemonics?.length)).toBe(
-      true
+  it("gives each starter story a keyword that sounds like the word", () => {
+    const wrong = cards.filter((card) =>
+      (card.mnemonics ?? []).some(
+        (mnemonic) => !mnemonic.story.some((part) => part.kind === "keyword")
+      )
     )
+    expect(wrong.map((card) => card.term)).toEqual([])
+  })
+
+  it("gives most nouns a picture of their meaning, and only nouns (#248)", () => {
+    const nouns = cards.filter((card) => card.partOfSpeech === "noun")
+    const pictured = cards.filter((card) => card.meaningImage !== undefined)
+    expect(pictured.filter((card) => card.partOfSpeech !== "noun")).toEqual([])
+    expect(pictured.length / nouns.length).toBeGreaterThanOrEqual(
+      MIN_PICTURED_NOUNS
+    )
+  })
+
+  it("only points at meaning pictures the web app serves", () => {
+    const missing = cards
+      .flatMap((card) => card.meaningImage?.src ?? [])
+      .filter((src) => !existsSync(join(meaningPictures, basename(src))))
+    expect(missing).toEqual([])
+  })
+
+  it("names what each meaning picture shows, in the answer language", () => {
+    // The file is named for the meaning, so its description says it: "A loaf of bread".
+    const wrong = cards.filter((card) => {
+      const image = card.meaningImage
+      return (
+        image !== undefined &&
+        !image.alt.toLocaleLowerCase().includes(basename(image.src, ".svg"))
+      )
+    })
+    expect(wrong.map((card) => card.term)).toEqual([])
+  })
+
+  it("starts with starter stories, so a tester's first week has one on every word", () => {
+    const missing = cards
+      .slice(0, WORDS_WITH_STORIES)
+      .filter((card) => !card.mnemonics?.length)
+    expect(missing.map((card) => card.term)).toEqual([])
   })
 })
 
 describe("all launch courses together", () => {
+  it("use every meaning picture shipped, so none is served for nothing", () => {
+    const used = new Set(
+      files.flatMap((name) =>
+        read(name).cards.flatMap((card) =>
+          card.meaningImage === undefined
+            ? []
+            : [basename(card.meaningImage.src)]
+        )
+      )
+    )
+    const unused = readdirSync(meaningPictures).filter(
+      (file) => file.endsWith(".svg") && !used.has(file)
+    )
+    expect(unused).toEqual([])
+  })
+
   it("use ids no other course has, and import cleanly beside the seed", () => {
     const db = migratedDatabase()
     seed(db)

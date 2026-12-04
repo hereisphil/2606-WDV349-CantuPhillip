@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 import { evaluateAnswer } from "../answer/evaluate"
 import { applyOutcome } from "../srs/outcome"
 import { createProgress } from "../srs/progress"
-import { MAX_INFORMATIVE_MS, capElapsedMs, suggestOutcome } from "./timing"
+import {
+  MAX_INFORMATIVE_MS,
+  capElapsedMs,
+  suggestFlipOutcome,
+  suggestOutcome,
+} from "./timing"
 
 const start = new Date("2026-11-10T15:00:00.000Z")
 const newCard = createProgress("card_1", start)
@@ -94,5 +99,38 @@ describe("suggestOutcome", () => {
         suggestOutcome({ evaluation, elapsedMs: 500, progress: seenCard })
       ).toBeNull()
     }
+  })
+})
+
+describe("suggestFlipOutcome", () => {
+  const at = (
+    elapsedMs: number | null
+  ): ReturnType<typeof suggestFlipOutcome> =>
+    suggestFlipOutcome({ answer: "gato", elapsedMs })
+
+  it("leaves the dock's default on a quick or ordinary flip", () => {
+    expect(at(1_000)).toBeNull()
+    expect(at(6_399)).toBeNull()
+  })
+
+  it("moves the default to tough on a slow flip, and to missed on a very slow one", () => {
+    expect(at(6_400)).toBe("tough")
+    expect(at(12_799)).toBe("tough")
+    expect(at(12_800)).toBe("missed")
+  })
+
+  it("allows more time for a longer answer", () => {
+    // 13 characters: slow from 2 × 5900 = 11800 ms.
+    expect(
+      suggestFlipOutcome({ answer: "la biblioteca", elapsedMs: 11_799 })
+    ).toBeNull()
+    expect(
+      suggestFlipOutcome({ answer: "la biblioteca", elapsedMs: 11_800 })
+    ).toBe("tough")
+  })
+
+  it("gives no nudge when the time can't be trusted", () => {
+    expect(at(null)).toBeNull()
+    expect(at(MAX_INFORMATIVE_MS)).toBeNull()
   })
 })

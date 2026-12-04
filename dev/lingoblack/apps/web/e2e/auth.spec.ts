@@ -446,6 +446,7 @@ test.describe("pages that need a learner", () => {
   for (const path of [
     "/dashboard",
     "/settings",
+    "/profile",
     "/study/spanish-core-1000?mode=learn",
   ]) {
     test(`${path} sends a visitor to sign in, then back`, async ({ page }) => {

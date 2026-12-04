@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { createProgress } from "../srs/progress"
+import type { Exercise } from "./exercise"
 import {
+  LEARN_BATCH_SIZE,
+  sessionCounts,
   sessionReducer,
+  startLearnSession,
   startSession,
   type SessionCard,
   type SessionEvent,
@@ -12,8 +16,19 @@ type TestCard = SessionCard & { readonly prompt: string }
 
 const now = new Date("2026-11-10T15:00:00.000Z")
 
-function card(id: string, prompt: string, answer: string): TestCard {
-  return { progress: createProgress(id, now), answers: [answer], prompt }
+function card(
+  id: string,
+  prompt: string,
+  answer: string,
+  exercise: Exercise = "meaning-typed"
+): TestCard {
+  return {
+    progress: createProgress(id, now),
+    exercise,
+    term: prompt,
+    answers: [answer],
+    prompt,
+  }
 }
 
 const cat = card("card_cat", "cat", "gato")
@@ -28,6 +43,10 @@ const submit = (
   elapsedMs,
 })
 const reveal: SessionEvent = { type: "REVEAL", elapsedMs: 2_000 }
+const flip = (elapsedMs: number | null = 4_000): SessionEvent => ({
+  type: "FLIP",
+  elapsedMs,
+})
 const know = (elapsedMs: number | null = 1_500): SessionEvent => ({
   type: "KNOW",
   elapsedMs,
@@ -37,6 +56,7 @@ const resolve = (
   outcome: "missed" | "tough" | "got_it" | "easy"
 ): SessionEvent => ({ type: "RESOLVE", outcome, now })
 const restart: SessionEvent = { type: "RESTART" }
+const next: SessionEvent = { type: "NEXT" }
 
 function run(
   state: SessionState<TestCard>,
@@ -62,6 +82,7 @@ describe("startSession", () => {
       queue: [cat, dog],
       finished: [],
       reviews: [],
+      upcoming: [],
     })
   })
 
@@ -81,6 +102,7 @@ describe("prompt", () => {
       queue: [cat, dog],
       finished: [],
       reviews: [],
+      upcoming: [],
       answer: "gaot",
       evaluation: {
         verdict: "near",
@@ -106,6 +128,7 @@ describe("prompt", () => {
       queue: [cat, dog],
       finished: [],
       reviews: [],
+      upcoming: [],
       answer: null,
       evaluation: null,
       elapsedMs: 2_000,
@@ -165,10 +188,116 @@ describe("prompt", () => {
   })
 
   it.each([
+    ["FLIP", flip()],
+    ["NEXT", next],
     ["RESOLVE", resolve("got_it")],
     ["RESTART", restart],
-  ])("ignores %s", (_, event) => {
+  ])("ignores %s on a typed card", (_, event) => {
     expect(sessionReducer(prompt, event)).toBe(prompt)
+  })
+})
+
+describe("exercises", () => {
+  const listening = card("card_cat", "gato", "cat", "listening-flip")
+  const picture = card("card_dog", "perro", "dog", "picture-flip")
+  const production = card("card_house", "casa", "house", "term-typed")
+  const flipping = startSession([listening, picture])
+
+  it("SUBMIT on a term-typed card checks the word, not its meaning", () => {
+    const typed = startSession([production])
+    expect(run(typed, submit("csa"))).toMatchObject({
+      status: "answered",
+      evaluation: { verdict: "near", matched: "casa" },
+    })
+    expect(run(typed, submit("house"))).toMatchObject({
+      evaluation: { verdict: "wrong" },
+    })
+  })
+
+  it("SUBMIT on a term-typed card takes another word with the meaning as near (#247)", () => {
+    const ser = {
+      ...card("card_ser", "ser", "to be", "term-typed"),
+      sameMeaning: ["estar"],
+    }
+    expect(run(startSession([ser]), submit("estar"))).toMatchObject({
+      status: "answered",
+      evaluation: { verdict: "near", reason: "other-word", matched: "estar" },
+    })
+    // Asked the meaning, estar is just a wrong answer.
+    const recognition = { ...ser, exercise: "meaning-typed" as const }
+    expect(run(startSession([recognition]), submit("estar"))).toMatchObject({
+      evaluation: { verdict: "wrong" },
+    })
+  })
+
+  it("FLIP shows a flip card's answer with nothing to evaluate", () => {
+    expect(run(flipping, flip(4_000))).toEqual({
+      status: "answered",
+      queue: [listening, picture],
+      finished: [],
+      reviews: [],
+      upcoming: [],
+      answer: null,
+      evaluation: null,
+      elapsedMs: 4_000,
+    })
+  })
+
+  it("FLIP caps the response time and drops a broken one", () => {
+    expect(run(flipping, flip(5 * 60 * 1000))).toMatchObject({
+      elapsedMs: 30_000,
+    })
+    expect(run(flipping, flip(Number.NaN))).toMatchObject({ elapsedMs: null })
+  })
+
+  it("a flipped card takes any outcome the learner picks", () => {
+    for (const outcome of ["missed", "tough", "got_it", "easy"] as const) {
+      expect(run(flipping, flip(), resolve(outcome)).status).toBe("prompt")
+    }
+  })
+
+  it("a missed flip card comes back as the same exercise", () => {
+    const afterMiss = run(flipping, flip(), resolve("missed"))
+    if (afterMiss.status !== "prompt") throw new Error("expected prompt")
+    expect(afterMiss.queue.map((c) => c.exercise)).toEqual([
+      "picture-flip",
+      "listening-flip",
+    ])
+  })
+
+  it("a session can mix exercises", () => {
+    const mixed = startSession([cat, listening, production])
+    const end = run(
+      mixed,
+      submit("gato"),
+      resolve("got_it"),
+      flip(),
+      resolve("tough"),
+      submit("casa"),
+      resolve("easy")
+    )
+    expect(end.status).toBe("complete")
+    if (end.status !== "complete") return
+    expect(end.reviews.map((r) => r.outcome)).toEqual([
+      "got_it",
+      "tough",
+      "easy",
+    ])
+  })
+
+  it.each([
+    ["SUBMIT", submit("cat")],
+    ["REVEAL", reveal],
+    ["NEXT", next],
+    ["RESOLVE", resolve("got_it")],
+    ["RESTART", restart],
+  ])("ignores %s on a flip card", (_, event) => {
+    expect(sessionReducer(flipping, event)).toBe(flipping)
+  })
+
+  it("ignores FLIP once a flip card is answered", () => {
+    const flipped = run(flipping, flip())
+    expect(sessionReducer(flipped, flip())).toBe(flipped)
   })
 })
 
@@ -251,7 +380,9 @@ describe("answered", () => {
   it.each([
     ["SUBMIT", submit("gato")],
     ["REVEAL", reveal],
+    ["FLIP", flip()],
     ["KNOW", know()],
+    ["NEXT", next],
     ["RESTART", restart],
   ])("ignores %s", (_, event) => {
     expect(sessionReducer(answered, event)).toBe(answered)
@@ -269,10 +400,190 @@ describe("complete", () => {
   it.each([
     ["SUBMIT", submit("gato")],
     ["REVEAL", reveal],
+    ["FLIP", flip()],
     ["KNOW", know()],
+    ["NEXT", next],
     ["RESOLVE", resolve("got_it")],
   ])("ignores %s", (_, event) => {
     expect(sessionReducer(complete, event)).toBe(complete)
+  })
+})
+
+const words = ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete"].map(
+  (word, i) => card(`card_${word}`, word, String(i + 1))
+)
+/** Fisher–Yates keeps the order when every pick is the last item. */
+const keep = (): number => 0.999
+/** Picks the first item every time: a visible, repeatable shuffle. */
+const rotate = (): number => 0
+const learn = startLearnSession(words, { random: keep, batchSize: 3 })
+
+function prompts(state: SessionState<TestCard>): string[] {
+  return state.status === "complete" ? [] : state.queue.map((c) => c.prompt)
+}
+
+describe("startLearnSession", () => {
+  it("meets the first batch, in course order", () => {
+    expect(learn).toMatchObject({ status: "meet", batchSize: 3 })
+    expect(prompts(learn)).toEqual(["uno", "dos", "tres"])
+  })
+
+  it("batches LEARN_BATCH_SIZE words by default", () => {
+    expect(LEARN_BATCH_SIZE).toBe(5)
+    const first = startLearnSession(words, { random: keep })
+    expect(first).toMatchObject({ status: "meet", batchSize: 5 })
+    expect(sessionCounts(first)).toEqual({ settled: 0, total: 7 })
+  })
+
+  it("shuffles each practice round with the randomness it is given", () => {
+    const shuffledRound = run(
+      startLearnSession(words, { random: rotate, batchSize: 3 }),
+      next,
+      next,
+      next
+    )
+    expect(shuffledRound.status).toBe("prompt")
+    expect(prompts(shuffledRound)).not.toEqual(["uno", "dos", "tres"])
+    expect([...prompts(shuffledRound)].sort()).toEqual(["dos", "tres", "uno"])
+  })
+
+  it("is complete straight away with no cards", () => {
+    expect(startLearnSession([], { random: keep })).toEqual({
+      status: "complete",
+      finished: [],
+      reviews: [],
+    })
+  })
+})
+
+describe("meet", () => {
+  it("NEXT shows the next word in the batch and saves nothing", () => {
+    const second = run(learn, next)
+    expect(second).toMatchObject({ status: "meet", batchSize: 3, reviews: [] })
+    expect(prompts(second)).toEqual(["dos", "tres"])
+  })
+
+  it("NEXT on the batch's last word starts practicing it", () => {
+    const practice = run(learn, next, next, next)
+    expect(practice).toMatchObject({ status: "prompt", reviews: [] })
+    expect(prompts(practice)).toEqual(["uno", "dos", "tres"])
+    // Meeting didn't touch progress: the first practice is the first review.
+    if (practice.status !== "prompt") return
+    expect(practice.queue[0].progress.state).toBe("new")
+  })
+
+  it("practice only tests words met in this session", () => {
+    const practice = run(learn, next, next, next)
+    expect(sessionCounts(practice)).toEqual({ settled: 0, total: 7 })
+    if (practice.status === "complete") return
+    for (const c of practice.queue) {
+      expect(["uno", "dos", "tres"]).toContain(c.prompt)
+    }
+  })
+
+  it("the next batch starts once every word in the round is settled", () => {
+    const practice = run(learn, next, next, next)
+    const afterMiss = run(practice, submit("nope"), resolve("missed"))
+    // A missed word comes back later in the round, not in the next batch.
+    expect(prompts(afterMiss)).toEqual(["dos", "tres", "uno"])
+
+    const nextBatch = run(
+      afterMiss,
+      submit("2"),
+      resolve("got_it"),
+      submit("3"),
+      resolve("got_it"),
+      submit("1"),
+      resolve("got_it")
+    )
+    expect(nextBatch).toMatchObject({ status: "meet", batchSize: 3 })
+    expect(prompts(nextBatch)).toEqual(["cuatro", "cinco", "seis"])
+    expect(sessionCounts(nextBatch)).toEqual({ settled: 3, total: 7 })
+  })
+
+  it("a last batch of one word is met, then practiced, then the session completes", () => {
+    const lastBatch = run(
+      learn,
+      next,
+      next,
+      next,
+      ...["1", "2", "3"].flatMap((a) => [submit(a), resolve("got_it")]),
+      next,
+      next,
+      next,
+      ...["4", "5", "6"].flatMap((a) => [submit(a), resolve("got_it")])
+    )
+    expect(lastBatch).toMatchObject({ status: "meet", batchSize: 1 })
+    expect(prompts(lastBatch)).toEqual(["siete"])
+    const end = run(lastBatch, next, submit("7"), resolve("easy"))
+    expect(end.status).toBe("complete")
+    if (end.status !== "complete") return
+    expect(end.finished).toHaveLength(7)
+    expect(end.reviews.map((r) => r.outcome)).not.toContain("known")
+  })
+
+  it("KNOW settles the word as known and drops it from the practice", () => {
+    const known = run(learn, know())
+    expect(known).toMatchObject({ status: "meet", batchSize: 3 })
+    expect(prompts(known)).toEqual(["dos", "tres"])
+    expect(sessionCounts(known)).toEqual({ settled: 1, total: 7 })
+    if (known.status !== "meet") return
+    expect(known.finished.map((c) => c.prompt)).toEqual(["uno"])
+    expect(known.reviews).toEqual([
+      expect.objectContaining({ cardId: "card_uno", outcome: "known" }),
+    ])
+
+    const practice = run(known, next, next)
+    expect(practice.status).toBe("prompt")
+    expect(prompts(practice)).toEqual(["dos", "tres"])
+  })
+
+  it("KNOW on every word in a batch skips its practice", () => {
+    const skipped = run(learn, know(), know(), know())
+    expect(skipped).toMatchObject({ status: "meet", batchSize: 3 })
+    expect(prompts(skipped)).toEqual(["cuatro", "cinco", "seis"])
+  })
+
+  it("KNOW on the last word of the last batch completes the session", () => {
+    const solo = startLearnSession([cat], { random: keep })
+    const end = run(solo, know())
+    expect(end).toMatchObject({ status: "complete" })
+  })
+
+  it("ignores KNOW on a word that isn't new", () => {
+    const reviewed = run(prompt, submit("gato"), resolve("got_it"))
+    if (reviewed.status !== "prompt") throw new Error("expected prompt")
+    const meetingOld = startLearnSession(reviewed.finished, { random: keep })
+    expect(meetingOld.status).toBe("meet")
+    expect(sessionReducer(meetingOld, know())).toBe(meetingOld)
+  })
+
+  it.each([
+    ["SUBMIT", submit("1")],
+    ["REVEAL", reveal],
+    ["FLIP", flip()],
+    ["RESOLVE", resolve("got_it")],
+    ["RESTART", restart],
+  ])("ignores %s", (_, event) => {
+    expect(sessionReducer(learn, event)).toBe(learn)
+  })
+})
+
+describe("sessionCounts", () => {
+  it("counts a review session's cards", () => {
+    expect(sessionCounts(prompt)).toEqual({ settled: 0, total: 2 })
+    expect(
+      sessionCounts(run(prompt, submit("gato"), resolve("got_it")))
+    ).toEqual({
+      settled: 1,
+      total: 2,
+    })
+    expect(sessionCounts(complete)).toEqual({ settled: 2, total: 2 })
+  })
+
+  it("counts a requeued word once", () => {
+    const afterMiss = run(prompt, submit("nope"), resolve("missed"))
+    expect(sessionCounts(afterMiss)).toEqual({ settled: 0, total: 2 })
   })
 })
 
@@ -281,4 +592,9 @@ it("never changes the state it is given", () => {
   const copy = structuredClone(frozen)
   run(frozen, submit("gato"), resolve("got_it"))
   expect(frozen).toEqual(copy)
+
+  const meeting = Object.freeze(learn)
+  const meetingCopy = structuredClone(meeting)
+  run(meeting, know(), next, next, submit("2"), resolve("got_it"))
+  expect(meeting).toEqual(meetingCopy)
 })

@@ -187,6 +187,10 @@
         "text": "Quiero agua fría.",
         "translation": "I want cold water."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/water.svg",
+        "alt": "A drop of water"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-agua-1",
@@ -305,6 +309,10 @@
         "text": "Mi casa es pequeña.",
         "translation": "My house is small."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/house.svg",
+        "alt": "A house"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-casa-1",
@@ -421,7 +429,35 @@
       "example": {
         "text": "Sí, quiero ir.",
         "translation": "Yes, I want to go."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-si-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Do you "
+            },
+            {
+              "kind": "keyword",
+              "text": "see"
+            },
+            {
+              "kind": "plain",
+              "text": " it now? You nod: "
+            },
+            {
+              "kind": "term",
+              "text": "sí"
+            },
+            {
+              "kind": "plain",
+              "text": ", yes."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-no",
@@ -432,7 +468,35 @@
       "example": {
         "text": "No, gracias.",
         "translation": "No, thank you."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-no-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A toddler shakes their head and shouts "
+            },
+            {
+              "kind": "keyword",
+              "text": "no"
+            },
+            {
+              "kind": "plain",
+              "text": ", the same in both languages: "
+            },
+            {
+              "kind": "term",
+              "text": "no"
+            },
+            {
+              "kind": "plain",
+              "text": "."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-ser",
@@ -443,7 +507,35 @@
       "example": {
         "text": "Soy de México.",
         "translation": "I'm from Mexico."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-ser-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Once the queen knights you, you will always be a "
+            },
+            {
+              "kind": "keyword",
+              "text": "sir"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "ser"
+            },
+            {
+              "kind": "plain",
+              "text": ", to be."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-estar",
@@ -454,7 +546,35 @@
       "example": {
         "text": "Estoy en casa.",
         "translation": "I'm at home."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-estar-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Tonight you get to be "
+            },
+            {
+              "kind": "keyword",
+              "text": "a star"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "estar"
+            },
+            {
+              "kind": "plain",
+              "text": ", to be."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-ir",
@@ -465,7 +585,35 @@
       "example": {
         "text": "Voy al mercado.",
         "translation": "I'm going to the market."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-ir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Cup your "
+            },
+            {
+              "kind": "keyword",
+              "text": "ear"
+            },
+            {
+              "kind": "plain",
+              "text": ": the train is leaving, go! "
+            },
+            {
+              "kind": "term",
+              "text": "ir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to go."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-hablar",
@@ -476,7 +624,31 @@
       "example": {
         "text": "Hablo un poco de español.",
         "translation": "I speak a little Spanish."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-hablar-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "A blabber"
+            },
+            {
+              "kind": "plain",
+              "text": "mouth never stops talking: "
+            },
+            {
+              "kind": "term",
+              "text": "hablar"
+            },
+            {
+              "kind": "plain",
+              "text": ", to speak."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-cafe",
@@ -488,7 +660,39 @@
       "example": {
         "text": "El café está caliente.",
         "translation": "The coffee is hot."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/coffee.svg",
+        "alt": "A cup of coffee"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-cafe-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "café"
+            },
+            {
+              "kind": "plain",
+              "text": " is where you go for coffee: "
+            },
+            {
+              "kind": "term",
+              "text": "café"
+            },
+            {
+              "kind": "plain",
+              "text": ", coffee."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-pan",
@@ -500,7 +704,39 @@
       "example": {
         "text": "Compro pan cada mañana.",
         "translation": "I buy bread every morning."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bread.svg",
+        "alt": "A loaf of bread"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-pan-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You bake the bread in a "
+            },
+            {
+              "kind": "keyword",
+              "text": "pan"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "pan"
+            },
+            {
+              "kind": "plain",
+              "text": ", bread."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-leche",
@@ -512,7 +748,39 @@
       "example": {
         "text": "El gato bebe leche.",
         "translation": "The cat drinks milk."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/milk.svg",
+        "alt": "A glass of milk"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-leche-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The cow "
+            },
+            {
+              "kind": "keyword",
+              "text": "lets ya"
+            },
+            {
+              "kind": "plain",
+              "text": " milk her: "
+            },
+            {
+              "kind": "term",
+              "text": "leche"
+            },
+            {
+              "kind": "plain",
+              "text": ", milk."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-fruta",
@@ -524,7 +792,35 @@
       "example": {
         "text": "Como fruta todos los días.",
         "translation": "I eat fruit every day."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-fruta-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You lift the lid on a bowl of "
+            },
+            {
+              "kind": "keyword",
+              "text": "fruit, ah"
+            },
+            {
+              "kind": "plain",
+              "text": "! "
+            },
+            {
+              "kind": "term",
+              "text": "fruta"
+            },
+            {
+              "kind": "plain",
+              "text": ", fruit."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-manzana",
@@ -536,7 +832,47 @@
       "example": {
         "text": "La manzana es roja.",
         "translation": "The apple is red."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/apple.svg",
+        "alt": "An apple"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-manzana-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "man"
+            },
+            {
+              "kind": "plain",
+              "text": " in a "
+            },
+            {
+              "kind": "keyword",
+              "text": "sauna"
+            },
+            {
+              "kind": "plain",
+              "text": " munches an apple: "
+            },
+            {
+              "kind": "term",
+              "text": "manzana"
+            },
+            {
+              "kind": "plain",
+              "text": ", apple."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-arroz",
@@ -548,7 +884,39 @@
       "example": {
         "text": "Comemos arroz con pollo.",
         "translation": "We eat rice with chicken."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/rice.svg",
+        "alt": "A bowl of rice"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-arroz-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Cupid shoots "
+            },
+            {
+              "kind": "keyword",
+              "text": "arrows"
+            },
+            {
+              "kind": "plain",
+              "text": " into a sack of rice: "
+            },
+            {
+              "kind": "term",
+              "text": "arroz"
+            },
+            {
+              "kind": "plain",
+              "text": ", rice."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-pollo",
@@ -560,7 +928,47 @@
       "example": {
         "text": "El pollo está muy rico.",
         "translation": "The chicken is delicious."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/chicken.svg",
+        "alt": "A chicken leg"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-pollo-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A chicken climbs a "
+            },
+            {
+              "kind": "keyword",
+              "text": "pole"
+            },
+            {
+              "kind": "plain",
+              "text": ", "
+            },
+            {
+              "kind": "keyword",
+              "text": "yo"
+            },
+            {
+              "kind": "plain",
+              "text": "! "
+            },
+            {
+              "kind": "term",
+              "text": "pollo"
+            },
+            {
+              "kind": "plain",
+              "text": ", chicken."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-carne",
@@ -572,7 +980,35 @@
       "example": {
         "text": "No como carne.",
         "translation": "I don't eat meat."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/meat.svg",
+        "alt": "A piece of meat"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-carne-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Carnivores"
+            },
+            {
+              "kind": "plain",
+              "text": " only eat meat: "
+            },
+            {
+              "kind": "term",
+              "text": "carne"
+            },
+            {
+              "kind": "plain",
+              "text": ", meat."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-pescado",
@@ -584,7 +1020,39 @@
       "example": {
         "text": "El pescado es fresco.",
         "translation": "The fish is fresh."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/fish.svg",
+        "alt": "A fish"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-pescado-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "pesky cod"
+            },
+            {
+              "kind": "plain",
+              "text": ", oh no, steals your bait: "
+            },
+            {
+              "kind": "term",
+              "text": "pescado"
+            },
+            {
+              "kind": "plain",
+              "text": ", fish."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-huevo",
@@ -596,7 +1064,39 @@
       "example": {
         "text": "Quiero dos huevos, por favor.",
         "translation": "I want two eggs, please."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/egg.svg",
+        "alt": "An egg"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-huevo-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The hen gives a little "
+            },
+            {
+              "kind": "keyword",
+              "text": "wave, oh"
+            },
+            {
+              "kind": "plain",
+              "text": "! and lays an egg: "
+            },
+            {
+              "kind": "term",
+              "text": "huevo"
+            },
+            {
+              "kind": "plain",
+              "text": ", egg."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-queso",
@@ -608,7 +1108,39 @@
       "example": {
         "text": "Me gusta el queso.",
         "translation": "I like cheese."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/cheese.svg",
+        "alt": "A piece of cheese"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-queso-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You order a whole "
+            },
+            {
+              "kind": "keyword",
+              "text": "case, oh"
+            },
+            {
+              "kind": "plain",
+              "text": " my, of cheese: "
+            },
+            {
+              "kind": "term",
+              "text": "queso"
+            },
+            {
+              "kind": "plain",
+              "text": ", cheese."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-sopa",
@@ -620,7 +1152,39 @@
       "example": {
         "text": "La sopa está caliente.",
         "translation": "The soup is hot."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/soup.svg",
+        "alt": "A pot of soup"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-sopa-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Someone dropped the "
+            },
+            {
+              "kind": "keyword",
+              "text": "soap"
+            },
+            {
+              "kind": "plain",
+              "text": " in the soup! "
+            },
+            {
+              "kind": "term",
+              "text": "sopa"
+            },
+            {
+              "kind": "plain",
+              "text": ", soup."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-desayuno",
@@ -632,7 +1196,35 @@
       "example": {
         "text": "El desayuno está listo.",
         "translation": "Breakfast is ready."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-desayuno-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Breakfast is the most important meal, "
+            },
+            {
+              "kind": "keyword",
+              "text": "they say, you know"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "desayuno"
+            },
+            {
+              "kind": "plain",
+              "text": ", breakfast."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-cena",
@@ -644,7 +1236,35 @@
       "example": {
         "text": "La cena es a las ocho.",
         "translation": "Dinner is at eight."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-cena-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "After a big dinner you "
+            },
+            {
+              "kind": "keyword",
+              "text": "say, nah"
+            },
+            {
+              "kind": "plain",
+              "text": " to dessert: "
+            },
+            {
+              "kind": "term",
+              "text": "cena"
+            },
+            {
+              "kind": "plain",
+              "text": ", dinner."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-cocinar",
@@ -655,7 +1275,35 @@
       "example": {
         "text": "Me gusta cocinar los domingos.",
         "translation": "I like to cook on Sundays."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-cocinar-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You cook something "
+            },
+            {
+              "kind": "keyword",
+              "text": "cozy near"
+            },
+            {
+              "kind": "plain",
+              "text": " the fire: "
+            },
+            {
+              "kind": "term",
+              "text": "cocinar"
+            },
+            {
+              "kind": "plain",
+              "text": ", to cook."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-familia",
@@ -667,7 +1315,39 @@
       "example": {
         "text": "Mi familia es grande.",
         "translation": "My family is big."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/family.svg",
+        "alt": "A family"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-familia-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The most "
+            },
+            {
+              "kind": "keyword",
+              "text": "familiar"
+            },
+            {
+              "kind": "plain",
+              "text": " faces sit at your table: "
+            },
+            {
+              "kind": "term",
+              "text": "familia"
+            },
+            {
+              "kind": "plain",
+              "text": ", family."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-madre",
@@ -679,7 +1359,43 @@
       "example": {
         "text": "Mi madre cocina muy bien.",
         "translation": "My mother cooks very well."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-madre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your mother gets "
+            },
+            {
+              "kind": "keyword",
+              "text": "mad"
+            },
+            {
+              "kind": "plain",
+              "text": " at "
+            },
+            {
+              "kind": "keyword",
+              "text": "Ray"
+            },
+            {
+              "kind": "plain",
+              "text": " for tracking in mud: "
+            },
+            {
+              "kind": "term",
+              "text": "madre"
+            },
+            {
+              "kind": "plain",
+              "text": ", mother."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-padre",
@@ -691,7 +1407,35 @@
       "example": {
         "text": "Mi padre trabaja en un banco.",
         "translation": "My father works at a bank."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-padre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A priest, the "
+            },
+            {
+              "kind": "keyword",
+              "text": "padre"
+            },
+            {
+              "kind": "plain",
+              "text": ", is called Father: "
+            },
+            {
+              "kind": "term",
+              "text": "padre"
+            },
+            {
+              "kind": "plain",
+              "text": ", father."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-hijo",
@@ -703,7 +1447,35 @@
       "example": {
         "text": "Su hijo tiene cinco años.",
         "translation": "Her son is five years old."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-hijo-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your son gallops off on a pony shouting "
+            },
+            {
+              "kind": "keyword",
+              "text": "yee-ho"
+            },
+            {
+              "kind": "plain",
+              "text": "! "
+            },
+            {
+              "kind": "term",
+              "text": "hijo"
+            },
+            {
+              "kind": "plain",
+              "text": ", son."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-hija",
@@ -715,7 +1487,35 @@
       "example": {
         "text": "Mi hija estudia en la universidad.",
         "translation": "My daughter studies at the university."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-hija-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your daughter gallops right behind him shouting "
+            },
+            {
+              "kind": "keyword",
+              "text": "yee-ha"
+            },
+            {
+              "kind": "plain",
+              "text": "! "
+            },
+            {
+              "kind": "term",
+              "text": "hija"
+            },
+            {
+              "kind": "plain",
+              "text": ", daughter."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-hermano",
@@ -727,7 +1527,35 @@
       "example": {
         "text": "Mi hermano juega al fútbol.",
         "translation": "My brother plays soccer."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-hermano-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your brother joins the air force: an "
+            },
+            {
+              "kind": "keyword",
+              "text": "airman"
+            },
+            {
+              "kind": "plain",
+              "text": ", oh! "
+            },
+            {
+              "kind": "term",
+              "text": "hermano"
+            },
+            {
+              "kind": "plain",
+              "text": ", brother."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-hermana",
@@ -739,7 +1567,35 @@
       "example": {
         "text": "Mi hermana tiene un perro.",
         "translation": "My sister has a dog."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-hermana-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your sister flies too: an "
+            },
+            {
+              "kind": "keyword",
+              "text": "airman"
+            },
+            {
+              "kind": "plain",
+              "text": ", ah, airwoman! "
+            },
+            {
+              "kind": "term",
+              "text": "hermana"
+            },
+            {
+              "kind": "plain",
+              "text": ", sister."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-amigo",
@@ -751,7 +1607,35 @@
       "example": {
         "text": "Mi amigo vive en Lima.",
         "translation": "My friend lives in Lima."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-amigo-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your friend begs, "
+            },
+            {
+              "kind": "keyword",
+              "text": "Ah, me go"
+            },
+            {
+              "kind": "plain",
+              "text": " too! "
+            },
+            {
+              "kind": "term",
+              "text": "amigo"
+            },
+            {
+              "kind": "plain",
+              "text": ", friend."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-amiga",
@@ -763,7 +1647,35 @@
       "example": {
         "text": "Mi amiga habla francés.",
         "translation": "My friend speaks French."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-amiga-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "She's "
+            },
+            {
+              "kind": "keyword",
+              "text": "a mega"
+            },
+            {
+              "kind": "plain",
+              "text": " good friend: "
+            },
+            {
+              "kind": "term",
+              "text": "amiga"
+            },
+            {
+              "kind": "plain",
+              "text": ", friend."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-nino",
@@ -775,7 +1687,47 @@
       "example": {
         "text": "El niño juega en el parque.",
         "translation": "The boy plays in the park."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/child.svg",
+        "alt": "A child"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-nino-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The child scrapes his "
+            },
+            {
+              "kind": "keyword",
+              "text": "knee"
+            },
+            {
+              "kind": "plain",
+              "text": ". "
+            },
+            {
+              "kind": "keyword",
+              "text": "No"
+            },
+            {
+              "kind": "plain",
+              "text": "! he cries: "
+            },
+            {
+              "kind": "term",
+              "text": "niño"
+            },
+            {
+              "kind": "plain",
+              "text": ", child."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-nombre",
@@ -787,7 +1739,35 @@
       "example": {
         "text": "¿Cuál es tu nombre?",
         "translation": "What is your name?"
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-nombre-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "At the deli they call your "
+            },
+            {
+              "kind": "keyword",
+              "text": "number"
+            },
+            {
+              "kind": "plain",
+              "text": ", not your name: "
+            },
+            {
+              "kind": "term",
+              "text": "nombre"
+            },
+            {
+              "kind": "plain",
+              "text": ", name."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-perro",
@@ -799,7 +1779,39 @@
       "example": {
         "text": "El perro duerme en el sofá.",
         "translation": "The dog sleeps on the sofa."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/dog.svg",
+        "alt": "A dog"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-perro-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your dog chews up a "
+            },
+            {
+              "kind": "keyword",
+              "text": "pair o'"
+            },
+            {
+              "kind": "plain",
+              "text": " shoes: "
+            },
+            {
+              "kind": "term",
+              "text": "perro"
+            },
+            {
+              "kind": "plain",
+              "text": ", dog."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-gato",
@@ -811,7 +1823,39 @@
       "example": {
         "text": "El gato está en la ventana.",
         "translation": "The cat is at the window."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/cat.svg",
+        "alt": "A cat"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-gato-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The cat has "
+            },
+            {
+              "kind": "keyword",
+              "text": "got to"
+            },
+            {
+              "kind": "plain",
+              "text": " sit on your keyboard: "
+            },
+            {
+              "kind": "term",
+              "text": "gato"
+            },
+            {
+              "kind": "plain",
+              "text": ", cat."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-vivir",
@@ -822,7 +1866,35 @@
       "example": {
         "text": "Vivo en una ciudad grande.",
         "translation": "I live in a big city."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-vivir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Live a "
+            },
+            {
+              "kind": "keyword",
+              "text": "vivid"
+            },
+            {
+              "kind": "plain",
+              "text": " life! "
+            },
+            {
+              "kind": "term",
+              "text": "vivir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to live."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-cocina",
@@ -834,7 +1906,35 @@
       "example": {
         "text": "Mi madre está en la cocina.",
         "translation": "My mother is in the kitchen."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-cocina-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Everyone crowds into the "
+            },
+            {
+              "kind": "keyword",
+              "text": "cozy"
+            },
+            {
+              "kind": "plain",
+              "text": " kitchen: "
+            },
+            {
+              "kind": "term",
+              "text": "cocina"
+            },
+            {
+              "kind": "plain",
+              "text": ", kitchen."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-bano",
@@ -846,7 +1946,39 @@
       "example": {
         "text": "¿Dónde está el baño?",
         "translation": "Where is the bathroom?"
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bathroom.svg",
+        "alt": "A bathroom sign"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-bano-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Someone is playing a "
+            },
+            {
+              "kind": "keyword",
+              "text": "banjo"
+            },
+            {
+              "kind": "plain",
+              "text": " in the bathroom: "
+            },
+            {
+              "kind": "term",
+              "text": "baño"
+            },
+            {
+              "kind": "plain",
+              "text": ", bathroom."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-mesa",
@@ -858,7 +1990,35 @@
       "example": {
         "text": "La comida está en la mesa.",
         "translation": "The food is on the table."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-mesa-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "mesa"
+            },
+            {
+              "kind": "plain",
+              "text": " is a mountain as flat as a table: "
+            },
+            {
+              "kind": "term",
+              "text": "mesa"
+            },
+            {
+              "kind": "plain",
+              "text": ", table."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-silla",
@@ -870,7 +2030,35 @@
       "example": {
         "text": "Hay una silla en la cocina.",
         "translation": "There is a chair in the kitchen."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/chair.svg",
+        "alt": "A chair"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-silla-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "See ya"
+            },
+            {
+              "kind": "plain",
+              "text": "! you say, and get up from your chair: "
+            },
+            {
+              "kind": "term",
+              "text": "silla"
+            },
+            {
+              "kind": "plain",
+              "text": ", chair."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-cama",
@@ -882,7 +2070,39 @@
       "example": {
         "text": "La cama es muy cómoda.",
         "translation": "The bed is very comfortable."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bed.svg",
+        "alt": "A bed"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-cama-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Good "
+            },
+            {
+              "kind": "keyword",
+              "text": "karma"
+            },
+            {
+              "kind": "plain",
+              "text": ": you made your bed, now you lie in it: "
+            },
+            {
+              "kind": "term",
+              "text": "cama"
+            },
+            {
+              "kind": "plain",
+              "text": ", bed."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-puerta",
@@ -894,7 +2114,39 @@
       "example": {
         "text": "Cierra la puerta, por favor.",
         "translation": "Close the door, please."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/door.svg",
+        "alt": "A door"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-puerta-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Every door in "
+            },
+            {
+              "kind": "keyword",
+              "text": "Puerto"
+            },
+            {
+              "kind": "plain",
+              "text": " Rico is painted a bright color: "
+            },
+            {
+              "kind": "term",
+              "text": "puerta"
+            },
+            {
+              "kind": "plain",
+              "text": ", door."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-ventana",
@@ -906,7 +2158,47 @@
       "example": {
         "text": "Abre la ventana.",
         "translation": "Open the window."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/window.svg",
+        "alt": "A window"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-ventana-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Open the "
+            },
+            {
+              "kind": "keyword",
+              "text": "vent"
+            },
+            {
+              "kind": "plain",
+              "text": ", "
+            },
+            {
+              "kind": "keyword",
+              "text": "Anna"
+            },
+            {
+              "kind": "plain",
+              "text": ", and the window too: "
+            },
+            {
+              "kind": "term",
+              "text": "ventana"
+            },
+            {
+              "kind": "plain",
+              "text": ", window."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-llave",
@@ -918,7 +2210,35 @@
       "example": {
         "text": "¿Dónde están mis llaves?",
         "translation": "Where are my keys?"
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/key.svg",
+        "alt": "A key"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-llave-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Ya've"
+            },
+            {
+              "kind": "plain",
+              "text": " got the key, right? You pat your pockets: "
+            },
+            {
+              "kind": "term",
+              "text": "llave"
+            },
+            {
+              "kind": "plain",
+              "text": ", key."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-dormir",
@@ -929,7 +2249,35 @@
       "example": {
         "text": "Quiero dormir ocho horas.",
         "translation": "I want to sleep eight hours."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-dormir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You sleep in a college "
+            },
+            {
+              "kind": "keyword",
+              "text": "dorm"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "dormir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to sleep."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-dia",
@@ -941,7 +2289,35 @@
       "example": {
         "text": "Hoy es un buen día.",
         "translation": "Today is a good day."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-dia-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "diary"
+            },
+            {
+              "kind": "plain",
+              "text": " has one page for every day: "
+            },
+            {
+              "kind": "term",
+              "text": "día"
+            },
+            {
+              "kind": "plain",
+              "text": ", day."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-noche",
@@ -953,7 +2329,35 @@
       "example": {
         "text": "Trabajo de noche.",
         "translation": "I work at night."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-noche-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Late at night the fridge has "
+            },
+            {
+              "kind": "keyword",
+              "text": "no cheese"
+            },
+            {
+              "kind": "plain",
+              "text": " left: "
+            },
+            {
+              "kind": "term",
+              "text": "noche"
+            },
+            {
+              "kind": "plain",
+              "text": ", night."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-manana",
@@ -965,7 +2369,35 @@
       "example": {
         "text": "Corro por la mañana.",
         "translation": "I run in the morning."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-manana-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Every morning a "
+            },
+            {
+              "kind": "keyword",
+              "text": "man yawns"
+            },
+            {
+              "kind": "plain",
+              "text": ", ah: "
+            },
+            {
+              "kind": "term",
+              "text": "mañana"
+            },
+            {
+              "kind": "plain",
+              "text": ", morning."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-semana",
@@ -977,7 +2409,35 @@
       "example": {
         "text": "Voy al gimnasio tres veces por semana.",
         "translation": "I go to the gym three times a week."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-semana-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Every week you call home: "
+            },
+            {
+              "kind": "keyword",
+              "text": "Say, Mama"
+            },
+            {
+              "kind": "plain",
+              "text": ", how are you? "
+            },
+            {
+              "kind": "term",
+              "text": "semana"
+            },
+            {
+              "kind": "plain",
+              "text": ", week."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-ano",
@@ -989,7 +2449,35 @@
       "example": {
         "text": "Tengo veinte años.",
         "translation": "I'm twenty years old."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-ano-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Every year you plant one "
+            },
+            {
+              "kind": "keyword",
+              "text": "onion"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "año"
+            },
+            {
+              "kind": "plain",
+              "text": ", year."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-hora",
@@ -1001,7 +2489,31 @@
       "example": {
         "text": "¿Qué hora es?",
         "translation": "What time is it?"
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-hora-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Horror"
+            },
+            {
+              "kind": "plain",
+              "text": "! Another hour in line: "
+            },
+            {
+              "kind": "term",
+              "text": "hora"
+            },
+            {
+              "kind": "plain",
+              "text": ", hour."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-hoy",
@@ -1012,7 +2524,31 @@
       "example": {
         "text": "Hoy hace calor.",
         "translation": "It's hot today."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-hoy-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "keyword",
+              "text": "Oy"
+            },
+            {
+              "kind": "plain",
+              "text": ", today of all days! "
+            },
+            {
+              "kind": "term",
+              "text": "hoy"
+            },
+            {
+              "kind": "plain",
+              "text": ", today."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-tiempo",
@@ -1024,7 +2560,35 @@
       "example": {
         "text": "No tengo tiempo.",
         "translation": "I don't have time."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-tiempo-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "The band keeps "
+            },
+            {
+              "kind": "keyword",
+              "text": "tempo"
+            },
+            {
+              "kind": "plain",
+              "text": ", keeping time: "
+            },
+            {
+              "kind": "term",
+              "text": "tiempo"
+            },
+            {
+              "kind": "plain",
+              "text": ", time."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-trabajar",
@@ -1035,7 +2599,35 @@
       "example": {
         "text": "Trabajo de lunes a viernes.",
         "translation": "I work Monday to Friday."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-trabajar-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Work is nothing but "
+            },
+            {
+              "kind": "keyword",
+              "text": "trouble, ha"
+            },
+            {
+              "kind": "plain",
+              "text": "! "
+            },
+            {
+              "kind": "term",
+              "text": "trabajar"
+            },
+            {
+              "kind": "plain",
+              "text": ", to work."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-trabajo",
@@ -1047,7 +2639,35 @@
       "example": {
         "text": "Mi trabajo está cerca.",
         "translation": "My job is nearby."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-trabajo-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Your new job is all "
+            },
+            {
+              "kind": "keyword",
+              "text": "trouble, ho"
+            },
+            {
+              "kind": "plain",
+              "text": " hum: "
+            },
+            {
+              "kind": "term",
+              "text": "trabajo"
+            },
+            {
+              "kind": "plain",
+              "text": ", job."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-escuela",
@@ -1059,7 +2679,39 @@
       "example": {
         "text": "Los niños van a la escuela.",
         "translation": "The children go to school."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/school.svg",
+        "alt": "A school"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-escuela-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Kids "
+            },
+            {
+              "kind": "keyword",
+              "text": "squeal"
+            },
+            {
+              "kind": "plain",
+              "text": " at recess: "
+            },
+            {
+              "kind": "term",
+              "text": "escuela"
+            },
+            {
+              "kind": "plain",
+              "text": ", school."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-aprender",
@@ -1070,7 +2722,35 @@
       "example": {
         "text": "Quiero aprender español.",
         "translation": "I want to learn Spanish."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-aprender-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "An "
+            },
+            {
+              "kind": "keyword",
+              "text": "apprentice"
+            },
+            {
+              "kind": "plain",
+              "text": " learns the trade: "
+            },
+            {
+              "kind": "term",
+              "text": "aprender"
+            },
+            {
+              "kind": "plain",
+              "text": ", to learn."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-entender",
@@ -1081,7 +2761,35 @@
       "example": {
         "text": "No entiendo la pregunta.",
         "translation": "I don't understand the question."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-entender-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "Explain it "
+            },
+            {
+              "kind": "keyword",
+              "text": "in tender"
+            },
+            {
+              "kind": "plain",
+              "text": " words and they understand: "
+            },
+            {
+              "kind": "term",
+              "text": "entender"
+            },
+            {
+              "kind": "plain",
+              "text": ", to understand."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-leer",
@@ -1092,7 +2800,35 @@
       "example": {
         "text": "Leo un libro cada mes.",
         "translation": "I read a book every month."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-leer-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You read the story "
+            },
+            {
+              "kind": "keyword",
+              "text": "layer"
+            },
+            {
+              "kind": "plain",
+              "text": " by layer: "
+            },
+            {
+              "kind": "term",
+              "text": "leer"
+            },
+            {
+              "kind": "plain",
+              "text": ", to read."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-libro",
@@ -1104,7 +2840,39 @@
       "example": {
         "text": "El libro está en la mesa.",
         "translation": "The book is on the table."
-      }
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/book.svg",
+        "alt": "A book"
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-libro-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "You borrow a book from the "
+            },
+            {
+              "kind": "keyword",
+              "text": "library"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "libro"
+            },
+            {
+              "kind": "plain",
+              "text": ", book."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-escribir",
@@ -1115,7 +2883,43 @@
       "example": {
         "text": "Escribo una carta a mi abuela.",
         "translation": "I'm writing a letter to my grandmother."
-      }
+      },
+      "mnemonics": [
+        {
+          "mnemonicId": "mn-es-starter-escribir-1",
+          "contentLocale": "en",
+          "story": [
+            {
+              "kind": "plain",
+              "text": "A "
+            },
+            {
+              "kind": "keyword",
+              "text": "scribe"
+            },
+            {
+              "kind": "plain",
+              "text": " writes all day, then has a "
+            },
+            {
+              "kind": "keyword",
+              "text": "beer"
+            },
+            {
+              "kind": "plain",
+              "text": ": "
+            },
+            {
+              "kind": "term",
+              "text": "escribir"
+            },
+            {
+              "kind": "plain",
+              "text": ", to write."
+            }
+          ]
+        }
+      ]
     },
     {
       "cardId": "es-starter-saber",
@@ -1160,6 +2964,10 @@
       "example": {
         "text": "La ciudad es muy bonita.",
         "translation": "The city is very pretty."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/city.svg",
+        "alt": "A city"
       }
     },
     {
@@ -1184,6 +2992,10 @@
       "example": {
         "text": "La tienda abre a las nueve.",
         "translation": "The store opens at nine."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/store.svg",
+        "alt": "A store"
       }
     },
     {
@@ -1230,6 +3042,10 @@
       "example": {
         "text": "No tengo dinero.",
         "translation": "I don't have any money."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/money.svg",
+        "alt": "Money"
       }
     },
     {
@@ -1276,6 +3092,10 @@
       "example": {
         "text": "El banco abre a las nueve.",
         "translation": "The bank opens at nine."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bank.svg",
+        "alt": "A bank"
       }
     },
     {
@@ -1300,6 +3120,10 @@
       "example": {
         "text": "Mi carro es azul.",
         "translation": "My car is blue."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/car.svg",
+        "alt": "A car"
       }
     },
     {
@@ -1312,6 +3136,10 @@
       "example": {
         "text": "Tomo el autobús a las siete.",
         "translation": "I take the bus at seven."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bus.svg",
+        "alt": "A bus"
       }
     },
     {
@@ -1324,6 +3152,10 @@
       "example": {
         "text": "El tren llega a las diez.",
         "translation": "The train arrives at ten."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/train.svg",
+        "alt": "A train"
       }
     },
     {
@@ -1370,6 +3202,10 @@
       "example": {
         "text": "El hotel está cerca del mar.",
         "translation": "The hotel is near the sea."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hotel.svg",
+        "alt": "A hotel"
       }
     },
     {
@@ -1382,6 +3218,10 @@
       "example": {
         "text": "Vamos a la playa.",
         "translation": "Let's go to the beach."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/beach.svg",
+        "alt": "A beach"
       }
     },
     {
@@ -1394,6 +3234,10 @@
       "example": {
         "text": "El mar está tranquilo.",
         "translation": "The sea is calm."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/sea.svg",
+        "alt": "The sea"
       }
     },
     {
@@ -1406,6 +3250,10 @@
       "example": {
         "text": "Hace mucho sol.",
         "translation": "It's very sunny."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/sun.svg",
+        "alt": "The sun"
       }
     },
     {
@@ -1441,6 +3289,10 @@
       "example": {
         "text": "Estos zapatos son cómodos.",
         "translation": "These shoes are comfortable."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/shoe.svg",
+        "alt": "A shoe"
       }
     },
     {
@@ -1453,6 +3305,10 @@
       "example": {
         "text": "La camisa es blanca.",
         "translation": "The shirt is white."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/shirt.svg",
+        "alt": "A shirt"
       }
     },
     {
@@ -1477,6 +3333,10 @@
       "example": {
         "text": "Lávate las manos.",
         "translation": "Wash your hands."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hand.svg",
+        "alt": "A hand"
       }
     },
     {
@@ -1489,6 +3349,10 @@
       "example": {
         "text": "Tiene los ojos verdes.",
         "translation": "She has green eyes."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/eye.svg",
+        "alt": "An eye"
       }
     },
     {
@@ -1501,6 +3365,10 @@
       "example": {
         "text": "Necesito ver al médico.",
         "translation": "I need to see the doctor."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/doctor.svg",
+        "alt": "A doctor"
       }
     },
     {
@@ -1513,6 +3381,10 @@
       "example": {
         "text": "El hospital está abierto.",
         "translation": "The hospital is open."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hospital.svg",
+        "alt": "A hospital"
       }
     },
     {
@@ -1569,6 +3441,10 @@
       "example": {
         "text": "Mi teléfono no funciona.",
         "translation": "My phone doesn't work."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/phone.svg",
+        "alt": "A phone"
       }
     },
     {
@@ -1658,6 +3534,10 @@
       "example": {
         "text": "Escucho música en el autobús.",
         "translation": "I listen to music on the bus."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/music.svg",
+        "alt": "Music"
       }
     },
     {
@@ -1670,6 +3550,10 @@
       "example": {
         "text": "La película empieza a las ocho.",
         "translation": "The movie starts at eight."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/movie.svg",
+        "alt": "A movie"
       }
     },
     {
@@ -1682,6 +3566,10 @@
       "example": {
         "text": "Hay una fiesta el sábado.",
         "translation": "There's a party on Saturday."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/party.svg",
+        "alt": "A party"
       }
     },
     {

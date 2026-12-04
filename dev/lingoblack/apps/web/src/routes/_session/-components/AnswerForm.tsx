@@ -1,8 +1,11 @@
-import { useId, useState, type JSX } from "react"
+import { useCallback, useId, useRef, useState, type JSX } from "react"
+import { flushSync } from "react-dom"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { useFormatters } from "@/lib/formatters"
+import { AccentBar } from "./AccentBar"
+import { promptIds } from "./prompt-ids"
 
 const messages = {
   label: "Your answer",
@@ -19,7 +22,10 @@ type AnswerFormProps = {
   onSubmit: (answer: string) => void
 }
 
-/** Where the learner types what the term means. Checked by `@workspace/core`'s Evaluator. */
+/**
+ * Where the learner types the answer, with an accent bar for languages that need one (#247).
+ * Checked by `@workspace/core`'s Evaluator. Mount one per card: it takes focus when it appears.
+ */
 export function AnswerForm({
   answerLanguage,
   onSubmit,
@@ -29,6 +35,31 @@ export function AnswerForm({
   const hintId = useId()
   const [value, setValue] = useState("")
   const answer = value.trim()
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  // Takes focus as a typing card appears, so the learner can answer at once. Stable, so React
+  // calls it once per mount. No scrolling: the study session scrolls the term into view.
+  const focusOnMount = useCallback((input: HTMLInputElement | null) => {
+    inputRef.current = input
+    input?.focus({ preventScroll: true })
+  }, [])
+
+  /** Puts an accent bar character in place of the selection, and the caret after it. */
+  function insert(character: string): void {
+    const input = inputRef.current
+    if (input === null) {
+      return
+    }
+    const start = input.selectionStart ?? value.length
+    const end = input.selectionEnd ?? start
+    // Rendered now, so the caret can be placed in the new value.
+    flushSync(() => {
+      setValue(value.slice(0, start) + character + value.slice(end))
+    })
+    const caret = start + character.length
+    // A key reached with Tab took focus; the learner carries on typing in the field.
+    input.focus({ preventScroll: true })
+    input.setSelectionRange(caret, caret)
+  }
 
   return (
     <form
@@ -49,6 +80,7 @@ export function AnswerForm({
       <div className="flex gap-2">
         <Input
           id={inputId}
+          ref={focusOnMount}
           // `lang` sets the spell-check and keyboard language for what the learner types.
           lang={answerLanguage}
           value={value}
@@ -58,7 +90,8 @@ export function AnswerForm({
           placeholder={format(messages.placeholder, {
             language: languageName(answerLanguage),
           })}
-          aria-describedby={hintId}
+          // Focus lands here first, so screen readers also read the question and the term.
+          aria-describedby={`${promptIds.instruction} ${promptIds.term} ${hintId}`}
           // Autocorrect would "fix" the very mistakes the Evaluator should see.
           autoComplete="off"
           autoCorrect="off"
@@ -78,6 +111,7 @@ export function AnswerForm({
           <ArrowRight aria-hidden="true" className="size-4" />
         </Button>
       </div>
+      <AccentBar language={answerLanguage} onInsert={insert} />
       {/* Only shown with a mouse or trackpad: touch keyboards have their own submit key. Still read to screen readers. */}
       <p
         id={hintId}

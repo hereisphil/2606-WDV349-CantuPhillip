@@ -83,6 +83,9 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `GET /api/catalog/:courseId`               | One published course's overview, with a few sample words. Public                 | `@workspace/schemas/api/catalog`                  |
 | `POST /api/reviews`                        | Saves reviews; answers each card's new progress                                  | `@workspace/schemas/srs/review`                   |
 | `GET /api/history`                         | The viewer's week, days of study, retention and new words this month             | `@workspace/schemas/api/history`                  |
+| `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)       | `@workspace/schemas/api/feedback`                 |
+| `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                           | `@workspace/schemas/api/settings`                 |
+| `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                     | `@workspace/schemas/api/settings`                 |
 | `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                       | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
 
 `/api/health` is a liveness check: the Worker is up and routing. It does not touch the database.
@@ -128,6 +131,10 @@ The cards for one session, in the order to study them. `?mode=` picks the kind:
 `?extra=5` adds new cards past the daily limit (`learn` only, 1 to 100). An unknown course answers `NOT_FOUND`, and so does a draft the viewer never added: a course must be published, or already on the viewer's dashboard (added before it became a draft). A bad `mode`, `extra` or `timeZone` answers `INVALID_REQUEST`. A session with nothing waiting answers `200` with `"cards": []`.
 
 A review or practice session sends at most 100 cards (`MAX_SESSION_CARDS` in `@workspace/schemas/api/study`, #182), the most needed first, so a learner back after a month with hundreds due gets a session that fits one sitting, and the dashboard's count says how many remain after it. Learn is already bounded: 10 a day plus at most 100 `extra`.
+
+A card whose first meaning another word in the course also has carries `sameMeaning`, those words: ser's is `["estar"]`, since both mean "to be". A card that shows the meaning and asks for the word (#247) accepts them as near, never wrong. Core's `sameMeaningTerms` finds them, from the same query that lists the course's cards, so it adds no round trip. A card no other word shares has no `sameMeaning`.
+
+A card with a picture of its meaning carries `meaningImage`, `{ src, alt }` (#248): `src` is a file under `/meaning-pictures/` on LingoBlack's own site, and `alt` names the thing in the answer language. The web app gives only those cards a picture card. A card without one has no `meaningImage`.
 
 ### `PUT` and `DELETE /api/courses/:courseId/enrollment`
 
@@ -208,7 +215,7 @@ A sample word is the word and its meanings, without the example sentence or the 
 
 `GET /api/courses`, `GET /api/courses/:courseId/study` and `GET /api/history` take `?timeZone=`, an IANA zone like `America/Mexico_City` (default `UTC`). The web app sends the browser's. "Today", "this week" and "this month" are the learner's calendar days, not the server's: a review at 9 pm in Mexico City is on that day, though it is already tomorrow in UTC.
 
-The daily limit of 10 new words subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
+The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
 
 ### `GET /api/history`
 
@@ -258,6 +265,7 @@ It chooses first, from card ids and progress alone, then loads the full content 
       "reviewId": "7d3c1e9a-2b4f-4c6d-8e1a-5f9b0c2d3e4f",
       "cardId": "es-gato",
       "outcome": "got_it",
+      "exercise": "meaning-typed",
       "reviewedAt": "2026-11-15T03:25:51.000Z",
       "durationMs": 2100
     }
@@ -277,8 +285,59 @@ Each review saves three things together: the card's new state in `user_progress`
 - **Studying a course adds it.** The batch adds each reviewed card's course to the dashboard, so progress never exists for a course the dashboard leaves off. A course already added keeps the date it was first added. Only new reviews count, so a retried old request never brings back a course the learner removed. This happens on the first saved review, not when a session opens: opening a session is a `GET`, and a `GET` never changes anything.
 - **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out. An id is unique per learner: another learner's review with the same id is theirs, never a repeat (#185).
 - **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
+- **How the word was tested.** `exercise` is core's `Exercise` (#245): `meaning-typed`, `listening-flip`, `term-typed` or `picture-flip`. It never changes the schedule, since every exercise rates the same progress. It is logged so the data exists if one day each direction gets its own progress (#137). A client from before #245 sends none, and its review is logged as `meaning-typed`, the only card it had.
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
+
+### `POST /api/feedback`
+
+```json
+{
+  "message": "Why did that count as wrong?",
+  "mood": "unhappy",
+  "page": "/study/spanish-starter",
+  "courseId": "spanish-starter",
+  "cardId": "es-gato"
+}
+```
+
+It answers `201` with the note's id: `{ "id": "…" }`. The **Send feedback** dialog in the app sends it (#243).
+
+- **Signed in only.** The sender is the session's learner, never a field in the body.
+- **`message`** is trimmed, then 1 to 2,000 characters. **`mood`** is `unhappy`, `okay`, `happy` or `null` ("How's it going?" skipped).
+- **`page`** is the path the tester was on. In a study session, `courseId` and `cardId` name the course and the word on screen, so a note about a word says which word. Both are `null` elsewhere.
+- **Stamped by the server's clock**, like reviews.
+- **5 a day and 20 in 30 days per learner** (`FEEDBACK_CAPS`), and 5 a minute (`FEEDBACK_LIMITS`). Past any, `429 RATE_LIMITED` with `Retry-After`.
+- A body the schema refuses answers `INVALID_REQUEST` and saves nothing.
+
+#### Reading feedback
+
+Nothing in the app shows the notes. Read the newest 50 with `wrangler`, from `apps/api`:
+
+```bash
+bunx wrangler d1 execute lingoblack-production --env production --remote --command "
+  SELECT datetime(f.created_at / 1000, 'unixepoch') AS sent_utc,
+         u.email, f.mood, f.page, f.course_id, c.term AS word, f.message
+  FROM feedback f
+  JOIN users u ON u.id = f.user_id
+  LEFT JOIN cards c ON c.id = f.card_id
+  ORDER BY f.created_at DESC LIMIT 50"
+```
+
+For staging, use `lingoblack-staging --env staging`. For your local database, `lingoblack --local`. To see only what came in since you last looked, add `WHERE f.created_at > unixepoch('2026-12-03') * 1000` before `ORDER BY`, with the date you last read them. **Read them at least every 30 days:** the daily cleanup deletes a note 30 days after it was sent. `word` is empty when the note came from outside a session, or when its card no longer exists: `course_id` and the page still say where it was sent.
+
+### `GET` and `PUT /api/settings`
+
+```json
+{ "newWordsPerDay": 15, "autoPlay": false }
+```
+
+The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true }` for a learner who never saved any. `PUT` takes both, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
+
+- **`newWordsPerDay`** is 5, 10, 15 or 20 (`NEW_WORDS_PER_DAY_CHOICES`). `GET /api/courses` and a `learn` session use it for the daily limit, so the dashboard and the next session follow at once.
+- **`autoPlay`** is `true` or `false`: whether each word plays on its own when its card comes up (#239). The play button works either way.
+- **Signed in only**, and the learner is the session's. A body with another number, only one setting, or any other key answers `INVALID_REQUEST` and saves nothing.
+- `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
 
 ### `/api/auth/*`: sign-in (#108)
 
@@ -290,23 +349,28 @@ Each review saves three things together: the card's new state in `user_progress`
 | `POST /api/auth/sign-in/email` | Signs in with `email` and `password`                                     |
 | `GET /api/auth/get-session`    | The signed-in learner and their session, or `null`                       |
 | `POST /api/auth/sign-out`      | Deletes the session on the server and clears the cookie                  |
+| `POST /api/auth/update-user`   | Renames the signed-in learner. The body is `{ name }` and nothing else (#244) |
+| `POST /api/auth/change-password` | Sets a new password from `currentPassword` and `newPassword`, and signs out every other device (#244) |
 
 The web app will call these through Better Auth's client, not by hand.
 
-**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `update-user`, `change-password`, the session and account lists, and the rest. `AUTH_PATHS_IN_USE` and `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` list them, and a test walks every registered route, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password change, password reset and renaming stay in place and tested, so they hold when those features ship.
+**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `change-email`, `delete-user`, the session and account lists, and the rest. `AUTH_PATHS_IN_USE` and `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` list them, and a test walks every registered route, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password reset stay in place and tested, so they hold when that feature ships (#175).
 
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
 - **Sign-up needs an invite code** during the beta. See "Invite codes" below.
 - **A breached password is refused.** Better Auth's `haveibeenpwned` plugin asks `api.pwnedpasswords.com` about every new password and answers `400` with `PASSWORD_COMPROMISED` on a match. It sends the first five characters of the password's SHA-1 hash, never the password. If that service is down, sign-up answers `500` and makes no account. Tests never call it: `src/test-setup.ts` swaps in a stand-in from [`src/lib/test-breach-list.ts`](./src/lib/test-breach-list.ts).
-- **A name** is trimmed and cut at 64 characters, at sign-up and on a later rename, because it is shown under the learner's mnemonics. A blank name is refused.
+- **A name** is trimmed and cut at 64 characters at sign-up, because it is shown under the learner's mnemonics. A blank name is refused.
+- **A rename** (`update-user`) keeps the sign-up form's rules, `displayNameSchema`: `400` with `NAME_REQUIRED` for a blank name, `NAME_TOO_LONG` over 64 characters, `NAME_RESERVED` for one that passes for LingoBlack's or Klopo's. A body with any field but `name` answers `ONLY_NAME_CHANGES`, so the email, the picture and `uiLocale` can't be changed there (#244).
+- **A password change** needs the current password (`INVALID_PASSWORD` otherwise) and keeps the sign-up rules, breach check included. It always signs out every other device: `hooks.before` sets `revokeOtherSessions`, whatever the body says. The device that changed it gets a new session. Better Auth allows 3 tries per 10 seconds from one address.
 - **An email is at most 254 characters, and a profile image an `https` URL of at most 2,048** (#184), checked in `databaseHooks` so every way a user is saved obeys them: `EMAIL_TOO_LONG`, `IMAGE_INVALID`. Nothing shows the image yet.
 - **`uiLocale` starts as `en`** and a sign-up body cannot set it. Neither can it set `emailVerified`.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
 - **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in LingoBlack's own `request_counts` table (#185). A refused request writes nothing. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
-- **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
+- **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history`, `GET /api/settings` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
 - **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
+- **Each learner may send 5 feedback notes a day and 20 in 30 days** (`FEEDBACK_CAPS` in `src/routes/feedback.ts`, #243), and 5 a minute (`FEEDBACK_LIMITS`, with 300 a minute per address). The caps count the learner's saved notes in `feedback`, inside the insert (`src/db/feedback.ts`), not in `request_counts`: the cleanup deletes those rows after a day, which would reset a 30-day count. Notes are kept 30 days, so the longest cap window can't be longer, and a test says so. Only a note the schema accepts counts. Past a cap, `429 RATE_LIMITED` with `Retry-After` until the oldest note in that window ages out, and the app keeps the text.
 - `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
 - **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of LingoBlack's own routes. The web app maps the `code` to copy and never shows the English `message`.
@@ -438,13 +502,15 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
 | `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
 | `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
-| `cards`         | word in a course              | `position` orders new words; `answers` is a JSON array                                                                                   |
+| `cards`         | word in a course              | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248)        |
 | `mnemonics`     | memory hook on a card         | `story` is JSON parts, never markup; `content_locale`; `author_id` goes `null` if the author leaves                                      |
 | `user_progress` | learner and card              | Core's `CardProgress`, one column per field. No row means never seen                                                                     |
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
+| `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days |
+| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20) and auto-play (#249). No row means the defaults. Gone with the learner |
 
-Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress and reviews, and keeps their mnemonics without an author.
+Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
 Migration `0006` enrolled every learner who already had progress in a course in that course, so no one's courses disappeared when enrollments arrived.
 
@@ -474,7 +540,8 @@ The index on `(user_id, due)` answers the question every session starts with: wh
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                 | The client's `reviewId`, a UUID. With `user_id`, the primary key, so one review is one row (#185)                                     |
 | `user_id`, `card_id` | Who reviewed what                                                                                                                     |
-| `outcome`            | What the learner chose: `missed`, `tough`, `got_it` or `easy`                                                                         |
+| `outcome`            | What the learner chose: `missed`, `tough`, `got_it`, `easy` or `known`                                                                |
+| `exercise`           | How the word was tested (#245). Reviews from before 0018 are all `meaning-typed`                                                      |
 | `rating`             | The FSRS rating the outcome became, 1 to 4                                                                                            |
 | `reviewed_at`        | When, by the server's clock                                                                                                           |
 | `duration_ms`        | Response time, capped at 30 seconds. `NULL` when unknown                                                                              |
@@ -533,7 +600,7 @@ When a Better Auth plugin needs a new table or column (passkeys in #107, say), a
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`         | `usr_prototype_01`, the learner `useViewer()` has stood in for since MS 1, plus five mnemonic authors (`usr_seed_*`)                                 |
 | `courses`       | Spanish Core 1000, Japanese Hiragana & Katakana, French Travel Phrases, Portuguese Essentials. All published, with `Written for LingoBlack` as the source |
-| `cards`         | 16 words: 5 Spanish, 4 Japanese, 4 French, 3 Portuguese                                                                                              |
+| `cards`         | 16 words: 5 Spanish, 4 Japanese, 4 French, 3 Portuguese. Five have a picture of their meaning (#248)                                                 |
 | `mnemonics`     | 6 stories on three Spanish cards, two with a picture                                                                                                 |
 | `enrollments`   | `usr_prototype_01` in all four courses                                                                                                               |
 | `user_progress` | None. Every card starts new; reviews fill it in                                                                                                      |
@@ -545,6 +612,7 @@ Things worth knowing:
 - **Each language is its own column.** A course has `learning_language` and `answer_language`; a mnemonic has `content_locale`. None of them is a learner's `ui_locale` ([`docs/i18n.md`](../../docs/i18n.md)).
 - **Some Spanish cards have no mnemonic, and some mnemonics have no picture**, on purpose, so those screens show up in a real course.
 - **Pictures** are files in [`apps/web/public/mnemonics`](../web/public/mnemonics). `image_src` is the path the browser asks for.
+- **Meaning pictures** (#248) are files in [`apps/web/public/meaning-pictures`](../web/public/meaning-pictures), named for what they show (`house.svg`), with their license and credit beside them. A card's `meaning_image_src` and `meaning_image_alt` come as a pair, and only a card with one gets a picture card. Some seeded words have none, so both show up.
 
 To add a word, add a row to the `cards` insert with the next `position` in its course. The comments at the top of the file cover the two quoting rules (SQL doubles a quote, JSON uses double quotes).
 
@@ -552,7 +620,7 @@ To add a word, add a row to the `cards` insert with the next `position` in its c
 
 Real courses reach a database as course files ([`docs/course-files.md`](../../docs/course-files.md)), never through the prototype seed.
 
-The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for LingoBlack under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first ten words of each have a starter mnemonic. [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, and a clean import beside the seed.
+The launch courses live in [`courses/`](./courses): **Spanish Starter** (130 words) and **French Starter** (128 words), written for LingoBlack under CC BY 4.0. Both are mostly nouns and verbs a beginner can use at once, not a word-frequency list, and the first 70 words of each, a tester's first week at 10 new words a day, have a starter mnemonic (#242). 46 nouns in each have a picture of their meaning for the picture card (#248), from [`apps/web/public/meaning-pictures`](../web/public/meaning-pictures). [`src/import/launch-courses.test.ts`](./src/import/launch-courses.test.ts) holds every file there to that: at least 100 words, at least 75% nouns and verbs, a gender on every noun, ids named after the course, meaning pictures that exist and name what they show, and a clean import beside the seed.
 
 ```bash
 bun run db:import-course courses/spanish-starter.json                          # into your local database

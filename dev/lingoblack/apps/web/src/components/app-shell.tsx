@@ -1,4 +1,6 @@
 import type { JSX, ReactNode } from "react"
+import { FeedbackDialog } from "@/components/feedback-dialog"
+import { appFeedbackDialog } from "@/components/feedback-handle"
 import { SkipLink } from "@/components/skip-link"
 import { AppSidebar } from "@/routes/_app/-components/AppSidebar"
 
@@ -15,6 +17,8 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
         {children}
       </main>
+      {/* Opened by "Send feedback" in the account menu (#243). */}
+      <FeedbackDialog handle={appFeedbackDialog} />
     </div>
   )
 }

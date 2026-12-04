@@ -1,6 +1,12 @@
 import { useCallback, useState, type JSX } from "react"
+import { ImageIcon } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
 import type { Mnemonic } from "./study-cards"
+
+const messages = {
+  // Most stories have no picture yet (#240). The plan is one on every word.
+  comingSoon: "Picture coming soon",
+} as const
 
 type ImageStatus = "loading" | "loaded" | "failed"
 
@@ -16,8 +22,8 @@ type MnemonicImageProps = {
 }
 
 /**
- * A fixed 4:3 frame, so the story doesn't jump while it loads. No picture, or a failed one, shows the term.
- * Remount it with a `key` when the picture changes, so the status resets.
+ * A fixed 4:3 frame, so the story doesn't jump while it loads. No picture yet says one is coming (#240);
+ * a picture that fails to load shows the term. Remount it with a `key` when the picture changes, so the status resets.
  */
 export function MnemonicImage({
   image,
@@ -44,7 +50,9 @@ export function MnemonicImage({
         className
       )}
     >
-      {status === "failed" || image === undefined ? (
+      {image === undefined ? (
+        <PicturePlaceholder />
+      ) : status === "failed" ? (
         // Decorative: the term is already on the card, and there is no picture to describe.
         <div
           aria-hidden="true"
@@ -81,6 +89,22 @@ export function MnemonicImage({
           />
         </>
       )}
+    </div>
+  )
+}
+
+/** Where a picture will go, the same size as one. The text is read; the icon is decoration. */
+function PicturePlaceholder(): JSX.Element {
+  return (
+    <div className="flex size-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-4 text-center">
+      <ImageIcon
+        aria-hidden="true"
+        className="size-8 text-muted-foreground"
+        strokeWidth={1.5}
+      />
+      <span className="text-base text-muted-foreground">
+        {messages.comingSoon}
+      </span>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "./api"
+import { openPractice } from "./study"
 
 /**
  * The session summary (#51): what a real session added up to, focus on the
@@ -8,9 +9,9 @@ import { expect, test } from "./api"
 const study = "/study/spanish-core-1000?mode=learn"
 const WORDS = 5
 
-/** Space reveals the word on screen; a digit picks a dock choice by position. */
+/** Reveal shows the word on screen; a digit picks a dock choice by position. */
 async function revealAndPick(page: Page, key: string): Promise<void> {
-  await page.keyboard.press("Space")
+  await page.getByRole("button", { name: "Reveal answer" }).click()
   await expect(
     page.getByRole("group", { name: "Did you know it?" })
   ).toBeVisible()
@@ -28,7 +29,7 @@ test.describe("study session summary", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 })
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     for (let word = 0; word < WORDS; word += 1) {
       await revealAndPick(page, "3") // "Yes, I knew it"
     }
@@ -49,7 +50,7 @@ test.describe("study session summary", () => {
   })
 
   test("A missed word counts once, but not as remembered", async ({ page }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     await revealAndPick(page, "1") // "No, I didn't": back at the end of the queue
     for (let word = 0; word < WORDS; word += 1) {
       await revealAndPick(page, "3")
@@ -62,7 +63,7 @@ test.describe("study session summary", () => {
 
   test("Each round counts only its own minutes", async ({ page }) => {
     await page.clock.install()
-    await page.goto(study, { waitUntil: "networkidle" })
+    await openPractice(page, study)
     const stats = page.getByRole("list", { name: "Session results" })
 
     await page.clock.runFor(3 * 60_000)
@@ -84,9 +85,64 @@ test.describe("study session summary", () => {
     await page.goto(`${study}&preview=complete`, { waitUntil: "networkidle" })
     await page.getByRole("button", { name: "Study these words again" }).click()
 
-    const prompt = page.getByRole("region", { name: "Learn new words" })
-    await expect(prompt).toBeFocused()
-    await expect(prompt).toContainText("gato")
+    await expect(
+      page.getByRole("textbox", { name: "Your answer" })
+    ).toBeFocused()
+    await expect(page.getByRole("region", { name: "Practice" })).toContainText(
+      "gato"
+    )
     await expect(page.getByText("5 words left")).toBeVisible()
+  })
+
+  test("Enter goes back to the dashboard, with its hint on hover only", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=complete`, { waitUntil: "networkidle" })
+    await expect(summary(page)).toBeFocused()
+    const back = page.getByRole("link", { name: "Back to dashboard" })
+    await expect(back).toHaveAttribute("aria-keyshortcuts", "Enter")
+    const hint = back.locator("kbd")
+    await expect(hint).toHaveCSS("opacity", "0")
+    await back.hover()
+    await expect(hint).toHaveCSS("opacity", "1")
+
+    await page.mouse.move(0, 0)
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(/\/dashboard$/)
+  })
+
+  test("Enter held down from the last card stays on the summary", async ({
+    page,
+  }) => {
+    await openPractice(page, study)
+    for (let word = 0; word < WORDS - 1; word += 1) {
+      await revealAndPick(page, "3")
+    }
+    // A right answer, so the dock's Enter settles the last word ("Got it").
+    await page.keyboard.type("how are you")
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("group", { name: "How did it go?" })
+    ).toBeVisible()
+    // The keys that repeat while Enter is held must not go on past the summary.
+    await page.keyboard.down("Enter")
+    await expect(summary(page)).toBeFocused()
+    await page.keyboard.down("Enter")
+    await page.keyboard.down("Enter")
+    await page.keyboard.up("Enter")
+    await expect(summary(page)).toBeVisible()
+    await expect(page).toHaveURL(/\/study\//)
+  })
+
+  test("Enter on Study these words again still starts over", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=complete`, { waitUntil: "networkidle" })
+    await page.getByRole("button", { name: "Study these words again" }).focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("textbox", { name: "Your answer" })
+    ).toBeFocused()
+    await expect(page).toHaveURL(/\/study\//)
   })
 })

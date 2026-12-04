@@ -17,7 +17,16 @@ import {
   type Enrollment,
 } from "@workspace/schemas/api/enrollment"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
+import {
+  submitFeedbackResponseSchema,
+  type SubmitFeedbackRequest,
+  type SubmitFeedbackResponse,
+} from "@workspace/schemas/api/feedback"
 import { studyHistorySchema } from "@workspace/schemas/api/history"
+import {
+  learnerSettingsSchema,
+  type LearnerSettings,
+} from "@workspace/schemas/api/settings"
 import { sessionResponseSchema } from "@workspace/schemas/auth/session"
 import {
   studySessionSchema,
@@ -70,6 +79,8 @@ export type Viewer = {
   email: string
   plan: ViewerPlan
   uiLocale: string
+  /** When they made their account, as an ISO timestamp (UTC). */
+  joinedAt: string
 }
 
 /**
@@ -84,9 +95,16 @@ export const sessionQuery = queryOptions({
       sessionResponseSchema
     )
     if (session === null) return null
-    const { id, name, email, uiLocale } = session.user
+    const { id, name, email, uiLocale, createdAt } = session.user
     // Everyone is on the free plan until there is billing.
-    return { id, displayName: name, email, plan: "free", uiLocale }
+    return {
+      id,
+      displayName: name,
+      email,
+      plan: "free",
+      uiLocale,
+      joinedAt: createdAt,
+    }
   },
   staleTime: 5 * 60_000,
 })
@@ -222,5 +240,35 @@ export function submitReviews(
   return apiRequest("/api/reviews", submitReviewsResponseSchema, {
     method: "POST",
     body: JSON.stringify(request),
+  })
+}
+
+/** `POST /api/feedback`: one beta tester's note (#243). */
+export function submitFeedback(
+  request: SubmitFeedbackRequest
+): Promise<SubmitFeedbackResponse> {
+  return apiRequest("/api/feedback", submitFeedbackResponseSchema, {
+    method: "POST",
+    body: JSON.stringify(request),
+  })
+}
+
+/**
+ * `GET /api/settings`: the viewer's Learning Settings (#249). Only they change
+ * them, and saving puts the answer here, so it stays fresh.
+ */
+export const settingsQuery = queryOptions({
+  queryKey: ["settings"],
+  queryFn: () => apiRequest("/api/settings", learnerSettingsSchema),
+  staleTime: Infinity,
+})
+
+/** `PUT /api/settings`: saves both settings and answers what was saved. */
+export function saveSettings(
+  settings: LearnerSettings
+): Promise<LearnerSettings> {
+  return apiRequest("/api/settings", learnerSettingsSchema, {
+    method: "PUT",
+    body: JSON.stringify(settings),
   })
 }

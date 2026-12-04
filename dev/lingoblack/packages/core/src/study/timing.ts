@@ -41,13 +41,38 @@ export function suggestOutcome({
   if (evaluation === null || evaluation.verdict === "wrong") return null
   if (elapsedMs === null || elapsedMs >= MAX_INFORMATIVE_MS) return null
 
-  const quick =
-    BASE_MS +
-    PER_CHARACTER_MS * Array.from(normalizeAnswer(evaluation.matched)).length
+  const quick = quickMs(evaluation.matched)
   if (evaluation.verdict === "exact") {
     return elapsedMs <= quick && progress.state !== "new" ? "easy" : null
   }
   if (elapsedMs <= quick) return "got_it"
   if (elapsedMs >= quick * 2) return "tough"
   return null
+}
+
+export type SuggestFlipOutcomeInput = {
+  /** The answer the learner had to think of: core's `exerciseAnswers(card)[0]`. */
+  readonly answer: string
+  /** From the prompt to the flip, from `capElapsedMs`. */
+  readonly elapsedMs: number | null
+}
+
+/**
+ * A flip card's outcome to pre-highlight, or `null` for the dock's own default
+ * ("got it"). A slow flip moves it down, never up past `got_it`.
+ */
+export function suggestFlipOutcome({
+  answer,
+  elapsedMs,
+}: SuggestFlipOutcomeInput): AnswerOutcome | null {
+  if (elapsedMs === null || elapsedMs >= MAX_INFORMATIVE_MS) return null
+  const quick = quickMs(answer)
+  if (elapsedMs >= quick * 4) return "missed"
+  if (elapsedMs >= quick * 2) return "tough"
+  return null
+}
+
+/** A quick answer: time to read the prompt, plus time per character. */
+function quickMs(answer: string): number {
+  return BASE_MS + PER_CHARACTER_MS * Array.from(normalizeAnswer(answer)).length
 }

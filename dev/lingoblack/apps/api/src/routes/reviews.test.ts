@@ -2,6 +2,7 @@ import { applyOutcome } from "@workspace/core/srs/outcome"
 import { createProgress } from "@workspace/core/srs/progress"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
+import { studyHistorySchema } from "@workspace/schemas/api/history"
 import { studySessionSchema } from "@workspace/schemas/api/study"
 import {
   MAX_REVIEWS_PER_REQUEST,
@@ -69,6 +70,7 @@ function review(
     reviewId: crypto.randomUUID(),
     cardId,
     outcome,
+    exercise: "meaning-typed",
     reviewedAt: reviewedAt.toISOString(),
     durationMs: 4_000,
   }
@@ -399,6 +401,7 @@ describe("the review log", () => {
         userId: VIEWER_ID,
         cardId: "spanish-1",
         outcome: "missed",
+        exercise: "meaning-typed",
         rating: 1,
         reviewedAt: earlier,
         durationMs: 4_000,
@@ -416,6 +419,7 @@ describe("the review log", () => {
         userId: VIEWER_ID,
         cardId: "spanish-1",
         outcome: "got_it",
+        exercise: "meaning-typed",
         rating: 3,
         reviewedAt: now,
         durationMs: 4_000,
@@ -449,6 +453,56 @@ describe("the review log", () => {
         priorState: "new",
       }),
     ])
+  })
+
+  it("keeps how each word was tested (#245)", async () => {
+    await addPublishedCourse(api.db, "spanish", 4)
+    const exercises = [
+      "meaning-typed",
+      "listening-flip",
+      "term-typed",
+      "picture-flip",
+    ] as const
+
+    await submit(
+      exercises.map((exercise, i) => ({
+        ...review(`spanish-${String(i + 1)}`),
+        exercise,
+      }))
+    )
+
+    const logged = new Map(
+      (await loggedRows()).map((row) => [row.cardId, row.exercise])
+    )
+    expect([1, 2, 3, 4].map((i) => logged.get(`spanish-${String(i)}`))).toEqual(
+      exercises
+    )
+  })
+
+  it("logs a review from a client before #245 as meaning-typed", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    const { exercise: _exercise, ...older } = review("spanish-1")
+
+    const res = await post({ reviews: [older] })
+
+    expect(res.status).toBe(200)
+    expect((await loggedRows()).map((row) => row.exercise)).toEqual([
+      "meaning-typed",
+    ])
+  })
+
+  it("refuses an exercise core does not know, and saves nothing", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+
+    const res = await post({
+      reviews: [{ ...review("spanish-1"), exercise: "speed-review" }],
+    })
+
+    expect(res.status).toBe(400)
+    expect(apiErrorSchema.parse(await res.json())).toEqual({
+      error: { code: "INVALID_REQUEST" },
+    })
+    expect(await loggedRows()).toEqual([])
   })
 
   it("caps a response time the client did not cap", async () => {
@@ -601,6 +655,57 @@ describe("after a review", () => {
     vi.setSystemTime(new Date(String(progress?.due)))
 
     expect(await cardIds("review")).toEqual(["spanish-1"])
+  })
+})
+
+describe("learning more than today's new words (#258)", () => {
+  const day = 24 * 60 * 60 * 1000
+
+  async function learn(extra?: number): Promise<{
+    cardIds: string[]
+    newLeft: number
+  }> {
+    const more = extra === undefined ? "" : `&extra=${String(extra)}`
+    const res = await api.request(
+      `/api/courses/spanish/study?mode=learn${more}`
+    )
+    const session = studySessionSchema.parse(await res.json())
+    return {
+      cardIds: session.cards.map((card) => card.cardId),
+      newLeft: session.newLeft,
+    }
+  }
+
+  async function newAvailable(): Promise<number | undefined> {
+    const res = await api.request("/api/courses")
+    return coursesResponseSchema.parse(await res.json()).courses[0]
+      ?.newAvailable
+  }
+
+  it("counts the extra words toward today, and tomorrow starts fresh", async () => {
+    const all = await addPublishedCourse(api.db, "spanish", 30)
+    await addEnrollment(api.db, "spanish")
+
+    const today = await learn()
+    await submit(today.cardIds.map((cardId) => review(cardId)))
+    const extra = await learn(5)
+    await submit(extra.cardIds.map((cardId) => review(cardId)))
+
+    // The next unseen words, in course order: 11 to 15.
+    expect(extra.cardIds).toEqual(all.slice(10, 15))
+    // Fifteen started today: nothing new is left today, without asking.
+    expect(await newAvailable()).toBe(0)
+    expect(await learn()).toEqual({ cardIds: [], newLeft: 15 })
+    expect((await learn(5)).cardIds).toEqual(all.slice(15, 20))
+
+    const history = await api.request("/api/history")
+    const { days } = studyHistorySchema.parse(await history.json())
+    expect(days.at(-1)?.wordsStudied).toBe(15)
+
+    vi.setSystemTime(new Date(now.getTime() + day))
+
+    expect(await newAvailable()).toBe(10)
+    expect((await learn()).cardIds).toEqual(all.slice(15, 25))
   })
 })
 

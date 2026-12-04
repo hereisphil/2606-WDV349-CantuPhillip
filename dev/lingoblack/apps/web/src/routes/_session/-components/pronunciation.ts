@@ -32,3 +32,34 @@ export function pronounce(text: string, lang: string): Promise<void> {
     window.speechSynthesis.speak(utterance)
   })
 }
+
+/**
+ * Browsers play sound only after the learner has used the page: a click on the dashboard's "Start"
+ * counts, a refresh doesn't. Where the browser can't say, try anyway: a refusal fails quietly.
+ */
+function mayPlaySound(): boolean {
+  return navigator.userActivation?.hasBeenActive ?? true
+}
+
+/**
+ * Speaks `text` unasked (#239), if allowed, and calls `onPlay` as it starts trying. Returns how to stop it, for when
+ * the card changes or the session ends. Only call it while auto-play is on for the session (#249, #269).
+ */
+export function pronounceUnasked(
+  text: string,
+  lang: string,
+  onPlay?: () => void
+): () => void {
+  if (!canPronounce || !mayPlaySound()) {
+    return () => {}
+  }
+  // A tick late, so a card that's gone at once (React's development double mount) never starts.
+  const timer = window.setTimeout(() => {
+    onPlay?.()
+    void pronounce(text, lang)
+  }, 0)
+  return () => {
+    window.clearTimeout(timer)
+    window.speechSynthesis.cancel()
+  }
+}

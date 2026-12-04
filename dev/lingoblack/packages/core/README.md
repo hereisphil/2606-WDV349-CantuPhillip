@@ -35,12 +35,15 @@ The session reducer runs the whole loop for a queue of cards.
 | Import | What it gives you |
 | --- | --- |
 | `@workspace/core/answer/evaluate` | `evaluateAnswer` and the `Evaluation` type |
+| `@workspace/core/answer/same-meaning` | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar) |
 | `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
-| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `MAX_INFORMATIVE_MS` |
+| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `MAX_INFORMATIVE_MS` |
+| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials` |
+| `@workspace/core/random/seeded-random` | `seededRandom`: a repeatable `Math.random` for tests and previews |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
 | `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
-| `@workspace/core/study/session-reducer` | `startSession`, `sessionReducer`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
+| `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
 | `@workspace/core/form/form-reducer` | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate` |
 
 Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rating-level helpers stay exported for the API and tests.
@@ -52,9 +55,14 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 - **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
 - **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact.
 - **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). By default none are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more. `typoRatio` and `maxTypos` change that.
+- **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
 
 `matched` is the accepted answer, as written on the card, that the learner came closest to. Language-specific rules are #135.
+
+### Same meaning — `answer/same-meaning`
+
+A card that shows the meaning and asks for the word (#247) can have more than one right answer: "to be" is ser and estar, "time" is tiempo and hora. `sameMeaningTerms(courseCards)` gives each card the other words in the course that accept its first answer, the meaning the card shows. The API sends them with each study card, and they become the Evaluator's `otherWords`.
 
 ### Rating Mapper — `srs/outcome`
 
@@ -110,7 +118,34 @@ The scheduler is ts-fsrs v6's **FSRS-7** preset with 90% desired retention, buil
 - `capElapsedMs(ms)` drops broken measurements (negative, `NaN`, infinite) and caps long gaps at 30 s. Store the result as a review's `durationMs`.
 - `suggestOutcome({ evaluation, elapsedMs, progress })` returns an outcome to pre-highlight, or `null`. A quick exact answer suggests `easy` (never on a first review); a quick near answer suggests `got_it`, a slow one `tough`. "Quick" is 2 s plus 0.3 s per character. Timing never lowers a grade on its own.
 
+- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the dock's default, `got_it`, stands. There is no visible countdown: that is Speed Review (#134).
+
 Measuring the time and pausing it while the tab is hidden are app concerns.
+
+### Exercises: `study/exercise`
+
+A session can test one word in more than one way (#245). Every exercise ends in the same outcomes, Rating Mapper and FSRS, so a word has one memory whichever way it was tested.
+
+| Exercise | Kind | The learner… | Answer (`exerciseAnswers`) |
+| --- | --- | --- | --- |
+| `meaning-typed` | typed | sees the word, types its meaning | `answers` |
+| `listening-flip` | flip | hears the word, thinks of its meaning, flips (#246) | `answers` |
+| `term-typed` | typed | sees the meaning, types the word (#247) | `[term]` |
+| `picture-flip` | flip | sees a picture of the meaning, thinks of the word, flips (#248) | `[term]` |
+
+- **Typed**: `SUBMIT` checks the answer with the Evaluator, or `REVEAL` skips it, as before.
+- **Flip**: `FLIP` turns the card over with nothing to check (`evaluation: null`), so the learner may pick any of the four outcomes. `suggestFlipOutcome` moves the default down after a slow flip.
+
+The reducer ignores `SUBMIT` and `REVEAL` on a flip card and `FLIP` on a typed card. A missed card comes back as the same exercise.
+
+When the meaning is the prompt, another word can be right too: "to be" is ser and estar. `exerciseOtherWords` gives `term-typed` and `picture-flip` cards their `sameMeaning` words, which the reducer passes to the Evaluator as `otherWords`, so estar on ser's card is `near` (`reason: "other-word"`), never wrong.
+
+`pickExercise(progress, materials, random)` says how to test a word, before the session starts:
+
+- A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
+- A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`, which the web app sets for a card with a `meaningImage`.
+- `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
+- `drawable`, optional, lists the exercises the app can draw. `meaning-typed` is always offered. The web app lists each exercise once its card is ready for learners (#246, #247, #248).
 
 ### Study session — `study/session-reducer`
 
@@ -120,16 +155,26 @@ const [session, dispatch] = useReducer(sessionReducer, cards, startSession)
 ```
 
 ```text
-prompt ──SUBMIT / REVEAL──▶ answered ──RESOLVE──▶ prompt (next card)
+meet ──NEXT / KNOW──▶ meet (next new word), or prompt (practice the batch)
+                      ▲
+                      └──── the batch's last word settled, more batches left
+
+prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ prompt (next card)
    │                                          └──▶ complete ──RESTART──▶ prompt
    └──KNOW (new word only)──▶ prompt (next card) or complete
 ```
 
-- Cards are generic: core needs `progress` and `answers`; apps add the prompt, mnemonic, audio and so on.
-- `SUBMIT` evaluates the typed answer; `REVEAL` skips evaluation. Both cap `elapsedMs`.
+- `startSession(cards)` is a review or practice session: every card is tested, in order.
+- `startLearnSession(cards, { random })` teaches before it tests (#241). It splits the new words into batches of `LEARN_BATCH_SIZE` (5). Each batch is met first (`meet`, course order), then practiced (`prompt`, shuffled with the `random` it is given, so the reducer stays pure). The next batch starts once every word in the round is settled.
+- `NEXT` moves on from a word being met. Meeting saves nothing: a word's first practice is its first review, so its first FSRS rating comes from real recall. `meet` carries `batchSize`, so the app can say "New word 2 of 5".
+- `KNOW` works from `meet` too, and the word leaves the practice that follows.
+- `sessionCounts(state)` gives `{ settled, total }` for the progress bar. A word being met counts once, in its practice.
+
+- Cards are generic: core needs `progress`, `exercise`, `term` and `answers`; apps add the mnemonic, audio and so on.
+- `SUBMIT` evaluates the typed answer against `exerciseAnswers(card)`; `REVEAL` skips evaluation. `FLIP` does the same for a flip card. All three cap `elapsedMs`.
 - `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
 - `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
-- `reviews` keeps every review (including each miss) with its `durationMs`, ready for `POST /api/reviews`.
+- `reviews` keeps every review (including each miss) with its `durationMs` and `exercise`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
 - Any other `status × event` pair leaves the state unchanged; the tests cover every pair.
 
@@ -164,11 +209,11 @@ Two questions, one set of rules: where does a learner stand in a course, and whi
 | due | Seen, and `due` has passed | |
 | mastered | In `review` with stability of 21 days or more | `MASTERED_STABILITY_DAYS` |
 | tricky | Forgotten 3 times or more, and not mastered | `TRICKY_LAPSES` |
-| new today | Unseen, up to 10 less the words first met today | `DAILY_NEW_CARD_LIMIT` |
+| new today | Unseen, up to the learner's new words a day (10 unless set) less the words first met today | `dailyLimit`, `DAILY_NEW_CARD_LIMIT` |
 
-`summarizeCourseProgress(cardCount, progress, now)` returns the dashboard's counts: `dueCount`, `newAvailable`, `masteredCount`, `learningCount`, `unseenCount`, `trickyCount`, `lastReviewedAt`. Mastered, learning and unseen always add up to the course.
+`summarizeCourseProgress(cardCount, progress, now, daily)` returns the dashboard's counts: `dueCount`, `newAvailable`, `masteredCount`, `learningCount`, `unseenCount`, `trickyCount`, `lastReviewedAt`. Mastered, learning and unseen always add up to the course.
 
-`sessionCards(cards, mode, { now, extra })` returns one session's cards in study order:
+`sessionCards(cards, mode, { now, extra, ...daily })` returns one session's cards in study order:
 
 | `mode` | Cards | Order |
 | --- | --- | --- |
@@ -178,7 +223,7 @@ Two questions, one set of rules: where does a learner stand in a course, and whi
 
 A test holds the two together: a session always has exactly as many cards as its count says. The three thresholds are product decisions in one place; change the constant and every client follows.
 
-Both take how many words the learner already met for the first time today in that course (`newStartedToday`), and give only what is left of the daily limit.
+Both take `daily`: the learner's new words a day (`dailyLimit`, 5 to 20 from Learning Settings, #249) and how many words they already met for the first time today in that course (`newStartedToday`). They give only what is left of the daily limit.
 
 ### Study history — `study/history`
 
