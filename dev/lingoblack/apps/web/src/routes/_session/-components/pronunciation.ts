@@ -43,7 +43,7 @@ function mayPlaySound(): boolean {
 
 /**
  * Speaks `text` unasked (#239), if allowed, and calls `onPlay` as it starts trying. Returns how to stop it, for when
- * the card changes or the session ends. Only call it while the learner's auto-play setting is on (#249).
+ * the card changes or the session ends. Only call it while auto-play is on for the session (#249, #269).
  */
 export function pronounceUnasked(
   text: string,
