@@ -34,6 +34,8 @@ export type StudyPreview = {
   events?: (cards: readonly StudyCard[]) => readonly SessionEvent[]
   /** Header-only overrides, for queues longer than the seeded cards. */
   view?: (derived: SessionView) => SessionView
+  /** Never-studied words the session leaves out, in place of the API's. Above 0, a learn summary offers more (#258). */
+  newLeft?: number
   /** Shows the notice for answers that didn't save, as after a 429 or a dropped connection. */
   saveFailed?: true
   /** Shows the page for a session that couldn't load, instead of the session. */
@@ -304,6 +306,14 @@ export const studyPreviews = {
     description: "Every card answered",
     cards: (cards) => cards,
     events: (cards) => finish(cards, cards.length),
+  },
+  "complete-learn-more": {
+    group: "progress",
+    description:
+      "A learn session that used up today's new words, with more to learn (open with mode=learn)",
+    cards: (cards) => cards,
+    events: (cards) => finish(cards, cards.length),
+    newLeft: 40,
   },
   "complete-mixed": {
     group: "progress",

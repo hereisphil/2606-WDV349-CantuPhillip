@@ -9,7 +9,10 @@ import {
 } from "@tanstack/react-router"
 import { canMarkKnown, type AnswerOutcome } from "@workspace/core/srs/outcome"
 import { seededRandom } from "@workspace/core/random/seeded-random"
-import type { StudyMode } from "@workspace/core/study/course-progress"
+import {
+  EXTRA_NEW_CARDS,
+  type StudyMode,
+} from "@workspace/core/study/course-progress"
 import { exerciseAnswers, exerciseKind } from "@workspace/core/study/exercise"
 import {
   sessionCounts,
@@ -154,7 +157,7 @@ export const Route = createFileRoute("/_session/study/$courseId")({
 })
 
 function StudySession(): JSX.Element {
-  const { course, cards } = Route.useLoaderData()
+  const { course, cards, newLeft } = Route.useLoaderData()
   const { mode, extra, preview } = Route.useSearch()
 
   if (previewOf(preview)?.loadFailed === true && preview !== undefined) {
@@ -174,11 +177,13 @@ function StudySession(): JSX.Element {
   }
 
   return (
-    // Keyed so switching course, session kind or preview starts a fresh session instead of keeping the old reducer state.
+    // Keyed so switching course, session kind, preview or words starts a fresh session instead of keeping
+    // the old reducer state. "Learn 5 more" twice opens the same address with the next words (#258).
     <SessionWorkspace
-      key={`${course.courseId}:${mode}:${String(extra)}:${preview ?? ""}`}
+      key={`${course.courseId}:${mode}:${String(extra)}:${preview ?? ""}:${cards.map(({ cardId }) => cardId).join(",")}`}
       course={course}
       cards={cards}
+      newLeft={newLeft}
       mode={mode}
       preview={preview}
     />
@@ -189,6 +194,8 @@ type SessionWorkspaceProps = {
   course: Course
   /** The session's cards from the API, in order, each with its progress. */
   cards: readonly ProgressCard[]
+  /** Never-studied words the session leaves out. Only `learn` has any. */
+  newLeft: number
   mode: StudyMode
   preview: StudyPreviewName | undefined
 }
@@ -249,12 +256,14 @@ function initialSession({
 
 const previewSaveFailed = {
   failed: true,
+  saved: false,
   retry: () => {},
 }
 
 function SessionWorkspace({
   course,
   cards,
+  newLeft,
   mode,
   preview,
 }: SessionWorkspaceProps): JSX.Element {
@@ -273,6 +282,16 @@ function SessionWorkspace({
   const learningLanguage =
     seeded?.languages?.learning ?? course.learningLanguage
   const answerLanguage = seeded?.languages?.answer ?? course.answerLanguage
+  // A learn session that leaves words out has used up today's: the summary offers a few more (#258).
+  const wordsLeft = seeded?.newLeft ?? newLeft
+  const learnMore =
+    mode === "learn" && wordsLeft > 0 && !saving.failed
+      ? {
+          courseId: course.courseId,
+          count: Math.min(EXTRA_NEW_CARDS, wordsLeft),
+          ready: saving.saved,
+        }
+      : null
 
   const onReveal = (elapsedMs: number | null): void => {
     dispatch({ type: "REVEAL", elapsedMs })
@@ -416,6 +435,7 @@ function SessionWorkspace({
               activeMs={roundMs}
               learningLanguage={learningLanguage}
               onRestart={onRestart}
+              learnMore={learnMore}
             />
           ) : (
             <>
