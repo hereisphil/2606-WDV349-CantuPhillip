@@ -703,3 +703,46 @@ describe("feedback (#243)", () => {
     expect(count("feedback")).toBe(0)
   })
 })
+
+describe("learner_settings (#249)", () => {
+  const settings = (newWords: number, autoPlay = 1): string => `
+    INSERT INTO learner_settings (user_id, new_words_per_day, auto_play)
+    VALUES ('usr_prototype_01', ${String(newWords)}, ${String(autoPlay)})`
+
+  it("defaults to 10 new words a day with words playing on their own", () => {
+    db.exec(
+      "INSERT INTO learner_settings (user_id) VALUES ('usr_prototype_01')"
+    )
+
+    expect(
+      db
+        .prepare("SELECT new_words_per_day, auto_play FROM learner_settings")
+        .get()
+    ).toEqual({ new_words_per_day: 10, auto_play: 1 })
+  })
+
+  it("keeps one row per learner", () => {
+    db.exec(settings(5))
+
+    expect(() => db.exec(settings(15))).toThrow(/UNIQUE constraint failed/)
+  })
+
+  it.each([0, 7, 12, 25])("refuses %i new words a day", (newWords) => {
+    expect(() => db.exec(settings(newWords))).toThrow(
+      /learner_settings_new_words_per_day_check/
+    )
+  })
+
+  it("refuses an auto-play that is not 0 or 1", () => {
+    expect(() => db.exec(settings(10, 2))).toThrow(
+      /learner_settings_auto_play_check/
+    )
+  })
+
+  it("goes with the learner", () => {
+    db.exec(settings(20, 0))
+    db.exec("DELETE FROM users")
+
+    expect(count("learner_settings")).toBe(0)
+  })
+})

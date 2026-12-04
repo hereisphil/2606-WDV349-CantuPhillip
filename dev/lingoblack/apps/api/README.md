@@ -84,6 +84,8 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `POST /api/reviews`                        | Saves reviews; answers each card's new progress                                  | `@workspace/schemas/srs/review`                   |
 | `GET /api/history`                         | The viewer's week, days of study, retention and new words this month             | `@workspace/schemas/api/history`                  |
 | `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)       | `@workspace/schemas/api/feedback`                 |
+| `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                           | `@workspace/schemas/api/settings`                 |
+| `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                     | `@workspace/schemas/api/settings`                 |
 | `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                       | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
 
 `/api/health` is a liveness check: the Worker is up and routing. It does not touch the database.
@@ -211,7 +213,7 @@ A sample word is the word and its meanings, without the example sentence or the 
 
 `GET /api/courses`, `GET /api/courses/:courseId/study` and `GET /api/history` take `?timeZone=`, an IANA zone like `America/Mexico_City` (default `UTC`). The web app sends the browser's. "Today", "this week" and "this month" are the learner's calendar days, not the server's: a review at 9 pm in Mexico City is on that day, though it is already tomorrow in UTC.
 
-The daily limit of 10 new words subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
+The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
 
 ### `GET /api/history`
 
@@ -322,6 +324,19 @@ bunx wrangler d1 execute lingoblack-production --env production --remote --comma
 
 For staging, use `lingoblack-staging --env staging`. For your local database, `lingoblack --local`. To see only what came in since you last looked, add `WHERE f.created_at > unixepoch('2026-12-03') * 1000` before `ORDER BY`, with the date you last read them. **Read them at least every 30 days:** the daily cleanup deletes a note 30 days after it was sent. `word` is empty when the note came from outside a session, or when its card no longer exists: `course_id` and the page still say where it was sent.
 
+### `GET` and `PUT /api/settings`
+
+```json
+{ "newWordsPerDay": 15, "autoPlay": false }
+```
+
+The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true }` for a learner who never saved any. `PUT` takes both, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
+
+- **`newWordsPerDay`** is 5, 10, 15 or 20 (`NEW_WORDS_PER_DAY_CHOICES`). `GET /api/courses` and a `learn` session use it for the daily limit, so the dashboard and the next session follow at once.
+- **`autoPlay`** is `true` or `false`: whether each word plays on its own when its card comes up (#239). The play button works either way.
+- **Signed in only**, and the learner is the session's. A body with another number, only one setting, or any other key answers `INVALID_REQUEST` and saves nothing.
+- `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
+
 ### `/api/auth/*`: sign-in (#108)
 
 [Better Auth](https://www.better-auth.com/) owns every route under `/api/auth`. [`src/lib/auth.ts`](./src/lib/auth.ts) configures it, and `app.ts` hands it the request.
@@ -351,7 +366,7 @@ The web app will call these through Better Auth's client, not by hand.
 - **A wrong password and an unknown email answer the same**: `401` with `INVALID_EMAIL_OR_PASSWORD`.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
 - **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in LingoBlack's own `request_counts` table (#185). A refused request writes nothing. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
-- **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
+- **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history`, `GET /api/settings` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
 - **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
 - **Each learner may send 5 feedback notes a day and 20 in 30 days** (`FEEDBACK_CAPS` in `src/routes/feedback.ts`, #243), and 5 a minute (`FEEDBACK_LIMITS`, with 300 a minute per address). The caps count the learner's saved notes in `feedback`, inside the insert (`src/db/feedback.ts`), not in `request_counts`: the cleanup deletes those rows after a day, which would reset a 30-day count. Notes are kept 30 days, so the longest cap window can't be longer, and a test says so. Only a note the schema accepts counts. Past a cap, `429 RATE_LIMITED` with `Retry-After` until the oldest note in that window ages out, and the app keeps the text.
 - `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
@@ -491,8 +506,9 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
 | `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days |
+| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20) and auto-play (#249). No row means the defaults. Gone with the learner |
 
-Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews and feedback, and keeps their mnemonics without an author.
+Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
 Migration `0006` enrolled every learner who already had progress in a course in that course, so no one's courses disappeared when enrollments arrived.
 

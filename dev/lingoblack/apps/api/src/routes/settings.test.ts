@@ -1,0 +1,157 @@
+import { apiErrorSchema } from "@workspace/schemas/api/error"
+import {
+  learnerSettingsSchema,
+  type LearnerSettings,
+} from "@workspace/schemas/api/settings"
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
+
+import { learnerSettings } from "../db/schema"
+import {
+  AUTHOR_ID,
+  addUsers,
+  startTestApi,
+  VIEWER_ID,
+  type TestApi,
+} from "../db/test-d1"
+
+const now = new Date("2026-12-03T15:00:00.000Z")
+
+let api: TestApi
+
+beforeAll(async () => {
+  api = await startTestApi()
+})
+
+afterAll(async () => {
+  await api.stop()
+})
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now })
+  await api.reset()
+  await addUsers(api.db)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+async function get(as?: string | null): Promise<LearnerSettings> {
+  const res = await api.request("/api/settings", {}, as)
+  expect(res.status).toBe(200)
+  return learnerSettingsSchema.parse(await res.json())
+}
+
+function put(body: unknown, as?: string | null): Promise<Response> {
+  return api.request(
+    "/api/settings",
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    as
+  )
+}
+
+describe("GET /api/settings", () => {
+  it("answers the defaults for a learner who never saved any", async () => {
+    expect(await get()).toEqual({ newWordsPerDay: 10, autoPlay: true })
+    expect(await api.db.select().from(learnerSettings)).toEqual([])
+  })
+
+  it("answers what the learner saved", async () => {
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: VIEWER_ID, newWordsPerDay: 15, autoPlay: false })
+
+    expect(await get()).toEqual({ newWordsPerDay: 15, autoPlay: false })
+  })
+
+  it("answers UNAUTHORIZED without a session", async () => {
+    const res = await api.request("/api/settings", {}, null)
+
+    expect(res.status).toBe(401)
+  })
+})
+
+describe("PUT /api/settings", () => {
+  it("saves both settings and answers them", async () => {
+    const res = await put({ newWordsPerDay: 5, autoPlay: false })
+
+    expect(res.status).toBe(200)
+    expect(learnerSettingsSchema.parse(await res.json())).toEqual({
+      newWordsPerDay: 5,
+      autoPlay: false,
+    })
+    expect(await api.db.select().from(learnerSettings)).toEqual([
+      {
+        userId: VIEWER_ID,
+        newWordsPerDay: 5,
+        autoPlay: false,
+        updatedAt: now,
+      },
+    ])
+  })
+
+  it("replaces what was saved before, in one row", async () => {
+    await put({ newWordsPerDay: 5, autoPlay: false })
+    vi.setSystemTime(now.getTime() + 60_000)
+    await put({ newWordsPerDay: 20, autoPlay: true })
+
+    expect(await get()).toEqual({ newWordsPerDay: 20, autoPlay: true })
+    const rows = await api.db.select().from(learnerSettings)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.updatedAt).toEqual(new Date(now.getTime() + 60_000))
+  })
+
+  it("saves for the viewer only", async () => {
+    await put({ newWordsPerDay: 20, autoPlay: false })
+
+    expect(await get(AUTHOR_ID)).toEqual({
+      newWordsPerDay: 10,
+      autoPlay: true,
+    })
+  })
+
+  it.each([
+    [
+      "a number the page does not offer",
+      { newWordsPerDay: 12, autoPlay: true },
+    ],
+    ["more than the page offers", { newWordsPerDay: 50, autoPlay: true }],
+    ["zero", { newWordsPerDay: 0, autoPlay: true }],
+    ["a number as text", { newWordsPerDay: "10", autoPlay: true }],
+    ["autoPlay that is not true or false", { newWordsPerDay: 10, autoPlay: 1 }],
+    ["one setting alone", { newWordsPerDay: 10 }],
+    [
+      "a setting the API does not know",
+      { newWordsPerDay: 10, autoPlay: true, userId: AUTHOR_ID },
+    ],
+    ["no body", undefined],
+  ])("refuses %s and saves nothing", async (_, body) => {
+    const res = await put(body)
+
+    expect(res.status).toBe(400)
+    expect(apiErrorSchema.parse(await res.json()).error.code).toBe(
+      "INVALID_REQUEST"
+    )
+    expect(await api.db.select().from(learnerSettings)).toEqual([])
+  })
+
+  it("answers UNAUTHORIZED without a session", async () => {
+    const res = await put({ newWordsPerDay: 5, autoPlay: true }, null)
+
+    expect(res.status).toBe(401)
+    expect(await api.db.select().from(learnerSettings)).toEqual([])
+  })
+})
