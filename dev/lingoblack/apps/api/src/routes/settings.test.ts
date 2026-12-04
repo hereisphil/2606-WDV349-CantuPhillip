@@ -14,7 +14,9 @@ import {
   vi,
 } from "vitest"
 
-import { learnerSettings } from "../db/schema"
+import { learnerSettings, requestCounts } from "../db/schema"
+import { learnerKey } from "../lib/rate-limit"
+import { SETTINGS_LIMITS } from "./settings"
 import {
   AUTHOR_ID,
   addUsers,
@@ -153,5 +155,31 @@ describe("PUT /api/settings", () => {
 
     expect(res.status).toBe(401)
     expect(await api.db.select().from(learnerSettings)).toEqual([])
+  })
+})
+
+describe("the per-learner limit", () => {
+  it("answers RATE_LIMITED once a minute's saves are spent, and saves nothing", async () => {
+    const { max, windowSeconds } = SETTINGS_LIMITS.perLearner
+    // A minute's saves already sent, as if the learner tapped every choice.
+    await api.db.insert(requestCounts).values({
+      key: learnerKey("settings", VIEWER_ID),
+      count: max,
+      windowStart: Date.now(),
+    })
+
+    const refused = await put({ newWordsPerDay: 20, autoPlay: true })
+
+    expect(refused.status).toBe(429)
+    expect(apiErrorSchema.parse(await refused.json()).error.code).toBe(
+      "RATE_LIMITED"
+    )
+    expect(Number(refused.headers.get("Retry-After"))).toBeLessThanOrEqual(
+      windowSeconds
+    )
+    expect(await api.db.select().from(learnerSettings)).toEqual([])
+
+    vi.setSystemTime(now.getTime() + windowSeconds * 1000)
+    expect((await put({ newWordsPerDay: 20, autoPlay: true })).status).toBe(200)
   })
 })
