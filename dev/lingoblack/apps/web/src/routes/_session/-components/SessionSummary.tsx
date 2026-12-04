@@ -38,7 +38,7 @@ const messages = {
 } as const
 
 /** More new words past today's, for a learn session that used them up (#258). */
-export type LearnMore = {
+type LearnMore = {
   courseId: string
   count: number
   /**
