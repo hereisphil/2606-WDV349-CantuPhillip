@@ -253,6 +253,10 @@
         "text": "Je voudrais de l'eau.",
         "translation": "I'd like some water."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/water.svg",
+        "alt": "A drop of water"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-eau-1",
@@ -288,6 +292,10 @@
       "example": {
         "text": "Le café est chaud.",
         "translation": "The coffee is hot."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/coffee.svg",
+        "alt": "A cup of coffee"
       },
       "mnemonics": [
         {
@@ -606,6 +614,10 @@
         "text": "J'achète du pain tous les matins.",
         "translation": "I buy bread every morning."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/bread.svg",
+        "alt": "A loaf of bread"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-pain-1",
@@ -645,6 +657,10 @@
       "example": {
         "text": "Le chat boit du lait.",
         "translation": "The cat drinks milk."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/milk.svg",
+        "alt": "A glass of milk"
       },
       "mnemonics": [
         {
@@ -726,6 +742,10 @@
         "text": "La pomme est rouge.",
         "translation": "The apple is red."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/apple.svg",
+        "alt": "An apple"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-pomme-1",
@@ -765,6 +785,10 @@
       "example": {
         "text": "Nous mangeons du riz avec du poulet.",
         "translation": "We eat rice with chicken."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/rice.svg",
+        "alt": "A bowl of rice"
       },
       "mnemonics": [
         {
@@ -806,6 +830,10 @@
         "text": "Le poulet est délicieux.",
         "translation": "The chicken is delicious."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/chicken.svg",
+        "alt": "A chicken leg"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-poulet-1",
@@ -845,6 +873,10 @@
       "example": {
         "text": "Je ne mange pas de viande.",
         "translation": "I don't eat meat."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/meat.svg",
+        "alt": "A piece of meat"
       },
       "mnemonics": [
         {
@@ -886,6 +918,10 @@
         "text": "Le poisson est frais.",
         "translation": "The fish is fresh."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/fish.svg",
+        "alt": "A fish"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-poisson-1",
@@ -926,6 +962,10 @@
         "text": "Je voudrais deux œufs.",
         "translation": "I'd like two eggs."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/egg.svg",
+        "alt": "An egg"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-oeuf-1",
@@ -961,6 +1001,10 @@
       "example": {
         "text": "J'aime le fromage.",
         "translation": "I like cheese."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/cheese.svg",
+        "alt": "A piece of cheese"
       },
       "mnemonics": [
         {
@@ -1001,6 +1045,10 @@
       "example": {
         "text": "La soupe est chaude.",
         "translation": "The soup is hot."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/soup.svg",
+        "alt": "A pot of soup"
       },
       "mnemonics": [
         {
@@ -1168,6 +1216,10 @@
       "example": {
         "text": "Ma famille est grande.",
         "translation": "My family is big."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/family.svg",
+        "alt": "A family"
       },
       "mnemonics": [
         {
@@ -1533,6 +1585,10 @@
         "text": "L'enfant joue dans le parc.",
         "translation": "The child is playing in the park."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/child.svg",
+        "alt": "A child"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-enfant-1",
@@ -1609,6 +1665,10 @@
         "text": "Le chien dort sur le canapé.",
         "translation": "The dog sleeps on the sofa."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/dog.svg",
+        "alt": "A dog"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-chien-1",
@@ -1644,6 +1704,10 @@
       "example": {
         "text": "Le chat est à la fenêtre.",
         "translation": "The cat is at the window."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/cat.svg",
+        "alt": "A cat"
       },
       "mnemonics": [
         {
@@ -1723,6 +1787,10 @@
       "example": {
         "text": "Ma maison est petite.",
         "translation": "My house is small."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/house.svg",
+        "alt": "A house"
       },
       "mnemonics": [
         {
@@ -1804,6 +1872,10 @@
         "text": "Où sont les toilettes ?",
         "translation": "Where is the bathroom?"
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/bathroom.svg",
+        "alt": "A bathroom sign"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-toilettes-1",
@@ -1884,6 +1956,10 @@
         "text": "Il y a une chaise dans la cuisine.",
         "translation": "There is a chair in the kitchen."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/chair.svg",
+        "alt": "A chair"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-chaise-1",
@@ -1923,6 +1999,10 @@
       "example": {
         "text": "Le lit est très confortable.",
         "translation": "The bed is very comfortable."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bed.svg",
+        "alt": "A bed"
       },
       "mnemonics": [
         {
@@ -1964,6 +2044,10 @@
         "text": "Ferme la porte, s'il te plaît.",
         "translation": "Close the door, please."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/door.svg",
+        "alt": "A door"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-porte-1",
@@ -2004,6 +2088,10 @@
         "text": "Ouvre la fenêtre.",
         "translation": "Open the window."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/window.svg",
+        "alt": "A window"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-fenetre-1",
@@ -2043,6 +2131,10 @@
       "example": {
         "text": "Où sont mes clés ?",
         "translation": "Where are my keys?"
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/key.svg",
+        "alt": "A key"
       },
       "mnemonics": [
         {
@@ -2509,6 +2601,10 @@
         "text": "Les enfants vont à l'école.",
         "translation": "The children go to school."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/school.svg",
+        "alt": "A school"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-ecole-1",
@@ -2666,6 +2762,10 @@
         "text": "Le livre est sur la table.",
         "translation": "The book is on the table."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/book.svg",
+        "alt": "A book"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-fr-starter-livre-1",
@@ -2805,6 +2905,10 @@
       "example": {
         "text": "La ville est très jolie.",
         "translation": "The city is very pretty."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/city.svg",
+        "alt": "A city"
       }
     },
     {
@@ -2829,6 +2933,10 @@
       "example": {
         "text": "Le magasin ouvre à neuf heures.",
         "translation": "The store opens at nine."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/store.svg",
+        "alt": "A store"
       }
     },
     {
@@ -2875,6 +2983,10 @@
       "example": {
         "text": "Je n'ai pas d'argent.",
         "translation": "I don't have any money."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/money.svg",
+        "alt": "Money"
       }
     },
     {
@@ -2921,6 +3033,10 @@
       "example": {
         "text": "La banque ouvre à neuf heures.",
         "translation": "The bank opens at nine."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bank.svg",
+        "alt": "A bank"
       }
     },
     {
@@ -2945,6 +3061,10 @@
       "example": {
         "text": "Ma voiture est bleue.",
         "translation": "My car is blue."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/car.svg",
+        "alt": "A car"
       }
     },
     {
@@ -2957,6 +3077,10 @@
       "example": {
         "text": "Je prends le bus à sept heures.",
         "translation": "I take the bus at seven."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bus.svg",
+        "alt": "A bus"
       }
     },
     {
@@ -2969,6 +3093,10 @@
       "example": {
         "text": "Le train arrive à dix heures.",
         "translation": "The train arrives at ten."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/train.svg",
+        "alt": "A train"
       }
     },
     {
@@ -3015,6 +3143,10 @@
       "example": {
         "text": "L'hôtel est près de la mer.",
         "translation": "The hotel is near the sea."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hotel.svg",
+        "alt": "A hotel"
       }
     },
     {
@@ -3027,6 +3159,10 @@
       "example": {
         "text": "On va à la plage ?",
         "translation": "Shall we go to the beach?"
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/beach.svg",
+        "alt": "A beach"
       }
     },
     {
@@ -3039,6 +3175,10 @@
       "example": {
         "text": "La mer est calme.",
         "translation": "The sea is calm."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/sea.svg",
+        "alt": "The sea"
       }
     },
     {
@@ -3051,6 +3191,10 @@
       "example": {
         "text": "Il y a du soleil.",
         "translation": "It's sunny."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/sun.svg",
+        "alt": "The sun"
       }
     },
     {
@@ -3086,6 +3230,10 @@
       "example": {
         "text": "Ces chaussures sont confortables.",
         "translation": "These shoes are comfortable."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/shoe.svg",
+        "alt": "A shoe"
       }
     },
     {
@@ -3098,6 +3246,10 @@
       "example": {
         "text": "La chemise est blanche.",
         "translation": "The shirt is white."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/shirt.svg",
+        "alt": "A shirt"
       }
     },
     {
@@ -3122,6 +3274,10 @@
       "example": {
         "text": "Lave-toi les mains.",
         "translation": "Wash your hands."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hand.svg",
+        "alt": "A hand"
       }
     },
     {
@@ -3134,6 +3290,10 @@
       "example": {
         "text": "Elle a les yeux verts.",
         "translation": "She has green eyes."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/eye.svg",
+        "alt": "An eye"
       }
     },
     {
@@ -3146,6 +3306,10 @@
       "example": {
         "text": "Je dois voir le médecin.",
         "translation": "I need to see the doctor."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/doctor.svg",
+        "alt": "A doctor"
       }
     },
     {
@@ -3158,6 +3322,10 @@
       "example": {
         "text": "L'hôpital est ouvert.",
         "translation": "The hospital is open."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hospital.svg",
+        "alt": "A hospital"
       }
     },
     {
@@ -3203,6 +3371,10 @@
       "example": {
         "text": "Mon téléphone ne marche pas.",
         "translation": "My phone doesn't work."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/phone.svg",
+        "alt": "A phone"
       }
     },
     {
@@ -3292,6 +3464,10 @@
       "example": {
         "text": "J'écoute de la musique dans le bus.",
         "translation": "I listen to music on the bus."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/music.svg",
+        "alt": "Music"
       }
     },
     {
@@ -3304,6 +3480,10 @@
       "example": {
         "text": "Le film commence à huit heures.",
         "translation": "The movie starts at eight."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/movie.svg",
+        "alt": "A movie"
       }
     },
     {
@@ -3316,6 +3496,10 @@
       "example": {
         "text": "Il y a une fête samedi.",
         "translation": "There's a party on Saturday."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/party.svg",
+        "alt": "A party"
       }
     },
     {

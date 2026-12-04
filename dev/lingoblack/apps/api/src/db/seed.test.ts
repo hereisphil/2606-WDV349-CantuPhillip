@@ -6,6 +6,7 @@ import {
   courseCardsSchema,
   courseSchema,
 } from "@workspace/schemas/content/course"
+import { meaningImageSrcSchema } from "@workspace/schemas/content/card"
 import { mnemonicImageSrcSchema } from "@workspace/schemas/content/mnemonic"
 import { beforeEach, describe, expect, it } from "vitest"
 
@@ -187,6 +188,40 @@ describe("the seeded mnemonics", () => {
       WHERE id NOT IN (SELECT card_id FROM mnemonics)`)
 
     expect(Number(bare?.n)).toBeGreaterThan(0)
+  })
+})
+
+describe("the seeded meaning pictures (#248)", () => {
+  it("give some cards a picture of their meaning and leave others without", () => {
+    const [counts] = all(`
+      SELECT count(meaning_image_src) AS pictured,
+        count(*) - count(meaning_image_src) AS plain
+      FROM cards`)
+
+    expect(Number(counts?.pictured)).toBeGreaterThan(0)
+    expect(Number(counts?.plain)).toBeGreaterThan(0)
+  })
+
+  it("only point at pictures the web app serves", () => {
+    const webPublic = join(apiRoot, "../web/public")
+    const missing = all(
+      "SELECT meaning_image_src FROM cards WHERE meaning_image_src IS NOT NULL"
+    )
+      .map((row) => String(row.meaning_image_src))
+      .filter((src) => !existsSync(join(webPublic, src)))
+
+    expect(missing).toEqual([])
+  })
+
+  it("ship every picture under a name the meaning picture rule takes", () => {
+    const folder = join(apiRoot, "../web/public/meaning-pictures")
+    // The credit and license travel with the pictures; every other file is one.
+    const refused = readdirSync(folder)
+      .filter((file) => file !== "README.md" && file !== "LICENSE")
+      .map((file) => `/meaning-pictures/${file}`)
+      .filter((src) => !meaningImageSrcSchema.safeParse(src).success)
+
+    expect(refused).toEqual([])
   })
 })
 
