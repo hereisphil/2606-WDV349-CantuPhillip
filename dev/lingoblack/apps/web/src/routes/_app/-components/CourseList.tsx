@@ -6,7 +6,7 @@ import { Heading } from "@workspace/ui/components/heading"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 import type { DashboardCourse } from "./dashboard-metrics"
-import { courseAction, type CourseAction } from "./dashboard-model"
+import { courseAction, extraNewFor, type CourseAction } from "./dashboard-model"
 import { LanguageBadge } from "./LanguageBadge"
 
 const messages = {
@@ -30,6 +30,15 @@ const messages = {
   learnLabel: {
     one: "Learn {count} new word in {course}",
     other: "Learn {count} new words in {course}",
+  },
+  // After "All done": past today's new words, only if the learner wants (#258).
+  learnMore: {
+    one: "Learn {count} more",
+    other: "Learn {count} more",
+  },
+  learnMoreLabel: {
+    one: "Learn {count} more new word in {course}",
+    other: "Learn {count} more new words in {course}",
   },
   showAll: {
     one: "Show all {count} course",
@@ -69,6 +78,29 @@ function RowStatus({ action }: { action: CourseAction | null }): JSX.Element {
   )
 }
 
+/** Quieter than a row's Review or Learn: no border, so it never reads as the thing to do next. */
+function LearnMoreLink({ course }: { course: DashboardCourse }): JSX.Element {
+  const { plural } = useFormatters()
+  const count = extraNewFor(course)
+
+  return (
+    <Link
+      to="/study/$courseId"
+      params={{ courseId: course.courseId }}
+      search={{ mode: "learn", extra: count }}
+      aria-label={plural(count, messages.learnMoreLabel, {
+        course: course.title,
+      })}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "touch" }),
+        "ms-auto font-semibold text-link"
+      )}
+    >
+      {plural(count, messages.learnMore)}
+    </Link>
+  )
+}
+
 function CourseRow({ course }: { course: DashboardCourse }): JSX.Element {
   const { plural } = useFormatters()
   const action = courseAction(course)
@@ -85,7 +117,11 @@ function CourseRow({ course }: { course: DashboardCourse }): JSX.Element {
         <RowStatus action={action} />
       </div>
       {/* The count stays in the status line so every row reads the same way; the button's name repeats it. */}
-      {action === null ? null : (
+      {action === null ? (
+        extraNewFor(course) > 0 ? (
+          <LearnMoreLink course={course} />
+        ) : null
+      ) : (
         <Link
           to="/study/$courseId"
           params={{ courseId: action.courseId }}

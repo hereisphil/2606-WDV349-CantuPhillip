@@ -64,6 +64,11 @@ export const studySessionSchema = z.object({
   course: courseSchema,
   mode: studyModeSchema,
   cards: z.array(studyCardSchema),
+  /**
+   * Never-studied words this session leaves out, so a finished learn session can offer more (#258).
+   * Always 0 for review and practice.
+   */
+  newLeft: z.number().int().nonnegative(),
 })
 
 export type StudySession = z.infer<typeof studySessionSchema>

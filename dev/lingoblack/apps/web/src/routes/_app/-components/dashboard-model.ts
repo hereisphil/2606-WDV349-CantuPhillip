@@ -1,3 +1,4 @@
+import { EXTRA_NEW_CARDS } from "@workspace/core/study/course-progress"
 import { addDays, localDateKey } from "@/lib/dates"
 import type { DailyStudy, DashboardCourse } from "./dashboard-metrics"
 
@@ -115,8 +116,13 @@ export type KeepGoing = {
   trickyCount: number
 }
 
-// Past this, the extra reviews new cards create start to pile up.
-const EXTRA_NEW_CARDS = 10
+/**
+ * New words a "learn more" button offers past today's limit: a few at a time,
+ * so the reviews they bring stay small (#258). 0 when none are left.
+ */
+export function extraNewFor(course: DashboardCourse): number {
+  return Math.min(EXTRA_NEW_CARDS, course.unseenCount)
+}
 
 function keepGoing(courses: readonly DashboardCourse[]): KeepGoing | null {
   const course = sortCourses(courses).find(
@@ -127,7 +133,7 @@ function keepGoing(courses: readonly DashboardCourse[]): KeepGoing | null {
   }
   return {
     course,
-    extraNew: Math.min(EXTRA_NEW_CARDS, course.unseenCount),
+    extraNew: extraNewFor(course),
     trickyCount: course.trickyCount,
   }
 }

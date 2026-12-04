@@ -26,7 +26,27 @@ const messages = {
   back: "Back to dashboard",
   enterKey: "Enter",
   again: "Study these words again",
+  learnMore: {
+    // Offer, don't push: a little every day sticks better than one long session.
+    detail:
+      "You've met today's new words. Short daily sessions work best, so more is up to you.",
+    start: {
+      one: "Learn {count} more new word",
+      other: "Learn {count} more new words",
+    },
+  },
 } as const
+
+/** More new words past today's, for a learn session that used them up (#258). */
+type LearnMore = {
+  courseId: string
+  count: number
+  /**
+   * The session's answers are saved. Until then the API would hand back the
+   * words just learned, so the link waits.
+   */
+  ready: boolean
+}
 
 type SessionSummaryProps = {
   finished: readonly SessionStudyCard[]
@@ -37,6 +57,8 @@ type SessionSummaryProps = {
   learningLanguage: string
   /** Sends RESTART: the same words, from the top. */
   onRestart: () => void
+  /** `null` when there is nothing more to offer. */
+  learnMore: LearnMore | null
 }
 
 /**
@@ -93,6 +115,7 @@ export function SessionSummary({
   activeMs,
   learningLanguage,
   onRestart,
+  learnMore,
 }: SessionSummaryProps): JSX.Element {
   const { number, percent, plural, format, relativeTime } = useFormatters()
   useEnterGoesBack()
@@ -204,6 +227,33 @@ export function SessionSummary({
           {messages.again}
         </Button>
       </div>
+      {learnMore === null ? null : <LearnMoreOffer {...learnMore} />}
+    </div>
+  )
+}
+
+/** A quiet link under the buttons, never one of them: stopping here is the right call for most days. */
+function LearnMoreOffer({ courseId, count, ready }: LearnMore): JSX.Element {
+  const { plural } = useFormatters()
+
+  return (
+    <div className="flex flex-col items-center gap-1 text-center">
+      <Text variant="muted" className="max-w-md text-pretty">
+        {messages.learnMore.detail}
+      </Text>
+      <Link
+        to="/study/$courseId"
+        params={{ courseId }}
+        search={{ mode: "learn", extra: count }}
+        aria-disabled={!ready}
+        onClick={(event) => {
+          // Saving takes a moment after the last answer. Until it's done, the link does nothing.
+          if (!ready) event.preventDefault()
+        }}
+        className="inline-flex min-h-11 items-center text-base font-semibold text-link underline underline-offset-4 aria-disabled:cursor-progress"
+      >
+        {plural(count, messages.learnMore.start)}
+      </Link>
     </div>
   )
 }

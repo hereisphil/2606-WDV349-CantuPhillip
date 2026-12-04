@@ -32,6 +32,8 @@ const studyPaths = [
   // A picture card (#248): the picture with its question, then the word.
   `${study}&preview=picture`,
   `${study}&preview=picture-flipped`,
+  // The summary's Learn 5 more, with its line under the buttons (#258).
+  `${study}&preview=complete-learn-more`,
 ]
 
 test.describe("study session pseudo-localization", () => {

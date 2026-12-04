@@ -9,6 +9,12 @@ import { isDue, type CardProgress } from "../srs/progress"
  */
 export const DAILY_NEW_CARD_LIMIT = 10
 
+/**
+ * New words a "learn more" button adds past today's limit (#258). Small on
+ * purpose: each new word brings a few reviews over the next days.
+ */
+export const EXTRA_NEW_CARDS = 5
+
 /** Stability in days that counts as mastered: the usual "mature card" line. */
 export const MASTERED_STABILITY_DAYS = 21
 

@@ -1,12 +1,14 @@
 import { test as base, type Page } from "@playwright/test"
 import type { CatalogCourse } from "@workspace/schemas/api/catalog"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
+import { createProgress } from "@workspace/core/srs/progress"
 import type { SubmitFeedbackRequest } from "@workspace/schemas/api/feedback"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
 import {
   DEFAULT_LEARNER_SETTINGS,
   type LearnerSettings,
 } from "@workspace/schemas/api/settings"
+import type { StudySession } from "@workspace/schemas/api/study"
 import type { ReviewSubmission } from "@workspace/schemas/srs/review"
 import { catalogPreviews } from "../src/routes/_catalog/-components/catalog-previews"
 import { overviewPreviews } from "../src/routes/_catalog/-components/overview-previews"
@@ -113,6 +115,38 @@ export function manyCourses(): CourseSummary[] {
   )
 }
 
+/** The stand-in's day of new words: the fixture's five. `apps/api` gives 10. */
+const DAILY_WORDS = 5
+
+const moreTerms = [
+  ["agua", "water", "/ˈaɣwa/"],
+  ["libro", "book", "/ˈliβɾo/"],
+  ["perro", "dog", "/ˈpero/"],
+  ["mesa", "table", "/ˈmesa/"],
+  ["sol", "sun", "/sol/"],
+  ["luna", "moon", "/ˈluna/"],
+  ["pan", "bread", "/pan/"],
+  ["leche", "milk", "/ˈletʃe/"],
+  ["calle", "street", "/ˈkaʎe/"],
+  ["tren", "train", "/tɾen/"],
+] as const
+
+/** Words 6 and on of Spanish Core 1000, new to the learner, for `moreWords`. */
+function moreSpanishWords(count: number): StudySession["cards"] {
+  return moreTerms.slice(0, count).map(([term, answer, phonetic]) => ({
+    cardId: `es-${term}`,
+    term,
+    partOfSpeech: "noun",
+    answers: [answer],
+    phonetic,
+    example: {
+      text: `Me gusta: ${term}.`,
+      translation: `I like it: ${answer}.`,
+    },
+    progress: createProgress(`es-${term}`, new Date()),
+  }))
+}
+
 export type ApiStub = {
   /**
    * A learner with no courses yet. The dashboard starts empty and lists what
@@ -133,6 +167,11 @@ export type ApiStub = {
   history?: Partial<StudyHistoryData>
   /** A review session has the Spanish words due, each answered right before, so any exercise can test them (#245). */
   reviewsDue?: boolean
+  /**
+   * Words after the fixture's five (#258). Learned words are remembered: a day is those five,
+   * `extra` adds the next unseen ones, and `newLeft` counts the rest, as `apps/api` does.
+   */
+  moreWords?: number
   /** Answers `POST /api/reviews` with a server error. */
   reviewsFail?: boolean
   /** Answers `POST /api/feedback` with a server error. */
@@ -247,6 +286,8 @@ async function stubApi(
 
   // Signing in or up changes what the session answers, as the real API does.
   let signedInNow = stub.signedOut !== true
+  // Words with a saved review, for `moreWords`.
+  const learned = new Set<string>()
   let current = learner
 
   // Saving changes what the next GET answers, as the real API does.
@@ -390,6 +431,17 @@ async function stubApi(
         },
       })
     }
+    if (mode === "learn" && stub.moreWords !== undefined) {
+      const words = [...session.cards, ...moreSpanishWords(stub.moreWords)]
+      const unseen = words.filter((card) => !learned.has(card.cardId))
+      const extra = Number(url.searchParams.get("extra") ?? 0)
+      // Everything learned here was learned today.
+      const today = Math.max(0, DAILY_WORDS - learned.size) + extra
+      const cards = unseen.slice(0, today)
+      return route.fulfill({
+        json: { ...session, cards, newLeft: unseen.length - cards.length },
+      })
+    }
     // A new learner has words to learn and nothing yet to review or practice.
     return route.fulfill({
       json: mode === "learn" ? session : { ...session, mode, cards: [] },
@@ -446,6 +498,9 @@ async function stubApi(
     }
     reviews.push(...body.reviews)
     learnerIds.push(body.learnerId)
+    if (!stub.reviewsFail) {
+      for (const review of body.reviews) learned.add(review.cardId)
+    }
     if (stub.otherLearnerSignsIn) current = otherLearner
     // Made by someone else: the API saves none of them.
     if (body.learnerId !== undefined && body.learnerId !== current.id) {

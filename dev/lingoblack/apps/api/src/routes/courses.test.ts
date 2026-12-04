@@ -285,6 +285,7 @@ describe("GET /api/courses/:courseId/study", () => {
       },
       mode: "review",
       cards: [],
+      newLeft: 0,
     })
   })
 
@@ -399,6 +400,18 @@ describe("GET /api/courses/:courseId/study", () => {
     const more = await getStudy("spanish/study?mode=learn&extra=5")
 
     expect([usual.cards.length, more.cards.length]).toEqual([10, 15])
+    // What each leaves for "Learn 5 more" (#258).
+    expect([usual.newLeft, more.newLeft]).toEqual([15, 10])
+  })
+
+  it("leaves no new words once the session takes the last of them (#258)", async () => {
+    await addPublishedCourse(api.db, "spanish", 12)
+
+    const session = await getStudy("spanish/study?mode=learn&extra=5")
+    const review = await getStudy("spanish/study?mode=review")
+
+    expect([session.cards.length, session.newLeft]).toEqual([12, 0])
+    expect(review.newLeft).toBe(0)
   })
 
   it("review sends at most a session's worth, most overdue first (#182)", async () => {
