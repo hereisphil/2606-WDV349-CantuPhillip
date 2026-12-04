@@ -23,6 +23,30 @@ export const grammaticalGenderSchema = z.enum([
 export type GrammaticalGender = z.infer<typeof grammaticalGenderSchema>
 
 /**
+ * A picture LingoBlack ships in `apps/web/public/meaning-pictures/`, named by what it shows:
+ * `/meaning-pictures/house.svg`. No other host or folder: the CSP allows only LingoBlack's own (#168).
+ */
+export const meaningImageSrcSchema = z
+  .string()
+  .max(128)
+  .regex(/^\/meaning-pictures\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:svg|png|webp)$/)
+
+/**
+ * A picture of what the word means, for the picture card (#248). Never the mnemonic's picture,
+ * which often shows the pun and gives the answer away (#137).
+ */
+export const meaningImageSchema = z.object({
+  src: meaningImageSrcSchema,
+  /**
+   * Names the thing in the course's `answerLanguage`, never the word: "A house". A screen reader
+   * user hears it and says the word in the learning language.
+   */
+  alt: z.string().min(1).max(250),
+})
+
+export type MeaningImage = z.infer<typeof meaningImageSchema>
+
+/**
  * Longest text on a card. A term or answer is a word or short phrase, an
  * example one sentence. Bounded so one card can't fill a session (#185).
  */
@@ -67,6 +91,8 @@ export const cardSchema = z.object({
    * rest. Empty or missing when the card has none yet.
    */
   mnemonics: z.array(mnemonicSchema).optional(),
+  /** A picture of the meaning, for words that have a clear one. Absent for the rest. */
+  meaningImage: meaningImageSchema.optional(),
 })
 
 export type Card = z.infer<typeof cardSchema>

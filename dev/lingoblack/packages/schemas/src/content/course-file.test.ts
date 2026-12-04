@@ -168,6 +168,64 @@ describe("courseFileSchema", () => {
     ).toEqual(["cards.0.mnemonics.0.image.src"])
   })
 
+  it("takes a picture of the meaning on a card (#248)", () => {
+    expect(
+      problems(
+        withChange((file) =>
+          Object.assign(file.cards[1] ?? {}, {
+            meaningImage: {
+              src: "/meaning-pictures/spoon.svg",
+              alt: "A spoon",
+            },
+          })
+        )
+      )
+    ).toEqual([])
+  })
+
+  it("refuses a meaning picture from the mnemonics folder or another site", () => {
+    for (const src of [
+      "/mnemonics/gato.svg",
+      "https://example.com/spoon.svg",
+      "/meaning-pictures/../spoon.svg",
+    ]) {
+      expect(
+        problems(
+          withChange((file) =>
+            Object.assign(file.cards[1] ?? {}, {
+              meaningImage: { src, alt: "A spoon" },
+            })
+          )
+        )
+      ).toEqual(["cards.1.meaningImage.src"])
+    }
+  })
+
+  it("refuses a meaning picture with no description or an unknown key", () => {
+    expect(
+      problems(
+        withChange((file) =>
+          Object.assign(file.cards[1] ?? {}, {
+            meaningImage: { src: "/meaning-pictures/spoon.svg" },
+          })
+        )
+      )
+    ).toEqual(["cards.1.meaningImage.alt"])
+    expect(
+      problems(
+        withChange((file) =>
+          Object.assign(file.cards[1] ?? {}, {
+            meaningImage: {
+              src: "/meaning-pictures/spoon.svg",
+              alt: "A spoon",
+              credit: "Noto Emoji",
+            },
+          })
+        )
+      )
+    ).toEqual(["cards.1.meaningImage"])
+  })
+
   it("refuses a language name where a language tag belongs", () => {
     expect(
       problems(
