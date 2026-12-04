@@ -13,6 +13,7 @@ const previewViewer: Viewer | null =
         email: "preview@lingoblack.test",
         plan: "pro",
         uiLocale: "en",
+        joinedAt: "2026-11-20T15:00:00.000Z",
       }
     : null
 

@@ -36,14 +36,18 @@ export type SessionStudyCard = ProgressCard & { readonly exercise: Exercise }
 
 /**
  * The exercises learners get. Each joins when its card is ready: listening
- * with a voice check (#246), production (#247), pictures (#248).
+ * once the browser has a voice (#246), production (#247), pictures (#248).
  */
-const DRAWABLE_EXERCISES: readonly Exercise[] = ["meaning-typed", "term-typed"]
+const DRAWABLE_EXERCISES: readonly Exercise[] = [
+  "meaning-typed",
+  "listening-flip",
+  "term-typed",
+]
 
 type WithExercisesOptions = {
   /** Like `Math.random`. Previews pass `seededRandom` so they stay the same. */
   random: () => number
-  /** Whether the browser can speak the course's language. */
+  /** Whether the browser has a voice for the course's language (`hasVoiceFor`), so a listening card is never silent. */
   audio: boolean
   drawable?: readonly Exercise[]
 }

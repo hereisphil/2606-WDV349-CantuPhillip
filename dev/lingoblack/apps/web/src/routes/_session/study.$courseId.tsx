@@ -35,7 +35,6 @@ import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
 import { AnswerVerdict } from "./-components/AnswerVerdict"
 import { PromptActions } from "./-components/PromptActions"
-import { canPronounce } from "./-components/pronunciation"
 import { SessionHeader } from "./-components/SessionHeader"
 import { SessionSummary } from "./-components/SessionSummary"
 import { useActiveTime } from "./-components/use-active-time"
@@ -54,6 +53,7 @@ import {
 } from "./-components/study-previews"
 import { StudyPreviewSwitcher } from "./-components/StudyPreviewSwitcher"
 import { useSaveReviews } from "./-components/use-save-reviews"
+import { hasVoiceFor, voicesReady } from "./-components/voices"
 
 type StudySearch = {
   mode: StudyMode
@@ -116,6 +116,8 @@ export const Route = createFileRoute("/_session/study/$courseId")({
   staleTime: 0,
   gcTime: 0,
   loader: async ({ context, params, deps: { preview, ...deps } }) => {
+    // Listening cards need the browser's voices before the session picks exercises (#246).
+    const voices = voicesReady()
     // Signed out, a dev preview studies a fixture course instead of the API.
     if (
       (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
@@ -132,9 +134,13 @@ export const Route = createFileRoute("/_session/study/$courseId")({
       }
     }
     try {
-      return await context.queryClient.fetchQuery(
-        studySessionQuery({ courseId: params.courseId, ...deps })
-      )
+      const [session] = await Promise.all([
+        context.queryClient.fetchQuery(
+          studySessionQuery({ courseId: params.courseId, ...deps })
+        ),
+        voices,
+      ])
+      return session
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
         throw notFound()
@@ -205,11 +211,13 @@ function initialSession({
   cards,
   mode,
   preview,
-}: Pick<
-  SessionWorkspaceProps,
-  "cards" | "mode" | "preview"
->): SessionState<SessionStudyCard> {
+  courseLanguage,
+}: Pick<SessionWorkspaceProps, "cards" | "mode" | "preview"> & {
+  /** BCP 47 tag of the course's terms: a listening card needs a voice for it. */
+  courseLanguage: string
+}): SessionState<SessionStudyCard> {
   const seeded = previewOf(preview)
+  const learningLanguage = seeded?.languages?.learning ?? courseLanguage
   const previewCards = seeded?.cards?.(cards)
   const picked = withExercises(
     previewCards === undefined
@@ -217,7 +225,7 @@ function initialSession({
       : withNewProgress(previewCards, new Date()),
     {
       random: seeded === undefined ? Math.random : seededRandom("preview"),
-      audio: canPronounce,
+      audio: hasVoiceFor(learningLanguage),
     }
   )
   const forced = seeded?.exercises
@@ -252,7 +260,7 @@ function SessionWorkspace({
 }: SessionWorkspaceProps): JSX.Element {
   const [session, dispatch] = useReducer(
     sessionReducer<SessionStudyCard>,
-    { cards, mode, preview },
+    { cards, mode, preview, courseLanguage: course.learningLanguage },
     initialSession
   )
   const seeded = previewOf(preview)
@@ -269,12 +277,34 @@ function SessionWorkspace({
   const onReveal = (elapsedMs: number | null): void => {
     dispatch({ type: "REVEAL", elapsedMs })
   }
-  const onFlip = (elapsedMs: number | null): void => {
-    dispatch({ type: "FLIP", elapsedMs })
-  }
-
   // Time on screen this visit. Hidden-tab time is left out.
   const activeMs = useActiveTime()
+
+  // Meeting and practicing the same word are two appearances, as is a missed word coming back.
+  const appearance =
+    session.status === "complete"
+      ? "complete"
+      : `${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`
+  // When this appearance's word first played. A listening card's think time starts there, not when it showed (#246).
+  const firstPlay = useRef<{ appearance: string; atMs: number } | null>(null)
+  const onPlay = (): void => {
+    if (firstPlay.current?.appearance === appearance) return
+    firstPlay.current = { appearance, atMs: activeMs() ?? 0 }
+  }
+  // `elapsedMs` runs from when the card showed: what a listening card falls back to if its word never played.
+  const onFlip = (elapsedMs: number | null): void => {
+    const played =
+      session.status === "prompt" &&
+      session.queue[0].exercise === "listening-flip" &&
+      firstPlay.current?.appearance === appearance
+        ? firstPlay.current.atMs
+        : null
+    const now = activeMs()
+    dispatch({
+      type: "FLIP",
+      elapsedMs: played === null || now === null ? elapsedMs : now - played,
+    })
+  }
   // Active time when this round began, like a stopwatch lap, so a summary
   // after "Study these words again" counts that round only.
   const roundStartMs = useRef(0)
@@ -397,8 +427,8 @@ function SessionWorkspace({
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
                 revealed={session.status !== "prompt"}
-                // Meeting and practicing the same word are two appearances, as is a missed word coming back.
-                appearance={`${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`}
+                appearance={appearance}
+                onPlay={onPlay}
                 meet={
                   session.status === "meet"
                     ? {

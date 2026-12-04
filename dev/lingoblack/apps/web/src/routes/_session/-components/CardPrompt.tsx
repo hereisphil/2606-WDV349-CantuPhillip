@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX, type Ref } from "react"
+import { useEffect, useEffectEvent, useState, type JSX, type Ref } from "react"
 import { Volume2 } from "lucide-react"
 import type { Exercise } from "@workspace/core/study/exercise"
 import { Button } from "@workspace/ui/components/button"
@@ -59,6 +59,8 @@ type CardPromptProps = {
   appearance: string
   /** A new word being met, not tested: where it is in its batch. */
   meet?: { current: number; total: number } | undefined
+  /** Called each time the word starts playing, on its own or by the button: a listening card's think time starts at the first (#246). */
+  onPlay?: (() => void) | undefined
   /** The study session moves focus here when a new word comes up. */
   ref?: Ref<HTMLElement>
 }
@@ -93,6 +95,7 @@ export function CardPrompt({
   revealed,
   appearance,
   meet,
+  onPlay,
   ref,
 }: CardPromptProps): JSX.Element {
   const { format, languageName, rich } = useFormatters()
@@ -100,9 +103,12 @@ export function CardPrompt({
   // Hearing the word each time it comes up is how the sound sticks. When the word is the
   // answer (a meaning or picture front), the sound would give it away, so it waits for the reveal.
   const playable = face === "term" || face === "listening"
+  const onPlayUnasked = useEffectEvent(() => onPlay?.())
   useEffect(
     () =>
-      playable ? pronounceUnasked(card.term, learningLanguage) : undefined,
+      playable
+        ? pronounceUnasked(card.term, learningLanguage, onPlayUnasked)
+        : undefined,
     [card.term, learningLanguage, appearance, playable]
   )
   const partOfSpeech = messages.partOfSpeech[card.partOfSpeech]
@@ -209,6 +215,7 @@ export function CardPrompt({
               lang={learningLanguage}
               label={messages.listen}
               large
+              onPlay={onPlay}
             />
           </>
         ) : (
@@ -266,6 +273,7 @@ function PronounceButton({
   lang,
   label = messages.pronounce,
   large = false,
+  onPlay,
 }: {
   text: string
   /** BCP 47 tag of `text`. */
@@ -273,10 +281,13 @@ function PronounceButton({
   label?: string
   /** The listening card's front, where the sound is the whole prompt. */
   large?: boolean
+  /** Called on each press that plays. */
+  onPlay?: (() => void) | undefined
 }): JSX.Element {
   const [isStarting, setIsStarting] = useState(false)
 
   async function play(): Promise<void> {
+    onPlay?.()
     setIsStarting(true)
     await Promise.all([pronounce(text, lang), wait(MIN_LOADING_MS)])
     setIsStarting(false)

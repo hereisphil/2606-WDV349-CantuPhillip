@@ -33,6 +33,8 @@ export type Formatters = {
    * Read as UTC, so it never slips a day in the viewer's time zone.
    */
   calendarDate: (isoDate: string) => string
+  /** The day a moment fell on where the viewer is: "November 20, 2026". */
+  day: (moment: Date) => string
   format: (template: string, values?: MessageValues) => string
   plural: (
     count: number,
@@ -156,6 +158,9 @@ function createFormatters(locale: string): Formatters {
   const calendarDate = (isoDate: string): string =>
     calendarDateFormat.format(new Date(isoDate))
 
+  const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long" })
+  const day = (moment: Date): string => dayFormat.format(moment)
+
   const format = (template: string, values: MessageValues = {}): string => {
     const formatted = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [
@@ -215,6 +220,7 @@ function createFormatters(locale: string): Formatters {
     weekday,
     firstDayOfWeek,
     calendarDate,
+    day,
     format,
     plural,
     rich,
