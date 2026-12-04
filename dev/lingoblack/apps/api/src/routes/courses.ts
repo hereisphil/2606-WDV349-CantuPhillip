@@ -1,5 +1,7 @@
+import { sameMeaningTerms } from "@workspace/core/answer/same-meaning"
 import { createProgress } from "@workspace/core/srs/progress"
 import {
+  isSeen,
   sessionCards,
   summarizeCourseProgress,
 } from "@workspace/core/study/course-progress"
@@ -18,12 +20,13 @@ import {
   studyQuerySchema,
   type StudySession,
 } from "@workspace/schemas/api/study"
+import { CARD_TEXT_LIMITS } from "@workspace/schemas/content/card"
 import { Hono } from "hono"
 
 import { database } from "../db/client"
 import {
   cardCountByCourse,
-  cardIdsInOrder,
+  cardMeaningsInOrder,
   cardsById,
   findPublishedCourse,
   findStudyableCourse,
@@ -32,6 +35,7 @@ import {
 import { addToDashboard, removeFromDashboard } from "../db/enrollments"
 import { courseProgress, progressByCourse } from "../db/progress"
 import { firstSightingsSince } from "../db/reviews"
+import { readSettings } from "../db/settings"
 import type { Database } from "../db/client"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
@@ -77,12 +81,14 @@ courseRoutes.get(
     const userId = viewerId(c)
     const { timeZone } = c.req.valid("query")
 
-    const [courses, cardCounts, progress, startedToday] = await Promise.all([
-      listAddedCourses(db, userId),
-      cardCountByCourse(db),
-      progressByCourse(db, userId),
-      newWordsStartedToday(db, userId, now, timeZone),
-    ])
+    const [courses, cardCounts, progress, startedToday, settings] =
+      await Promise.all([
+        listAddedCourses(db, userId),
+        cardCountByCourse(db),
+        progressByCourse(db, userId),
+        newWordsStartedToday(db, userId, now, timeZone),
+        readSettings(db, userId),
+      ])
 
     const body: CoursesResponse = {
       courses: courses.map((course) => ({
@@ -91,7 +97,10 @@ courseRoutes.get(
           cardCounts.get(course.courseId) ?? 0,
           progress.get(course.courseId) ?? [],
           now,
-          startedToday.get(course.courseId) ?? 0
+          {
+            newStartedToday: startedToday.get(course.courseId) ?? 0,
+            dailyLimit: settings.newWordsPerDay,
+          }
         ),
       })),
     }
@@ -118,34 +127,61 @@ courseRoutes.get(
 
     // Choose from ids and progress alone, then load only the chosen cards'
     // content, so a 1,000-word course costs what a 10-word session needs.
-    const [cardIds, saved, startedToday] = await Promise.all([
-      cardIdsInOrder(db, courseId),
+    const learning = mode === "learn"
+    const [meanings, saved, startedToday, dailyLimit] = await Promise.all([
+      cardMeaningsInOrder(db, courseId),
       courseProgress(db, userId, courseId),
-      mode === "learn"
+      learning
         ? newWordsStartedToday(db, userId, now, timeZone)
         : new Map<string, number>(),
+      learning
+        ? readSettings(db, userId).then((settings) => settings.newWordsPerDay)
+        : undefined,
     ])
     const savedByCard = new Map(saved.map((card) => [card.cardId, card]))
+    const inOrder = meanings.map(({ cardId }) => ({
+      // No saved progress means the viewer has never seen the card.
+      progress: savedByCard.get(cardId) ?? createProgress(cardId, now),
+    }))
     const chosen = sessionCards(
-      cardIds.map((cardId) => ({
-        // No saved progress means the viewer has never seen the card.
-        progress: savedByCard.get(cardId) ?? createProgress(cardId, now),
-      })),
+      inOrder,
       mode,
-      { now, extra, newStartedToday: startedToday.get(courseId) ?? 0 }
+      {
+        now,
+        extra,
+        newStartedToday: startedToday.get(courseId) ?? 0,
+        dailyLimit,
+      }
       // Learn is already bounded by the daily limit and `extra`.
-    ).slice(0, mode === "learn" ? undefined : MAX_SESSION_CARDS)
+    ).slice(0, learning ? undefined : MAX_SESSION_CARDS)
 
     const content = await cardsById(
       db,
       chosen.map(({ progress }) => progress.cardId)
     )
+    // Words a card asking for the word also accepts: estar on ser's "to be".
+    const sameMeaning = sameMeaningTerms(meanings)
+    const unseen =
+      mode === "learn"
+        ? inOrder.filter(({ progress }) => !isSeen(progress)).length
+        : 0
     const body: StudySession = {
       course,
       mode,
+      newLeft: Math.max(0, unseen - chosen.length),
       cards: chosen.flatMap(({ progress }) => {
         const card = content.get(progress.cardId)
-        return card === undefined ? [] : [{ ...card, progress }]
+        if (card === undefined) return []
+        const others = sameMeaning.get(progress.cardId) ?? []
+        return [
+          {
+            ...card,
+            progress,
+            ...(others.length > 0 && {
+              sameMeaning: others.slice(0, CARD_TEXT_LIMITS.answers),
+            }),
+          },
+        ]
       }),
     }
     return c.json(body)

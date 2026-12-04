@@ -1,13 +1,16 @@
 import { applyOutcome, type ReviewOutcome } from "@workspace/core/srs/outcome"
 import { createProgress, type CardProgress } from "@workspace/core/srs/progress"
-import type {
-  CourseProgressSummary,
-  StudyMode,
+import {
+  DAILY_NEW_CARD_LIMIT,
+  type CourseProgressSummary,
+  type StudyMode,
 } from "@workspace/core/study/course-progress"
+import type { Exercise } from "@workspace/core/study/exercise"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
 import type { StudyHistory } from "@workspace/core/study/history"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
+import { DEFAULT_LEARNER_SETTINGS } from "@workspace/schemas/api/settings"
 import type { StudyModeData } from "@workspace/schemas/api/study"
 import type { Course } from "@workspace/schemas/content/course"
 import {
@@ -16,6 +19,7 @@ import {
 } from "@workspace/schemas/srs/progress"
 import {
   reviewSubmissionSchema,
+  type ExerciseData,
   type ReviewOutcomeData,
   type ReviewSubmission,
 } from "@workspace/schemas/srs/review"
@@ -28,6 +32,10 @@ import { describe, expect, expectTypeOf, it } from "vitest"
 describe("schemas match @workspace/core", () => {
   it("has the same review outcomes", () => {
     expectTypeOf<ReviewOutcomeData>().toEqualTypeOf<ReviewOutcome>()
+  })
+
+  it("has the same exercises", () => {
+    expectTypeOf<ExerciseData>().toEqualTypeOf<Exercise>()
   })
 
   it("has the same progress fields", () => {
@@ -51,6 +59,10 @@ describe("schemas match @workspace/core", () => {
     expectTypeOf<StudyHistoryData>().toExtend<StudyHistory>()
   })
 
+  it("has the same new words a day for a learner who never chose one", () => {
+    expect(DEFAULT_LEARNER_SETTINGS.newWordsPerDay).toBe(DAILY_NEW_CARD_LIMIT)
+  })
+
   it("accepts the progress core creates and schedules", () => {
     const now = new Date("2026-11-14T20:00:00.000Z")
     const fresh = createProgress("es-gato", now)
@@ -67,18 +79,24 @@ describe("schemas match @workspace/core", () => {
       reviewId: "0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f",
       cardId: review.cardId,
       outcome: review.outcome,
+      exercise: review.exercise,
       reviewedAt: review.reviewedAt,
       durationMs: review.durationMs,
     })
     const now = new Date("2026-11-14T20:00:00.000Z")
     const { log } = applyOutcome(createProgress("es-gato", now), "tough", now)
 
-    const submission = toSubmission({ ...log, durationMs: 4_000 })
+    const submission = toSubmission({
+      ...log,
+      durationMs: 4_000,
+      exercise: "listening-flip",
+    })
 
     expect(reviewSubmissionSchema.parse(submission)).toEqual({
       reviewId: "0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f",
       cardId: "es-gato",
       outcome: "tough",
+      exercise: "listening-flip",
       reviewedAt: "2026-11-14T20:00:00.000Z",
       durationMs: 4_000,
     })

@@ -112,6 +112,69 @@ describe("courses, cards and mnemonics", () => {
     ).toThrow(/cards_answers_check/)
   })
 
+  it("keeps a picture of the meaning with its description (#248)", () => {
+    db.exec(`
+      UPDATE cards SET meaning_image_src = '/meaning-pictures/cat.svg',
+        meaning_image_alt = 'A cat' WHERE id = 'es-gato'`)
+
+    expect(
+      db
+        .prepare(
+          "SELECT meaning_image_src AS src, meaning_image_alt AS alt FROM cards"
+        )
+        .get()
+    ).toEqual({ src: "/meaning-pictures/cat.svg", alt: "A cat" })
+  })
+
+  it("refuses a meaning picture with no description, and a description with no picture", () => {
+    expect(() =>
+      db.exec(
+        "UPDATE cards SET meaning_image_src = '/meaning-pictures/cat.svg' WHERE id = 'es-gato'"
+      )
+    ).toThrow(/cards_meaning_image_check/)
+    expect(() =>
+      db.exec(
+        "UPDATE cards SET meaning_image_alt = 'A cat' WHERE id = 'es-gato'"
+      )
+    ).toThrow(/cards_meaning_image_check/)
+  })
+
+  it("adds meaning pictures without touching a card or anyone's progress on it (#248)", () => {
+    // Every migration before 0019, a card with progress, then 0019 itself.
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0019_meaning_image"))
+    const old = new DatabaseSync(":memory:")
+    old.exec("PRAGMA foreign_keys = ON")
+    const run = (list: typeof all): void => {
+      for (const m of list)
+        for (const statement of m.statements) old.exec(statement)
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
+      INSERT INTO courses (id, title, learning_language, answer_language)
+        VALUES ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en');
+      INSERT INTO cards (id, course_id, position, term, part_of_speech,
+        answers, phonetic, example_text, example_translation)
+        VALUES ('es-gato', 'spanish-core-1000', 1, 'gato', 'noun', '["cat"]',
+          '/ˈɡato/', 'El gato duerme.', 'The cat sleeps.');
+    `)
+    old.exec(progressRow)
+    const progress = old.prepare("SELECT * FROM user_progress").all()
+
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM user_progress").all()).toEqual(progress)
+    expect(
+      old
+        .prepare(
+          "SELECT term, meaning_image_src AS src, meaning_image_alt AS alt FROM cards"
+        )
+        .all()
+    ).toEqual([{ term: "gato", src: null, alt: null }])
+  })
+
   it("refuses two cards in the same place in a course", () => {
     expect(() =>
       db.exec(`
@@ -314,6 +377,81 @@ describe("reviews", () => {
         .prepare("SELECT quarter_hour FROM study_quarter_hours ORDER BY 1")
         .all()
     ).toEqual([{ quarter_hour: 1994111 }, { quarter_hour: 1994222 }])
+  })
+
+  it("marks every review saved before #245 meaning-typed, and keeps the trigger", () => {
+    // Every migration before 0018, a saved review, then 0018 itself.
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0018_review_exercise"))
+    const old = new DatabaseSync(":memory:")
+    old.exec("PRAGMA foreign_keys = ON")
+    const run = (list: typeof all): void => {
+      for (const m of list)
+        for (const statement of m.statements) old.exec(statement)
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
+      INSERT INTO courses (id, title, learning_language, answer_language)
+        VALUES ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en');
+      INSERT INTO cards (id, course_id, position, term, part_of_speech,
+        answers, phonetic, example_text, example_translation)
+        VALUES ('es-gato', 'spanish-core-1000', 1, 'gato', 'noun', '["cat"]',
+          '/ˈɡato/', 'El gato duerme.', 'The cat sleeps.');
+    `)
+    old.exec(reviewRow)
+
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT id, exercise FROM reviews").all()).toEqual([
+      { id: "0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f", exercise: "meaning-typed" },
+    ])
+    old.exec(
+      reviewRow
+        .replace("0b7e2a52", "1c8f3b63")
+        .replace(/1794700000000/g, "1794800000000")
+    )
+    expect(
+      old
+        .prepare("SELECT quarter_hour FROM study_quarter_hours ORDER BY 1")
+        .all()
+    ).toEqual([{ quarter_hour: 1994111 }, { quarter_hour: 1994222 }])
+  })
+
+  it("keeps how each word was tested (#245)", () => {
+    for (const [i, exercise] of [
+      "meaning-typed",
+      "listening-flip",
+      "term-typed",
+      "picture-flip",
+    ].entries()) {
+      db.exec(
+        reviewRow
+          .replace("0b7e2a52", `0000000${String(i)}`)
+          .replace("prior_scheduled_days)", "prior_scheduled_days, exercise)")
+          .replace(/0, 0, 0, 0, 0\)$/, `0, 0, 0, 0, 0, '${exercise}')`)
+      )
+    }
+
+    expect(
+      db.prepare("SELECT exercise FROM reviews ORDER BY id").all()
+    ).toEqual([
+      { exercise: "meaning-typed" },
+      { exercise: "listening-flip" },
+      { exercise: "term-typed" },
+      { exercise: "picture-flip" },
+    ])
+  })
+
+  it("refuses an exercise core does not know", () => {
+    expect(() =>
+      db.exec(
+        reviewRow
+          .replace("prior_scheduled_days)", "prior_scheduled_days, exercise)")
+          .replace(/0, 0, 0, 0, 0\)$/, "0, 0, 0, 0, 0, 'speed-review')")
+      )
+    ).toThrow(/reviews_exercise_check/)
   })
 
   it("keeps many reviews of one card", () => {
@@ -595,5 +733,79 @@ describe("request_counts (#185)", () => {
     expect(old.prepare("SELECT key FROM rate_limits").all()).toEqual([
       { key: "203.0.113.7/sign-in/email" },
     ])
+  })
+})
+
+describe("feedback (#243)", () => {
+  const note = (message: string, mood = "null"): string => `
+    INSERT INTO feedback (id, user_id, message, mood, page)
+    VALUES ('fb_${message.length}', 'usr_prototype_01', '${message}', ${mood}, '/dashboard')`
+
+  it("keeps a note with or without a mood", () => {
+    db.exec(note("Love it", "'happy'"))
+    db.exec(note("Hi"))
+
+    expect(count("feedback")).toBe(2)
+  })
+
+  it("refuses an empty message and one over 2,000 characters", () => {
+    expect(() => db.exec(note(""))).toThrow(/feedback_message_check/)
+    expect(() => db.exec(note("x".repeat(2_001)))).toThrow(
+      /feedback_message_check/
+    )
+  })
+
+  it("refuses a mood the schema does not know", () => {
+    expect(() => db.exec(note("Hm", "'angry'"))).toThrow(/feedback_mood_check/)
+  })
+
+  it("goes with the learner", () => {
+    db.exec(note("Hi"))
+    db.exec("DELETE FROM users")
+
+    expect(count("feedback")).toBe(0)
+  })
+})
+
+describe("learner_settings (#249)", () => {
+  const settings = (newWords: number, autoPlay = 1): string => `
+    INSERT INTO learner_settings (user_id, new_words_per_day, auto_play)
+    VALUES ('usr_prototype_01', ${String(newWords)}, ${String(autoPlay)})`
+
+  it("defaults to 10 new words a day with words playing on their own", () => {
+    db.exec(
+      "INSERT INTO learner_settings (user_id) VALUES ('usr_prototype_01')"
+    )
+
+    expect(
+      db
+        .prepare("SELECT new_words_per_day, auto_play FROM learner_settings")
+        .get()
+    ).toEqual({ new_words_per_day: 10, auto_play: 1 })
+  })
+
+  it("keeps one row per learner", () => {
+    db.exec(settings(5))
+
+    expect(() => db.exec(settings(15))).toThrow(/UNIQUE constraint failed/)
+  })
+
+  it.each([0, 7, 12, 25])("refuses %i new words a day", (newWords) => {
+    expect(() => db.exec(settings(newWords))).toThrow(
+      /learner_settings_new_words_per_day_check/
+    )
+  })
+
+  it("refuses an auto-play that is not 0 or 1", () => {
+    expect(() => db.exec(settings(10, 2))).toThrow(
+      /learner_settings_auto_play_check/
+    )
+  })
+
+  it("goes with the learner", () => {
+    db.exec(settings(20, 0))
+    db.exec("DELETE FROM users")
+
+    expect(count("learner_settings")).toBe(0)
   })
 })

@@ -21,9 +21,9 @@ import {
   signInPreviews,
   type SignInPreviewName,
 } from "./-components/auth-previews"
-import { FormField } from "./-components/FormField"
-import { refusalMessage } from "./-components/auth-messages"
-import { useAuthForm, validateWith } from "./-components/use-auth-form"
+import { FormField } from "@/components/form-field"
+import { refusalMessage } from "@/lib/auth-messages"
+import { useAuthForm, validateWith } from "@/lib/use-auth-form"
 import { BRAND } from "@workspace/schemas/brand"
 
 type AuthSearch = {

@@ -2,6 +2,7 @@ import { lt } from "drizzle-orm"
 
 import type { Database } from "../db/client"
 import {
+  feedback,
   rateLimits,
   requestCounts,
   sessions,
@@ -14,9 +15,12 @@ import {
  */
 export const RATE_LIMIT_ROW_MS = 24 * 60 * 60 * 1000
 
+/** How long a tester's feedback is kept, as the Privacy Policy says (#243). */
+export const FEEDBACK_KEEP_MS = 30 * 24 * 60 * 60 * 1000
+
 /**
- * Deletes rows that only hold an IP address or a secret past their use: idle
- * rate-limit counts, and expired sessions and verification codes. Run daily.
+ * Deletes rows past their use: idle rate-limit counts, expired sessions and
+ * verification codes, and feedback older than 30 days. Run daily.
  */
 export async function deleteExpiredRows(
   db: Database,
@@ -31,5 +35,8 @@ export async function deleteExpiredRows(
       .where(lt(requestCounts.windowStart, now - RATE_LIMIT_ROW_MS)),
     db.delete(sessions).where(lt(sessions.expiresAt, new Date(now))),
     db.delete(verifications).where(lt(verifications.expiresAt, new Date(now))),
+    db
+      .delete(feedback)
+      .where(lt(feedback.createdAt, new Date(now - FEEDBACK_KEEP_MS))),
   ])
 }

@@ -156,6 +156,8 @@ Every fetch goes through `src/lib/api.ts`, which checks the answer against its c
 
 **Checked again for #239 (2026-12-02): still not the time.** A card now plays its term when it appears. That sound belongs to the card being on screen, not to a transition: `CardPrompt` plays it in an Effect keyed on the card's appearance and stops it in the cleanup, the way an Effect syncs with any outside system (`pronounceUnasked` in `apps/web/src/routes/_session/-components/pronunciation.ts`). The session reducer never knows about it. Install the library when a sound or timer must follow a transition rather than a card coming up: the listening test playing on `revealed` (#246), or an English to Spanish card playing its term only after the answer (#247).
 
+**Checked again for #247 (2026-12-03): still not the time.** A production card plays its word only once the answer shows. That is still a sound tied to what is on screen: `CardPrompt` shows the word once the card is revealed, and its Effect plays the word whenever the word face is showing (`playable`). A missed word coming back shows the meaning again, so it stays quiet, and leaving the card cancels it in the cleanup. The reducer still knows nothing about sound. The listening test (#246) is the next one to check.
+
 **Install it (`bun add use-effect-reducer@0.8.0` in `apps/web`, pinned exact) the first time any of these appears:**
 
 - Play the audio clip when the listening test enters `revealed`.
@@ -189,7 +191,7 @@ The decision applies **going forward**. Existing components are not refactored f
 
 - **The machine is in core.** `createFormReducer(validate)` in `packages/core/src/form/form-reducer.ts`: `status: "idle" | "submitting" | "error" | "success"`, with events `FIELD_CHANGED`, `SUBMITTED`, `SUBMIT_SUCCEEDED` and `SUBMIT_FAILED`. Its test covers every event from every status. It holds no copy: field messages come from the Zod schema the app passes in, and a refusal is the server's code.
 - **Validation runs inside `SUBMITTED`.** The app wraps a schema with `validateWith(signInSchema)`. An invalid form stays `idle` with `fieldErrors`. A valid one becomes `submitting`.
-- **The request starts in the submit handler, not in an effect.** `useAuthForm` (`routes/_auth/-components/use-auth-form.ts`) calls the pure reducer to learn what this submit does, dispatches the same event, and sends only when the next status is `submitting`. Nothing watches `status` in a `useEffect`, so there is no flag pattern and no need for `use-effect-reducer` here.
+- **The request starts in the submit handler, not in an effect.** `useAuthForm` (`src/lib/use-auth-form.ts`, shared by the auth forms and the profile page) calls the pure reducer to learn what this submit does, dispatches the same event, and sends only when the next status is `submitting`. Nothing watches `status` in a `useEffect`, so there is no flag pattern and no need for `use-effect-reducer` here.
 - **A second submit is a no-op.** While `submitting`, the reducer returns the same state, and the hook sends nothing.
 
 ---

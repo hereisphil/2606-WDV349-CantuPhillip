@@ -47,6 +47,7 @@ One entry per word, **in the order learners meet them**: the first card is posit
 | `answers` | Every accepted meaning, in `answerLanguage`. The first is the one shown on reveal. Up to 10, each up to 100 characters |
 | `phonetic` | IPA, or a romanization for non-Latin scripts. Up to 100 characters |
 | `example` | `{ "text": "…", "translation": "…" }`: a sentence using the word, and what it means. Each up to 300 characters |
+| `meaningImage` | Optional: `{ "src": "/meaning-pictures/house.svg", "alt": "A house" }`. A picture of what the word means, for the picture card (#248). See below |
 | `mnemonics` | Up to 3 starter mnemonics. Optional |
 
 At least one card, and at most 5,000.
@@ -63,6 +64,17 @@ The same shape a learner's mnemonic has, without what belongs to learners:
 | `image` | Optional: `{ "src": "/mnemonics/…", "alt": "…" }`. A path on LingoBlack's own site, and a description of the picture |
 
 No `author` and no `upvotes`: votes come from learners. The import credits every starter mnemonic to **Klopo**, the mascot, so the study screen shows "By Klopo" like any other author.
+
+### Meaning pictures
+
+A word with a clear picture of its meaning gets a picture card: the learner sees the picture, thinks of the word, and flips. A word without one is never asked that way, so leave it out for words like "week" or "name" that no picture shows clearly.
+
+| Field | Holds |
+| --- | --- |
+| `src` | A file in [`apps/web/public/meaning-pictures/`](../apps/web/public/meaning-pictures), named for what it shows in English: `/meaning-pictures/house.svg`. The path must start `/meaning-pictures/`, the folder LingoBlack serves, since the site loads pictures from no other place |
+| `alt` | Names the thing in `answerLanguage`, never the word being learned: `A house`. A screen reader user hears it and says the word in the learning language. Up to 250 characters |
+
+Never use the mnemonic's picture. A mnemonic picture often shows the pun, which gives the answer away or muddles it (#137). One picture serves every course whose word means the same thing: `casa` and `maison` both use `house.svg`. The folder's README says where each picture comes from and under which license; add a line there for each new file.
 
 ## Rules the schema enforces
 

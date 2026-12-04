@@ -1,0 +1,79 @@
+import AxeBuilder from "@axe-core/playwright"
+import type { Page } from "@playwright/test"
+import { expect, test } from "./api"
+
+type Theme = "light" | "dark"
+
+const themes: Theme[] = ["light", "dark"]
+
+async function openSettings(page: Page, theme: Theme): Promise<void> {
+  await page.addInitScript((nextTheme) => {
+    window.localStorage.setItem("theme", nextTheme)
+  }, theme)
+  await page.goto("/settings", { waitUntil: "load" })
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Learning Settings" })
+  ).toBeVisible()
+}
+
+async function expectNoViolations(page: Page): Promise<void> {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze()
+
+  expect(
+    results.violations,
+    results.violations
+      .map(
+        (violation) =>
+          `${violation.id} (${violation.impact}): ${violation.help}\n` +
+          violation.nodes
+            .map((node) => `  - ${node.target.join(" ")}`)
+            .join("\n")
+      )
+      .join("\n")
+  ).toEqual([])
+}
+
+/** Both cards changed: a new number checked, the switch off, both saying Saved. */
+async function changeBoth(page: Page): Promise<void> {
+  await page
+    .getByRole("group", { name: "New words a day" })
+    .getByText("20", { exact: true })
+    .click()
+  await page.getByRole("switch", { name: "Play words automatically" }).focus()
+  await page.keyboard.press("Space")
+  await expect(page.getByRole("status")).toHaveCount(2)
+  await expect(page.getByRole("status").last()).toHaveText("Saved")
+}
+
+test.describe("settings axe (WCAG 2.2 AA)", () => {
+  for (const theme of themes) {
+    test(`${theme} /settings`, async ({ page }) => {
+      await openSettings(page, theme)
+      await expectNoViolations(page)
+    })
+
+    test(`${theme} /settings after changing both`, async ({ page }) => {
+      await openSettings(page, theme)
+      await changeBoth(page)
+      await expectNoViolations(page)
+    })
+  }
+
+  test.describe("refused by the server", () => {
+    test.use({ api: { settingsFail: true } })
+
+    for (const theme of themes) {
+      test(`${theme} /settings with a failed save`, async ({ page }) => {
+        await openSettings(page, theme)
+        await page
+          .getByRole("group", { name: "New words a day" })
+          .getByText("5", { exact: true })
+          .click()
+        await expect(page.getByRole("alert")).toBeVisible()
+        await expectNoViolations(page)
+      })
+    }
+  })
+})

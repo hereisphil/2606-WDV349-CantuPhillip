@@ -21,6 +21,7 @@ Use this package for validation at API boundaries, forms, and env parsing. **Do 
 | `@workspace/schemas/content/mnemonic` | `Mnemonic` and its story parts |
 | `@workspace/schemas/srs/progress` | `CardProgress` as data: the eleven FSRS-7 fields |
 | `@workspace/schemas/srs/review` | Review outcomes and the review submission request and response |
+| `@workspace/schemas/locale/accent-characters` | `accentCharacters(tag)`: the letters an accent bar offers for a language (Spanish and French so far), shared with the on-screen keyboard (#147) |
 | `@workspace/schemas/locale/language-tag` | A canonical BCP 47 tag, used by every language field |
 | `@workspace/schemas/locale/time-zone` | An IANA time zone, for "today" where the learner is |
 | `@workspace/schemas/env/api` | `apps/api` settings: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` |

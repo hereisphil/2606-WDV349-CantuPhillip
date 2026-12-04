@@ -54,6 +54,7 @@ describe("studySessionSchema", () => {
       },
       mode: "review",
       cards: [],
+      newLeft: 0,
     }
 
     expect(studySessionSchema.parse(session)).toEqual(session)

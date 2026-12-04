@@ -1,7 +1,7 @@
 import type { JSX } from "react"
 import { useState, useEffect, useRef } from "react"
 import { Link, useRouterState } from "@tanstack/react-router"
-import { LayoutDashboard } from "lucide-react"
+import { LayoutDashboard, UserIcon } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
@@ -89,6 +89,12 @@ function ViewerMenu({
           >
             <LayoutDashboard aria-hidden="true" />
             Dashboard
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            render={<Link to="/profile" onClick={() => onNavigate?.()} />}
+          >
+            <UserIcon aria-hidden="true" />
+            View Profile
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

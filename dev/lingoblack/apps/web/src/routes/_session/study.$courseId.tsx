@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useReducer, useRef, type JSX } from "react"
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type JSX,
+} from "react"
 import { flushSync } from "react-dom"
 import {
   Link,
@@ -8,7 +15,12 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 import { canMarkKnown, type AnswerOutcome } from "@workspace/core/srs/outcome"
-import type { StudyMode } from "@workspace/core/study/course-progress"
+import { seededRandom } from "@workspace/core/random/seeded-random"
+import {
+  EXTRA_NEW_CARDS,
+  type StudyMode,
+} from "@workspace/core/study/course-progress"
+import { exerciseAnswers, exerciseKind } from "@workspace/core/study/exercise"
 import {
   sessionCounts,
   sessionReducer,
@@ -17,6 +29,7 @@ import {
   type SessionEvent,
   type SessionState,
 } from "@workspace/core/study/session-reducer"
+import { DEFAULT_LEARNER_SETTINGS } from "@workspace/schemas/api/settings"
 import type { Course } from "@workspace/schemas/content/course"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
@@ -24,19 +37,23 @@ import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { ApiError } from "@/lib/api"
 import { track } from "@/lib/analytics"
-import { sessionQuery, studySessionQuery } from "@/lib/queries"
+import { sessionQuery, settingsQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { CardPrompt } from "./-components/CardPrompt"
+import { FlipButton } from "./-components/FlipButton"
 import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
 import { AnswerVerdict } from "./-components/AnswerVerdict"
 import { PromptActions } from "./-components/PromptActions"
+import { canPronounce } from "./-components/pronunciation"
 import { SessionHeader } from "./-components/SessionHeader"
 import { SessionSummary } from "./-components/SessionSummary"
 import { useActiveTime } from "./-components/use-active-time"
 import {
+  withExercises,
   withNewProgress,
+  type ProgressCard,
   type SessionStudyCard,
 } from "./-components/study-cards"
 import {
@@ -48,6 +65,7 @@ import {
 } from "./-components/study-previews"
 import { StudyPreviewSwitcher } from "./-components/StudyPreviewSwitcher"
 import { useSaveReviews } from "./-components/use-save-reviews"
+import { hasVoiceFor, voicesReady } from "./-components/voices"
 
 type StudySearch = {
   mode: StudyMode
@@ -110,6 +128,8 @@ export const Route = createFileRoute("/_session/study/$courseId")({
   staleTime: 0,
   gcTime: 0,
   loader: async ({ context, params, deps: { preview, ...deps } }) => {
+    // Listening cards need the browser's voices before the session picks exercises (#246).
+    const voices = voicesReady()
     // Signed out, a dev preview studies a fixture course instead of the API.
     if (
       (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
@@ -120,15 +140,25 @@ export const Route = createFileRoute("/_session/study/$courseId")({
         const { spanishLearnSession } =
           await import("./-components/study-fixture")
         const session = spanishLearnSession()
+        const { autoPlay } = DEFAULT_LEARNER_SETTINGS
         return deps.mode === "learn"
-          ? session
-          : { ...session, mode: deps.mode, cards: [] }
+          ? { ...session, autoPlay }
+          : { ...session, mode: deps.mode, cards: [], autoPlay }
       }
     }
     try {
-      return await context.queryClient.fetchQuery(
-        studySessionQuery({ courseId: params.courseId, ...deps })
-      )
+      const [session, autoPlay] = await Promise.all([
+        context.queryClient.fetchQuery(
+          studySessionQuery({ courseId: params.courseId, ...deps })
+        ),
+        // Read before the first card shows, so a learner who turned it off never hears it (#249).
+        context.queryClient.ensureQueryData(settingsQuery).then(
+          (settings) => settings.autoPlay,
+          () => DEFAULT_LEARNER_SETTINGS.autoPlay
+        ),
+        voices,
+      ])
+      return { ...session, autoPlay }
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
         throw notFound()
@@ -142,7 +172,7 @@ export const Route = createFileRoute("/_session/study/$courseId")({
 })
 
 function StudySession(): JSX.Element {
-  const { course, cards } = Route.useLoaderData()
+  const { course, cards, newLeft, autoPlay } = Route.useLoaderData()
   const { mode, extra, preview } = Route.useSearch()
 
   if (previewOf(preview)?.loadFailed === true && preview !== undefined) {
@@ -162,13 +192,16 @@ function StudySession(): JSX.Element {
   }
 
   return (
-    // Keyed so switching course, session kind or preview starts a fresh session instead of keeping the old reducer state.
+    // Keyed so switching course, session kind, preview or words starts a fresh session instead of keeping
+    // the old reducer state. "Learn 5 more" twice opens the same address with the next words (#258).
     <SessionWorkspace
-      key={`${course.courseId}:${mode}:${String(extra)}:${preview ?? ""}`}
+      key={`${course.courseId}:${mode}:${String(extra)}:${preview ?? ""}:${cards.map(({ cardId }) => cardId).join(",")}`}
       course={course}
       cards={cards}
+      newLeft={newLeft}
       mode={mode}
       preview={preview}
+      autoPlay={autoPlay}
     />
   )
 }
@@ -176,9 +209,13 @@ function StudySession(): JSX.Element {
 type SessionWorkspaceProps = {
   course: Course
   /** The session's cards from the API, in order, each with its progress. */
-  cards: readonly SessionStudyCard[]
+  cards: readonly ProgressCard[]
+  /** Never-studied words the session leaves out. Only `learn` has any. */
+  newLeft: number
   mode: StudyMode
   preview: StudyPreviewName | undefined
+  /** The learner's auto-play setting (#249): where this session's toggle starts. */
+  autoPlay: boolean
 }
 
 function previewOf(
@@ -199,16 +236,31 @@ function initialSession({
   cards,
   mode,
   preview,
-}: Pick<
-  SessionWorkspaceProps,
-  "cards" | "mode" | "preview"
->): SessionState<SessionStudyCard> {
+  courseLanguage,
+}: Pick<SessionWorkspaceProps, "cards" | "mode" | "preview"> & {
+  /** BCP 47 tag of the course's terms: a listening card needs a voice for it. */
+  courseLanguage: string
+}): SessionState<SessionStudyCard> {
   const seeded = previewOf(preview)
+  const learningLanguage = seeded?.languages?.learning ?? courseLanguage
   const previewCards = seeded?.cards?.(cards)
-  const start =
+  const picked = withExercises(
     previewCards === undefined
       ? cards
-      : withNewProgress(previewCards, new Date())
+      : withNewProgress(previewCards, new Date()),
+    {
+      random: seeded === undefined ? Math.random : seededRandom("preview"),
+      audio: hasVoiceFor(learningLanguage),
+    }
+  )
+  const forced = seeded?.exercises
+  const start =
+    forced === undefined
+      ? picked
+      : picked.map((card, i) => ({
+          ...card,
+          exercise: forced[i % forced.length] ?? card.exercise,
+        }))
   const learn =
     seeded?.learn === true || (mode === "learn" && seeded?.cards === undefined)
   const first = learn
@@ -222,20 +274,25 @@ function initialSession({
 
 const previewSaveFailed = {
   failed: true,
+  saved: false,
   retry: () => {},
 }
 
 function SessionWorkspace({
   course,
   cards,
+  newLeft,
   mode,
   preview,
+  autoPlay,
 }: SessionWorkspaceProps): JSX.Element {
   const [session, dispatch] = useReducer(
     sessionReducer<SessionStudyCard>,
-    { cards, mode, preview },
+    { cards, mode, preview, courseLanguage: course.learningLanguage },
     initialSession
   )
+  // Muting here lasts this session only and never saves (#269). The next one starts from the setting.
+  const [autoPlayOn, setAutoPlayOn] = useState(autoPlay)
   const seeded = previewOf(preview)
   // A preview's reviews are made up, so they are never saved.
   const realSaving = useSaveReviews(session.reviews, {
@@ -246,13 +303,48 @@ function SessionWorkspace({
   const learningLanguage =
     seeded?.languages?.learning ?? course.learningLanguage
   const answerLanguage = seeded?.languages?.answer ?? course.answerLanguage
+  // A learn session that leaves words out has used up today's: the summary offers a few more (#258).
+  const wordsLeft = seeded?.newLeft ?? newLeft
+  const learnMore =
+    mode === "learn" && wordsLeft > 0 && !saving.failed
+      ? {
+          courseId: course.courseId,
+          count: Math.min(EXTRA_NEW_CARDS, wordsLeft),
+          ready: saving.saved,
+        }
+      : null
 
   const onReveal = (elapsedMs: number | null): void => {
     dispatch({ type: "REVEAL", elapsedMs })
   }
-
   // Time on screen this visit. Hidden-tab time is left out.
   const activeMs = useActiveTime()
+
+  // Meeting and practicing the same word are two appearances, as is a missed word coming back.
+  const appearance =
+    session.status === "complete"
+      ? "complete"
+      : `${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`
+  // When this appearance's word first played. A listening card's think time starts there, not when it showed (#246).
+  const firstPlay = useRef<{ appearance: string; atMs: number } | null>(null)
+  const onPlay = (): void => {
+    if (firstPlay.current?.appearance === appearance) return
+    firstPlay.current = { appearance, atMs: activeMs() ?? 0 }
+  }
+  // `elapsedMs` runs from when the card showed: what a listening card falls back to if its word never played.
+  const onFlip = (elapsedMs: number | null): void => {
+    const played =
+      session.status === "prompt" &&
+      session.queue[0].exercise === "listening-flip" &&
+      firstPlay.current?.appearance === appearance
+        ? firstPlay.current.atMs
+        : null
+    const now = activeMs()
+    dispatch({
+      type: "FLIP",
+      elapsedMs: played === null || now === null ? elapsedMs : now - played,
+    })
+  }
   // Active time when this round began, like a stopwatch lap, so a summary
   // after "Study these words again" counts that round only.
   const roundStartMs = useRef(0)
@@ -299,6 +391,10 @@ function SessionWorkspace({
     completed: counts.settled,
   }
   const { title, total, completed } = seeded?.view?.(derived) ?? derived
+  const current = session.status === "complete" ? null : session.queue[0]
+  // A production card (#247) is answered in the learning language.
+  const typedLanguage =
+    current?.exercise === "term-typed" ? learningLanguage : answerLanguage
 
   const startedRef = useRef(false)
   const completedRef = useRef(false)
@@ -328,7 +424,26 @@ function SessionWorkspace({
 
   return (
     <>
-      <SessionHeader title={title} total={total} completed={completed} />
+      <SessionHeader
+        title={title}
+        total={total}
+        completed={completed}
+        feedbackAbout={{
+          courseId: course.courseId,
+          cardId:
+            session.status === "complete" ? null : session.queue[0].cardId,
+        }}
+        autoPlay={
+          canPronounce && total > 0
+            ? {
+                on: autoPlayOn,
+                onToggle: () => {
+                  setAutoPlayOn((on) => !on)
+                },
+              }
+            : undefined
+        }
+      />
       <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="flex w-full max-w-xl flex-col gap-6">
           {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
@@ -351,18 +466,21 @@ function SessionWorkspace({
               activeMs={roundMs}
               learningLanguage={learningLanguage}
               onRestart={onRestart}
+              learnMore={learnMore}
             />
           ) : (
             <>
               <CardPrompt
                 ref={promptRef}
                 card={session.queue[0]}
+                exercise={session.queue[0].exercise}
                 mode={mode}
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
                 revealed={session.status !== "prompt"}
-                // Meeting and practicing the same word are two appearances, as is a missed word coming back.
-                appearance={`${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`}
+                appearance={appearance}
+                autoPlay={autoPlayOn}
+                onPlay={onPlay}
                 meet={
                   session.status === "meet"
                     ? {
@@ -399,7 +517,7 @@ function SessionWorkspace({
                         <AnswerVerdict
                           evaluation={session.evaluation}
                           answer={session.answer}
-                          answerLanguage={answerLanguage}
+                          answerLanguage={typedLanguage}
                         />
                       ) : null
                     }
@@ -411,10 +529,12 @@ function SessionWorkspace({
                     />
                   </AnswerBreakdown>
                 </>
+              ) : exerciseKind(session.queue[0].exercise) === "flip" ? (
+                <FlipButton key={session.queue[0].cardId} onFlip={onFlip} />
               ) : (
                 <PromptActions
                   key={session.queue[0].cardId}
-                  answerLanguage={answerLanguage}
+                  answerLanguage={typedLanguage}
                   onSubmit={(answer, elapsedMs) => {
                     dispatch({ type: "SUBMIT", answer, elapsedMs })
                   }}
@@ -437,7 +557,14 @@ function SessionWorkspace({
         <OutcomeDock
           // Keyed so a requeued word that comes straight back gets a fresh dock.
           key={session.reviews.length}
-          evaluation={session.evaluation}
+          attempt={
+            exerciseKind(session.queue[0].exercise) === "flip"
+              ? {
+                  kind: "flip",
+                  answer: exerciseAnswers(session.queue[0])[0] ?? "",
+                }
+              : { kind: "typed", evaluation: session.evaluation }
+          }
           elapsedMs={session.elapsedMs}
           progress={session.queue[0].progress}
           onResolve={onResolve}

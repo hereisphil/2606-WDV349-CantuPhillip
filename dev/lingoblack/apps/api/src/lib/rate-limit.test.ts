@@ -311,6 +311,7 @@ describe("POST /api/reviews", () => {
       reviewId,
       cardId: "spanish-1",
       outcome: "got_it",
+      exercise: "meaning-typed",
       reviewedAt: new Date().toISOString(),
       durationMs: 3_000,
     }
@@ -494,7 +495,14 @@ describe("every route with a learner's data", () => {
   // Public routes count per address (the catalog) or hold no learner data.
   const PUBLIC = /^\/api\/(?:health|auth\/|catalog(?:\/|$))/
   // Every per-learner count the API keeps. A new one belongs here.
-  const LEARNER_COUNTS = ["reads", "reviews", "reviews-daily", "enrollment"]
+  const LEARNER_COUNTS = [
+    "reads",
+    "reviews",
+    "reviews-daily",
+    "enrollment",
+    "feedback",
+    "settings",
+  ]
 
   const learnerRoutes = [
     ...new Set(
@@ -527,6 +535,9 @@ describe("every route with a learner's data", () => {
         "GET /api/courses/spanish/study",
         "GET /api/history",
         "POST /api/reviews",
+        "POST /api/feedback",
+        "GET /api/settings",
+        "PUT /api/settings",
       ])
     )
   })
@@ -539,6 +550,7 @@ describe("every route with a learner's data", () => {
         reviewId: crypto.randomUUID(),
         cardId: "spanish-1",
         outcome: "got_it",
+        exercise: "meaning-typed",
         reviewedAt: new Date().toISOString(),
         durationMs: 3_000,
       }

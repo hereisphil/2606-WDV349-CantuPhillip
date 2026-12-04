@@ -120,6 +120,42 @@ describe("evaluateAnswer", () => {
     })
   })
 
+  it("is near when the learner typed another word that is right for the prompt", () => {
+    expect(evaluateAnswer("ser", "estar", { otherWords: ["estar"] })).toEqual({
+      verdict: "near",
+      matched: "estar",
+      reason: "other-word",
+      typos: 0,
+    })
+    expect(
+      evaluateAnswer("hora", "TIEMPO.", { otherWords: ["tiempo"] })
+    ).toMatchObject({ reason: "other-word", matched: "tiempo" })
+  })
+
+  it("forgives wrong accents in another word, but no typos", () => {
+    expect(
+      evaluateAnswer("ser", "éstar", { otherWords: ["estar"] })
+    ).toMatchObject({ reason: "other-word" })
+    expect(evaluateAnswer("ser", "estra", { otherWords: ["estar"] })).toEqual({
+      verdict: "wrong",
+    })
+  })
+
+  it("prefers the card's own word, even with a typo, over another word", () => {
+    expect(
+      evaluateAnswer("amigo", "amigo", { otherWords: ["amigo"] })
+    ).toMatchObject({ verdict: "exact" })
+    expect(
+      evaluateAnswer("trabajo", "trabajp", { otherWords: ["trabajp"] })
+    ).toMatchObject({ reason: "typo", matched: "trabajo" })
+  })
+
+  it("is wrong for a blank answer whatever the other words", () => {
+    expect(evaluateAnswer("ser", " ", { otherWords: ["", "estar"] })).toEqual({
+      verdict: "wrong",
+    })
+  })
+
   it("rejects a card with no accepted answers", () => {
     expect(() => evaluateAnswer([], "hola")).toThrow(RangeError)
   })

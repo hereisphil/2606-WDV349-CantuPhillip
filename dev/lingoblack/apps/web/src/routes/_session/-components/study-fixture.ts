@@ -21,6 +21,7 @@ const spanishCards: Card[] = [
       text: "El gato está durmiendo en el sofá.",
       translation: "The cat is sleeping on the sofa.",
     },
+    meaningImage: { src: "/meaning-pictures/cat.svg", alt: "A cat" },
     mnemonics: [
       {
         mnemonicId: "mn-es-gato-1",
@@ -82,6 +83,7 @@ const spanishCards: Card[] = [
       text: "Mi casa es tu casa.",
       translation: "My house is your house.",
     },
+    meaningImage: { src: "/meaning-pictures/house.svg", alt: "A house" },
     mnemonics: [
       {
         mnemonicId: "mn-es-casa-1",
@@ -176,6 +178,7 @@ export function spanishLearnSession(now = new Date()): StudySession {
       answerLanguage: "en",
     },
     mode: "learn",
+    newLeft: 0,
     cards: spanishCards.map((card) => ({
       ...card,
       progress: createProgress(card.cardId, now),

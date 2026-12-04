@@ -12,7 +12,12 @@ import { summarizeSession } from "./summary"
 const now = new Date("2026-11-10T15:00:00.000Z")
 
 function card(id: string, answer: string): SessionCard {
-  return { progress: createProgress(id, now), answers: [answer] }
+  return {
+    progress: createProgress(id, now),
+    exercise: "meaning-typed",
+    term: id,
+    answers: [answer],
+  }
 }
 
 const answerAs = (

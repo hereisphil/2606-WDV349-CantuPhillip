@@ -78,6 +78,10 @@ function cardFromRow(row: CardRow, cardMnemonics: Mnemonic[]): Card | null {
       phonetic: row.phonetic,
       example: { text: row.exampleText, translation: row.exampleTranslation },
       mnemonics: cardMnemonics,
+      ...(row.meaningImageSrc !== null &&
+        row.meaningImageAlt !== null && {
+          meaningImage: { src: row.meaningImageSrc, alt: row.meaningImageAlt },
+        }),
     },
     `card ${row.id}`
   )
@@ -259,17 +263,24 @@ export async function firstWords(
   })
 }
 
-/** A course's card ids in the order new words are introduced. */
-export async function cardIdsInOrder(
+/**
+ * A course's cards in the order new words are introduced, with only what choosing a session and
+ * finding words of the same meaning (#247) need, so a 1,000-word course stays cheap.
+ */
+export async function cardMeaningsInOrder(
   db: Database,
   courseId: string
-): Promise<string[]> {
+): Promise<{ cardId: string; term: string; answers: string[] }[]> {
   const rows = await db
-    .select({ id: cards.id })
+    .select({ id: cards.id, term: cards.term, answers: cards.answers })
     .from(cards)
     .where(eq(cards.courseId, courseId))
     .orderBy(asc(cards.position))
-  return rows.map((row) => row.id)
+  return rows.map((row) => ({
+    cardId: row.id,
+    term: row.term,
+    answers: row.answers,
+  }))
 }
 
 /**

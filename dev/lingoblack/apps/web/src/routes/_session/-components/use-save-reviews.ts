@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useReducer, useRef } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
 import {
@@ -17,6 +17,11 @@ import {
 type SaveReviews = {
   /** Some reviews could not be saved, even after retrying. */
   failed: boolean
+  /**
+   * Every review so far is saved, or nothing is being saved. Until then the
+   * API still counts this session's new words as unseen (#258).
+   */
+  saved: boolean
   /** Tries the unsaved reviews again. */
   retry: () => void
 }
@@ -34,8 +39,15 @@ export function useSaveReviews(
 ): SaveReviews {
   const queryClient = useQueryClient()
   const pins = useRef(new WeakMap<SessionReview, Pinned>())
-  // Saved, or dropped because whoever made them has signed out.
-  const done = useRef(new WeakSet<SessionReview>())
+  // Saved, or dropped because whoever made them has signed out. State, not a
+  // ref, so `saved` can be read while rendering.
+  const [done, markDone] = useReducer(
+    (
+      settled: ReadonlySet<SessionReview>,
+      more: readonly SessionReview[]
+    ): ReadonlySet<SessionReview> => new Set([...settled, ...more]),
+    new Set<SessionReview>()
+  )
 
   const { mutate, isPending, isError, reset } = useMutation({
     // The response is ignored: the dashboard refetches its own counts below.
@@ -57,7 +69,7 @@ export function useSaveReviews(
 
   useEffect(() => {
     if (!enabled || isPending || isError) return
-    const pending = reviews.filter((review) => !done.current.has(review))
+    const pending = reviews.filter((review) => !done.has(review))
     const pinOf = (review: SessionReview): Pinned => {
       let pin = pins.current.get(review)
       if (pin === undefined) {
@@ -82,12 +94,13 @@ export function useSaveReviews(
       reviewId: pinOf(review).reviewId,
       cardId: review.cardId,
       outcome: review.outcome,
+      exercise: review.exercise,
       reviewedAt: review.reviewedAt,
       durationMs: review.durationMs,
     }))
     if (head === undefined) return
     const finish = (): void => {
-      for (const review of unsaved) done.current.add(review)
+      markDone(unsaved)
     }
     mutate(
       { reviews: [head, ...rest], learnerId },
@@ -103,7 +116,11 @@ export function useSaveReviews(
         },
       }
     )
-  }, [enabled, isPending, isError, reviews, mutate, reset, queryClient])
+  }, [enabled, isPending, isError, reviews, done, mutate, reset, queryClient])
 
-  return { failed: isError, retry: reset }
+  const saved =
+    !enabled ||
+    (!isPending && !isError && reviews.every((review) => done.has(review)))
+
+  return { failed: isError, saved, retry: reset }
 }
