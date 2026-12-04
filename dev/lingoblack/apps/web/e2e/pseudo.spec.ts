@@ -15,7 +15,7 @@ const sizes = [
   { width: 1440, height: 900, fold: true },
 ] as const
 
-/** Study screens with the most text: a prompt, a revealed answer, a mnemonic with its arrows, and both sides of a listening card. */
+/** Study screens with the most text: a prompt, a revealed answer, a mnemonic with its arrows, and both sides of a listening and a picture card. */
 const study = "/study/spanish-core-1000?mode=learn"
 const studyPaths = [
   study,
@@ -29,6 +29,9 @@ const studyPaths = [
   // A production card (#247): the hint sentence and French's three rows of accent keys.
   `${study}&preview=production-hint`,
   `${study}&preview=production-french`,
+  // A picture card (#248): the picture with its question, then the word.
+  `${study}&preview=picture`,
+  `${study}&preview=picture-flipped`,
 ]
 
 test.describe("study session pseudo-localization", () => {
