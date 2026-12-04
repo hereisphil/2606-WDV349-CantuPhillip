@@ -31,6 +31,8 @@ await browser.close()
 
 One-off scripts are forgotten, and the next change breaks what they measured. If a check guards something that must stay true, add it to `apps/web/e2e/` so CI runs it on every pull request (`test:a11y` for `*.a11y.spec.ts`, `test:e2e` for the rest; `test:browser` for both locally).
 
+CI runs those specs inside Microsoft's Playwright image (`mcr.microsoft.com/playwright:v<version>-noble`), which holds Chromium, its libraries and the CJK fonts. The version comes from `bun.lock` (`scripts/playwright-image.sh`), so bumping `@playwright/test` moves the image too. Never add a step that runs `playwright install` or `apt-get` to a browser job. `docs/dependencies.md` ("Playwright and the CI image") has the rest.
+
 - Sizes, wording and capitals: `floors.spec.ts`.
 - Overflow with long or right-to-left text: `pseudo.spec.ts`.
 - What is on screen after an action (scroll and focus after Reveal): `study-reveal.spec.ts`.
