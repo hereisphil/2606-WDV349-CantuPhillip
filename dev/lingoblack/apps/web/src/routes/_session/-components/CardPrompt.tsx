@@ -57,6 +57,8 @@ type CardPromptProps = {
   revealed: boolean
   /** Changes each time a card comes up, even the same word coming straight back, so its term plays again. */
   appearance: string
+  /** The learner's setting (#249): off, a word plays only when they press its button. */
+  autoPlay: boolean
   /** A new word being met, not tested: where it is in its batch. */
   meet?: { current: number; total: number } | undefined
   /** Called each time the word starts playing, on its own or by the button: a listening card's think time starts at the first (#246). */
@@ -94,6 +96,7 @@ export function CardPrompt({
   answerLanguage,
   revealed,
   appearance,
+  autoPlay,
   meet,
   onPlay,
   ref,
@@ -102,7 +105,7 @@ export function CardPrompt({
   const face = faceOf(exercise, revealed, meet !== undefined)
   // Hearing the word each time it comes up is how the sound sticks. When the word is the
   // answer (a meaning or picture front), the sound would give it away, so it waits for the reveal.
-  const playable = face === "term" || face === "listening"
+  const playable = autoPlay && (face === "term" || face === "listening")
   const onPlayUnasked = useEffectEvent(() => onPlay?.())
   useEffect(
     () =>
