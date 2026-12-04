@@ -17,10 +17,8 @@ concurrency:
   group: verify-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-# Every step that downloads something (checkout, Node, Bun, packages) has its
-# own timeout-minutes, a few times its usual length. A slow mirror or registry
-# then fails that step in minutes and names it, instead of using up the job's
-# 15 (#264). Re-run the job if one trips.
+# Downloading steps carry their own timeout-minutes, so a slow mirror fails
+# fast (dev/lingoblack/docs/dependencies.md, "Playwright and the CI image").
 jobs:
   checks:
     name: checks
@@ -118,15 +116,8 @@ jobs:
         working-directory: dev/lingoblack/apps/api
         run: bunx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"
 
-  # axe and e2e run inside Microsoft's Playwright image, which already holds
-  # Chromium, its system libraries and the CJK fonts pseudo.spec.ts needs.
-  # Installing those per run (`playwright install --with-deps`) pulled ~35 MB
-  # from Ubuntu's mirror and stalled past the job limit on a slow one (#264).
-  #
-  # Each Playwright release expects its own browser build, so the image tag
-  # comes from bun.lock rather than being written here: a bump of
-  # @playwright/test, by hand or by the weekly update, moves both. (That bot
-  # pushes with GITHUB_TOKEN, which may not edit workflow files.)
+  # Picks the Playwright image axe and e2e run in, from bun.lock's version
+  # (dev/lingoblack/docs/dependencies.md, "Playwright and the CI image").
   playwright:
     name: playwright image
     runs-on: ubuntu-latest
@@ -182,8 +173,7 @@ jobs:
         with:
           node-version-file: dev/lingoblack/.nvmrc
 
-      # setup-bun unpacks with `unzip`, which the image doesn't have. npm
-      # fetches the same Bun release from its registry instead.
+      # setup-bun needs `unzip`, which the image lacks. npm fetches Bun instead.
       - name: Setup Bun
         run: npm install --global bun@1.3.13
         timeout-minutes: 2

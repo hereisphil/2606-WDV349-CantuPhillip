@@ -58,6 +58,23 @@ It refuses to run with uncommitted `package.json` or `bun.lock` changes, since s
 
 **Playwright after a lockfile change.** The first run re-optimizes Vite's dependencies, and on that cold start the retry-timing tests in `api-sync.spec.ts` can fail. Run the suite again before blaming the upgrade. Don't edit `vite.config.ts` mid-run either: Vite restarts its server.
 
+### Playwright and the CI image
+
+The `axe` and `e2e` jobs in [`verify.yml`](../../../.github/workflows/verify.yml) run inside Microsoft's Playwright image, `mcr.microsoft.com/playwright:v<version>-noble`. It comes with Chromium, its system libraries and the CJK fonts `pseudo.spec.ts` needs, so those jobs install no Ubuntu packages and download no browser. Before #264, each job ran `playwright install --with-deps chromium`, about 35 MB from Ubuntu's mirror, and a slow mirror could stall it past the job's 15 minutes.
+
+**The version rule.** Each Playwright release expects its own browser build, so the image must match the Playwright in `bun.lock`. Nobody writes the tag by hand. The `playwright image` job runs [`scripts/playwright-image.sh`](../scripts/playwright-image.sh), which reads the version from `bun.lock`, and the browser jobs run in the image it prints. Bumping `@playwright/test`, by hand or through `bun run deps:update`, moves the image with it. (The weekly update couldn't edit a tag in `verify.yml`: it pushes with `GITHUB_TOKEN`, which GitHub doesn't allow to change workflow files.)
+
+The `playwright image` job fails, naming what to change, when:
+
+- `bun.lock` holds two Playwright versions (`@playwright/test`, `playwright`, `playwright-core`). Find which package holds the other one with `grep -n '"playwright' bun.lock`.
+- Microsoft hasn't published an image for the version yet. It ships one with each release, and `minimumReleaseAge` keeps us 3 days behind, so this should be rare. Hold `@playwright/test` at the last version that has an image, or re-run later.
+
+**Inside the image.** It has Node and git but no `unzip`, which `oven-sh/setup-bun` needs, so these jobs install Bun with `npm install --global bun@<version>`. `setup-node` still runs, so `.nvmrc` picks Node there as everywhere else. When you bump Bun, change it in every job of `verify.yml`, this `npm install` line included.
+
+**Timeouts.** Every step that downloads something (checkout, Node, Bun, `bun install`) has its own `timeout-minutes`, a few times its usual length. A slow source then fails that one step in minutes and the log names it. Re-run the job. Pulling the image happens before the first step, so it can't carry a timeout of its own.
+
+**Locally** nothing changes: `bunx playwright install chromium` gets the browser, and `bash scripts/playwright-image.sh` prints the image CI will use.
+
 ### A major version or an exact pin
 
 One package per commit, so each can be reverted alone.
