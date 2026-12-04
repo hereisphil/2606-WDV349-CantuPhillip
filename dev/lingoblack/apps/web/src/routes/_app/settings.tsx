@@ -97,6 +97,8 @@ function useSaveSettings(): SaveMutation {
   const { queryKey } = settingsQuery
   return useMutation({
     mutationFn: saveSettings,
+    // Shown at once, like feedback: a learner tries again with one tap.
+    retry: false,
     onMutate: async (next) => {
       await queryClient.cancelQueries({ queryKey })
       const previous = queryClient.getQueryData(queryKey)
@@ -214,11 +216,12 @@ function AutoPlaySection({
 
 /** A quiet word that a change saved, or why it didn't. */
 function SaveStatus({ save }: { save: SaveMutation }): JSX.Element {
+  // A line kept for it, so "Saved" never pushes the next card from under the pointer.
   return (
-    <>
+    <div className="mt-3 min-h-7">
       <p
         role="status"
-        className="mt-3 flex items-center gap-2 text-base text-muted-foreground empty:hidden"
+        className="flex items-center gap-2 text-base text-muted-foreground"
       >
         {save.isPending ? messages.saving : null}
         {save.isSuccess ? (
@@ -231,7 +234,7 @@ function SaveStatus({ save }: { save: SaveMutation }): JSX.Element {
       {save.isError ? (
         <p
           role="alert"
-          className="mt-3 flex items-start gap-2 text-base text-destructive"
+          className="flex items-start gap-2 text-base text-destructive"
         >
           <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
           {save.error instanceof ApiError && save.error.code === "RATE_LIMITED"
@@ -239,7 +242,7 @@ function SaveStatus({ save }: { save: SaveMutation }): JSX.Element {
             : messages.failed.other}
         </p>
       ) : null}
-    </>
+    </div>
   )
 }
 
