@@ -57,7 +57,7 @@ type CardPromptProps = {
   revealed: boolean
   /** Changes each time a card comes up, even the same word coming straight back, so its term plays again. */
   appearance: string
-  /** The learner's setting (#249): off, a word plays only when they press its button. */
+  /** This session's auto-play (#269), which starts from the learner's setting (#249). Off, a word plays only on a press. */
   autoPlay: boolean
   /** A new word being met, not tested: where it is in its batch. */
   meet?: { current: number; total: number } | undefined

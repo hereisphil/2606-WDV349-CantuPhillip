@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useReducer, useRef, type JSX } from "react"
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type JSX,
+} from "react"
 import { flushSync } from "react-dom"
 import {
   Link,
@@ -39,6 +46,7 @@ import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
 import { AnswerVerdict } from "./-components/AnswerVerdict"
 import { PromptActions } from "./-components/PromptActions"
+import { canPronounce } from "./-components/pronunciation"
 import { SessionHeader } from "./-components/SessionHeader"
 import { SessionSummary } from "./-components/SessionSummary"
 import { useActiveTime } from "./-components/use-active-time"
@@ -206,7 +214,7 @@ type SessionWorkspaceProps = {
   newLeft: number
   mode: StudyMode
   preview: StudyPreviewName | undefined
-  /** The learner's auto-play setting (#249). */
+  /** The learner's auto-play setting (#249): where this session's toggle starts. */
   autoPlay: boolean
 }
 
@@ -283,6 +291,8 @@ function SessionWorkspace({
     { cards, mode, preview, courseLanguage: course.learningLanguage },
     initialSession
   )
+  // Muting here lasts this session only and never saves (#269). The next one starts from the setting.
+  const [autoPlayOn, setAutoPlayOn] = useState(autoPlay)
   const seeded = previewOf(preview)
   // A preview's reviews are made up, so they are never saved.
   const realSaving = useSaveReviews(session.reviews, {
@@ -423,6 +433,16 @@ function SessionWorkspace({
           cardId:
             session.status === "complete" ? null : session.queue[0].cardId,
         }}
+        autoPlay={
+          canPronounce && total > 0
+            ? {
+                on: autoPlayOn,
+                onToggle: () => {
+                  setAutoPlayOn((on) => !on)
+                },
+              }
+            : undefined
+        }
       />
       <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="flex w-full max-w-xl flex-col gap-6">
@@ -459,7 +479,7 @@ function SessionWorkspace({
                 answerLanguage={answerLanguage}
                 revealed={session.status !== "prompt"}
                 appearance={appearance}
-                autoPlay={autoPlay}
+                autoPlay={autoPlayOn}
                 onPlay={onPlay}
                 meet={
                   session.status === "meet"
