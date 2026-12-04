@@ -93,7 +93,7 @@ courseRoutes.get(
           cardCounts.get(course.courseId) ?? 0,
           progress.get(course.courseId) ?? [],
           now,
-          startedToday.get(course.courseId) ?? 0
+          { newStartedToday: startedToday.get(course.courseId) ?? 0 }
         ),
       })),
     }

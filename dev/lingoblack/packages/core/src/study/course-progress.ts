@@ -3,7 +3,10 @@ import { isDue, type CardProgress } from "../srs/progress"
 // One set of rules for course progress and session cards, so a dashboard
 // count always matches the session its button opens.
 
-/** New words offered per course each day. Learning more is the learner's choice (`extra`). */
+/**
+ * New words offered per course each day, until the learner picks their own in
+ * Learning Settings (#249). Learning more is the learner's choice (`extra`).
+ */
 export const DAILY_NEW_CARD_LIMIT = 10
 
 /** Stability in days that counts as mastered: the usual "mature card" line. */
@@ -48,23 +51,34 @@ export type CourseProgressSummary = {
   readonly lastReviewedAt: string | null
 }
 
+/** How many new words a day, and how many the learner has already met today. */
+export type DailyNewWords = {
+  /** Words in this course first met today, from `newWordsStartedOn` in history.ts. */
+  readonly newStartedToday?: number | undefined
+  /** The learner's new words a day (#249). `DAILY_NEW_CARD_LIMIT` if unset. */
+  readonly dailyLimit?: number | undefined
+}
+
 /**
  * New words the learner can still start today: the daily limit, less the
  * ones already started today, and never more than are left.
  */
-function newWordsLeftToday(unseen: number, startedToday: number): number {
-  return Math.min(unseen, Math.max(0, DAILY_NEW_CARD_LIMIT - startedToday))
+function newWordsLeftToday(
+  unseen: number,
+  { newStartedToday = 0, dailyLimit = DAILY_NEW_CARD_LIMIT }: DailyNewWords
+): number {
+  return Math.min(unseen, Math.max(0, dailyLimit - newStartedToday))
 }
 
 /**
  * Sums up one course for one learner. `progress` has entries only for studied
- * cards; `newStartedToday` comes from `newWordsStartedOn` in history.ts.
+ * cards. Give `sessionCards` the same `daily`, so the counts match.
  */
 export function summarizeCourseProgress(
   cardCount: number,
   progress: readonly CardProgress[],
   now: Date,
-  newStartedToday = 0
+  daily: DailyNewWords = {}
 ): CourseProgressSummary {
   const seen = progress.filter(isSeen)
   const masteredCount = seen.filter(isMastered).length
@@ -83,7 +97,7 @@ export function summarizeCourseProgress(
 
   return {
     dueCount: seen.filter((card) => isDue(card, now)).length,
-    newAvailable: newWordsLeftToday(unseenCount, newStartedToday),
+    newAvailable: newWordsLeftToday(unseenCount, daily),
     masteredCount,
     learningCount: seen.length - masteredCount,
     unseenCount,
@@ -92,12 +106,11 @@ export function summarizeCourseProgress(
   }
 }
 
-export type SessionCardsOptions = {
+/** `newStartedToday` and `dailyLimit` matter only to `learn`. */
+export type SessionCardsOptions = DailyNewWords & {
   readonly now: Date
   /** New cards past today's limit. Only `learn` uses it. */
   readonly extra?: number | undefined
-  /** Words in this course first met today. Only `learn` uses it. */
-  readonly newStartedToday?: number | undefined
 }
 
 /**
@@ -107,7 +120,7 @@ export type SessionCardsOptions = {
 export function sessionCards<T extends { readonly progress: CardProgress }>(
   cards: readonly T[],
   mode: StudyMode,
-  { now, extra, newStartedToday }: SessionCardsOptions
+  { now, extra, ...daily }: SessionCardsOptions
 ): T[] {
   switch (mode) {
     case "review":
@@ -117,8 +130,7 @@ export function sessionCards<T extends { readonly progress: CardProgress }>(
     case "learn": {
       const unseen = cards.filter(({ progress }) => !isSeen(progress))
       const allowed =
-        newWordsLeftToday(unseen.length, newStartedToday ?? 0) +
-        Math.max(0, extra ?? 0)
+        newWordsLeftToday(unseen.length, daily) + Math.max(0, extra ?? 0)
       return unseen.slice(0, allowed)
     }
     case "practice":
