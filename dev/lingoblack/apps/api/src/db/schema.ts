@@ -296,6 +296,10 @@ export const cards = sqliteTable(
     phonetic: text("phonetic").notNull(),
     exampleText: text("example_text").notNull(),
     exampleTranslation: text("example_translation").notNull(),
+    /** A picture of the meaning, for the picture card (#248): a path in apps/web/public/meaning-pictures. */
+    meaningImageSrc: text("meaning_image_src"),
+    /** Names what the picture shows, in the course's answer language. Required with a picture. */
+    meaningImageAlt: text("meaning_image_alt"),
     ...timestamps,
   },
   (t) => [
@@ -306,6 +310,10 @@ export const cards = sqliteTable(
       sql`${t.gender} is null or ${oneOf(t.gender, GENDERS)}`
     ),
     check("cards_answers_check", sql`json_array_length(${t.answers}) > 0`),
+    check(
+      "cards_meaning_image_check",
+      sql`(${t.meaningImageSrc} is null) = (${t.meaningImageAlt} is null)`
+    ),
   ]
 )
 

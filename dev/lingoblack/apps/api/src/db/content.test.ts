@@ -181,3 +181,40 @@ describe("LingoBlack's own content", () => {
     expect(log).not.toHaveBeenCalled()
   })
 })
+
+describe("a card's meaning picture (#248)", () => {
+  it("comes with the card, as src and alt", async () => {
+    await api.db
+      .update(cards)
+      .set({
+        meaningImageSrc: "/meaning-pictures/house.svg",
+        meaningImageAlt: "A house",
+      })
+      .where(eq(cards.id, "spanish-1"))
+
+    const found = await cardsById(api.db, ["spanish-1", "spanish-2"])
+
+    expect(found.get("spanish-1")?.meaningImage).toEqual({
+      src: "/meaning-pictures/house.svg",
+      alt: "A house",
+    })
+    expect(found.get("spanish-2")).not.toHaveProperty("meaningImage")
+  })
+
+  it("leaves out a card whose picture is outside /meaning-pictures/", async () => {
+    await api.db
+      .update(cards)
+      .set({
+        meaningImageSrc: "/mnemonics/gato.svg",
+        meaningImageAlt: "A cat",
+      })
+      .where(eq(cards.id, "spanish-1"))
+
+    const found = await cardsById(api.db, ["spanish-1"])
+
+    expect(found.has("spanish-1")).toBe(false)
+    expect(log).toHaveBeenCalledWith(
+      "Left out card spanish-1: meaningImage.src (invalid_format)"
+    )
+  })
+})
