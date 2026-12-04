@@ -138,8 +138,15 @@
     {
       "idx": 19,
       "version": "6",
-      "when": 1796348322055,
-      "tag": "0019_learner_settings",
+      "when": 1796348262967,
+      "tag": "0019_meaning_image",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796351548638,
+      "tag": "0020_learner_settings",
       "breakpoints": true
     }
   ]

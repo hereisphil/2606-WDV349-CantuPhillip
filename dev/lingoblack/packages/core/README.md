@@ -143,7 +143,7 @@ When the meaning is the prompt, another word can be right too: "to be" is ser an
 `pickExercise(progress, materials, random)` says how to test a word, before the session starts:
 
 - A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
-- A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`.
+- A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`, which the web app sets for a card with a `meaningImage`.
 - `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
 - `drawable`, optional, lists the exercises the app can draw. `meaning-typed` is always offered. The web app lists each exercise once its card is ready for learners (#246, #247, #248).
 

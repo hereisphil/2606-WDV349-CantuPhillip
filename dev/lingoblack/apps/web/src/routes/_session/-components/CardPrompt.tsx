@@ -8,7 +8,7 @@ import { useFormatters } from "@/lib/formatters"
 import { canPronounce, pronounce, pronounceUnasked } from "./pronunciation"
 import { promptIds } from "./prompt-ids"
 import type { StudyMode } from "@workspace/core/study/course-progress"
-import type { MeaningPicture, ProgressCard, StudyCard } from "./study-cards"
+import type { MeaningImage, ProgressCard, StudyCard } from "./study-cards"
 
 const messages = {
   mode: {
@@ -223,8 +223,8 @@ export function CardPrompt({
           </>
         ) : (
           <>
-            {card.meaningPicture === undefined ? null : (
-              <Picture picture={card.meaningPicture} />
+            {card.meaningImage === undefined ? null : (
+              <Picture picture={card.meaningImage} />
             )}
             <Instruction>
               {format(messages.pictureInstruction, {
@@ -248,7 +248,7 @@ function Instruction({ children }: { children: string }): JSX.Element {
 }
 
 /** A picture of the meaning, alone: no caption, which would give the answer away. */
-function Picture({ picture }: { picture: MeaningPicture }): JSX.Element {
+function Picture({ picture }: { picture: MeaningImage }): JSX.Element {
   return (
     <img
       src={picture.src}

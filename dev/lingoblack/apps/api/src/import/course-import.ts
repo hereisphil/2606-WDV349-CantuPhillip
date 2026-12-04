@@ -144,8 +144,8 @@ ON CONFLICT (id) DO UPDATE SET
 
   cards.forEach((card, index) => {
     statements.push(
-      `INSERT INTO cards (id, course_id, position, term, part_of_speech, gender, answers, phonetic, example_text, example_translation, updated_at)
-VALUES (${text(card.cardId)}, ${courseId}, ${String(index + 1)}, ${text(card.term)}, ${text(card.partOfSpeech)}, ${textOrNull(card.gender)}, ${text(JSON.stringify(card.answers))}, ${text(card.phonetic)}, ${text(card.example.text)}, ${text(card.example.translation)}, ${stamp})
+      `INSERT INTO cards (id, course_id, position, term, part_of_speech, gender, answers, phonetic, example_text, example_translation, meaning_image_src, meaning_image_alt, updated_at)
+VALUES (${text(card.cardId)}, ${courseId}, ${String(index + 1)}, ${text(card.term)}, ${text(card.partOfSpeech)}, ${textOrNull(card.gender)}, ${text(JSON.stringify(card.answers))}, ${text(card.phonetic)}, ${text(card.example.text)}, ${text(card.example.translation)}, ${textOrNull(card.meaningImage?.src)}, ${textOrNull(card.meaningImage?.alt)}, ${stamp})
 ON CONFLICT (id) DO UPDATE SET
   position = excluded.position,
   term = excluded.term,
@@ -155,6 +155,8 @@ ON CONFLICT (id) DO UPDATE SET
   phonetic = excluded.phonetic,
   example_text = excluded.example_text,
   example_translation = excluded.example_translation,
+  meaning_image_src = excluded.meaning_image_src,
+  meaning_image_alt = excluded.meaning_image_alt,
   updated_at = excluded.updated_at
 WHERE cards.course_id = excluded.course_id`
     )

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "54544a9c-d06d-48d4-8690-db8755c3caf5",
+  "id": "26f170aa-4d97-4b1b-a541-eb611cb9e194",
   "prevId": "36a744b6-82cf-4436-b6db-f645a5404777",
   "tables": {
     "accounts": {
@@ -202,6 +202,20 @@
           "notNull": true,
           "autoincrement": false
         },
+        "meaning_image_src": {
+          "name": "meaning_image_src",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "meaning_image_alt": {
+          "name": "meaning_image_alt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -258,6 +272,10 @@
         "cards_answers_check": {
           "name": "cards_answers_check",
           "value": "json_array_length(\"cards\".\"answers\") > 0"
+        },
+        "cards_meaning_image_check": {
+          "name": "cards_meaning_image_check",
+          "value": "(\"cards\".\"meaning_image_src\" is null) = (\"cards\".\"meaning_image_alt\" is null)"
         }
       }
     },
@@ -608,70 +626,6 @@
         "invites_claimed_check": {
           "name": "invites_claimed_check",
           "value": "\"invites\".\"claimed_by\" is null or \"invites\".\"claimed_at\" is not null"
-        }
-      }
-    },
-    "learner_settings": {
-      "name": "learner_settings",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "new_words_per_day": {
-          "name": "new_words_per_day",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 10
-        },
-        "auto_play": {
-          "name": "auto_play",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "learner_settings_user_id_users_id_fk": {
-          "name": "learner_settings_user_id_users_id_fk",
-          "tableFrom": "learner_settings",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "learner_settings_new_words_per_day_check": {
-          "name": "learner_settings_new_words_per_day_check",
-          "value": "\"learner_settings\".\"new_words_per_day\" in (5, 10, 15, 20)"
-        },
-        "learner_settings_auto_play_check": {
-          "name": "learner_settings_auto_play_check",
-          "value": "\"learner_settings\".\"auto_play\" in (0, 1)"
         }
       }
     },

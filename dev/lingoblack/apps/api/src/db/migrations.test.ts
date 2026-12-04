@@ -112,6 +112,69 @@ describe("courses, cards and mnemonics", () => {
     ).toThrow(/cards_answers_check/)
   })
 
+  it("keeps a picture of the meaning with its description (#248)", () => {
+    db.exec(`
+      UPDATE cards SET meaning_image_src = '/meaning-pictures/cat.svg',
+        meaning_image_alt = 'A cat' WHERE id = 'es-gato'`)
+
+    expect(
+      db
+        .prepare(
+          "SELECT meaning_image_src AS src, meaning_image_alt AS alt FROM cards"
+        )
+        .get()
+    ).toEqual({ src: "/meaning-pictures/cat.svg", alt: "A cat" })
+  })
+
+  it("refuses a meaning picture with no description, and a description with no picture", () => {
+    expect(() =>
+      db.exec(
+        "UPDATE cards SET meaning_image_src = '/meaning-pictures/cat.svg' WHERE id = 'es-gato'"
+      )
+    ).toThrow(/cards_meaning_image_check/)
+    expect(() =>
+      db.exec(
+        "UPDATE cards SET meaning_image_alt = 'A cat' WHERE id = 'es-gato'"
+      )
+    ).toThrow(/cards_meaning_image_check/)
+  })
+
+  it("adds meaning pictures without touching a card or anyone's progress on it (#248)", () => {
+    // Every migration before 0019, a card with progress, then 0019 itself.
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0019_meaning_image"))
+    const old = new DatabaseSync(":memory:")
+    old.exec("PRAGMA foreign_keys = ON")
+    const run = (list: typeof all): void => {
+      for (const m of list)
+        for (const statement of m.statements) old.exec(statement)
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
+      INSERT INTO courses (id, title, learning_language, answer_language)
+        VALUES ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en');
+      INSERT INTO cards (id, course_id, position, term, part_of_speech,
+        answers, phonetic, example_text, example_translation)
+        VALUES ('es-gato', 'spanish-core-1000', 1, 'gato', 'noun', '["cat"]',
+          '/ˈɡato/', 'El gato duerme.', 'The cat sleeps.');
+    `)
+    old.exec(progressRow)
+    const progress = old.prepare("SELECT * FROM user_progress").all()
+
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM user_progress").all()).toEqual(progress)
+    expect(
+      old
+        .prepare(
+          "SELECT term, meaning_image_src AS src, meaning_image_alt AS alt FROM cards"
+        )
+        .all()
+    ).toEqual([{ term: "gato", src: null, alt: null }])
+  })
+
   it("refuses two cards in the same place in a course", () => {
     expect(() =>
       db.exec(`
