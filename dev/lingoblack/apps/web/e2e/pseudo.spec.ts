@@ -29,6 +29,8 @@ const studyPaths = [
   // A production card (#247): the hint sentence and French's three rows of accent keys.
   `${study}&preview=production-hint`,
   `${study}&preview=production-french`,
+  // The summary's Learn 5 more, with its line under the buttons (#258).
+  `${study}&preview=complete-learn-more`,
 ]
 
 test.describe("study session pseudo-localization", () => {
