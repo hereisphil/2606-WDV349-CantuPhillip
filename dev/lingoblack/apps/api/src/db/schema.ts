@@ -7,6 +7,10 @@ import {
   MAX_FEEDBACK_LENGTH,
 } from "@workspace/schemas/api/feedback"
 import type { MnemonicStoryPart } from "@workspace/schemas/content/mnemonic"
+import {
+  DEFAULT_LEARNER_SETTINGS,
+  NEW_WORDS_PER_DAY_CHOICES,
+} from "@workspace/schemas/api/settings"
 import { progressStateSchema } from "@workspace/schemas/srs/progress"
 import {
   exerciseSchema,
@@ -296,6 +300,10 @@ export const cards = sqliteTable(
     phonetic: text("phonetic").notNull(),
     exampleText: text("example_text").notNull(),
     exampleTranslation: text("example_translation").notNull(),
+    /** A picture of the meaning, for the picture card (#248): a path in apps/web/public/meaning-pictures. */
+    meaningImageSrc: text("meaning_image_src"),
+    /** Names what the picture shows, in the course's answer language. Required with a picture. */
+    meaningImageAlt: text("meaning_image_alt"),
     ...timestamps,
   },
   (t) => [
@@ -306,6 +314,10 @@ export const cards = sqliteTable(
       sql`${t.gender} is null or ${oneOf(t.gender, GENDERS)}`
     ),
     check("cards_answers_check", sql`json_array_length(${t.answers}) > 0`),
+    check(
+      "cards_meaning_image_check",
+      sql`(${t.meaningImageSrc} is null) = (${t.meaningImageAlt} is null)`
+    ),
   ]
 )
 
@@ -491,5 +503,32 @@ export const feedback = sqliteTable(
       "feedback_mood_check",
       sql`${t.mood} is null or ${oneOf(t.mood, MOODS)}`
     ),
+  ]
+)
+
+/**
+ * A learner's Learning Settings (#249). No row means the defaults, so only a
+ * learner who changed something has one. Gone with the learner.
+ */
+export const learnerSettings = sqliteTable(
+  "learner_settings",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    newWordsPerDay: integer("new_words_per_day")
+      .notNull()
+      .default(DEFAULT_LEARNER_SETTINGS.newWordsPerDay),
+    autoPlay: integer("auto_play", { mode: "boolean" })
+      .notNull()
+      .default(DEFAULT_LEARNER_SETTINGS.autoPlay),
+    updatedAt,
+  },
+  (t) => [
+    check(
+      "learner_settings_new_words_per_day_check",
+      sql`${t.newWordsPerDay} in ${sql.raw(`(${NEW_WORDS_PER_DAY_CHOICES.join(", ")})`)}`
+    ),
+    check("learner_settings_auto_play_check", sql`${t.autoPlay} in (0, 1)`),
   ]
 )

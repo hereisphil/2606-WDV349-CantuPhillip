@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { cardSchema } from "./card"
+import { cardSchema, meaningImageSchema } from "./card"
 import { courseSchema } from "./course"
 import { mnemonicSchema } from "./mnemonic"
 
@@ -48,6 +48,8 @@ export const courseFileMnemonicSchema = z.strictObject({
 export const courseFileCardSchema = z.strictObject({
   ...cardSchema.omit({ mnemonics: true }).shape,
   example: z.strictObject(cardSchema.shape.example.shape),
+  /** `{ "src": "/meaning-pictures/house.svg", "alt": "A house" }`, for the picture card (#248). */
+  meaningImage: z.strictObject(meaningImageSchema.shape).optional(),
   mnemonics: z
     .array(courseFileMnemonicSchema)
     .max(MAX_STARTER_MNEMONICS)

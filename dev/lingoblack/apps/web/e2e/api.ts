@@ -4,6 +4,10 @@ import type { CourseSummary } from "@workspace/schemas/api/courses"
 import { createProgress } from "@workspace/core/srs/progress"
 import type { SubmitFeedbackRequest } from "@workspace/schemas/api/feedback"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
+import {
+  DEFAULT_LEARNER_SETTINGS,
+  type LearnerSettings,
+} from "@workspace/schemas/api/settings"
 import type { StudySession } from "@workspace/schemas/api/study"
 import type { ReviewSubmission } from "@workspace/schemas/srs/review"
 import { catalogPreviews } from "../src/routes/_catalog/-components/catalog-previews"
@@ -172,6 +176,10 @@ export type ApiStub = {
   reviewsFail?: boolean
   /** Answers `POST /api/feedback` with a server error. */
   feedbackFail?: boolean
+  /** What `GET /api/settings` answers before any save. The defaults otherwise (#249). */
+  settings?: Partial<LearnerSettings>
+  /** Answers `PUT /api/settings` with a server error. */
+  settingsFail?: boolean
   /** Starts signed out: `GET /api/auth/get-session` answers `null`. */
   signedOut?: boolean
   /** The session ends: `GET /api/courses` answers UNAUTHORIZED, as the API does. */
@@ -264,7 +272,8 @@ async function stubApi(
   reviews: ReviewSubmission[],
   learnerIds: (string | undefined)[],
   accountChanges: AccountChange[],
-  feedback: SubmitFeedbackRequest[]
+  feedback: SubmitFeedbackRequest[],
+  sentSettings: LearnerSettings[]
 ): Promise<void> {
   const serverError = {
     status: 500,
@@ -280,6 +289,12 @@ async function stubApi(
   // Words with a saved review, for `moreWords`.
   const learned = new Set<string>()
   let current = learner
+
+  // Saving changes what the next GET answers, as the real API does.
+  let settings: LearnerSettings = {
+    ...DEFAULT_LEARNER_SETTINGS,
+    ...stub.settings,
+  }
 
   // Which courses are on the dashboard. Adding one, or a first review, changes it.
   const published = stub.catalog ?? catalogPreviews.default.courses
@@ -298,19 +313,23 @@ async function stubApi(
     learningLanguage: course.learningLanguage,
     answerLanguage: course.answerLanguage,
     dueCount: 0,
-    newAvailable: Math.min(10, course.wordCount),
+    newAvailable: Math.min(settings.newWordsPerDay, course.wordCount),
     masteredCount: 0,
     learningCount: 0,
     unseenCount: course.wordCount,
     trickyCount: 0,
     lastReviewedAt: null,
   })
+  // A lower new words a day lowers what each course offers, as the API does (#249).
   const dashboardCourses = (): CourseSummary[] =>
     stub.newLearner
       ? published
           .filter((course) => added.has(course.courseId))
           .map(freshSummary)
-      : (stub.courses ?? courses)
+      : (stub.courses ?? courses).map((course) => ({
+          ...course,
+          newAvailable: Math.min(course.newAvailable, settings.newWordsPerDay),
+        }))
 
   // Anything not stubbed below is a missing route, so a spec fails loudly.
   await page.route(path(/^\/api\//), (route) =>
@@ -496,6 +515,16 @@ async function stubApi(
       stub.reviewsFail ? serverError : { json: { progress: [] } }
     )
   })
+  await page.route(path(/^\/api\/settings$/), async (route) => {
+    if (route.request().method() !== "PUT") {
+      return route.fulfill({ json: settings })
+    }
+    const body = route.request().postDataJSON() as LearnerSettings
+    sentSettings.push(body)
+    if (stub.settingsFail) return route.fulfill(serverError)
+    settings = body
+    return route.fulfill({ json: settings })
+  })
   await page.route(path(/^\/api\/feedback$/), async (route) => {
     feedback.push(route.request().postDataJSON() as SubmitFeedbackRequest)
     await route.fulfill(
@@ -517,6 +546,8 @@ export const test = base.extend<{
   sentAccountChanges: AccountChange[]
   /** Every note the page sent to `POST /api/feedback`, in order. */
   sentFeedback: SubmitFeedbackRequest[]
+  /** Every body the page sent to `PUT /api/settings`, in order (#249). */
+  sentSettings: LearnerSettings[]
 }>({
   api: [{}, { option: true }],
   // Playwright needs an object pattern first, even an empty one. `provide` is
@@ -537,6 +568,10 @@ export const test = base.extend<{
   sentFeedback: async ({}, provide) => {
     await provide([])
   },
+  // eslint-disable-next-line no-empty-pattern
+  sentSettings: async ({}, provide) => {
+    await provide([])
+  },
   page: async (
     {
       page,
@@ -545,6 +580,7 @@ export const test = base.extend<{
       sentLearnerIds,
       sentAccountChanges,
       sentFeedback,
+      sentSettings,
     },
     provide
   ) => {
@@ -554,7 +590,8 @@ export const test = base.extend<{
       sentReviews,
       sentLearnerIds,
       sentAccountChanges,
-      sentFeedback
+      sentFeedback,
+      sentSettings
     )
     await provide(page)
   },

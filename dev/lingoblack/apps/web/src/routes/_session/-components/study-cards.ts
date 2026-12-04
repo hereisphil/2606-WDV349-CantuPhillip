@@ -12,21 +12,14 @@ export type {
   MnemonicStoryPart,
 } from "@workspace/schemas/content/mnemonic"
 
-/** A picture of what a word means, never its mnemonic's picture (#137). */
-export type MeaningPicture = {
-  readonly src: string
-  /** Names the thing in the answer language: "A house". */
-  readonly alt: string
-}
+/** A picture of what a word means, never its mnemonic's picture (#137, #248). */
+export type { MeaningImage } from "@workspace/schemas/content/card"
 
-/**
- * A card's content, as the study screens use it. `meaningPicture` joins the
- * course format with #248; until then only previews have one.
- */
-export type StudyCard = Card & { readonly meaningPicture?: MeaningPicture }
+/** A card's content, as the study screens use it. */
+export type StudyCard = Card
 
 /** A card with the viewer's progress on it, as the API sends it. */
-export type ProgressCard = StudyCardData & Pick<StudyCard, "meaningPicture">
+export type ProgressCard = StudyCardData
 
 /**
  * A card in a study session: what `@workspace/core`'s session reducer
@@ -35,13 +28,14 @@ export type ProgressCard = StudyCardData & Pick<StudyCard, "meaningPicture">
 export type SessionStudyCard = ProgressCard & { readonly exercise: Exercise }
 
 /**
- * The exercises learners get. Each joins when its card is ready: listening
- * once the browser has a voice (#246), production (#247), pictures (#248).
+ * The exercises learners get: listening once the browser has a voice (#246),
+ * production (#247), and pictures for words with a `meaningImage` (#248).
  */
 const DRAWABLE_EXERCISES: readonly Exercise[] = [
   "meaning-typed",
   "listening-flip",
   "term-typed",
+  "picture-flip",
 ]
 
 type WithExercisesOptions = {
@@ -61,7 +55,7 @@ export function withExercises(
     ...card,
     exercise: pickExercise(
       card.progress,
-      { audio, meaningPicture: card.meaningPicture !== undefined },
+      { audio, meaningPicture: card.meaningImage !== undefined },
       random,
       drawable
     ),

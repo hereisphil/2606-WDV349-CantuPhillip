@@ -34,10 +34,13 @@ async function fakeSpeech(
   }, voices)
 }
 
-/** Every review card comes up as listening: of meaning, listening and term, 0.6 picks the second. */
+/**
+ * Every review card comes up as listening: gato has a picture (#248), so of meaning, listening, term and
+ * picture, 0.3 picks the second. Without a voice it picks the first of meaning, term and picture.
+ */
 async function pickListening(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    Math.random = () => 0.6
+    Math.random = () => 0.3
   })
 }
 

@@ -218,7 +218,9 @@ describe("words already started today", () => {
   }))
 
   it("leave less of the daily limit, in the count and the session alike", () => {
-    const summary = summarizeCourseProgress(30, [], start, 7)
+    const summary = summarizeCourseProgress(30, [], start, {
+      newStartedToday: 7,
+    })
     const session = sessionCards(unseen, "learn", {
       now: start,
       newStartedToday: 7,
@@ -229,7 +231,10 @@ describe("words already started today", () => {
   })
 
   it("leave none once the limit is used up, though the learner can ask for more", () => {
-    expect(summarizeCourseProgress(30, [], start, 12).newAvailable).toBe(0)
+    expect(
+      summarizeCourseProgress(30, [], start, { newStartedToday: 12 })
+        .newAvailable
+    ).toBe(0)
     expect(
       sessionCards(unseen, "learn", { now: start, newStartedToday: 12 })
     ).toHaveLength(0)
@@ -240,5 +245,40 @@ describe("words already started today", () => {
         extra: 5,
       })
     ).toHaveLength(5)
+  })
+})
+
+describe("the learner's own new words a day", () => {
+  const unseen = Array.from({ length: 30 }, (_, index) => ({
+    progress: fresh(`new-${String(index)}`),
+  }))
+
+  it.each([5, 15, 20])(
+    "%i a day sets the count and the session alike",
+    (dailyLimit) => {
+      const summary = summarizeCourseProgress(30, [], start, { dailyLimit })
+      const session = sessionCards(unseen, "learn", { now: start, dailyLimit })
+
+      expect(summary.newAvailable).toBe(dailyLimit)
+      expect(session).toHaveLength(dailyLimit)
+    }
+  )
+
+  it("subtracts the words already met today from the learner's number", () => {
+    const daily = { dailyLimit: 5, newStartedToday: 3 }
+
+    expect(summarizeCourseProgress(30, [], start, daily).newAvailable).toBe(2)
+    expect(
+      sessionCards(unseen, "learn", { now: start, ...daily, extra: 4 })
+    ).toHaveLength(6)
+  })
+
+  it("leaves none when a lower number is already used up today", () => {
+    const daily = { dailyLimit: 5, newStartedToday: 8 }
+
+    expect(summarizeCourseProgress(30, [], start, daily).newAvailable).toBe(0)
+    expect(
+      sessionCards(unseen, "learn", { now: start, ...daily })
+    ).toHaveLength(0)
   })
 })

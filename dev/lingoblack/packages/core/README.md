@@ -143,7 +143,7 @@ When the meaning is the prompt, another word can be right too: "to be" is ser an
 `pickExercise(progress, materials, random)` says how to test a word, before the session starts:
 
 - A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
-- A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`.
+- A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`, which the web app sets for a card with a `meaningImage`.
 - `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
 - `drawable`, optional, lists the exercises the app can draw. `meaning-typed` is always offered. The web app lists each exercise once its card is ready for learners (#246, #247, #248).
 
@@ -209,11 +209,11 @@ Two questions, one set of rules: where does a learner stand in a course, and whi
 | due | Seen, and `due` has passed | |
 | mastered | In `review` with stability of 21 days or more | `MASTERED_STABILITY_DAYS` |
 | tricky | Forgotten 3 times or more, and not mastered | `TRICKY_LAPSES` |
-| new today | Unseen, up to 10 less the words first met today | `DAILY_NEW_CARD_LIMIT` |
+| new today | Unseen, up to the learner's new words a day (10 unless set) less the words first met today | `dailyLimit`, `DAILY_NEW_CARD_LIMIT` |
 
-`summarizeCourseProgress(cardCount, progress, now)` returns the dashboard's counts: `dueCount`, `newAvailable`, `masteredCount`, `learningCount`, `unseenCount`, `trickyCount`, `lastReviewedAt`. Mastered, learning and unseen always add up to the course.
+`summarizeCourseProgress(cardCount, progress, now, daily)` returns the dashboard's counts: `dueCount`, `newAvailable`, `masteredCount`, `learningCount`, `unseenCount`, `trickyCount`, `lastReviewedAt`. Mastered, learning and unseen always add up to the course.
 
-`sessionCards(cards, mode, { now, extra })` returns one session's cards in study order:
+`sessionCards(cards, mode, { now, extra, ...daily })` returns one session's cards in study order:
 
 | `mode` | Cards | Order |
 | --- | --- | --- |
@@ -223,7 +223,7 @@ Two questions, one set of rules: where does a learner stand in a course, and whi
 
 A test holds the two together: a session always has exactly as many cards as its count says. The three thresholds are product decisions in one place; change the constant and every client follows.
 
-Both take how many words the learner already met for the first time today in that course (`newStartedToday`), and give only what is left of the daily limit.
+Both take `daily`: the learner's new words a day (`dailyLimit`, 5 to 20 from Learning Settings, #249) and how many words they already met for the first time today in that course (`newStartedToday`). They give only what is left of the daily limit.
 
 ### Study history — `study/history`
 

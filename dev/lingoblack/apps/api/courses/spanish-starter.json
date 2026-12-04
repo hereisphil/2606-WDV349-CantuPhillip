@@ -187,6 +187,10 @@
         "text": "Quiero agua fría.",
         "translation": "I want cold water."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/water.svg",
+        "alt": "A drop of water"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-agua-1",
@@ -304,6 +308,10 @@
       "example": {
         "text": "Mi casa es pequeña.",
         "translation": "My house is small."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/house.svg",
+        "alt": "A house"
       },
       "mnemonics": [
         {
@@ -653,6 +661,10 @@
         "text": "El café está caliente.",
         "translation": "The coffee is hot."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/coffee.svg",
+        "alt": "A cup of coffee"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-cafe-1",
@@ -693,6 +705,10 @@
         "text": "Compro pan cada mañana.",
         "translation": "I buy bread every morning."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/bread.svg",
+        "alt": "A loaf of bread"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-pan-1",
@@ -732,6 +748,10 @@
       "example": {
         "text": "El gato bebe leche.",
         "translation": "The cat drinks milk."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/milk.svg",
+        "alt": "A glass of milk"
       },
       "mnemonics": [
         {
@@ -813,6 +833,10 @@
         "text": "La manzana es roja.",
         "translation": "The apple is red."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/apple.svg",
+        "alt": "An apple"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-manzana-1",
@@ -861,6 +885,10 @@
         "text": "Comemos arroz con pollo.",
         "translation": "We eat rice with chicken."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/rice.svg",
+        "alt": "A bowl of rice"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-arroz-1",
@@ -900,6 +928,10 @@
       "example": {
         "text": "El pollo está muy rico.",
         "translation": "The chicken is delicious."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/chicken.svg",
+        "alt": "A chicken leg"
       },
       "mnemonics": [
         {
@@ -949,6 +981,10 @@
         "text": "No como carne.",
         "translation": "I don't eat meat."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/meat.svg",
+        "alt": "A piece of meat"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-carne-1",
@@ -984,6 +1020,10 @@
       "example": {
         "text": "El pescado es fresco.",
         "translation": "The fish is fresh."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/fish.svg",
+        "alt": "A fish"
       },
       "mnemonics": [
         {
@@ -1025,6 +1065,10 @@
         "text": "Quiero dos huevos, por favor.",
         "translation": "I want two eggs, please."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/egg.svg",
+        "alt": "An egg"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-huevo-1",
@@ -1065,6 +1109,10 @@
         "text": "Me gusta el queso.",
         "translation": "I like cheese."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/cheese.svg",
+        "alt": "A piece of cheese"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-queso-1",
@@ -1104,6 +1152,10 @@
       "example": {
         "text": "La sopa está caliente.",
         "translation": "The soup is hot."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/soup.svg",
+        "alt": "A pot of soup"
       },
       "mnemonics": [
         {
@@ -1263,6 +1315,10 @@
       "example": {
         "text": "Mi familia es grande.",
         "translation": "My family is big."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/family.svg",
+        "alt": "A family"
       },
       "mnemonics": [
         {
@@ -1632,6 +1688,10 @@
         "text": "El niño juega en el parque.",
         "translation": "The boy plays in the park."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/child.svg",
+        "alt": "A child"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-nino-1",
@@ -1720,6 +1780,10 @@
         "text": "El perro duerme en el sofá.",
         "translation": "The dog sleeps on the sofa."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/dog.svg",
+        "alt": "A dog"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-perro-1",
@@ -1759,6 +1823,10 @@
       "example": {
         "text": "El gato está en la ventana.",
         "translation": "The cat is at the window."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/cat.svg",
+        "alt": "A cat"
       },
       "mnemonics": [
         {
@@ -1879,6 +1947,10 @@
         "text": "¿Dónde está el baño?",
         "translation": "Where is the bathroom?"
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/bathroom.svg",
+        "alt": "A bathroom sign"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-bano-1",
@@ -1959,6 +2031,10 @@
         "text": "Hay una silla en la cocina.",
         "translation": "There is a chair in the kitchen."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/chair.svg",
+        "alt": "A chair"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-silla-1",
@@ -1994,6 +2070,10 @@
       "example": {
         "text": "La cama es muy cómoda.",
         "translation": "The bed is very comfortable."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bed.svg",
+        "alt": "A bed"
       },
       "mnemonics": [
         {
@@ -2035,6 +2115,10 @@
         "text": "Cierra la puerta, por favor.",
         "translation": "Close the door, please."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/door.svg",
+        "alt": "A door"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-puerta-1",
@@ -2074,6 +2158,10 @@
       "example": {
         "text": "Abre la ventana.",
         "translation": "Open the window."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/window.svg",
+        "alt": "A window"
       },
       "mnemonics": [
         {
@@ -2122,6 +2210,10 @@
       "example": {
         "text": "¿Dónde están mis llaves?",
         "translation": "Where are my keys?"
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/key.svg",
+        "alt": "A key"
       },
       "mnemonics": [
         {
@@ -2588,6 +2680,10 @@
         "text": "Los niños van a la escuela.",
         "translation": "The children go to school."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/school.svg",
+        "alt": "A school"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-escuela-1",
@@ -2745,6 +2841,10 @@
         "text": "El libro está en la mesa.",
         "translation": "The book is on the table."
       },
+      "meaningImage": {
+        "src": "/meaning-pictures/book.svg",
+        "alt": "A book"
+      },
       "mnemonics": [
         {
           "mnemonicId": "mn-es-starter-libro-1",
@@ -2864,6 +2964,10 @@
       "example": {
         "text": "La ciudad es muy bonita.",
         "translation": "The city is very pretty."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/city.svg",
+        "alt": "A city"
       }
     },
     {
@@ -2888,6 +2992,10 @@
       "example": {
         "text": "La tienda abre a las nueve.",
         "translation": "The store opens at nine."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/store.svg",
+        "alt": "A store"
       }
     },
     {
@@ -2934,6 +3042,10 @@
       "example": {
         "text": "No tengo dinero.",
         "translation": "I don't have any money."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/money.svg",
+        "alt": "Money"
       }
     },
     {
@@ -2980,6 +3092,10 @@
       "example": {
         "text": "El banco abre a las nueve.",
         "translation": "The bank opens at nine."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bank.svg",
+        "alt": "A bank"
       }
     },
     {
@@ -3004,6 +3120,10 @@
       "example": {
         "text": "Mi carro es azul.",
         "translation": "My car is blue."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/car.svg",
+        "alt": "A car"
       }
     },
     {
@@ -3016,6 +3136,10 @@
       "example": {
         "text": "Tomo el autobús a las siete.",
         "translation": "I take the bus at seven."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/bus.svg",
+        "alt": "A bus"
       }
     },
     {
@@ -3028,6 +3152,10 @@
       "example": {
         "text": "El tren llega a las diez.",
         "translation": "The train arrives at ten."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/train.svg",
+        "alt": "A train"
       }
     },
     {
@@ -3074,6 +3202,10 @@
       "example": {
         "text": "El hotel está cerca del mar.",
         "translation": "The hotel is near the sea."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hotel.svg",
+        "alt": "A hotel"
       }
     },
     {
@@ -3086,6 +3218,10 @@
       "example": {
         "text": "Vamos a la playa.",
         "translation": "Let's go to the beach."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/beach.svg",
+        "alt": "A beach"
       }
     },
     {
@@ -3098,6 +3234,10 @@
       "example": {
         "text": "El mar está tranquilo.",
         "translation": "The sea is calm."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/sea.svg",
+        "alt": "The sea"
       }
     },
     {
@@ -3110,6 +3250,10 @@
       "example": {
         "text": "Hace mucho sol.",
         "translation": "It's very sunny."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/sun.svg",
+        "alt": "The sun"
       }
     },
     {
@@ -3145,6 +3289,10 @@
       "example": {
         "text": "Estos zapatos son cómodos.",
         "translation": "These shoes are comfortable."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/shoe.svg",
+        "alt": "A shoe"
       }
     },
     {
@@ -3157,6 +3305,10 @@
       "example": {
         "text": "La camisa es blanca.",
         "translation": "The shirt is white."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/shirt.svg",
+        "alt": "A shirt"
       }
     },
     {
@@ -3181,6 +3333,10 @@
       "example": {
         "text": "Lávate las manos.",
         "translation": "Wash your hands."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hand.svg",
+        "alt": "A hand"
       }
     },
     {
@@ -3193,6 +3349,10 @@
       "example": {
         "text": "Tiene los ojos verdes.",
         "translation": "She has green eyes."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/eye.svg",
+        "alt": "An eye"
       }
     },
     {
@@ -3205,6 +3365,10 @@
       "example": {
         "text": "Necesito ver al médico.",
         "translation": "I need to see the doctor."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/doctor.svg",
+        "alt": "A doctor"
       }
     },
     {
@@ -3217,6 +3381,10 @@
       "example": {
         "text": "El hospital está abierto.",
         "translation": "The hospital is open."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/hospital.svg",
+        "alt": "A hospital"
       }
     },
     {
@@ -3273,6 +3441,10 @@
       "example": {
         "text": "Mi teléfono no funciona.",
         "translation": "My phone doesn't work."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/phone.svg",
+        "alt": "A phone"
       }
     },
     {
@@ -3362,6 +3534,10 @@
       "example": {
         "text": "Escucho música en el autobús.",
         "translation": "I listen to music on the bus."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/music.svg",
+        "alt": "Music"
       }
     },
     {
@@ -3374,6 +3550,10 @@
       "example": {
         "text": "La película empieza a las ocho.",
         "translation": "The movie starts at eight."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/movie.svg",
+        "alt": "A movie"
       }
     },
     {
@@ -3386,6 +3566,10 @@
       "example": {
         "text": "Hay una fiesta el sábado.",
         "translation": "There's a party on Saturday."
+      },
+      "meaningImage": {
+        "src": "/meaning-pictures/party.svg",
+        "alt": "A party"
       }
     },
     {

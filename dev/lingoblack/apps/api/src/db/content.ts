@@ -78,6 +78,10 @@ function cardFromRow(row: CardRow, cardMnemonics: Mnemonic[]): Card | null {
       phonetic: row.phonetic,
       example: { text: row.exampleText, translation: row.exampleTranslation },
       mnemonics: cardMnemonics,
+      ...(row.meaningImageSrc !== null &&
+        row.meaningImageAlt !== null && {
+          meaningImage: { src: row.meaningImageSrc, alt: row.meaningImageAlt },
+        }),
     },
     `card ${row.id}`
   )

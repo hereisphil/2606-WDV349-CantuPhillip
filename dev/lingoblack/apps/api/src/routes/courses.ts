@@ -35,6 +35,7 @@ import {
 import { addToDashboard, removeFromDashboard } from "../db/enrollments"
 import { courseProgress, progressByCourse } from "../db/progress"
 import { firstSightingsSince } from "../db/reviews"
+import { readSettings } from "../db/settings"
 import type { Database } from "../db/client"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
@@ -80,12 +81,14 @@ courseRoutes.get(
     const userId = viewerId(c)
     const { timeZone } = c.req.valid("query")
 
-    const [courses, cardCounts, progress, startedToday] = await Promise.all([
-      listAddedCourses(db, userId),
-      cardCountByCourse(db),
-      progressByCourse(db, userId),
-      newWordsStartedToday(db, userId, now, timeZone),
-    ])
+    const [courses, cardCounts, progress, startedToday, settings] =
+      await Promise.all([
+        listAddedCourses(db, userId),
+        cardCountByCourse(db),
+        progressByCourse(db, userId),
+        newWordsStartedToday(db, userId, now, timeZone),
+        readSettings(db, userId),
+      ])
 
     const body: CoursesResponse = {
       courses: courses.map((course) => ({
@@ -94,7 +97,10 @@ courseRoutes.get(
           cardCounts.get(course.courseId) ?? 0,
           progress.get(course.courseId) ?? [],
           now,
-          startedToday.get(course.courseId) ?? 0
+          {
+            newStartedToday: startedToday.get(course.courseId) ?? 0,
+            dailyLimit: settings.newWordsPerDay,
+          }
         ),
       })),
     }
@@ -121,12 +127,16 @@ courseRoutes.get(
 
     // Choose from ids and progress alone, then load only the chosen cards'
     // content, so a 1,000-word course costs what a 10-word session needs.
-    const [meanings, saved, startedToday] = await Promise.all([
+    const learning = mode === "learn"
+    const [meanings, saved, startedToday, dailyLimit] = await Promise.all([
       cardMeaningsInOrder(db, courseId),
       courseProgress(db, userId, courseId),
-      mode === "learn"
+      learning
         ? newWordsStartedToday(db, userId, now, timeZone)
         : new Map<string, number>(),
+      learning
+        ? readSettings(db, userId).then((settings) => settings.newWordsPerDay)
+        : undefined,
     ])
     const savedByCard = new Map(saved.map((card) => [card.cardId, card]))
     const inOrder = meanings.map(({ cardId }) => ({
@@ -136,9 +146,14 @@ courseRoutes.get(
     const chosen = sessionCards(
       inOrder,
       mode,
-      { now, extra, newStartedToday: startedToday.get(courseId) ?? 0 }
+      {
+        now,
+        extra,
+        newStartedToday: startedToday.get(courseId) ?? 0,
+        dailyLimit,
+      }
       // Learn is already bounded by the daily limit and `extra`.
-    ).slice(0, mode === "learn" ? undefined : MAX_SESSION_CARDS)
+    ).slice(0, learning ? undefined : MAX_SESSION_CARDS)
 
     const content = await cardsById(
       db,

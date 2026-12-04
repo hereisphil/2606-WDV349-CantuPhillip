@@ -23,6 +23,10 @@ import {
   type SubmitFeedbackResponse,
 } from "@workspace/schemas/api/feedback"
 import { studyHistorySchema } from "@workspace/schemas/api/history"
+import {
+  learnerSettingsSchema,
+  type LearnerSettings,
+} from "@workspace/schemas/api/settings"
 import { sessionResponseSchema } from "@workspace/schemas/auth/session"
 import {
   studySessionSchema,
@@ -246,5 +250,25 @@ export function submitFeedback(
   return apiRequest("/api/feedback", submitFeedbackResponseSchema, {
     method: "POST",
     body: JSON.stringify(request),
+  })
+}
+
+/**
+ * `GET /api/settings`: the viewer's Learning Settings (#249). Only they change
+ * them, and saving puts the answer here, so it stays fresh.
+ */
+export const settingsQuery = queryOptions({
+  queryKey: ["settings"],
+  queryFn: () => apiRequest("/api/settings", learnerSettingsSchema),
+  staleTime: Infinity,
+})
+
+/** `PUT /api/settings`: saves both settings and answers what was saved. */
+export function saveSettings(
+  settings: LearnerSettings
+): Promise<LearnerSettings> {
+  return apiRequest("/api/settings", learnerSettingsSchema, {
+    method: "PUT",
+    body: JSON.stringify(settings),
   })
 }

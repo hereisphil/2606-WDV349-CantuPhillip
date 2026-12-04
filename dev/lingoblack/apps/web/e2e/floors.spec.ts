@@ -25,6 +25,7 @@ const paths = [
     (name) => `/courses/spanish-core-1000?preview=${name}`
   ),
   "/profile",
+  "/settings",
 ]
 
 const MIN_TEXT_PX = 14

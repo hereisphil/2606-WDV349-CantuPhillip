@@ -106,3 +106,29 @@ test.describe("study session pronunciation", () => {
       .toEqual(["gato", "casa", "comer", "rápido", "¿Qué tal?", "gato"])
   })
 })
+
+test.describe("with auto-play off (#249)", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({ api: { settings: { autoPlay: false } } })
+
+  test("No word plays on its own, and the speaker button still works", async ({
+    page,
+  }) => {
+    await recordSpeech(page)
+    await page.goto(`${study}&preview=complete`, { waitUntil: "networkidle" })
+    // A click counts as using the page, so only the setting keeps it quiet.
+    await page.getByRole("button", { name: "Study these words again" }).click()
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).toBeVisible()
+    await page.getByRole("button", { name: "Reveal answer" }).click()
+    await page.keyboard.press("3")
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).toBeVisible()
+    expect(await spoken(page)).toEqual([])
+
+    await page.getByRole("button", { name: "Play pronunciation" }).click()
+    await expect.poll(() => spoken(page)).toHaveLength(1)
+  })
+})

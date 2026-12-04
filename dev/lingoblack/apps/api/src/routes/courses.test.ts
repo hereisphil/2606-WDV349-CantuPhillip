@@ -18,7 +18,7 @@ import {
   vi,
 } from "vitest"
 
-import { cards as cardsTable, users } from "../db/schema"
+import { cards as cardsTable, learnerSettings, users } from "../db/schema"
 import {
   AUTHOR_ID,
   addCourse,
@@ -29,6 +29,7 @@ import {
   addPublishedCourse,
   addUsers,
   startTestApi,
+  VIEWER_ID,
   type TestApi,
 } from "../db/test-d1"
 
@@ -550,6 +551,54 @@ describe("the daily new-word limit", () => {
 
     expect(course?.newAvailable).toBe(6)
     expect(session.cards).toHaveLength(6)
+  })
+
+  it.each([5, 15, 20])(
+    "follows the learner's %i new words a day, on the dashboard and in learn (#249)",
+    async (newWordsPerDay) => {
+      await addAddedCourse("spanish", 30)
+      await api.db
+        .insert(learnerSettings)
+        .values({ userId: VIEWER_ID, newWordsPerDay })
+
+      const [course] = await getCourses()
+      const session = await getStudy("spanish/study?mode=learn")
+
+      expect(course?.newAvailable).toBe(newWordsPerDay)
+      expect(session.cards).toHaveLength(newWordsPerDay)
+    }
+  )
+
+  it("takes the words started today off the learner's own number", async () => {
+    const cardIds = await addAddedCourse("spanish", 30)
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: VIEWER_ID, newWordsPerDay: 5 })
+    await addReviewLog(
+      api.db,
+      cardIds.slice(0, 3).map((cardId) => ({
+        cardId,
+        at: "2026-11-14T19:00:00.000Z",
+        priorState: "new" as const,
+      }))
+    )
+
+    const [course] = await getCourses()
+    const session = await getStudy("spanish/study?mode=learn")
+
+    expect(course?.newAvailable).toBe(2)
+    expect(session.cards).toHaveLength(2)
+  })
+
+  it("is the learner's own, not another's", async () => {
+    await addAddedCourse("spanish", 30)
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: AUTHOR_ID, newWordsPerDay: 20 })
+
+    const [course] = await getCourses()
+
+    expect(course?.newAvailable).toBe(10)
   })
 
   it("answers INVALID_REQUEST for a time zone that does not exist", async () => {

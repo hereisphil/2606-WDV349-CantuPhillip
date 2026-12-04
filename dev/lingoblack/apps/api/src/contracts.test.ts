@@ -1,14 +1,16 @@
 import { applyOutcome, type ReviewOutcome } from "@workspace/core/srs/outcome"
 import { createProgress, type CardProgress } from "@workspace/core/srs/progress"
-import type {
-  CourseProgressSummary,
-  StudyMode,
+import {
+  DAILY_NEW_CARD_LIMIT,
+  type CourseProgressSummary,
+  type StudyMode,
 } from "@workspace/core/study/course-progress"
 import type { Exercise } from "@workspace/core/study/exercise"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
 import type { StudyHistory } from "@workspace/core/study/history"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
+import { DEFAULT_LEARNER_SETTINGS } from "@workspace/schemas/api/settings"
 import type { StudyModeData } from "@workspace/schemas/api/study"
 import type { Course } from "@workspace/schemas/content/course"
 import {
@@ -55,6 +57,10 @@ describe("schemas match @workspace/core", () => {
     // Each fits the other: the same fields, whatever is marked readonly.
     expectTypeOf<StudyHistory>().toExtend<StudyHistoryData>()
     expectTypeOf<StudyHistoryData>().toExtend<StudyHistory>()
+  })
+
+  it("has the same new words a day for a learner who never chose one", () => {
+    expect(DEFAULT_LEARNER_SETTINGS.newWordsPerDay).toBe(DAILY_NEW_CARD_LIMIT)
   })
 
   it("accepts the progress core creates and schedules", () => {
