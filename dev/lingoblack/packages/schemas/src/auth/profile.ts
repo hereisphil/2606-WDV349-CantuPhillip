@@ -1,7 +1,11 @@
 import { z } from "zod"
 
 import { displayNameSchema } from "./display-name"
-import { PASSWORD_MAX_LENGTH, passwordSchema } from "./sign-up"
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_TOO_LONG_MESSAGE,
+  passwordSchema,
+} from "./sign-up"
 
 /**
  * The profile page's rename form (#244). The API keeps the same rules on
@@ -19,7 +23,7 @@ export const changePasswordSchema = z.object({
   currentPassword: z
     .string()
     .min(1, "Enter your current password.")
-    .max(PASSWORD_MAX_LENGTH, "Use 128 characters or fewer."),
+    .max(PASSWORD_MAX_LENGTH, PASSWORD_TOO_LONG_MESSAGE),
   newPassword: passwordSchema,
 })
 

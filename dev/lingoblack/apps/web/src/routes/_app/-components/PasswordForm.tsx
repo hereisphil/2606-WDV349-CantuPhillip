@@ -6,14 +6,15 @@ import {
   startSavedNotice,
 } from "@workspace/core/form/saved-notice-reducer"
 import { changePasswordSchema } from "@workspace/schemas/auth/profile"
+import { PASSWORD_MIN_LENGTH } from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { FormField } from "@/components/form-field"
+import { FormRefusal } from "@/components/form-refusal"
 import { useViewer } from "@/components/session-provider"
 import { changePassword } from "@/lib/auth"
-import { refusalMessage } from "@/lib/auth-messages"
-import { sessionQuery } from "@/lib/queries"
+import { refetchViewer } from "@/lib/queries"
 import { useAuthForm, validateWith } from "@/lib/use-auth-form"
 
 const messages = {
@@ -21,8 +22,7 @@ const messages = {
   signsOut: "Changing it signs you out on your other devices.",
   current: "Current password",
   new: "New password",
-  newHint:
-    "Use 8 or more characters. Include a capital letter, a lowercase letter and a symbol.",
+  newHint: `Use ${String(PASSWORD_MIN_LENGTH)} or more characters. Include a capital letter, a lowercase letter and a symbol.`,
   submit: "Change password",
   submitting: "Changing your password…",
   changed: "Password changed. Your other devices are signed out.",
@@ -90,17 +90,15 @@ function PasswordForm({
 }): JSX.Element {
   const viewer = useViewer()
   const queryClient = useQueryClient()
-  const { state, dispatch, submit } = useAuthForm(
+  const { state, dispatch, submit, busy, fieldErrors } = useAuthForm(
     reducer,
     emptyForm,
     changePassword,
     async () => {
-      await queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey })
+      await refetchViewer(queryClient)
       onChanged()
     }
   )
-  const busy = state.status === "submitting" || state.status === "success"
-  const fieldErrors = state.status === "idle" ? state.fieldErrors : {}
 
   return (
     <form
@@ -147,11 +145,7 @@ function PasswordForm({
         errors={fieldErrors.newPassword}
         disabled={busy}
       />
-      {state.status === "error" ? (
-        <p role="alert" className="text-base text-destructive">
-          {refusalMessage(state.code)}
-        </p>
-      ) : null}
+      <FormRefusal state={state} />
       <Button type="submit" size="touch" className="self-start" disabled={busy}>
         {busy ? messages.submitting : messages.submit}
       </Button>

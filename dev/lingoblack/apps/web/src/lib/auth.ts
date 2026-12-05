@@ -12,7 +12,12 @@ import { createAuthClient } from "better-auth/client"
  */
 const client = createAuthClient()
 
+/** Refusals made here, before or instead of an answer from the API. */
+export type ClientRefusalCode = "RATE_LIMITED" | "NETWORK_ERROR"
+
 export type AuthResult = { ok: true } | { ok: false; code: string }
+
+const refused = (code: ClientRefusalCode): AuthResult => ({ ok: false, code })
 
 /** The part of the client's answer this file reads. */
 type ClientAnswer = {
@@ -24,10 +29,10 @@ async function resultOf(call: Promise<ClientAnswer>): Promise<AuthResult> {
     const { error } = await call
     if (error === null) return { ok: true }
     // The limiter answers 429 with no code of its own (apps/api/README.md).
-    if (error.status === 429) return { ok: false, code: "RATE_LIMITED" }
+    if (error.status === 429) return refused("RATE_LIMITED")
     return { ok: false, code: error.code ?? "UNKNOWN" }
   } catch {
-    return { ok: false, code: "NETWORK_ERROR" }
+    return refused("NETWORK_ERROR")
   }
 }
 

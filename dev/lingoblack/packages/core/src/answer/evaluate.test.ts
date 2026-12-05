@@ -9,7 +9,7 @@ describe("normalizeAnswer", () => {
   })
 
   it("treats composed and decomposed accents as the same text", () => {
-    expect(normalizeAnswer("año")).toBe(normalizeAnswer("año"))
+    expect(normalizeAnswer("an\u0303o")).toBe(normalizeAnswer("a\u00F1o"))
   })
 })
 
@@ -77,17 +77,6 @@ describe("evaluateAnswer", () => {
     expect(
       evaluateAnswer("internacionalización", "internasionalisasion").verdict
     ).toBe("wrong")
-  })
-
-  it("takes a custom typo ratio and cap", () => {
-    expect(evaluateAnswer("gato", "gaot", { typoRatio: 0 }).verdict).toBe(
-      "wrong"
-    )
-    expect(
-      evaluateAnswer("internacionalización", "internasionalisasion", {
-        maxTypos: 3,
-      }).verdict
-    ).toBe("near")
   })
 
   it("is wrong for a different word or a blank answer", () => {

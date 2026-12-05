@@ -18,14 +18,18 @@ function source(id: string): string {
 
 /**
  * Fails a production build if a #113-guarded module left code in the bundle.
- * Skipped when `VITE_A11Y_AUDIT=1` (CI Playwright keeps previews on purpose).
+ * Skipped for a build that keeps previews on purpose (`buildFlags` in `build-flags.ts`).
  */
-export function devOnlyGuard(): Plugin {
+export function devOnlyGuard({
+  previewsKept,
+}: {
+  previewsKept: boolean
+}): Plugin {
   return {
     name: "lingoblack:dev-only-guard",
     apply: "build",
     generateBundle(_options, bundle) {
-      if (process.env.VITE_A11Y_AUDIT === "1") return
+      if (previewsKept) return
 
       const chunks = Object.values(bundle).filter(
         (file) => file.type === "chunk"

@@ -1,22 +1,20 @@
 import { and, desc, eq, gt, sql } from "drizzle-orm"
 
-import type { Limit } from "../lib/rate-limit"
+import type { Decision, Limit } from "../lib/rate-limit"
 import type { Database } from "./client"
 import { feedback } from "./schema"
 
 type FeedbackRow = typeof feedback.$inferInsert & { createdAt: Date }
 
-export type SaveResult = { saved: true } | { saved: false; retryAfter: number }
-
 /**
- * Saves the note only while the learner's saved notes fit every cap. Counted
- * from `feedback` itself, in the insert, so two notes at once can't both slip by.
+ * Saves the note only while the learner's saved notes fit every cap: allowed means saved.
+ * Counted from `feedback` itself, in the insert, so two notes at once can't both slip by.
  */
 export async function saveWithinCaps(
   db: Database,
   row: FeedbackRow,
   caps: readonly Limit[]
-): Promise<SaveResult> {
+): Promise<Decision> {
   const now = row.createdAt.getTime()
   const fits = caps.map(
     ({ windowSeconds, max }) =>
@@ -27,9 +25,9 @@ export async function saveWithinCaps(
     select ${row.id}, ${row.userId}, ${row.message}, ${row.mood ?? null}, ${row.page},
       ${row.courseId ?? null}, ${row.cardId ?? null}, ${now}
     where ${sql.join(fits, sql` and `)}`)
-  if (result.meta.changes > 0) return { saved: true }
+  if (result.meta.changes > 0) return { allowed: true }
   return {
-    saved: false,
+    allowed: false,
     retryAfter: await secondsUntilRoom(db, row.userId, caps, now),
   }
 }

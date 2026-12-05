@@ -1,20 +1,32 @@
+import { seededRandom } from "@workspace/core/random/seeded-random"
+import { createProgress } from "@workspace/core/srs/progress"
 import type { Exercise } from "@workspace/core/study/exercise"
-import type { SessionEvent } from "@workspace/core/study/session-reducer"
-import type { Mnemonic, ProgressCard, StudyCard } from "./study-cards"
-
-/** What the session header renders. `view` overrides replace the derived values. */
-export type SessionView = {
-  title: string
-  /** Cards in the session queue when it started. */
-  total: number
-  completed: number
-}
+import {
+  sessionReducer,
+  startLearnSession,
+  startSession,
+  type SessionEvent,
+} from "@workspace/core/study/session-reducer"
+import {
+  loadedInputs,
+  type LoadedSession,
+  type SessionInputs,
+  type SessionView,
+} from "./session-inputs"
+import {
+  withExercises,
+  type Mnemonic,
+  type ProgressCard,
+  type SessionStudyCard,
+  type StudyCard,
+} from "./study-cards"
+import { hasVoiceFor } from "./voices"
 
 /**
  * A seeded `?preview=` session for dev builds. Events replay through the real reducer and Evaluator,
  * so a preview only shows states the app can reach.
  */
-export type StudyPreview = {
+type StudyPreview = {
   group: StudyPreviewGroup
   /** One line on what to check, shown as the switcher link's tooltip. */
   description: string
@@ -43,7 +55,7 @@ export type StudyPreview = {
 }
 
 /** A fixture card, with the other words of its meaning the API would send (#247). */
-export type PreviewCard = StudyCard & Pick<ProgressCard, "sameMeaning">
+type PreviewCard = StudyCard & Pick<ProgressCard, "sameMeaning">
 
 export const studyPreviewGroups = {
   progress: "Progress",
@@ -84,13 +96,6 @@ const casa: StudyCard = {
     text: "Mi casa es tu casa.",
     translation: "My house is your house.",
   },
-}
-
-/** Casa with its picture of a house, as the starter courses give it (#248). */
-const pictured: StudyCard = {
-  ...casa,
-  cardId: "preview-casa-picture",
-  meaningImage: { src: "/meaning-pictures/house.svg", alt: "A house" },
 }
 
 const longContent: StudyCard = {
@@ -201,6 +206,13 @@ const casaStory: Omit<Mnemonic, "mnemonicId"> = {
 
 // Cards built from another fixture are functions: a top-level `{ ...casa }`
 // keeps `casa` in the production bundle even when nothing uses it (#113).
+
+/** Casa with its picture of a house, as the starter courses give it (#248). */
+const pictured = (): StudyCard => ({
+  ...casa,
+  cardId: "preview-casa-picture",
+  meaningImage: { src: "/meaning-pictures/house.svg", alt: "A house" },
+})
 
 // A mnemonic whose picture never loads, so the fallback can be checked.
 const brokenImage = (): StudyCard => ({
@@ -553,14 +565,14 @@ export const studyPreviews = {
   picture: {
     group: "exercise",
     description: "Picture card: see the meaning, think of the word, flip",
-    cards: () => [pictured],
+    cards: () => [pictured()],
     languages: spanish,
     exercises: ["picture-flip"],
   },
   "picture-flipped": {
     group: "exercise",
     description: "The picture card flipped: the word, its sound and meaning",
-    cards: () => [pictured],
+    cards: () => [pictured()],
     languages: spanish,
     exercises: ["picture-flip"],
     events: () => [{ type: "FLIP", elapsedMs: 2_000 }],
@@ -630,6 +642,68 @@ export const studyPreviewNames = Object.keys(
   studyPreviews
 ) as StudyPreviewName[]
 
-export function isStudyPreviewName(value: unknown): value is StudyPreviewName {
-  return studyPreviewNames.some((name) => name === value)
+/** Whether the preview shows the page for a session that couldn't load. */
+export function previewLoadFails(name: StudyPreviewName): boolean {
+  const preview: StudyPreview = studyPreviews[name]
+  return preview.loadFailed === true
+}
+
+/** Fixture cards are not in the database, so the API never sent them: each starts as a new word. */
+function withNewProgress(
+  cards: readonly PreviewCard[],
+  now: Date
+): ProgressCard[] {
+  return cards.map((card) => ({
+    ...card,
+    progress: createProgress(card.cardId, now),
+  }))
+}
+
+/** Fisher–Yates (core's `shuffled`) keeps the order when every pick is the last item. */
+const keepOrder = (): number => 1 - Number.EPSILON
+
+/** A session's inputs with the preview's swapped in. Its reviews are made up, so none is ever sent. */
+export function previewInputs(
+  name: StudyPreviewName,
+  loaded: LoadedSession
+): SessionInputs {
+  const preview: StudyPreview = studyPreviews[name]
+  const real = loadedInputs(loaded)
+  const learningLanguage = preview.languages?.learning ?? real.learningLanguage
+  return {
+    start: () => {
+      const own = preview.cards?.(loaded.cards)
+      const picked = withExercises(
+        own === undefined ? loaded.cards : withNewProgress(own, new Date()),
+        // Seeded, so a preview draws the same exercises every time.
+        {
+          random: seededRandom("preview"),
+          audio: hasVoiceFor(learningLanguage),
+        }
+      )
+      const forced = preview.exercises
+      const cards =
+        forced === undefined
+          ? picked
+          : picked.map((card, i) => ({
+              ...card,
+              exercise: forced[i % forced.length] ?? card.exercise,
+            }))
+      // A preview's own cards are met only when it says so, and practiced in their order.
+      const learn =
+        preview.learn === true || (loaded.mode === "learn" && own === undefined)
+      const first = learn
+        ? startLearnSession(cards, { random: keepOrder })
+        : startSession(cards)
+      return (preview.events?.(cards) ?? []).reduce(
+        sessionReducer<SessionStudyCard>,
+        first
+      )
+    },
+    learningLanguage,
+    answerLanguage: preview.languages?.answer ?? real.answerLanguage,
+    newLeft: preview.newLeft ?? real.newLeft,
+    reviews: preview.saveFailed === true ? "failed" : "kept",
+    view: preview.view ?? real.view,
+  }
 }

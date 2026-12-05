@@ -21,10 +21,32 @@ const tables = [
 const [first, ...later] = migrations()
 
 let d1: Awaited<ReturnType<typeof startD1>>
+// Recorded once, in order, so no test needs another to have run first.
+let afterFirst: Record<string, number>
+const lostBy = new Map<string, [table: string, rows: number][]>()
 
 beforeAll(async () => {
   d1 = await startD1()
-})
+  if (first === undefined) throw new Error("No migrations found")
+  await d1.run(first.statements)
+  await d1.run(firstMigrationRows)
+  afterFirst = await counts()
+
+  let before = afterFirst
+  for (const migration of later) {
+    await d1.run(migration.statements).catch((cause: unknown) => {
+      throw new Error(`${migration.name} failed`, { cause })
+    })
+    const after = await counts()
+    // A migration may add rows (0006 does), never lose them.
+    lostBy.set(
+      migration.name,
+      Object.entries(before).filter(([table, n]) => (after[table] ?? 0) < n)
+    )
+    before = after
+  }
+  // Every migration runs in this one hook, so it gets more than a hook's 10 seconds.
+}, 60_000)
 
 afterAll(async () => {
   await d1.stop()
@@ -86,12 +108,8 @@ async function counts(): Promise<Record<string, number>> {
 }
 
 describe("migrations on a database that has data", () => {
-  it("start from the first migration and rows in its shape", async () => {
-    if (first === undefined) throw new Error("No migrations found")
-    await d1.run(first.statements)
-    await d1.run(firstMigrationRows)
-
-    expect(await counts()).toMatchObject({
+  it("start from the first migration and rows in its shape", () => {
+    expect(afterFirst).toMatchObject({
       users: 3,
       courses: 2,
       cards: 3,
@@ -100,19 +118,10 @@ describe("migrations on a database that has data", () => {
     })
   })
 
-  it.each(later.map((migration) => [migration.name, migration] as const))(
+  it.each(later.map((migration) => migration.name))(
     "%s keeps every row",
-    async (_name, migration) => {
-      const before = await counts()
-
-      await d1.run(migration.statements)
-      const after = await counts()
-
-      // A migration may add rows (0006 does), never lose them.
-      const lost = Object.entries(before).filter(
-        ([table, n]) => (after[table] ?? 0) < n
-      )
-      expect(lost).toEqual([])
+    (name) => {
+      expect(lostBy.get(name)).toEqual([])
     }
   )
 

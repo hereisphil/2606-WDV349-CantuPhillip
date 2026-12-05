@@ -8,22 +8,31 @@ Use this package for validation at API boundaries, forms, and env parsing. **Do 
 
 | Import | Use for |
 |--------|---------|
+| `@workspace/schemas/api/catalog` | `GET /api/catalog` and `GET /api/catalog/:courseId`: published courses, and one course's overview with sample words |
 | `@workspace/schemas/api/courses` | `GET /api/courses` response: `CourseSummary`, a course plus the viewer's counts in it |
+| `@workspace/schemas/api/enrollment` | `PUT` and `DELETE /api/courses/:courseId/enrollment`: whether the course is on the viewer's dashboard |
 | `@workspace/schemas/api/error` | The API's error body and its stable error codes |
+| `@workspace/schemas/api/feedback` | `POST /api/feedback`: a tester's message, its mood and the page it came from |
 | `@workspace/schemas/api/health` | `GET /api/health` response |
 | `@workspace/schemas/api/history` | `GET /api/history`: its `timeZone` query and `StudyHistoryData` (the week, days of study, retention, new words) |
-| `@workspace/schemas/api/study` | `GET /api/courses/:courseId/study`: the `mode` and `extra` query, and `StudySession` (cards with progress) |
+| `@workspace/schemas/api/settings` | `GET` and `PUT /api/settings`: `LearnerSettings`, its defaults and the new words a day a learner may pick |
+| `@workspace/schemas/api/study` | `GET /api/courses/:courseId/study`: the `mode` and `extra` query (`extra` up to `MAX_EXTRA_NEW_CARDS`), and `StudySession` (cards with progress) |
+| `@workspace/schemas/auth/display-name` | `displayNameSchema`, and the tidying and reserved-name checks the API runs too |
+| `@workspace/schemas/auth/invite` | A beta invite code: its shape, and the form that is hashed |
+| `@workspace/schemas/auth/profile` | The profile page's rename and password forms |
+| `@workspace/schemas/auth/refusal` | `AUTH_REFUSAL_CODES`: the codes LingoBlack's own auth rules refuse with, typed for the API and the web |
 | `@workspace/schemas/auth/session` | `GET /api/auth/get-session`: the signed-in learner, or `null` |
 | `@workspace/schemas/auth/sign-in` | Sign-in form input |
 | `@workspace/schemas/auth/sign-up` | Sign-up form input, `passwordSchema`, and the password rules and name limit the API enforces too |
-| `@workspace/schemas/content/course` | `Course` (title, `learningLanguage`, `answerLanguage`) and `CourseCards` (the cards to study). A course, never a "deck", in code as on screen |
+| `@workspace/schemas/brand` | `BRAND`: the product's names, never translated |
+| `@workspace/schemas/content/course` | `Course` (title, `learningLanguage`, `answerLanguage`). A course, never a "deck", in code as on screen |
+| `@workspace/schemas/content/course-file` | `CourseFile`: one course as a file, for the import script |
 | `@workspace/schemas/content/card` | `Card`: the term, accepted answers, grammar codes, example, mnemonics |
 | `@workspace/schemas/content/mnemonic` | `Mnemonic` and its story parts |
 | `@workspace/schemas/srs/progress` | `CardProgress` as data: the eleven FSRS-7 fields |
 | `@workspace/schemas/srs/review` | Review outcomes and the review submission request and response |
 | `@workspace/schemas/locale/accent-characters` | `accentCharacters(tag)`: the letters an accent bar offers for a language (Spanish and French so far), shared with the on-screen keyboard (#147) |
 | `@workspace/schemas/locale/language-tag` | A canonical BCP 47 tag, used by every language field |
-| `@workspace/schemas/locale/time-zone` | An IANA time zone, for "today" where the learner is |
 | `@workspace/schemas/env/api` | `apps/api` settings: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` |
 | `@workspace/schemas/env/web` | Vite `import.meta.env` validation |
 
@@ -44,7 +53,7 @@ Never one `language` field ([`docs/i18n.md`](../../docs/i18n.md)). Each says wha
 | Field | On | Means |
 |-------|----|-------|
 | `learningLanguage` | Course | What the course teaches: the language of each card's `term` and example sentence |
-| `answerLanguage` | Course, CourseCards | What each card's `answers` and example translation are written in |
+| `answerLanguage` | Course | What each card's `answers` and example translation are written in |
 | `contentLocale` | Mnemonic | What the story and image description are written in |
 | `uiLocale` | The viewer (Better Auth, #108) | The app's own language. Never stored on content |
 
@@ -56,7 +65,7 @@ All four take the same value, a canonical BCP 47 tag (`es`, `pt-BR`, `es-419`), 
 
 A client never sends FSRS numbers. It sends what happened (`reviewId`, `cardId`, `outcome`, `reviewedAt`, `durationMs`), and the API loads its own saved progress and schedules with `@workspace/core`'s `applyOutcome`. A tampered request can report a wrong outcome, but it cannot set its own stability or due date. Extra fields are dropped when parsed.
 
-Outcomes are core's codes (`missed`, `tough`, `got_it`, `easy`), never raw ratings 1 to 4.
+Outcomes are core's codes (`missed`, `tough`, `got_it`, `easy`, `known`), never raw ratings 1 to 4.
 
 `reviewId` is a UUID the app makes for each review with `crypto.randomUUID()`. It lets the API record a review once even when the request is sent twice. The session reducer in core stays pure and makes no ids; the app adds one when it sends the review.
 

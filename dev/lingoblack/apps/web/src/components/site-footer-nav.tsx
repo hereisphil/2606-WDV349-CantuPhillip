@@ -16,11 +16,7 @@ const tones: Record<Tone, { link: string; copyright: string }> = {
   },
 }
 
-export function SiteFooterNav({
-  tone = "onDark",
-}: {
-  tone?: Tone
-}): JSX.Element {
+export function SiteFooterNav({ tone }: { tone: Tone }): JSX.Element {
   const { link, copyright } = tones[tone]
   const linkClass = cn(
     "touch-target inline-flex items-center font-ui text-sm font-medium transition-colors",
@@ -36,7 +32,8 @@ export function SiteFooterNav({
       </nav>
 
       <p className={cn("mt-8 text-center text-sm", copyright)}>
-        &copy; 2026 {BRAND.name}. Learn faster, remember forever.
+        &copy; {new Date().getFullYear()} {BRAND.name}. Learn faster, remember
+        forever.
       </p>
     </>
   )

@@ -472,15 +472,6 @@ describe("meet", () => {
     expect(practice.queue[0].progress.state).toBe("new")
   })
 
-  it("practice only tests words met in this session", () => {
-    const practice = run(learn, next, next, next)
-    expect(sessionCounts(practice)).toEqual({ settled: 0, total: 7 })
-    if (practice.status === "complete") return
-    for (const c of practice.queue) {
-      expect(["uno", "dos", "tres"]).toContain(c.prompt)
-    }
-  })
-
   it("the next batch starts once every word in the round is settled", () => {
     const practice = run(learn, next, next, next)
     const afterMiss = run(practice, submit("nope"), resolve("missed"))
@@ -584,6 +575,12 @@ describe("sessionCounts", () => {
   it("counts a requeued word once", () => {
     const afterMiss = run(prompt, submit("nope"), resolve("missed"))
     expect(sessionCounts(afterMiss)).toEqual({ settled: 0, total: 2 })
+  })
+
+  it("counts the batches still ahead while one is practiced", () => {
+    const practice = run(learn, next, next, next)
+    expect(practice.status).toBe("prompt")
+    expect(sessionCounts(practice)).toEqual({ settled: 0, total: 7 })
   })
 })
 

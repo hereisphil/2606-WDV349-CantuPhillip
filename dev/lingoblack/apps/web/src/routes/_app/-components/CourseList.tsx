@@ -4,10 +4,16 @@ import { Check, ChevronDown } from "lucide-react"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { cn } from "@workspace/ui/lib/utils"
+import { extraNewCards } from "@workspace/core/study/course-progress"
 import { useFormatters } from "@/lib/formatters"
+import { learnMoreLink } from "@/lib/study-links"
 import type { DashboardCourse } from "./dashboard-metrics"
-import { courseAction, extraNewFor, type CourseAction } from "./dashboard-model"
-import { LanguageBadge } from "./LanguageBadge"
+import {
+  courseAction,
+  VISIBLE_COURSES,
+  type CourseAction,
+} from "./dashboard-model"
+import { LanguageBadge } from "@/components/language-badge"
 
 const messages = {
   heading: "Your other courses",
@@ -48,9 +54,6 @@ const messages = {
   browse: "Browse courses",
 } as const
 
-/** Rows shown before "Show all". */
-const VISIBLE_ROWS = 5
-
 const actionMessages = {
   review: { text: messages.review, label: messages.reviewLabel },
   learn: { text: messages.learn, label: messages.learnLabel },
@@ -81,13 +84,11 @@ function RowStatus({ action }: { action: CourseAction | null }): JSX.Element {
 /** Quieter than a row's Review or Learn: no border, so it never reads as the thing to do next. */
 function LearnMoreLink({ course }: { course: DashboardCourse }): JSX.Element {
   const { plural } = useFormatters()
-  const count = extraNewFor(course)
+  const count = extraNewCards(course.unseenCount)
 
   return (
     <Link
-      to="/study/$courseId"
-      params={{ courseId: course.courseId }}
-      search={{ mode: "learn", extra: count }}
+      {...learnMoreLink(course.courseId, count)}
       aria-label={plural(count, messages.learnMoreLabel, {
         course: course.title,
       })}
@@ -118,13 +119,13 @@ function CourseRow({ course }: { course: DashboardCourse }): JSX.Element {
       </div>
       {/* The count stays in the status line so every row reads the same way; the button's name repeats it. */}
       {action === null ? (
-        extraNewFor(course) > 0 ? (
+        extraNewCards(course.unseenCount) > 0 ? (
           <LearnMoreLink course={course} />
         ) : null
       ) : (
         <Link
           to="/study/$courseId"
-          params={{ courseId: action.courseId }}
+          params={{ courseId: course.courseId }}
           search={{ mode: action.mode }}
           aria-label={plural(action.count, actionMessages[action.mode].label, {
             course: course.title,
@@ -159,8 +160,8 @@ export function CourseList({
   const [expanded, setExpanded] = useState(false)
   const listId = useId()
 
-  const hidden = courses.length - VISIBLE_ROWS
-  const shown = expanded ? courses : courses.slice(0, VISIBLE_ROWS)
+  const hidden = courses.length - VISIBLE_COURSES
+  const shown = expanded ? courses : courses.slice(0, VISIBLE_COURSES)
 
   return (
     <section

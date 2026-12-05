@@ -1,7 +1,6 @@
 import { z } from "zod"
 
 import { languageTagSchema } from "../locale/language-tag"
-import { cardSchema } from "./card"
 import { idSchema } from "./id"
 
 /** Longest course title: about two lines on a catalog card. */
@@ -21,11 +20,3 @@ export const courseSchema = z.object({
 })
 
 export type Course = z.infer<typeof courseSchema>
-
-/** The cards to study in one course. Never empty, so a session always has a first card. */
-export const courseCardsSchema = z.object({
-  answerLanguage: languageTagSchema,
-  cards: z.array(cardSchema).nonempty(),
-})
-
-export type CourseCards = z.infer<typeof courseCardsSchema>

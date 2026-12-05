@@ -8,14 +8,12 @@ import { DatabaseSync } from "node:sqlite"
  * instant, with no Worker. Route tests need a real D1 instead: `test-d1.ts`.
  */
 
-/** `apps/api`. */
 export const apiRoot = join(import.meta.dirname, "../..")
 
 const migrationsDir = join(apiRoot, "drizzle/migrations")
 
 export type Migration = { name: string; statements: string[] }
 
-/** Every migration file, in the order they apply, split into statements. */
 export function migrations(): Migration[] {
   return readdirSync(migrationsDir)
     .filter((file) => file.endsWith(".sql"))
@@ -28,7 +26,6 @@ export function migrations(): Migration[] {
     }))
 }
 
-/** Every statement of every migration, in the order they apply. */
 export function migrationStatements(): string[] {
   return migrations().flatMap((migration) => migration.statements)
 }
@@ -38,7 +35,6 @@ export function seedSql(): string {
   return readFileSync(join(apiRoot, "seed/prototype.sql"), "utf8")
 }
 
-/** An empty database with every migration applied. */
 export function migratedDatabase(): DatabaseSync {
   const db = new DatabaseSync(":memory:")
   // D1 enforces foreign keys; plain SQLite needs asking.

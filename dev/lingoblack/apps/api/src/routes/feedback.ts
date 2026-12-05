@@ -37,14 +37,13 @@ export const FEEDBACK_CAPS = {
   perMonth: { windowSeconds: FEEDBACK_KEEP_MS / 1000, max: 20 },
 }
 
-// Saves one note with the page and, in a session, the course and word.
 feedbackRoutes.post(
   "/",
   validate("json", submitFeedbackRequestSchema),
   async (c) => {
     const id = crypto.randomUUID()
     // A note the schema refused never got here, so it costs nothing.
-    const result = await saveWithinCaps(
+    const saved = await saveWithinCaps(
       database(c.env.DB),
       {
         id,
@@ -54,12 +53,8 @@ feedbackRoutes.post(
       },
       [FEEDBACK_CAPS.perDay, FEEDBACK_CAPS.perMonth]
     )
-    if (!result.saved) {
-      const refused = refusal(c, [
-        { allowed: false, retryAfter: result.retryAfter },
-      ])
-      if (refused !== null) return refused
-    }
+    const refused = refusal(c, [saved])
+    if (refused !== null) return refused
 
     const body: SubmitFeedbackResponse = { id }
     return c.json(body, 201)

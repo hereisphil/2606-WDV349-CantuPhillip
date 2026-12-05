@@ -41,7 +41,7 @@ import {
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`
 
-// Shared by every table, as Drizzle's docs suggest for repeated columns.
+// Shared by the tables that keep these, as Drizzle's docs suggest for repeated columns.
 const updatedAt = integer("updated_at", { mode: "timestamp_ms" })
   .notNull()
   .default(now)

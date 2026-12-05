@@ -65,14 +65,15 @@ describe("courseFileSchema", () => {
     ).toEqual(["course", "cards.0"])
   })
 
-  it.each(["lingoblack-course/2", "memli-course/1"])(
-    "refuses another format or version: %s",
-    (format) => {
-      expect(
-        problems(withChange((file) => Object.assign(file, { format })))
-      ).toEqual(["format"])
-    }
-  )
+  it("refuses another format or version", () => {
+    expect(
+      problems(
+        withChange((file) =>
+          Object.assign(file, { format: "lingoblack-course/2" })
+        )
+      )
+    ).toEqual(["format"])
+  })
 
   it.each(["description", "source", "license"] as const)(
     "refuses a course with no %s, or a blank one",

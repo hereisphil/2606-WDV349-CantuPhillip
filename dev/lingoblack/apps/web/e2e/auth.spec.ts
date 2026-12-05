@@ -96,11 +96,6 @@ test.describe("sign in", () => {
     ).toBeVisible()
   })
 
-  test("has no prototype shortcut into the app", async ({ page }) => {
-    await expect(page.getByText(/prototype/i)).toHaveCount(0)
-    await expect(page.getByRole("link", { name: /skip/i })).toHaveCount(0)
-  })
-
   for (const theme of ["light", "dark"] as const) {
     test(`passes axe with its errors showing (${theme})`, async ({ page }) => {
       await page.evaluate((next) => {

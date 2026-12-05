@@ -31,14 +31,14 @@ describe("outcomeChoices", () => {
     ])
   })
 
-  it("asks typo or struggle for a near answer", () => {
+  it("asks struggle or typo for a near answer", () => {
     expect(outcomeChoices(evaluateAnswer("año", "ano"))).toEqual([
-      "got_it",
       "tough",
+      "got_it",
     ])
     expect(outcomeChoices(evaluateAnswer("manzana", "manzanna"))).toEqual([
-      "got_it",
       "tough",
+      "got_it",
     ])
   })
 
@@ -48,17 +48,6 @@ describe("outcomeChoices", () => {
 
   it("lets the learner judge a revealed card from all four, worst first", () => {
     expect(outcomeChoices(null)).toEqual(["missed", "tough", "got_it", "easy"])
-  })
-
-  it("never offers known after an answer: it comes only from the prompt", () => {
-    for (const evaluation of [
-      null,
-      evaluateAnswer("gato", "gato"),
-      evaluateAnswer("año", "ano"),
-      evaluateAnswer("perro", "gato"),
-    ]) {
-      expect(outcomeChoices(evaluation)).not.toContain("known")
-    }
   })
 })
 

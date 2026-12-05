@@ -5,6 +5,7 @@ import { createProgress } from "../srs/progress"
 import {
   MAX_INFORMATIVE_MS,
   capElapsedMs,
+  defaultOutcome,
   suggestFlipOutcome,
   suggestOutcome,
 } from "./timing"
@@ -132,5 +133,41 @@ describe("suggestFlipOutcome", () => {
   it("gives no nudge when the time can't be trusted", () => {
     expect(at(null)).toBeNull()
     expect(at(MAX_INFORMATIVE_MS)).toBeNull()
+  })
+})
+
+describe("defaultOutcome", () => {
+  const wrong = evaluateAnswer("gato", "perro")
+  const typed = (evaluation: typeof exact | null) =>
+    ({ kind: "typed", evaluation }) as const
+
+  it("is got it for a right answer, never easy by default", () => {
+    expect(defaultOutcome(typed(exact), null, seenCard)).toBe("got_it")
+    expect(defaultOutcome(typed(exact), 10_000, seenCard)).toBe("got_it")
+  })
+
+  it("is missed for a wrong answer or a reveal, so the word comes back", () => {
+    expect(defaultOutcome(typed(wrong), 1_000, seenCard)).toBe("missed")
+    expect(defaultOutcome(typed(null), 1_000, seenCard)).toBe("missed")
+  })
+
+  it("leaves a near miss to the learner, unless timing says which", () => {
+    expect(defaultOutcome(typed(near), null, seenCard)).toBeNull()
+    expect(defaultOutcome(typed(near), 4_000, seenCard)).toBeNull()
+    expect(defaultOutcome(typed(near), 1_000, seenCard)).toBe("got_it")
+    expect(defaultOutcome(typed(near), 7_000, seenCard)).toBe("tough")
+  })
+
+  it("takes the timing nudge over the default", () => {
+    expect(defaultOutcome(typed(exact), 1_000, seenCard)).toBe("easy")
+    expect(defaultOutcome(typed(exact), 1_000, newCard)).toBe("got_it")
+  })
+
+  it("is got it for a flip, moved down by a slow one", () => {
+    const flip = { kind: "flip", answer: "gato" } as const
+    expect(defaultOutcome(flip, null, seenCard)).toBe("got_it")
+    expect(defaultOutcome(flip, 1_000, seenCard)).toBe("got_it")
+    expect(defaultOutcome(flip, 7_000, seenCard)).toBe("tough")
+    expect(defaultOutcome(flip, 13_000, seenCard)).toBe("missed")
   })
 })

@@ -7,21 +7,29 @@ import {
 } from "@tanstack/react-query"
 import {
   createFileRoute,
-  useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 import { Check, CircleAlert } from "lucide-react"
 import { BRAND } from "@workspace/schemas/brand"
 import {
+  learnerSettingsSchema,
   NEW_WORDS_PER_DAY_CHOICES,
   type LearnerSettings,
 } from "@workspace/schemas/api/settings"
-import { Button } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
+import { LoadErrorCard } from "@/components/load-error-card"
 import { ApiError } from "@/lib/api"
 import { useFormatters } from "@/lib/formatters"
-import { coursesQuery, saveSettings, settingsQuery } from "@/lib/queries"
+import {
+  refetchAfterSettings,
+  saveSettings,
+  settingsQuery,
+} from "@/lib/queries"
+import {
+  accountCardClass as cardClass,
+  accountPageClass as pageClass,
+} from "./-components/account-layout"
 
 const messages = {
   title: `Learning Settings · ${BRAND.name}`,
@@ -34,7 +42,6 @@ const messages = {
   autoPlay: {
     label: "Play words automatically",
     hint: "Each word plays aloud when its card comes up.",
-    // Off, the speaker button is still there.
     offHint: "You can always press the speaker to hear a word.",
     on: "On",
     off: "Off",
@@ -51,12 +58,6 @@ const messages = {
     retry: "Try again",
   },
 } as const
-
-// The profile page's gutters and cards, so the two account pages match.
-const pageClass =
-  "flex max-w-2xl flex-col gap-4 px-4 pt-4 pb-8 sm:gap-6 sm:px-6 sm:pt-8"
-const cardClass =
-  "@container rounded-xl border bg-card p-4 shadow-xs sm:p-6 dark:shadow-none"
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({ meta: [{ title: messages.title }] }),
@@ -81,12 +82,7 @@ function Settings(): JSX.Element {
   )
 }
 
-type SaveMutation = UseMutationResult<
-  LearnerSettings,
-  Error,
-  LearnerSettings,
-  { previous: LearnerSettings | undefined }
->
+type SaveMutation = UseMutationResult<LearnerSettings, Error, LearnerSettings>
 
 /**
  * Saves both settings, showing the change at once. The dashboard's counts are
@@ -114,16 +110,19 @@ function useSaveSettings(): SaveMutation {
     },
     onSuccess: async (saved) => {
       queryClient.setQueryData(queryKey, saved)
-      await queryClient.invalidateQueries({ queryKey: coursesQuery.queryKey })
+      await refetchAfterSettings(queryClient)
     },
   })
 }
+
+// Every setting the schema has, so a new one is compared without a change here.
+const settingKeys = learnerSettingsSchema.keyof().options
 
 function sameSettings(
   a: LearnerSettings | undefined,
   b: LearnerSettings
 ): boolean {
-  return a?.newWordsPerDay === b.newWordsPerDay && a.autoPlay === b.autoPlay
+  return a !== undefined && settingKeys.every((key) => a[key] === b[key])
 }
 
 function NewWordsSection({
@@ -247,25 +246,15 @@ function SaveStatus({ save }: { save: SaveMutation }): JSX.Element {
 }
 
 function SettingsError({ reset }: ErrorComponentProps): JSX.Element {
-  const router = useRouter()
   return (
     <div className={pageClass}>
-      <div
-        role="alert"
-        className="flex flex-col items-start gap-4 rounded-xl border border-border bg-card p-6"
-      >
-        <Heading size="3">{messages.loadError.heading}</Heading>
-        <Text variant="muted">{messages.loadError.body}</Text>
-        <Button
-          size="touch"
-          onClick={() => {
-            reset()
-            void router.invalidate()
-          }}
-        >
-          {messages.loadError.retry}
-        </Button>
-      </div>
+      <LoadErrorCard
+        heading={messages.loadError.heading}
+        body={messages.loadError.body}
+        retry={{ label: messages.loadError.retry, reset }}
+        // As wide as the settings cards it stands in for.
+        className="max-w-none"
+      />
     </div>
   )
 }

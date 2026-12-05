@@ -37,7 +37,7 @@ import {
   testInviteCode,
   type TestApi,
 } from "../db/test-d1"
-import { AUTH_PATHS_IN_USE, auth } from "./auth"
+import { auth } from "./auth"
 import { inviteCodeHash } from "./invites"
 import { stubBreachedPasswords, stubBreachListOutage } from "./test-breach-list"
 
@@ -709,6 +709,17 @@ describe("a signed-in learner changing their account", () => {
 })
 
 describe("auth routes LingoBlack doesn't use", () => {
+  /** The auth routes the web app calls (`apps/web/src/lib/auth.ts`, `queries.ts`). */
+  const AUTH_PATHS_IN_USE = [
+    "/sign-up/email",
+    "/sign-in/email",
+    "/sign-out",
+    "/get-session",
+    // The profile page (#244): a new name, and a new password.
+    "/update-user",
+    "/change-password",
+  ]
+
   /** Every route Better Auth registers, with a stand-in for each parameter. */
   function registeredPaths(): string[] {
     return Object.values(auth(api.env).api)
@@ -751,9 +762,7 @@ describe("auth routes LingoBlack doesn't use", () => {
   )
 
   it("leave the routes the app calls answering", async () => {
-    expect(registeredPaths()).toEqual(
-      expect.arrayContaining([...AUTH_PATHS_IN_USE])
-    )
+    expect(registeredPaths()).toEqual(expect.arrayContaining(AUTH_PATHS_IN_USE))
     const res = await post("/sign-up/email", learner)
 
     expect(res.status).toBe(200)

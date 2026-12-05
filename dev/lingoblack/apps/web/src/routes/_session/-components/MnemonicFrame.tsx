@@ -98,7 +98,6 @@ export function MnemonicFrame({
     new Intl.Locale(answerLanguage).language
   const language = languageName(contentLocale)
   // The author's name stands out from "By"; the upvotes beside it are a quieter stat.
-  // A story whose author deleted their account has no name to show.
   const byline =
     author === null
       ? sameLanguage

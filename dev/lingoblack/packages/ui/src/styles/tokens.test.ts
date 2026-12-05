@@ -109,7 +109,7 @@ const pairings: readonly Pairing[] = [
   ],
 
   // The brand mark. Its body is not paired with a surface: a logo is exempt from
-  // contrast rules (WCAG 1.4.11), and on navy a backlight sets it apart (--mark-halo).
+  // contrast rules (WCAG 1.4.11), and on ink a backlight sets it apart (--mark-halo).
   ["Mark gleam on the mark", "mark-gleam", "mark", "nonText"],
 
   // Borders and focus

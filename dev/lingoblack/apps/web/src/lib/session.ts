@@ -56,10 +56,7 @@ export function requireViewer(
 ): (args: GuardArgs) => Promise<void> {
   return async ({ context, location }) => {
     const preview = (location.search as Record<string, unknown>).preview
-    if (
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      isPreview !== undefined
-    ) {
+    if (import.meta.env.PREVIEWS && isPreview !== undefined) {
       if (await isPreview(preview)) return
     }
 
@@ -85,21 +82,24 @@ export async function redirectViewer(
   }
 }
 
+/** Drops everything cached for one learner. The session itself stays for the caller to set. */
+function forgetLearnerData(queryClient: QueryClient): void {
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0],
+  })
+}
+
 /**
  * After sign-in or sign-up: drop anything cached for whoever was here
  * before, and load the new session so the guards let the learner in.
  */
 export async function startSession(queryClient: QueryClient): Promise<void> {
-  queryClient.removeQueries({
-    predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0],
-  })
+  forgetLearnerData(queryClient)
   await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })
 }
 
 /** After sign out: forget the learner and everything cached for them. */
 export function endSession(queryClient: QueryClient): void {
   queryClient.setQueryData(sessionQuery.queryKey, null)
-  queryClient.removeQueries({
-    predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0],
-  })
+  forgetLearnerData(queryClient)
 }

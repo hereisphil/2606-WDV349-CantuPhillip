@@ -73,7 +73,7 @@ Until then, if you find yourself writing `useEffect(() => { if (state.status ===
 ## 5. Effects
 
 - `useEffect` is for keeping something outside React in sync: window or document listeners, DOM writes, a scroll lock, `visibilitychange`.
-- A handler that a listener calls goes in `useEffectEvent`, so it reads the latest props and the listener is added once (`RevealButton`, `OutcomeDock`). No `useCallback` chain just to keep a listener stable.
+- A handler that a listener calls goes in `useEffectEvent`, so it reads the latest props and the listener is added once (`useShortcutKeys`, `CardPrompt`). No `useCallback` chain just to keep a listener stable.
 - A URL that's stale against loaded data is fixed in the route `loader` with `redirect`, before the page renders (`/dashboard`, `?studying=`). Never navigate from an effect after render.
 
 ## Do not

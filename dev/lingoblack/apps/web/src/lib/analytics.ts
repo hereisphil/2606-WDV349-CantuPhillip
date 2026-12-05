@@ -7,8 +7,8 @@ import type { CaptureResult, PostHog } from "posthog-js"
 
 import { scrubCapturedUrl } from "@/lib/scrub-url"
 
-/** Where a marketing CTA was clicked. Matches the Events table in the plan. */
-type CtaLocation = "hero" | "nav" | "footer" | "catalog" | "course"
+/** Where a marketing CTA was clicked. The plan also names `footer`, which nothing sends yet. */
+type CtaLocation = "hero" | "nav" | "course"
 
 /**
  * Named events LingoBlack sends. Pageviews are `$pageview` from PostHog's
@@ -25,11 +25,9 @@ export type AnalyticsEvent =
       properties: { course_id: string; cards_reviewed: number }
     }
 
-type QueuedEvent = AnalyticsEvent
-
 let client: PostHog | null = null
 let loadStarted = false
-const queue: QueuedEvent[] = []
+const queue: AnalyticsEvent[] = []
 
 function projectKey(): string | undefined {
   const value = import.meta.env.VITE_POSTHOG_KEY
@@ -56,10 +54,8 @@ function scrubEvent(event: CaptureResult): CaptureResult | null {
 }
 
 function flushQueue(posthog: PostHog): void {
-  while (queue.length > 0) {
-    const next = queue.shift()
-    if (!next) break
-    posthog.capture(next.name, next.properties)
+  for (const event of queue.splice(0)) {
+    posthog.capture(event.name, event.properties)
   }
 }
 

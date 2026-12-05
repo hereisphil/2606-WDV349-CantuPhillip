@@ -6,13 +6,7 @@ import {
   type ReviewSubmission,
 } from "@workspace/schemas/srs/review"
 import { ApiError } from "@/lib/api"
-import {
-  catalogQuery,
-  coursesQuery,
-  historyQuery,
-  sessionQuery,
-  submitReviews,
-} from "@/lib/queries"
+import { refetchAfterReviews, sessionQuery, submitReviews } from "@/lib/queries"
 
 type SaveReviews = {
   /** Some reviews could not be saved, even after retrying. */
@@ -33,10 +27,7 @@ type Pinned = { reviewId: string; learnerId: string | undefined }
  * Saves each review as it settles. Its `reviewId` is reused on retries so the API never counts it twice.
  * Reviews are tracked by object, not position, because "Study these words again" starts a fresh list.
  */
-export function useSaveReviews(
-  reviews: readonly SessionReview[],
-  { enabled }: { enabled: boolean }
-): SaveReviews {
+export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
   const queryClient = useQueryClient()
   const pins = useRef(new WeakMap<SessionReview, Pinned>())
   // Saved, or dropped because whoever made them has signed out. State, not a
@@ -52,23 +43,12 @@ export function useSaveReviews(
   const { mutate, isPending, isError, reset } = useMutation({
     // The response is ignored: the dashboard refetches its own counts below.
     mutationFn: submitReviews,
-    // Runs even if the learner has left the page, so the dashboard is fresh
-    // by the time it opens.
-    onSuccess: () =>
-      Promise.all(
-        // A first review adds its course, so the catalog's "Added" changes too.
-        [
-          coursesQuery.queryKey,
-          historyQuery.queryKey,
-          catalogQuery.queryKey,
-        ].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey, refetchType: "all" })
-        )
-      ),
+    // Runs even if the learner has left the page.
+    onSuccess: () => refetchAfterReviews(queryClient),
   })
 
   useEffect(() => {
-    if (!enabled || isPending || isError) return
+    if (isPending || isError) return
     const pending = reviews.filter((review) => !done.has(review))
     const pinOf = (review: SessionReview): Pinned => {
       let pin = pins.current.get(review)
@@ -116,11 +96,10 @@ export function useSaveReviews(
         },
       }
     )
-  }, [enabled, isPending, isError, reviews, done, mutate, reset, queryClient])
+  }, [isPending, isError, reviews, done, mutate, reset, queryClient])
 
   const saved =
-    !enabled ||
-    (!isPending && !isError && reviews.every((review) => done.has(review)))
+    !isPending && !isError && reviews.every((review) => done.has(review))
 
   return { failed: isError, saved, retry: reset }
 }

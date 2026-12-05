@@ -29,9 +29,35 @@ export type RecallCounts = {
   readonly remembered: number
 }
 
-/** Where "reviews remembered" starts: exactly 30 days before `now`. */
+const DAY_MS = 86_400_000
+
+function daysBefore(now: Date, days: number): Date {
+  return new Date(now.getTime() - days * DAY_MS)
+}
+
 export function retentionStart(now: Date): Date {
-  return new Date(now.getTime() - RETENTION_WINDOW_DAYS * 86_400_000)
+  return daysBefore(now, RETENTION_WINDOW_DAYS)
+}
+
+/**
+ * Where each of `summarizeHistory`'s inputs must start. A day to spare for the widest
+ * time-zone offsets: the week fits in 8 days, and a local month in 33.
+ */
+export function historyWindows(now: Date): {
+  seen: Date
+  firstSightings: Date
+  recalls: Date
+} {
+  return {
+    seen: daysBefore(now, HISTORY_DAYS + 1),
+    firstSightings: daysBefore(now, 33),
+    recalls: retentionStart(now),
+  }
+}
+
+/** Where `newWordsStartedOn`'s first sightings must start: today, wherever the learner is, began after it. */
+export function todayWindowStart(now: Date): Date {
+  return daysBefore(now, 2)
 }
 
 export type StudyDay = {
@@ -143,10 +169,7 @@ export function newWordsStartedOn(
   )
 }
 
-/**
- * Inputs cover at least the last 8 days (`seen`), 32 (`firstSightings`) and
- * `retentionStart(now)` (`recalls`). `studyDates` is every date, however old.
- */
+/** `seen`, `firstSightings` and `recalls` start at `historyWindows(now)`. `studyDates` is every date, however old. */
 export function summarizeHistory({
   seen,
   firstSightings,

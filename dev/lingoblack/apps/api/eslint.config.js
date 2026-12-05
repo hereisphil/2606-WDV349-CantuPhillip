@@ -10,12 +10,12 @@ export default defineConfig([
       },
     },
   },
-  // The API runs on Cloudflare Workers and serves web and mobile alike, so it
-  // never pulls in a UI runtime (docs/architecture.md).
+  // The API runs on Cloudflare Workers and serves web and mobile alike, so it never pulls in a UI runtime (docs/architecture.md).
+  // The typescript-eslint copy of the rule keeps the base config's `no-restricted-imports` (the `cn` guard).
   {
     files: ["src/**/*.ts"],
     rules: {
-      "no-restricted-imports": [
+      "@typescript-eslint/no-restricted-imports": [
         "error",
         {
           patterns: [

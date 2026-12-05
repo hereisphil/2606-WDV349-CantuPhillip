@@ -94,7 +94,6 @@ export async function startTestApi(): Promise<TestApi> {
         headers.set("Origin", TEST_ORIGIN)
       }
       const cookie = as === null ? null : await sessionCookie(db, as)
-      // A test that sends its own cookie keeps it.
       if (cookie !== null && !headers.has("Cookie")) {
         headers.set("Cookie", cookie)
       }
@@ -176,7 +175,6 @@ async function sessionCookie(
 }
 export const AUTHOR_ID = "usr_author"
 
-/** The viewer and one mnemonic author. */
 export async function addUsers(db: Database): Promise<void> {
   await db.insert(users).values([
     { id: VIEWER_ID, name: "Phillip", email: "learner@lingoblack.test" },

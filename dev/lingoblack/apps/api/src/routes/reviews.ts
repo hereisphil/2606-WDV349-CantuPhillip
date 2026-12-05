@@ -38,7 +38,6 @@ reviewRoutes.use(limitRequests("reviews", REVIEW_LIMITS))
  */
 export const REVIEW_BUDGET = { windowSeconds: 24 * 60 * 60, max: 1_000 }
 
-// Records reviews the viewer finished and answers with each card's progress.
 reviewRoutes.post(
   "/",
   validate("json", submitReviewsRequestSchema),

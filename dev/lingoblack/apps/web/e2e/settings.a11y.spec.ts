@@ -43,8 +43,7 @@ async function changeBoth(page: Page): Promise<void> {
     .click()
   await page.getByRole("switch", { name: "Play words automatically" }).focus()
   await page.keyboard.press("Space")
-  await expect(page.getByRole("status")).toHaveCount(2)
-  await expect(page.getByRole("status").last()).toHaveText("Saved")
+  await expect(page.getByRole("status")).toHaveText(["Saved", "Saved"])
 }
 
 test.describe("settings axe (WCAG 2.2 AA)", () => {

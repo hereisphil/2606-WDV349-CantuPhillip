@@ -46,7 +46,6 @@ export function startForm<Field extends string>(
   return { status: "idle", fields, fieldErrors: {} }
 }
 
-/** The errors of every field but `field`. */
 function withoutField<Field extends string>(
   errors: FieldErrors<Field>,
   field: Field
