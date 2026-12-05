@@ -7,24 +7,24 @@ import {
 } from "@tanstack/react-query"
 import {
   createFileRoute,
+  Link,
   useNavigate,
-  useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 import type { CatalogCourseDetail } from "@workspace/schemas/api/catalog"
-import { Button } from "@workspace/ui/components/button"
-import { Heading } from "@workspace/ui/components/heading"
 import { Section } from "@workspace/ui/components/section"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
+import { LoadErrorCard } from "@/components/load-error-card"
+import { LoadingRow } from "@/components/loading-row"
+import { PreviewSwitcher } from "@/components/PreviewSwitcher"
 import { useOptionalViewer } from "@/components/session-provider"
 import { ApiError } from "@/lib/api"
 import { track } from "@/lib/analytics"
+import { isPreviewName } from "@/lib/preview-name"
 import {
   catalogCourseQuery,
-  catalogQuery,
   coursesQuery,
+  refetchAfterEnrollment,
   setCourseAdded,
 } from "@/lib/queries"
 import { courseAction } from "@/routes/_app/-components/dashboard-model"
@@ -35,9 +35,8 @@ import {
   type OverviewOutcome,
   type OverviewViewer,
 } from "../-components/OverviewActions"
-import { OverviewPreviewSwitcher } from "../-components/OverviewPreviewSwitcher"
 import {
-  isOverviewPreviewName,
+  overviewPreviewNames,
   overviewPreviews,
   type OverviewPreviewName,
 } from "../-components/overview-previews"
@@ -66,8 +65,8 @@ type OverviewSearch = {
 export const Route = createFileRoute("/_catalog/courses/$courseId")({
   validateSearch: (search: Record<string, unknown>): OverviewSearch => ({
     preview:
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      isOverviewPreviewName(search.preview)
+      import.meta.env.PREVIEWS &&
+      isPreviewName(overviewPreviewNames, search.preview)
         ? search.preview
         : undefined,
   }),
@@ -97,13 +96,22 @@ export const Route = createFileRoute("/_catalog/courses/$courseId")({
 function Overview(): JSX.Element {
   const { preview } = Route.useSearch()
   const { courseId } = Route.useParams()
-  if (
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    preview !== undefined
-  ) {
+  if (import.meta.env.PREVIEWS && preview !== undefined) {
     const seeded = overviewPreviews[preview]
     const switcher = (
-      <OverviewPreviewSwitcher courseId={courseId} current={preview} />
+      <PreviewSwitcher
+        label="Course overview previews"
+        names={overviewPreviewNames}
+        current={preview}
+        renderLink={(name, props) => (
+          <Link
+            to="/courses/$courseId"
+            params={{ courseId }}
+            search={{ preview: name }}
+            {...props}
+          />
+        )}
+      />
     )
     if (seeded.loading === true) return <OverviewPending switcher={switcher} />
     if (seeded.notFound === true || seeded.loadFailed === true) {
@@ -187,23 +195,15 @@ function LiveActions({ course }: { course: CatalogCourseDetail }): JSX.Element {
           search: { mode: "learn" },
         })
       }
-      await Promise.all(
-        [catalogQuery.queryKey, coursesQuery.queryKey].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey })
-        )
-      )
+      await refetchAfterEnrollment(queryClient)
     },
   })
 
   const summary = summaries?.find((row) => row.courseId === course.courseId)
-  const action = summary === undefined ? undefined : courseAction(summary)
   const viewer: OverviewViewer = signedIn
     ? {
         signedIn: true,
-        next:
-          action === undefined
-            ? undefined
-            : action && { mode: action.mode, count: action.count },
+        next: summary === undefined ? undefined : courseAction(summary),
       }
     : { signedIn: false }
 
@@ -259,13 +259,7 @@ function OverviewPending({
 }): JSX.Element {
   return (
     <OverviewPage switcher={switcher}>
-      <div
-        role="status"
-        className="flex items-center gap-3 text-muted-foreground"
-      >
-        <Spinner />
-        <Text variant="muted">{messages.loading}</Text>
-      </div>
+      <LoadingRow label={messages.loading} />
     </OverviewPage>
   )
 }
@@ -275,7 +269,6 @@ function OverviewError({
   reset,
   switcher,
 }: ErrorComponentProps & { switcher?: JSX.Element }): JSX.Element {
-  const router = useRouter()
   // A draft or an unknown id: no retry will help, so offer the catalog instead.
   const notFound = error instanceof ApiError && error.code === "NOT_FOUND"
   const copy = notFound ? messages.notFound : messages.error
@@ -283,26 +276,11 @@ function OverviewError({
     <OverviewPage switcher={switcher}>
       <div className="flex flex-col gap-4">
         <BackToCourses />
-        <div
-          role="alert"
-          className="flex max-w-xl flex-col items-start gap-4 rounded-xl border border-border bg-card p-6"
-        >
-          <Heading level={1} size="3">
-            {copy.heading}
-          </Heading>
-          <Text variant="muted">{copy.body}</Text>
-          {notFound ? null : (
-            <Button
-              size="touch"
-              onClick={() => {
-                reset()
-                void router.invalidate()
-              }}
-            >
-              {messages.error.retry}
-            </Button>
-          )}
-        </div>
+        <LoadErrorCard
+          heading={copy.heading}
+          body={copy.body}
+          retry={notFound ? undefined : { label: messages.error.retry, reset }}
+        />
       </div>
     </OverviewPage>
   )

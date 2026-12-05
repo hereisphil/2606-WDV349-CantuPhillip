@@ -9,10 +9,10 @@ import { renameSchema } from "@workspace/schemas/auth/profile"
 import { Button } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { FormField } from "@/components/form-field"
+import { FormRefusal } from "@/components/form-refusal"
 import { useViewer } from "@/components/session-provider"
 import { rename } from "@/lib/auth"
-import { refusalMessage } from "@/lib/auth-messages"
-import { sessionQuery } from "@/lib/queries"
+import { refetchViewer } from "@/lib/queries"
 import { useAuthForm, validateWith } from "@/lib/use-auth-form"
 
 const messages = {
@@ -81,17 +81,16 @@ function NameForm({
   onEdited: () => void
 }): JSX.Element {
   const queryClient = useQueryClient()
-  const { state, dispatch, submit } = useAuthForm(
+  const { state, dispatch, submit, busy, fieldErrors } = useAuthForm(
     reducer,
     { name },
     // The name as the schema tidied it, so the menu shows what was saved.
     (fields) => rename(renameSchema.parse(fields)),
     async () => {
-      await queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey })
+      await refetchViewer(queryClient)
       onSaved()
     }
   )
-  const busy = state.status === "submitting" || state.status === "success"
 
   return (
     <form
@@ -114,14 +113,10 @@ function NameForm({
           dispatch({ type: "FIELD_CHANGED", field: "name", value })
         }}
         hint={messages.hint}
-        errors={state.status === "idle" ? state.fieldErrors.name : undefined}
+        errors={fieldErrors.name}
         disabled={busy}
       />
-      {state.status === "error" ? (
-        <p role="alert" className="text-base text-destructive">
-          {refusalMessage(state.code)}
-        </p>
-      ) : null}
+      <FormRefusal state={state} />
       <Button type="submit" size="touch" className="self-start" disabled={busy}>
         {busy ? messages.submitting : messages.submit}
       </Button>

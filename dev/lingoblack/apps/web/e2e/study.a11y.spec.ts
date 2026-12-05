@@ -26,18 +26,32 @@ async function openSession(
   await expect(page.locator("main")).toBeVisible()
 }
 
+/**
+ * Waits until the screen stops moving, so axe reads the colors a learner ends up with.
+ * A loading pulse never finishes, and ends cancelled when its picture arrives: it is skipped.
+ */
+async function settle(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    Array.from(document.images).every((image) => image.complete)
+  )
+  await page.evaluate(async () => {
+    const running = (): Animation[] =>
+      document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.playState !== "finished" &&
+            animation.effect?.getComputedTiming().iterations !== Infinity
+        )
+    // Again after each wait: a picture that just arrived starts its own fade.
+    for (let left = running(); left.length > 0; left = running()) {
+      await Promise.allSettled(left.map((animation) => animation.finished))
+    }
+  })
+}
+
 async function expectNoViolations(page: Page): Promise<void> {
-  // Answer previews fade in; wait for CSS animations so axe reads final colors.
-  await page
-    .locator("main")
-    .evaluate(async (root) => {
-      await Promise.all(
-        root
-          .getAnimations({ subtree: true })
-          .map((animation) => animation.finished)
-      )
-    })
-    .catch(() => undefined)
+  await settle(page)
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

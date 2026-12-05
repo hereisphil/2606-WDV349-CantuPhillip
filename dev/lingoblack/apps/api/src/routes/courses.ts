@@ -4,8 +4,13 @@ import {
   isSeen,
   sessionCards,
   summarizeCourseProgress,
+  type DailyNewWords,
 } from "@workspace/core/study/course-progress"
-import { localDate, newWordsStartedOn } from "@workspace/core/study/history"
+import {
+  localDate,
+  newWordsStartedOn,
+  todayWindowStart,
+} from "@workspace/core/study/history"
 import {
   coursesQuerySchema,
   type CoursesResponse,
@@ -23,7 +28,7 @@ import {
 import { CARD_TEXT_LIMITS } from "@workspace/schemas/content/card"
 import { Hono } from "hono"
 
-import { database } from "../db/client"
+import { database, type Database } from "../db/client"
 import {
   cardCountByCourse,
   cardMeaningsInOrder,
@@ -36,7 +41,6 @@ import { addToDashboard, removeFromDashboard } from "../db/enrollments"
 import { courseProgress, progressByCourse } from "../db/progress"
 import { firstSightingsSince } from "../db/reviews"
 import { readSettings } from "../db/settings"
-import type { Database } from "../db/client"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
 import { limitReads, limitRequests } from "../lib/rate-limit"
@@ -49,25 +53,29 @@ export const courseRoutes = new Hono<AppEnv>()
 // Every route here is one learner's data, so each needs a session.
 courseRoutes.use(requireViewer)
 
-// Today, wherever the viewer is, is never longer than this ago.
-const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000
-
 /**
- * Words the viewer met for the first time today, where they are, by course.
- * The daily new-word limit subtracts them.
+ * The viewer's new words a day, and the words they met for the first time today, where they are.
+ * The dashboard's counts and a learn session read the same answer, so they agree.
  */
-async function newWordsStartedToday(
+async function dailyNewWords(
   db: Database,
   userId: string,
   now: Date,
   timeZone: string
-): Promise<Map<string, number>> {
-  const firstSightings = await firstSightingsSince(
-    db,
-    userId,
-    new Date(now.getTime() - TWO_DAYS_MS)
+): Promise<(courseId: string) => DailyNewWords> {
+  const [firstSightings, settings] = await Promise.all([
+    firstSightingsSince(db, userId, todayWindowStart(now)),
+    readSettings(db, userId),
+  ])
+  const startedToday = newWordsStartedOn(
+    firstSightings,
+    localDate(now, timeZone),
+    timeZone
   )
-  return newWordsStartedOn(firstSightings, localDate(now, timeZone), timeZone)
+  return (courseId) => ({
+    newStartedToday: startedToday.get(courseId) ?? 0,
+    dailyLimit: settings.newWordsPerDay,
+  })
 }
 
 // The courses the viewer added, with where they stand in each: the dashboard.
@@ -81,14 +89,12 @@ courseRoutes.get(
     const userId = viewerId(c)
     const { timeZone } = c.req.valid("query")
 
-    const [courses, cardCounts, progress, startedToday, settings] =
-      await Promise.all([
-        listAddedCourses(db, userId),
-        cardCountByCourse(db),
-        progressByCourse(db, userId),
-        newWordsStartedToday(db, userId, now, timeZone),
-        readSettings(db, userId),
-      ])
+    const [courses, cardCounts, progress, dailyFor] = await Promise.all([
+      listAddedCourses(db, userId),
+      cardCountByCourse(db),
+      progressByCourse(db, userId),
+      dailyNewWords(db, userId, now, timeZone),
+    ])
 
     const body: CoursesResponse = {
       courses: courses.map((course) => ({
@@ -97,10 +103,7 @@ courseRoutes.get(
           cardCounts.get(course.courseId) ?? 0,
           progress.get(course.courseId) ?? [],
           now,
-          {
-            newStartedToday: startedToday.get(course.courseId) ?? 0,
-            dailyLimit: settings.newWordsPerDay,
-          }
+          dailyFor(course.courseId)
         ),
       })),
     }
@@ -128,15 +131,15 @@ courseRoutes.get(
     // Choose from ids and progress alone, then load only the chosen cards'
     // content, so a 1,000-word course costs what a 10-word session needs.
     const learning = mode === "learn"
-    const [meanings, saved, startedToday, dailyLimit] = await Promise.all([
+    const [meanings, saved, daily] = await Promise.all([
       cardMeaningsInOrder(db, courseId),
       courseProgress(db, userId, courseId),
+      // Only a learn session counts new words.
       learning
-        ? newWordsStartedToday(db, userId, now, timeZone)
-        : new Map<string, number>(),
-      learning
-        ? readSettings(db, userId).then((settings) => settings.newWordsPerDay)
-        : undefined,
+        ? dailyNewWords(db, userId, now, timeZone).then((dailyFor) =>
+            dailyFor(courseId)
+          )
+        : {},
     ])
     const savedByCard = new Map(saved.map((card) => [card.cardId, card]))
     const inOrder = meanings.map(({ cardId }) => ({
@@ -146,12 +149,7 @@ courseRoutes.get(
     const chosen = sessionCards(
       inOrder,
       mode,
-      {
-        now,
-        extra,
-        newStartedToday: startedToday.get(courseId) ?? 0,
-        dailyLimit,
-      }
+      { now, extra, ...daily }
       // Learn is already bounded by the daily limit and `extra`.
     ).slice(0, learning ? undefined : MAX_SESSION_CARDS)
 
@@ -161,10 +159,9 @@ courseRoutes.get(
     )
     // Words a card asking for the word also accepts: estar on ser's "to be".
     const sameMeaning = sameMeaningTerms(meanings)
-    const unseen =
-      mode === "learn"
-        ? inOrder.filter(({ progress }) => !isSeen(progress)).length
-        : 0
+    const unseen = learning
+      ? inOrder.filter(({ progress }) => !isSeen(progress)).length
+      : 0
     const body: StudySession = {
       course,
       mode,

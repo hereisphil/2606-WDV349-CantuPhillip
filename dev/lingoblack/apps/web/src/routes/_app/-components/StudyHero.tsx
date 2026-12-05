@@ -4,6 +4,7 @@ import { Check } from "lucide-react"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
+import { learnMoreLink } from "@/lib/study-links"
 import type { DashboardCourse } from "./dashboard-metrics"
 import {
   courseTotal,
@@ -11,7 +12,7 @@ import {
   type KeepGoing,
   type TodayState,
 } from "./dashboard-model"
-import { LanguageBadge } from "./LanguageBadge"
+import { LanguageBadge } from "@/components/language-badge"
 
 const messages = {
   review: {
@@ -166,7 +167,7 @@ function ReviewContent({
   state: Extract<TodayState, { status: "review" }>
 }): JSX.Element {
   const { format, plural, duration } = useFormatters()
-  const { dueCount, minutes, focusCourse: course } = state
+  const { dueCount, minutes, course } = state
 
   return (
     <>
@@ -248,9 +249,7 @@ function KeepGoingActions({
       <div className={actionsClass}>
         {extraNew > 0 ? (
           <Link
-            to="/study/$courseId"
-            params={{ courseId: course.courseId }}
-            search={{ mode: "learn", extra: extraNew }}
+            {...learnMoreLink(course.courseId, extraNew)}
             className={quietButtonClass}
           >
             {plural(extraNew, messages.done.learnMore)}
@@ -338,7 +337,7 @@ function HeroFrame({ children }: { children: ReactNode }): JSX.Element {
   return (
     <section
       aria-labelledby={headingId}
-      // --ring is reset so focus outlines inside the navy panel use its own white ring.
+      // --ring is reset so focus outlines inside the black panel use its own white ring.
       className="@container rounded-2xl border border-transparent bg-hero text-hero-foreground shadow-(--hero-shadow) [--ring:var(--hero-ring)] dark:border-hero-border"
     >
       <div className="flex flex-col gap-5 p-4 @min-[520px]:gap-6 @min-[520px]:p-8">
@@ -360,9 +359,9 @@ export function StudyHero({ state }: { state: TodayState }): JSX.Element {
     case "review":
       return (
         <HeroFrame>
-          <CourseHeading course={state.focusCourse} />
+          <CourseHeading course={state.course} />
           <ReviewContent state={state} />
-          <CourseProgress course={state.focusCourse} />
+          <CourseProgress course={state.course} />
         </HeroFrame>
       )
     case "learn":

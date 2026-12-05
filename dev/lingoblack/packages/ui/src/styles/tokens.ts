@@ -92,7 +92,6 @@ function resolveValue(
   return color
 }
 
-/** Follows `var()` references and `color-mix()` until it reaches a color. */
 export function resolveToken(
   name: string,
   tokens: Declarations,
@@ -113,7 +112,6 @@ function toHex(color: Color): string {
   return formatHex(toSrgb(color))
 }
 
-/** Whether `color` fits the sRGB gamut without losing chroma. */
 export function fitsSrgb(color: Color): boolean {
   return displayable(color)
 }

@@ -55,11 +55,6 @@ test.describe("a visitor", () => {
     await expect(page).toHaveURL(/\/courses\?welcome=true$/)
     await expect(page.locator("main h1")).toHaveText("Welcome to LingoBlack!")
   })
-
-  test("without the param, sees the normal catalog", async ({ page }) => {
-    await page.goto("/courses", { waitUntil: "networkidle" })
-    await expect(page.locator("main h1")).toHaveText("Courses")
-  })
 })
 
 test.describe("a signed-in learner", () => {

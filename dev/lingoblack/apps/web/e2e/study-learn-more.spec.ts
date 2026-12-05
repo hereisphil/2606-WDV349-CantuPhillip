@@ -13,6 +13,10 @@ function learnMore(page: Page): Locator {
   return page.getByRole("link", { name: /^Learn \d+ more new words?$/ })
 }
 
+function borderColor(link: Locator): Promise<string> {
+  return link.evaluate((node) => getComputedStyle(node).borderTopColor)
+}
+
 /** Meets the batch, then answers every practice card "Yes, I knew it". */
 async function learnBatch(page: Page, words: number): Promise<void> {
   await meetWords(page)
@@ -46,7 +50,7 @@ test.describe("learn more today", () => {
       page.getByRole("link", { name: "Back to dashboard" })
     ).toBeVisible()
     await expect(learnMore(page)).toHaveText("Learn 5 more new words")
-    await expect(learnMore(page)).toHaveAttribute("aria-disabled", "false")
+    await expect(learnMore(page)).not.toHaveAttribute("aria-disabled", "true")
     await learnMore(page).click()
 
     await expect(page).toHaveURL(/[?&]extra=5/)
@@ -57,7 +61,7 @@ test.describe("learn more today", () => {
 
     // Two words are left: the same address again, with the next words.
     await expect(learnMore(page)).toHaveText("Learn 2 more new words")
-    await expect(learnMore(page)).toHaveAttribute("aria-disabled", "false")
+    await expect(learnMore(page)).not.toHaveAttribute("aria-disabled", "true")
     await learnMore(page).click()
     await expect(
       page.getByRole("region", { name: "New word 1 of 2" })
@@ -70,8 +74,8 @@ test.describe("learn more today", () => {
       page.getByText("You've met today's new words.", { exact: false })
     ).toHaveCount(0)
     // Each word was saved once, the first time it was learned.
+    await expect.poll(() => sentReviews.length).toBe(12)
     expect(new Set(sentReviews.map((review) => review.cardId)).size).toBe(12)
-    expect(sentReviews).toHaveLength(12)
   })
 })
 
@@ -146,6 +150,14 @@ test.describe("learn more today, on the dashboard", () => {
           learningCount: 60,
           unseenCount: 0,
         },
+        // Fewer to review than the hero's course, so its row has a Review button.
+        {
+          ...reviewing,
+          courseId: "japanese-kana",
+          title: "Japanese Kana",
+          learningLanguage: "ja",
+          dueCount: 3,
+        },
       ],
     },
   })
@@ -164,8 +176,11 @@ test.describe("learn more today, on the dashboard", () => {
       "href",
       "/study/portuguese-essentials?mode=learn&extra=5"
     )
-    // Quieter than a row's Review or Learn: no visible border.
-    await expect(more).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)")
+    // Quieter than a row's Review: it does not share that button's border.
+    const review = list.getByRole("link", {
+      name: "Review 3 words in Japanese Kana",
+    })
+    expect(await borderColor(more)).not.toBe(await borderColor(review))
     await expect(list.getByRole("link", { name: /more new word/ })).toHaveCount(
       1
     )

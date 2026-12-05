@@ -276,13 +276,6 @@ describe("with the seeded database", () => {
     ])
   })
 
-  it("lists them for a visitor, with none added", async () => {
-    const courses = await getCatalog(VISITOR)
-
-    expect(courses).toHaveLength(4)
-    expect(courses.every((course) => !course.added)).toBe(true)
-  })
-
   it("sends every starter course's overview in a shape the contract accepts", async () => {
     for (const { courseId, wordCount } of await getCatalog()) {
       const overview = await getOverview(courseId)

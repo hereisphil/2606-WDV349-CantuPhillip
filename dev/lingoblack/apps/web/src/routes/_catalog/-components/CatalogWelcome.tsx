@@ -25,7 +25,6 @@ export function CatalogWelcome({
   inviteKept: boolean
 }): JSX.Element {
   return (
-    // The steps sit in a row once there is room, measured on this block.
     <div className="@container flex w-full flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Heading level={1} size="2">

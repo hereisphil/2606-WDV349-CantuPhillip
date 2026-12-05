@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { DISPLAY_NAME_MAX_LENGTH } from "../auth/display-name"
 import { languageTagSchema } from "../locale/language-tag"
 import { idSchema } from "./id"
 
@@ -7,17 +8,26 @@ import { idSchema } from "./id"
 // stretch. A story is a handful of short parts, never an essay.
 const MAX_STORY_PARTS = 24
 const MAX_STORY_PART_LENGTH = 280
-const MAX_ALT_LENGTH = 250
-const MAX_DISPLAY_NAME_LENGTH = 64
+/** A picture's alt text, here and on a card's meaning picture. */
+export const MAX_ALT_LENGTH = 250
 
 /**
- * A picture LingoBlack ships in `apps/web/public/mnemonics/`, like `/mnemonics/gato.svg`.
- * No other host or folder (docs/security.md, "Community content").
+ * A picture LingoBlack ships in one folder of `apps/web/public/`. No other host or folder:
+ * the CSP allows only LingoBlack's own (#168; docs/security.md, "Community content").
  */
-export const mnemonicImageSrcSchema = z
-  .string()
-  .max(128)
-  .regex(/^\/mnemonics\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:svg|png|webp)$/)
+export function shippedImageSrc(
+  folder: "mnemonics" | "meaning-pictures"
+): z.ZodString {
+  return z
+    .string()
+    .max(128)
+    .regex(
+      new RegExp(`^/${folder}/[a-z0-9]+(?:-[a-z0-9]+)*\\.(?:svg|png|webp)$`)
+    )
+}
+
+/** Like `/mnemonics/gato.svg`. */
+export const mnemonicImageSrcSchema = shippedImageSrc("mnemonics")
 
 /**
  * One run of a mnemonic story: data, not markup, so community text is never
@@ -42,7 +52,7 @@ export const mnemonicSchema = z.object({
   /** Who wrote it. `null` once the author has deleted their account. */
   author: z
     .object({
-      displayName: z.string().min(1).max(MAX_DISPLAY_NAME_LENGTH),
+      displayName: z.string().min(1).max(DISPLAY_NAME_MAX_LENGTH),
     })
     .nullable(),
   /** Learners who found it useful. A card lists its mnemonics by this, highest first. */

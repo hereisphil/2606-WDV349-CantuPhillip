@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type JSX } from "react"
+import { useState, type JSX } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, RotateCcw } from "lucide-react"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
@@ -7,9 +7,12 @@ import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
+import { learnMoreLink } from "@/lib/study-links"
 import { useFormatters } from "@/lib/formatters"
 import { MnemonicImage } from "./MnemonicImage"
+import { ShortcutHint } from "./ShortcutHint"
 import type { SessionStudyCard } from "./study-cards"
+import { useShortcutKeys } from "./use-shortcut-keys"
 
 const messages = {
   heading: "All done!",
@@ -24,7 +27,6 @@ const messages = {
   remembered: "remembered the first time",
   minutes: { one: "minute studied", other: "minutes studied" },
   back: "Back to dashboard",
-  enterKey: "Enter",
   again: "Study these words again",
   learnMore: {
     // Offer, don't push: a little every day sticks better than one long session.
@@ -69,45 +71,6 @@ function focusOnMount(element: HTMLElement | null): void {
   element?.focus()
 }
 
-/** Enter and Space already act on these when they have focus. */
-const interactive =
-  "a[href], button, input, textarea, select, summary, [role='button'], [contenteditable='true']"
-
-/**
- * Enter goes back to the dashboard, like the amber button in the outcome dock. A focused control keeps
- * Enter, so it still restarts from "Study these words again".
- */
-function useEnterGoesBack(): void {
-  const navigate = useNavigate()
-  const onKeyDown = useEffectEvent((event: KeyboardEvent): void => {
-    if (
-      event.key !== "Enter" ||
-      event.defaultPrevented ||
-      event.isComposing ||
-      // Enter held down from the last card must not carry on to the dashboard.
-      event.repeat ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey ||
-      event.shiftKey ||
-      (event.target instanceof Element &&
-        event.target.closest(interactive) !== null)
-    ) {
-      return
-    }
-    event.preventDefault()
-    void navigate({ to: "/dashboard" })
-  })
-
-  useEffect(() => {
-    const listener = (event: KeyboardEvent): void => onKeyDown(event)
-    window.addEventListener("keydown", listener)
-    return () => {
-      window.removeEventListener("keydown", listener)
-    }
-  }, [])
-}
-
 /** The end of a session (`07 - Study session final page.png`): what got done, and what's next. */
 export function SessionSummary({
   finished,
@@ -118,7 +81,13 @@ export function SessionSummary({
   learnMore,
 }: SessionSummaryProps): JSX.Element {
   const { number, percent, plural, format, relativeTime } = useFormatters()
-  useEnterGoesBack()
+  const navigate = useNavigate()
+  // Enter goes back to the dashboard, like the amber button in the outcome dock.
+  useShortcutKeys({
+    Enter: () => {
+      void navigate({ to: "/dashboard" })
+    },
+  })
   const { words, rememberedFirstTime, nextDue } = summarizeSession(
     finished,
     reviews
@@ -209,13 +178,7 @@ export function SessionSummary({
         >
           <ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
           {messages.back}
-          {/* Shortcut hint only on hover or keyboard focus, and only with a mouse or trackpad, as in the dock. */}
-          <kbd
-            aria-hidden="true"
-            className="pointer-events-none absolute end-3 hidden rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-sm font-medium text-muted-foreground opacity-0 transition-opacity group-hover/button:opacity-100 group-focus-visible/button:opacity-100 motion-reduce:transition-none pointer-fine:block"
-          >
-            {messages.enterKey}
-          </kbd>
+          <ShortcutHint />
         </Link>
         <Button
           variant="outline"
@@ -242,12 +205,9 @@ function LearnMoreOffer({ courseId, count, ready }: LearnMore): JSX.Element {
         {messages.learnMore.detail}
       </Text>
       <Link
-        to="/study/$courseId"
-        params={{ courseId }}
-        search={{ mode: "learn", extra: count }}
+        {...learnMoreLink(courseId, count)}
         aria-disabled={!ready}
         onClick={(event) => {
-          // Saving takes a moment after the last answer. Until it's done, the link does nothing.
           if (!ready) event.preventDefault()
         }}
         className="inline-flex min-h-11 items-center text-base font-semibold text-link underline underline-offset-4 aria-disabled:cursor-progress"

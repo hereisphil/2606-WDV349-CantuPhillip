@@ -32,7 +32,7 @@ export const optionalViewer: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 /** The signed-in learner, or `null` for a visitor on a public route. */
 export function optionalViewerId(c: Context<AppEnv>): string | null {
-  return (c.get("viewerId") as string | undefined) ?? null
+  return c.get("viewerId") ?? null
 }
 
 /**
@@ -40,7 +40,7 @@ export function optionalViewerId(c: Context<AppEnv>): string | null {
  * one learner can never ask for another's data (docs/security.md).
  */
 export function viewerId(c: Context<AppEnv>): string {
-  const id = c.get("viewerId") as string | undefined
+  const id = c.get("viewerId")
   // Only a route mounted without `requireViewer` gets here: a bug, not a 401.
   if (id === undefined) throw new Error("viewerId() needs requireViewer")
   return id

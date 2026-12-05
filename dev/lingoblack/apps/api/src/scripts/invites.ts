@@ -9,7 +9,7 @@ import {
   type InviteRow,
 } from "../invites/invite-admin"
 import { inviteCodeHash } from "../lib/invites"
-import { fail, query, targetArg, wrangler } from "./d1"
+import { fail, query, refuseUnknownFlags, targetArg, wrangler } from "./d1"
 
 /**
  * `bun run db:invites [--target local|staging|production] [--revoke <code> [--yes]]`:
@@ -24,12 +24,7 @@ const usage = `Usage: bun run db:invites [--target local|staging|production] [--
 
 const argv = process.argv.slice(2)
 if (argv.includes("--help")) fail(usage)
-const known = ["--target", "--revoke", "--yes"]
-const unknown = argv.filter(
-  (arg) => arg.startsWith("--") && !known.includes(arg)
-)
-if (unknown.length > 0)
-  fail(`Unknown option ${unknown.join(", ")}.\n\n${usage}`)
+refuseUnknownFlags(argv, ["--target", "--revoke", "--yes"], usage)
 
 const target = targetArg(argv, ["local", "staging", "production"], usage)
 const revokeIndex = argv.indexOf("--revoke")

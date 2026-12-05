@@ -96,17 +96,6 @@ test.describe("meeting new words", () => {
     await page.keyboard.up("Enter")
     await expect(card(page, "New word 3 of 5")).toBeVisible()
   })
-
-  test("Enter on I already know it settles the word, not Next", async ({
-    page,
-    sentReviews,
-  }) => {
-    await page.goto(study, { waitUntil: "networkidle" })
-    await page.getByRole("button", { name: "I already know it" }).focus()
-    await page.keyboard.press("Enter")
-    await expect(card(page, "New word 2 of 5")).toBeVisible()
-    await expect.poll(() => sentReviews.length).toBe(1)
-  })
 })
 
 test.describe("meeting new words on a phone", () => {

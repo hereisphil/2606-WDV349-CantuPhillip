@@ -1,7 +1,12 @@
 import { test as base, type Page } from "@playwright/test"
 import type { CatalogCourse } from "@workspace/schemas/api/catalog"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
+import type { ApiErrorCode } from "@workspace/schemas/api/error"
 import { createProgress } from "@workspace/core/srs/progress"
+import {
+  sessionCards,
+  summarizeCourseProgress,
+} from "@workspace/core/study/course-progress"
 import type { SubmitFeedbackRequest } from "@workspace/schemas/api/feedback"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
 import {
@@ -10,6 +15,11 @@ import {
 } from "@workspace/schemas/api/settings"
 import type { StudySession } from "@workspace/schemas/api/study"
 import type { ReviewSubmission } from "@workspace/schemas/srs/review"
+import { addDays, localDateKey } from "../src/lib/dates"
+import {
+  dashboardPreviews,
+  hoursAgo,
+} from "../src/routes/_app/-components/dashboard-previews"
 import { catalogPreviews } from "../src/routes/_catalog/-components/catalog-previews"
 import { overviewPreviews } from "../src/routes/_catalog/-components/overview-previews"
 import { spanishLearnSession } from "../src/routes/_session/-components/study-fixture"
@@ -19,87 +29,29 @@ import { spanishLearnSession } from "../src/routes/_session/-components/study-fi
  * Specs import `test` from here; `test.use({ api })` changes its answers.
  */
 
-const hour = 60 * 60 * 1000
-const hoursAgo = (hours: number): string =>
-  new Date(Date.now() - hours * hour).toISOString()
+/** The dashboard preview's numbers: four courses and a week, with counts that exercise its states. */
+const seed = dashboardPreviews.default.metrics
 
-/** The dashboard's four courses, with counts that exercise its states. */
-const courses: CourseSummary[] = [
-  {
-    courseId: "spanish-core-1000",
-    title: "Spanish Core 1000",
-    learningLanguage: "es",
-    answerLanguage: "en",
-    dueCount: 16,
-    newAvailable: 10,
-    masteredCount: 52,
-    learningCount: 148,
-    unseenCount: 800,
-    trickyCount: 4,
-    lastReviewedAt: hoursAgo(2),
-  },
-  {
-    courseId: "japanese-kana",
-    title: "Japanese Hiragana & Katakana",
-    learningLanguage: "ja",
-    answerLanguage: "en",
-    dueCount: 8,
-    newAvailable: 5,
-    masteredCount: 18,
-    learningCount: 40,
-    unseenCount: 34,
-    trickyCount: 3,
-    lastReviewedAt: hoursAgo(26),
-  },
-  {
-    courseId: "french-travel-phrases",
-    title: "French Travel Phrases",
-    learningLanguage: "fr",
-    answerLanguage: "en",
-    dueCount: 0,
-    newAvailable: 10,
-    masteredCount: 20,
-    learningCount: 30,
-    unseenCount: 200,
-    trickyCount: 0,
-    lastReviewedAt: hoursAgo(72),
-  },
-  {
-    courseId: "portuguese-essentials",
-    title: "Portuguese Essentials",
-    learningLanguage: "pt",
-    answerLanguage: "en",
-    dueCount: 0,
-    newAvailable: 0,
-    masteredCount: 10,
-    learningCount: 30,
-    unseenCount: 80,
-    trickyCount: 0,
-    lastReviewedAt: hoursAgo(24 * 14),
-  },
-]
-
-/** A calendar date where the browser is, `daysAgo` days back, "YYYY-MM-DD". */
-function localDaysAgo(daysAgo: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() - daysAgo)
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${String(date.getFullYear())}-${month}-${day}`
-}
+const courses: CourseSummary[] = seed.courses.map((course) => ({
+  ...course,
+  answerLanguage: "en",
+}))
 
 /** A week with a goal day, partial days and a day off, oldest first. */
 export function history(): StudyHistoryData {
-  const words = [12, 50, 64, 31, 0, 55, 24]
+  const { dailyGoal, daysOfStudy, progressTrends } = seed
+  // Dated where the browser is, when asked: a run can cross midnight.
+  const today = new Date()
+  const last = dailyGoal.days.length - 1
   return {
-    dailyGoal: 50,
-    days: words.map((wordsStudied, index) => ({
-      date: localDaysAgo(words.length - 1 - index),
-      wordsStudied,
+    dailyGoal: dailyGoal.target,
+    days: dailyGoal.days.map(({ cardsStudied }, index) => ({
+      date: localDateKey(addDays(today, index - last)),
+      wordsStudied: cardsStudied,
     })),
-    daysOfStudy: 12,
-    retentionPercent: 84,
-    newWordsThisMonth: 142,
+    daysOfStudy,
+    retentionPercent: progressTrends.retentionPercent,
+    newWordsThisMonth: progressTrends.newCardsThisMonth,
   }
 }
 
@@ -114,9 +66,6 @@ export function manyCourses(): CourseSummary[] {
     })
   )
 }
-
-/** The stand-in's day of new words: the fixture's five. `apps/api` gives 10. */
-const DAILY_WORDS = 5
 
 const moreTerms = [
   ["agua", "water", "/ˈaɣwa/"],
@@ -216,6 +165,14 @@ function refusal({ status, code }: AuthRefusal): {
   }
 }
 
+/** An error as `apps/api` sends it: a status and a stable code (`apps/api/src/lib/errors.ts`). */
+function apiError(
+  status: number,
+  code: ApiErrorCode
+): { status: number; json: { error: { code: ApiErrorCode } } } {
+  return { status, json: { error: { code } } }
+}
+
 /** Progress for a word learned a few days ago and due now: in review, so `pickExercise` may test it any way. */
 const dueForReview = {
   state: "review",
@@ -275,10 +232,7 @@ async function stubApi(
   feedback: SubmitFeedbackRequest[],
   sentSettings: LearnerSettings[]
 ): Promise<void> {
-  const serverError = {
-    status: 500,
-    json: { error: { code: "INTERNAL_ERROR" } },
-  }
+  const serverError = apiError(500, "INTERNAL_ERROR")
 
   // Matched on the path, not a glob: Vite serves this repo's own modules
   // under URLs like /@fs/.../packages/schemas/src/api/courses.ts.
@@ -312,13 +266,9 @@ async function stubApi(
     title: course.title,
     learningLanguage: course.learningLanguage,
     answerLanguage: course.answerLanguage,
-    dueCount: 0,
-    newAvailable: Math.min(settings.newWordsPerDay, course.wordCount),
-    masteredCount: 0,
-    learningCount: 0,
-    unseenCount: course.wordCount,
-    trickyCount: 0,
-    lastReviewedAt: null,
+    ...summarizeCourseProgress(course.wordCount, [], new Date(), {
+      dailyLimit: settings.newWordsPerDay,
+    }),
   })
   // A lower new words a day lowers what each course offers, as the API does (#249).
   const dashboardCourses = (): CourseSummary[] =>
@@ -333,15 +283,12 @@ async function stubApi(
 
   // Anything not stubbed below is a missing route, so a spec fails loudly.
   await page.route(path(/^\/api\//), (route) =>
-    route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND" } } })
+    route.fulfill(apiError(404, "NOT_FOUND"))
   )
   await page.route(path(/^\/api\/courses$/), (route) => {
     if (stub.sessionEnds) {
       signedInNow = false
-      return route.fulfill({
-        status: 401,
-        json: { error: { code: "UNAUTHORIZED" } },
-      })
+      return route.fulfill(apiError(401, "UNAUTHORIZED"))
     }
     if (stub.coursesHtml) {
       return route.fulfill({
@@ -371,10 +318,7 @@ async function stubApi(
     )
     const course = published.find((row) => row.courseId === courseId)
     if (course === undefined) {
-      return route.fulfill({
-        status: 404,
-        json: { error: { code: "NOT_FOUND" } },
-      })
+      return route.fulfill(apiError(404, "NOT_FOUND"))
     }
     // The preview's details and sample words, under this course's own fields.
     return route.fulfill({
@@ -387,10 +331,7 @@ async function stubApi(
   })
   await page.route(path(/^\/api\/courses\/[^/]+\/enrollment$/), (route) => {
     if (!signedInNow) {
-      return route.fulfill({
-        status: 401,
-        json: { error: { code: "UNAUTHORIZED" } },
-      })
+      return route.fulfill(apiError(401, "UNAUTHORIZED"))
     }
     const courseId = decodeURIComponent(
       new URL(route.request().url()).pathname.split("/").at(-2) ?? ""
@@ -412,10 +353,7 @@ async function stubApi(
   await page.route(path(/^\/api\/courses\/[^/]+\/study$/), (route) => {
     const url = new URL(route.request().url())
     if (url.pathname !== "/api/courses/spanish-core-1000/study") {
-      return route.fulfill({
-        status: 404,
-        json: { error: { code: "NOT_FOUND" } },
-      })
+      return route.fulfill(apiError(404, "NOT_FOUND"))
     }
     const session = spanishLearnSession()
     const mode = url.searchParams.get("mode") ?? "review"
@@ -434,10 +372,14 @@ async function stubApi(
     if (mode === "learn" && stub.moreWords !== undefined) {
       const words = [...session.cards, ...moreSpanishWords(stub.moreWords)]
       const unseen = words.filter((card) => !learned.has(card.cardId))
-      const extra = Number(url.searchParams.get("extra") ?? 0)
-      // Everything learned here was learned today.
-      const today = Math.max(0, DAILY_WORDS - learned.size) + extra
-      const cards = unseen.slice(0, today)
+      const cards = sessionCards(unseen, "learn", {
+        now: new Date(),
+        extra: Number(url.searchParams.get("extra") ?? 0),
+        // Everything learned here was learned today.
+        newStartedToday: learned.size,
+        // The fixture's five words are a full day, whatever the setting allows.
+        dailyLimit: Math.min(settings.newWordsPerDay, session.cards.length),
+      })
       return route.fulfill({
         json: { ...session, cards, newLeft: unseen.length - cards.length },
       })
@@ -504,10 +446,7 @@ async function stubApi(
     if (stub.otherLearnerSignsIn) current = otherLearner
     // Made by someone else: the API saves none of them.
     if (body.learnerId !== undefined && body.learnerId !== current.id) {
-      return route.fulfill({
-        status: 401,
-        json: { error: { code: "UNAUTHORIZED" } },
-      })
+      return route.fulfill(apiError(401, "UNAUTHORIZED"))
     }
     // The fixture's study session is Spanish Core 1000: studying it adds it.
     if (body.reviews.length > 0) added.add("spanish-core-1000")

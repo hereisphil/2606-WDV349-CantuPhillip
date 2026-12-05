@@ -11,7 +11,14 @@ import {
   planImport,
   type CheckRow,
 } from "../import/course-import"
-import { fail, targets, wrangler, type Target } from "./d1"
+import {
+  fail,
+  query,
+  refuseUnknownFlags,
+  targetArg,
+  wrangler,
+  type Target,
+} from "./d1"
 
 /**
  * `bun run db:import-course <file> [--target local|staging|production] [--yes]
@@ -30,23 +37,16 @@ function parseArgs(argv: readonly string[]): {
   yes: boolean
   removeMissing: boolean
 } {
-  const files = argv.filter((arg) => !arg.startsWith("--"))
-  const flags = argv.filter((arg) => arg.startsWith("--"))
-  let target: string = "local"
-  const targetIndex = argv.indexOf("--target")
-  if (targetIndex !== -1) target = argv[targetIndex + 1] ?? ""
-  const file = files.filter((arg) => arg !== target)[0]
-
-  if (argv.includes("--help") || file === undefined) fail(usage)
-  if (!(target in targets)) fail(`Unknown target "${target}".\n\n${usage}`)
-  const known = ["--target", "--yes", "--remove-missing", "--help"]
-  const unknown = flags.filter((flag) => !known.includes(flag))
-  if (unknown.length > 0)
-    fail(`Unknown option ${unknown.join(", ")}.\n\n${usage}`)
+  if (argv.includes("--help")) fail(usage)
+  const target = targetArg(argv, ["local", "staging", "production"], usage)
+  // The target's value is not a flag either, so it is not the file.
+  const file = argv.filter((arg) => !arg.startsWith("--") && arg !== target)[0]
+  if (file === undefined) fail(usage)
+  refuseUnknownFlags(argv, ["--target", "--yes", "--remove-missing"], usage)
 
   return {
     file,
-    target: target as Target,
+    target,
     yes: argv.includes("--yes"),
     removeMissing: argv.includes("--remove-missing"),
   }
@@ -54,7 +54,6 @@ function parseArgs(argv: readonly string[]): {
 
 const options = parseArgs(process.argv.slice(2))
 
-// 1. Read and check the file.
 let raw: unknown
 try {
   raw = JSON.parse(readFileSync(resolve(options.file), "utf8"))
@@ -72,15 +71,7 @@ if (!parsed.success) {
 }
 const file = parsed.data
 
-// 2. Ask the database what the import would change.
-const answer = wrangler(options.target, [
-  "--json",
-  "--command",
-  importChecks(file).join(";\n"),
-])
-const rows = (JSON.parse(answer) as { results: CheckRow[] }[]).flatMap(
-  (result) => result.results
-)
+const rows = query<CheckRow>(options.target, importChecks(file).join(";\n"))
 const plan = planImport(file, rows)
 
 if (plan.authorEmailHeldBy.length > 0) {
@@ -139,7 +130,6 @@ if (options.target !== "local" && !options.yes) {
   )
 }
 
-// 3. Import, as one SQL file.
 const statements = importStatements(file, {
   now: new Date(),
   removeMissing: options.removeMissing,

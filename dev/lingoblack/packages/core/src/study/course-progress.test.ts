@@ -5,6 +5,7 @@ import {
   DAILY_NEW_CARD_LIMIT,
   MASTERED_STABILITY_DAYS,
   TRICKY_LAPSES,
+  extraNewCards,
   isMastered,
   isSeen,
   isTricky,
@@ -145,6 +146,15 @@ describe("summarizeCourseProgress", () => {
       learningCount: 0,
       unseenCount: 2,
     })
+  })
+})
+
+describe("extraNewCards", () => {
+  it("offers 5 more, or fewer when fewer are left", () => {
+    expect(extraNewCards(50)).toBe(5)
+    expect(extraNewCards(5)).toBe(5)
+    expect(extraNewCards(3)).toBe(3)
+    expect(extraNewCards(0)).toBe(0)
   })
 })
 

@@ -54,7 +54,7 @@ test.describe("mnemonic placeholders", () => {
     const sizes: Record<string, { width: number; height: number }> = {}
     for (const preview of ["mnemonic-image", "mnemonic-none"]) {
       await openMnemonic(page, preview)
-      const picture = mnemonic(page).locator(".aspect-4\\/3")
+      const picture = mnemonic(page).locator("[data-slot=mnemonic-picture]")
       const box = await picture.boundingBox()
       if (box === null) throw new Error(`No picture frame on ${preview}`)
       sizes[preview] = { width: box.width, height: box.height }

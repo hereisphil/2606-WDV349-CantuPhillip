@@ -1,8 +1,8 @@
-import {
-  hoursAgo,
-  prototypeDashboardMetrics as base,
-  type DashboardCourse,
-  type DashboardMetrics,
+import { addDays, localDateKey } from "@/lib/dates"
+import type {
+  DailyStudy,
+  DashboardCourse,
+  DashboardMetrics,
 } from "./dashboard-metrics"
 
 /** A seeded dashboard state for `?preview=` in development builds. */
@@ -11,6 +11,94 @@ export type DashboardPreview = {
   /** Shows the page for a dashboard that couldn't load, instead of the numbers. */
   loadFailed?: true
 }
+
+// Relative to page load so "2 hours ago" stays true whenever the prototype is opened.
+const seededAt = Date.now()
+
+export function hoursAgo(hours: number): string {
+  return new Date(seededAt - hours * 60 * 60 * 1000).toISOString()
+}
+
+function recentDays(
+  cardsOldestFirst: readonly number[],
+  clearedDaysAgo: readonly number[] = []
+): DailyStudy[] {
+  const today = new Date(seededAt)
+  const lastIndex = cardsOldestFirst.length - 1
+  return cardsOldestFirst.map((cardsStudied, index) => ({
+    date: localDateKey(addDays(today, index - lastIndex)),
+    cardsStudied,
+    cleared: clearedDaysAgo.includes(lastIndex - index),
+  }))
+}
+
+/** What every snapshot starts from, and the e2e API stand-in too (`e2e/api.ts`). */
+function buildBase(): DashboardMetrics {
+  return {
+    courses: [
+      {
+        courseId: "spanish-core-1000",
+        title: "Spanish Core 1000",
+        learningLanguage: "es",
+        dueCount: 16,
+        newAvailable: 10,
+        masteredCount: 52,
+        learningCount: 148,
+        unseenCount: 800,
+        trickyCount: 4,
+        lastReviewedAt: hoursAgo(2),
+      },
+      {
+        courseId: "japanese-kana",
+        title: "Japanese Hiragana & Katakana",
+        learningLanguage: "ja",
+        dueCount: 8,
+        newAvailable: 5,
+        masteredCount: 18,
+        learningCount: 40,
+        unseenCount: 34,
+        trickyCount: 3,
+        lastReviewedAt: hoursAgo(26),
+      },
+      {
+        courseId: "french-travel-phrases",
+        title: "French Travel Phrases",
+        learningLanguage: "fr",
+        dueCount: 0,
+        newAvailable: 10,
+        masteredCount: 20,
+        learningCount: 30,
+        unseenCount: 200,
+        trickyCount: 0,
+        lastReviewedAt: hoursAgo(72),
+      },
+      {
+        courseId: "portuguese-essentials",
+        title: "Portuguese Essentials",
+        learningLanguage: "pt",
+        dueCount: 0,
+        newAvailable: 0,
+        masteredCount: 10,
+        learningCount: 30,
+        unseenCount: 80,
+        trickyCount: 0,
+        lastReviewedAt: hoursAgo(24 * 14),
+      },
+    ],
+    dailyGoal: {
+      target: 50,
+      days: recentDays([12, 50, 64, 31, 0, 55, 24], [3]),
+    },
+    daysOfStudy: 12,
+    progressTrends: {
+      retentionPercent: 84,
+      newCardsThisMonth: 142,
+    },
+  }
+}
+
+// Pure, like the snapshots below: a production build drops what nothing reads (#113).
+const base = /* @__PURE__ */ buildBase()
 
 function withToday(cardsStudied: number): DashboardMetrics["dailyGoal"] {
   const days = base.dailyGoal.days
@@ -244,9 +332,4 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
   }
 }
 
-// Pure so production builds, which never read it, drop the snapshots entirely.
 export const dashboardPreviews = /* @__PURE__ */ buildPreviews()
-
-export function isPreviewName(value: unknown): value is PreviewName {
-  return previewNames.some((name) => name === value)
-}

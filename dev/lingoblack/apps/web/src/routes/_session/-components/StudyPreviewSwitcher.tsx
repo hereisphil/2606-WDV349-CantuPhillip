@@ -1,6 +1,6 @@
-/* eslint-disable lingoblack/no-literal-ui-strings -- development-only tool, never shown to learners */
 import type { JSX } from "react"
 import { Link } from "@tanstack/react-router"
+import { PreviewLinks, PreviewNav } from "@/components/PreviewSwitcher"
 import {
   studyPreviewGroups,
   studyPreviewNames,
@@ -25,36 +25,34 @@ export function StudyPreviewSwitcher({
   }))
 
   return (
-    <nav
-      aria-label="Study session previews"
-      // Design-floor checks (e2e/floors.spec.ts) skip DEV-only tools.
-      data-dev-only=""
-      className="flex flex-col gap-1.5 rounded-lg border border-dashed border-muted-foreground/40 p-2 text-xs"
+    <PreviewNav
+      label="Study session previews"
+      className="flex flex-col gap-1.5"
     >
       {groups.map(({ label, names }) => (
         <div key={label} className="flex flex-wrap items-center gap-1">
           <span className="w-16 shrink-0 font-medium text-muted-foreground">
             {label}
           </span>
-          {names.map((name) => (
-            <Link
-              key={name}
-              to="/study/$courseId"
-              params={{ courseId }}
-              from="/study/$courseId"
-              search={(prev) => ({ ...prev, preview: name })}
-              title={studyPreviews[name].description}
-              aria-current={name === current ? "page" : undefined}
-              className="touch-target inline-flex min-h-6 items-center rounded-md px-2 py-1 hover:bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-            >
-              {name}
-            </Link>
-          ))}
+          <PreviewLinks
+            names={names}
+            current={current}
+            describe={(name) => studyPreviews[name].description}
+            renderLink={(name, props) => (
+              <Link
+                to="/study/$courseId"
+                params={{ courseId }}
+                from="/study/$courseId"
+                search={(prev) => ({ ...prev, preview: name })}
+                {...props}
+              />
+            )}
+          />
         </div>
       ))}
       <p className="text-muted-foreground">
         {studyPreviews[current].description}
       </p>
-    </nav>
+    </PreviewNav>
   )
 }

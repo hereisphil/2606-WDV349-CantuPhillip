@@ -3,5 +3,10 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "dev-only-guard.ts"]
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts",
+    "dev-only-guard.ts",
+    "build-flags.ts"
+  ]
 }

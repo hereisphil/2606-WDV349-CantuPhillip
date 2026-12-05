@@ -52,12 +52,12 @@ function reviewed(
 
 let api: TestApi
 
-/** A course on the viewer's dashboard: what `GET /api/courses` lists. */
+/** A published course on the viewer's dashboard: what `GET /api/courses` lists. */
 async function addAddedCourse(
   courseId: string,
   cardCount: number
 ): Promise<string[]> {
-  const cardIds = await addCourse(api.db, courseId, cardCount)
+  const cardIds = await addPublishedCourse(api.db, courseId, cardCount)
   await addEnrollment(api.db, courseId)
   return cardIds
 }
@@ -195,7 +195,9 @@ describe("GET /api/courses", () => {
   })
 
   it("lists a course the viewer added that became a draft later", async () => {
-    await addAddedCourse("retired", 1)
+    // `addCourse` alone is a draft: the catalog hides it, the dashboard does not.
+    await addCourse(api.db, "retired", 1)
+    await addEnrollment(api.db, "retired")
 
     expect((await getCourses()).map((course) => course.courseId)).toEqual([
       "retired",

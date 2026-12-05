@@ -5,10 +5,10 @@ import { unstable_readConfig } from "wrangler"
 
 /** What the `db:*` scripts share: which database, and how to reach it. */
 
-export const apiDir = resolve(import.meta.dirname, "../..")
+const apiDir = resolve(import.meta.dirname, "../..")
 
 /** Each target's database, as `wrangler d1 execute` names it. */
-export const targets = {
+const targets = {
   local: ["lingoblack", "--local"],
   staging: ["lingoblack-staging", "--env", "staging", "--remote"],
   production: ["lingoblack-production", "--env", "production", "--remote"],
@@ -18,6 +18,19 @@ export type Target = keyof typeof targets
 export function fail(message: string): never {
   console.error(`\n${message}\n`)
   process.exit(1)
+}
+
+/** Stops on any `--option` the script does not take. */
+export function refuseUnknownFlags(
+  argv: readonly string[],
+  known: readonly string[],
+  usage: string
+): void {
+  const unknown = argv.filter(
+    (arg) => arg.startsWith("--") && !known.includes(arg)
+  )
+  if (unknown.length > 0)
+    fail(`Unknown option ${unknown.join(", ")}.\n\n${usage}`)
 }
 
 /** The value after `--target`, checked against `allowed`; `local` when absent. */
@@ -34,7 +47,6 @@ export function targetArg<T extends Target>(
   return target as T
 }
 
-/** Runs `wrangler d1 execute` against the target, from apps/api. */
 export function wrangler(target: Target, args: readonly string[]): string {
   const result = spawnSync(
     "bunx",
@@ -48,7 +60,7 @@ export function wrangler(target: Target, args: readonly string[]): string {
   return result.stdout
 }
 
-/** Runs one read-only query and returns its rows. */
+/** Runs read-only SQL and returns its rows, every statement's together. */
 export function query<Row>(target: Target, sql: string): Row[] {
   const answer = wrangler(target, ["--json", "--command", sql])
   return (JSON.parse(answer) as { results: Row[] }[]).flatMap(

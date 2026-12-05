@@ -14,7 +14,7 @@ const messages = {
   exit: "Exit",
   feedback: "Feedback",
   // A toggle: its pressed state says on or off, so the name stays the same.
-  autoPlay: "Sound",
+  sound: "Sound",
   exitKey: "Esc",
   progressLabel: "Session progress",
   progressValue: {
@@ -31,15 +31,21 @@ type SessionHeaderProps = {
   title: string
   /** Cards in the session queue when it started. */
   total: number
-  /** Cards finished so far. #49 supplies this from the session reducer. */
+  /** Cards finished so far. */
   completed: number
   /** The course and the word on screen, sent with a feedback note (#243). */
   feedbackAbout: FeedbackAbout
-  /** This session's auto-play (#269). Left out where the browser can't speak. */
-  autoPlay?: { on: boolean; onToggle: () => void } | undefined
+  sound: SessionSound
 }
 
-/** Leaves the session for the dashboard when the learner presses Escape. */
+/** Whether words play on their own this session (#269). It starts from the learner's setting (#249) and never saves. */
+type SessionSound = {
+  /** Not where the browser can't speak, or with nothing to study. */
+  available: boolean
+  on: boolean
+  toggle: () => void
+}
+
 function useExitOnEscape(): void {
   const navigate = useNavigate()
 
@@ -68,7 +74,7 @@ export function SessionHeader({
   total,
   completed,
   feedbackAbout,
-  autoPlay,
+  sound,
 }: SessionHeaderProps): JSX.Element {
   const { plural } = useFormatters()
   useExitOnEscape()
@@ -95,7 +101,6 @@ export function SessionHeader({
           <X aria-hidden="true" className="size-5" />
           {/* Visually hidden on phones so the control is icon-only, but still names the link. */}
           <span className="sr-only sm:not-sr-only">{messages.exit}</span>
-          {/* Shortcut hint only while hovering (or keyboard-focusing) the control. */}
           <kbd
             aria-hidden="true"
             className="hidden rounded border border-border px-1.5 font-sans text-sm font-medium text-muted-foreground group-hover/button:inline group-focus-visible/button:inline"
@@ -131,11 +136,8 @@ export function SessionHeader({
             </div>
           ) : null}
         </div>
-        {/* Same "Theme" menu as the app's phone header, so it reads the same everywhere. */}
         <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 justify-self-end md:col-start-3">
-          {autoPlay === undefined ? null : (
-            <AutoPlayToggle on={autoPlay.on} onToggle={autoPlay.onToggle} />
-          )}
+          {sound.available ? <SoundToggle sound={sound} /> : null}
           <FeedbackDialog
             about={feedbackAbout}
             trigger={
@@ -152,6 +154,7 @@ export function SessionHeader({
               </>
             }
           />
+          {/* Same "Theme" menu as the app's phone header, so it reads the same everywhere. */}
           <ThemeMenu placement="topBar" />
         </div>
       </div>
@@ -159,29 +162,20 @@ export function SessionHeader({
   )
 }
 
-/**
- * Mutes or restores words playing on their own, for this session only (#269).
- * The saved setting (#249) is where it starts. Speaker buttons play either way.
- */
-function AutoPlayToggle({
-  on,
-  onToggle,
-}: {
-  on: boolean
-  onToggle: () => void
-}): JSX.Element {
-  const Icon = on ? Volume2 : VolumeX
+/** Mutes or restores words playing on their own. Speaker buttons play either way. */
+function SoundToggle({ sound }: { sound: SessionSound }): JSX.Element {
+  const Icon = sound.on ? Volume2 : VolumeX
   return (
     <Button
       variant="ghost"
       size="touch"
-      aria-pressed={on}
-      onClick={onToggle}
+      aria-pressed={sound.on}
+      onClick={sound.toggle}
       className="max-w-32 min-w-11 gap-1.5 px-3 py-1 text-start text-sm leading-tight font-semibold sm:px-2"
     >
       <Icon aria-hidden="true" />
       {/* Icon only on phones, as Exit is, so the top row still fits at 375 px. */}
-      <span className="sr-only sm:not-sr-only">{messages.autoPlay}</span>
+      <span className="sr-only sm:not-sr-only">{messages.sound}</span>
     </Button>
   )
 }

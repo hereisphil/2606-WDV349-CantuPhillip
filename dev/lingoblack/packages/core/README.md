@@ -38,15 +38,17 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/answer/same-meaning` | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar) |
 | `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
-| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `MAX_INFORMATIVE_MS` |
-| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials` |
+| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `Attempt`, `MAX_INFORMATIVE_MS` |
+| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials` |
 | `@workspace/core/random/seeded-random` | `seededRandom`: a repeatable `Math.random` for tests and previews |
-| `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
-| `@workspace/core/study/history` | `summarizeHistory`, `daysOfStudy`, `newWordsStartedOn`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
+| `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
+| `@workspace/core/study/history` | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
 | `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
+| `@workspace/core/study/summary` | `summarizeSession`: what a finished session adds up to, for the summary screen |
 | `@workspace/core/form/form-reducer` | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate` |
+| `@workspace/core/form/saved-notice-reducer` | `savedNoticeReducer`, `startSavedNotice`: the "saved" notice of a form that is saved again and again (#244) |
 
-Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rating-level helpers stay exported for the API and tests.
+Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rating-level helpers stay exported for `srs/outcome` and tests.
 
 ### Evaluator — `answer/evaluate`
 
@@ -54,7 +56,7 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 
 - **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
 - **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact.
-- **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). By default none are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more. `typoRatio` and `maxTypos` change that.
+- **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). None are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more.
 - **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
 
@@ -76,14 +78,14 @@ Outcomes are stable codes; `apps/web` maps them to localized labels.
 | `easy` | 4 | "Easy" |
 | `known` | 4 | "I already know it" (a new word, from the prompt) |
 
-`outcomeChoices(evaluation)` lists what the learner may pick, best default first:
+`outcomeChoices(evaluation)` lists what the learner may pick, worst to best:
 
 | Answer | Choices |
 | --- | --- |
 | exact | `got_it`, `easy` |
-| near | `got_it` (typo), `tough` (struggle) |
+| near | `tough` (struggle), `got_it` (typo) |
 | wrong | `missed` |
-| revealed without typing (`null`) | all four, worst first |
+| revealed without typing (`null`) | all four |
 
 `known` is never one of these choices: it comes from the prompt, before any answer, and only for a word the learner has never reviewed (`canMarkKnown(progress)`). It schedules like `easy`, about 54 days out, so a word the learner knows comes back once as a check. It is logged as its own outcome, so history can tell "knew it on sight" from "typed it easily" (#158). The dock's four are typed `AnswerOutcome`; `ReviewOutcome` adds `known`.
 
@@ -118,7 +120,8 @@ The scheduler is ts-fsrs v6's **FSRS-7** preset with 90% desired retention, buil
 - `capElapsedMs(ms)` drops broken measurements (negative, `NaN`, infinite) and caps long gaps at 30 s. Store the result as a review's `durationMs`.
 - `suggestOutcome({ evaluation, elapsedMs, progress })` returns an outcome to pre-highlight, or `null`. A quick exact answer suggests `easy` (never on a first review); a quick near answer suggests `got_it`, a slow one `tough`. "Quick" is 2 s plus 0.3 s per character. Timing never lowers a grade on its own.
 
-- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the dock's default, `got_it`, stands. There is no visible countdown: that is Speed Review (#134).
+- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the default, `got_it`, stands. There is no visible countdown: that is Speed Review (#134).
+- `defaultOutcome(attempt, elapsedMs, progress)` is the outcome Enter confirms. The timing nudge when there is one, else `got_it` for a right answer or a flip (never `easy`) and `missed` for a wrong answer or a reveal. `null` on a near answer with no nudge: only the learner knows which it was.
 
 Measuring the time and pausing it while the tab is hidden are app concerns.
 
@@ -145,7 +148,6 @@ When the meaning is the prompt, another word can be right too: "to be" is ser an
 - A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
 - A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`, which the web app sets for a card with a `meaningImage`.
 - `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
-- `drawable`, optional, lists the exercises the app can draw. `meaning-typed` is always offered. The web app lists each exercise once its card is ready for learners (#246, #247, #248).
 
 ### Study session — `study/session-reducer`
 
@@ -223,7 +225,7 @@ Two questions, one set of rules: where does a learner stand in a course, and whi
 
 A test holds the two together: a session always has exactly as many cards as its count says. The three thresholds are product decisions in one place; change the constant and every client follows.
 
-Both take `daily`: the learner's new words a day (`dailyLimit`, 5 to 20 from Learning Settings, #249) and how many words they already met for the first time today in that course (`newStartedToday`). They give only what is left of the daily limit.
+Both take `daily`: the learner's new words a day (`dailyLimit`, 5 to 20 from Learning Settings, #249) and how many words they already met for the first time today in that course (`newStartedToday`). They give only what is left of the daily limit. `extraNewCards(unseen)` is how many words a "learn more" button offers past it: `EXTRA_NEW_CARDS` (5), or the words left in the course when fewer.
 
 ### Study history — `study/history`
 
@@ -231,8 +233,8 @@ What the dashboard shows about past study, from the review log. Days are calenda
 
 - `localDate(instant, timeZone)` is the date there, `"YYYY-MM-DD"`. It builds one `Intl.DateTimeFormat` per zone and keeps it (#182): building one per call made 3,000 dates take 262 ms instead of 4 (measured in Bun on 2026-12-02), against Workers Free's 10 ms of CPU. `shiftDate(date, days)` moves along the calendar.
 - `daysOfStudy(studyDates, today)` follows REDESIGN.md section 5.7: any study counts, one day off is forgiven and not counted, two in a row end the count, and today is never a miss before it ends.
-- `summarizeHistory({ seen, firstSightings, recalls, studyDates, now, timeZone })` gives the last 7 days (different words per day, from `seen`), days of study, retention (from `recalls`: reviews of words already met that were not missed, since `retentionStart(now)`, 30 days; `null` before any) and new words this month (from `firstSightings`). The API sends each card once per quarter hour, never once per review (#182).
-- `newWordsStartedOn(firstSightings, date, timeZone)` counts first sightings on a date, by course, for the daily limit.
+- `summarizeHistory({ seen, firstSightings, recalls, studyDates, now, timeZone })` gives the last 7 days (different words per day, from `seen`), days of study, retention (from `recalls`: reviews of words already met that were not missed, since `retentionStart(now)`, 30 days; `null` before any) and new words this month (from `firstSightings`). The API sends each card once per quarter hour, never once per review (#182). `historyWindows(now)` says where each of the three inputs must start.
+- `newWordsStartedOn(firstSightings, date, timeZone)` counts first sightings on a date, by course, for the daily limit. Its first sightings start at `todayWindowStart(now)`.
 - `DAILY_GOAL_WORDS` is 50, one goal for everyone until learners can set their own.
 
 ## Development

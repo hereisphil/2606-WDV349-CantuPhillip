@@ -4,18 +4,17 @@ import { useQuery } from "@tanstack/react-query"
 import { useLocation } from "@tanstack/react-router"
 import { sessionQuery, type Viewer } from "@/lib/queries"
 
-// Stands in on `?preview=` snapshots opened signed out. Dev and CI audit builds.
-const previewViewer: Viewer | null =
-  import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1"
-    ? {
-        id: "usr_preview",
-        displayName: "Phillip",
-        email: "preview@lingoblack.test",
-        plan: "pro",
-        uiLocale: "en",
-        joinedAt: "2026-11-20T15:00:00.000Z",
-      }
-    : null
+// Stands in on `?preview=` snapshots opened signed out.
+const previewViewer: Viewer | null = import.meta.env.PREVIEWS
+  ? {
+      id: "usr_preview",
+      displayName: "Phillip",
+      email: "preview@lingoblack.test",
+      plan: "pro",
+      uiLocale: "en",
+      joinedAt: "2026-11-20T15:00:00.000Z",
+    }
+  : null
 
 // `undefined` until the first answer; `null` when signed out.
 const SessionContext = createContext<Viewer | null | undefined>(undefined)

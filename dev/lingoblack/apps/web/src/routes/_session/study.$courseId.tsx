@@ -14,58 +14,65 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
-import { canMarkKnown, type AnswerOutcome } from "@workspace/core/srs/outcome"
-import { seededRandom } from "@workspace/core/random/seeded-random"
+import { canMarkKnown } from "@workspace/core/srs/outcome"
 import {
-  EXTRA_NEW_CARDS,
+  extraNewCards,
   type StudyMode,
 } from "@workspace/core/study/course-progress"
-import { exerciseAnswers, exerciseKind } from "@workspace/core/study/exercise"
+import {
+  exerciseAnswers,
+  exerciseAsks,
+  exerciseKind,
+} from "@workspace/core/study/exercise"
 import {
   sessionCounts,
   sessionReducer,
-  startLearnSession,
-  startSession,
   type SessionEvent,
+  type SessionReview,
   type SessionState,
 } from "@workspace/core/study/session-reducer"
 import { DEFAULT_LEARNER_SETTINGS } from "@workspace/schemas/api/settings"
-import type { Course } from "@workspace/schemas/content/course"
+import {
+  MAX_EXTRA_NEW_CARDS,
+  studyModeSchema,
+} from "@workspace/schemas/api/study"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { ApiError } from "@/lib/api"
+import { isPreviewName } from "@/lib/preview-name"
 import { track } from "@/lib/analytics"
 import { sessionQuery, settingsQuery, studySessionQuery } from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
-import { CardPrompt } from "./-components/CardPrompt"
+import { AnswerForm } from "./-components/AnswerForm"
+import { AnswerVerdict } from "./-components/AnswerVerdict"
+import { CardPrompt, type CardPhase } from "./-components/CardPrompt"
 import { FlipButton } from "./-components/FlipButton"
 import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
-import { AnswerVerdict } from "./-components/AnswerVerdict"
-import { PromptActions } from "./-components/PromptActions"
 import { canPronounce } from "./-components/pronunciation"
+import { RevealButton } from "./-components/RevealButton"
 import { SessionHeader } from "./-components/SessionHeader"
+import {
+  loadedInputs,
+  type LoadedSession,
+  type SessionInputs,
+} from "./-components/session-inputs"
 import { SessionSummary } from "./-components/SessionSummary"
-import { useActiveTime } from "./-components/use-active-time"
+import type { SessionStudyCard } from "./-components/study-cards"
 import {
-  withExercises,
-  withNewProgress,
-  type ProgressCard,
-  type SessionStudyCard,
-} from "./-components/study-cards"
-import {
-  isStudyPreviewName,
-  studyPreviews,
-  type SessionView,
-  type StudyPreview,
+  previewInputs,
+  previewLoadFails,
+  studyPreviewNames,
   type StudyPreviewName,
 } from "./-components/study-previews"
 import { StudyPreviewSwitcher } from "./-components/StudyPreviewSwitcher"
+import { useActiveTime } from "./-components/use-active-time"
 import { useSaveReviews } from "./-components/use-save-reviews"
-import { hasVoiceFor, voicesReady } from "./-components/voices"
+import { useThinkTime } from "./-components/use-think-time"
+import { voicesReady } from "./-components/voices"
 
 type StudySearch = {
   mode: StudyMode
@@ -94,26 +101,29 @@ const messages = {
 } as const
 
 function parseMode(value: unknown): StudyMode {
-  return value === "learn" || value === "practice" ? value : "review"
+  const mode = studyModeSchema.safeParse(value)
+  return mode.success ? mode.data : "review"
 }
 
 function parseExtra(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isInteger(value) && value > 0
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value > 0 &&
+    value <= MAX_EXTRA_NEW_CARDS
     ? value
     : undefined
 }
 
 export const Route = createFileRoute("/_session/study/$courseId")({
   // Every key is always set, even to undefined, because the router merges raw params into this result.
-  // DEV / VITE_A11Y_AUDIT keep preview snapshots out of production deploy bundles.
   validateSearch: (search: Record<string, unknown>): StudySearch => {
     const mode = parseMode(search.mode)
     return {
       mode,
       extra: mode === "learn" ? parseExtra(search.extra) : undefined,
       preview:
-        (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-        isStudyPreviewName(search.preview)
+        import.meta.env.PREVIEWS &&
+        isPreviewName(studyPreviewNames, search.preview)
           ? search.preview
           : undefined,
     }
@@ -131,10 +141,7 @@ export const Route = createFileRoute("/_session/study/$courseId")({
     // Listening cards need the browser's voices before the session picks exercises (#246).
     const voices = voicesReady()
     // Signed out, a dev preview studies a fixture course instead of the API.
-    if (
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      preview !== undefined
-    ) {
+    if (import.meta.env.PREVIEWS && preview !== undefined) {
       const viewer = await context.queryClient.ensureQueryData(sessionQuery)
       if (viewer === null) {
         const { spanishLearnSession } =
@@ -175,7 +182,11 @@ function StudySession(): JSX.Element {
   const { course, cards, newLeft, autoPlay } = Route.useLoaderData()
   const { mode, extra, preview } = Route.useSearch()
 
-  if (previewOf(preview)?.loadFailed === true && preview !== undefined) {
+  if (
+    import.meta.env.PREVIEWS &&
+    preview !== undefined &&
+    previewLoadFails(preview)
+  ) {
     return (
       <>
         <div className="flex justify-center px-4 pt-6 sm:px-6">
@@ -206,145 +217,87 @@ function StudySession(): JSX.Element {
   )
 }
 
-type SessionWorkspaceProps = {
-  course: Course
-  /** The session's cards from the API, in order, each with its progress. */
-  cards: readonly ProgressCard[]
-  /** Never-studied words the session leaves out. Only `learn` has any. */
-  newLeft: number
-  mode: StudyMode
+type SessionWorkspaceProps = LoadedSession & {
   preview: StudyPreviewName | undefined
-  /** The learner's auto-play setting (#249): where this session's toggle starts. */
+  /** The learner's auto-play setting (#249): where this session's sound starts. */
   autoPlay: boolean
 }
 
-function previewOf(
-  name: StudyPreviewName | undefined
-): StudyPreview | undefined {
-  return (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    name !== undefined
-    ? studyPreviews[name]
-    : undefined
+/** Where a session's inputs come from: the loader's data, or a dev preview's. Past it, the session reads them alike. */
+function sessionInputs(
+  loaded: LoadedSession,
+  preview: StudyPreviewName | undefined
+): SessionInputs {
+  return import.meta.env.PREVIEWS && preview !== undefined
+    ? previewInputs(preview, loaded)
+    : loadedInputs(loaded)
 }
 
-/** Fisher–Yates keeps the order when every pick is the last item. */
-const keepOrder = (): number => 1 - Number.EPSILON
-
-/** The API's cards with their saved progress. A learn session meets its new words before it tests them (#241). */
-// A preview may swap in fixture cards (as new) and replay events. Only `learn` previews meet, in a fixed order.
-function initialSession({
-  cards,
-  mode,
-  preview,
-  courseLanguage,
-}: Pick<SessionWorkspaceProps, "cards" | "mode" | "preview"> & {
-  /** BCP 47 tag of the course's terms: a listening card needs a voice for it. */
-  courseLanguage: string
-}): SessionState<SessionStudyCard> {
-  const seeded = previewOf(preview)
-  const learningLanguage = seeded?.languages?.learning ?? courseLanguage
-  const previewCards = seeded?.cards?.(cards)
-  const picked = withExercises(
-    previewCards === undefined
-      ? cards
-      : withNewProgress(previewCards, new Date()),
-    {
-      random: seeded === undefined ? Math.random : seededRandom("preview"),
-      audio: hasVoiceFor(learningLanguage),
-    }
-  )
-  const forced = seeded?.exercises
-  const start =
-    forced === undefined
-      ? picked
-      : picked.map((card, i) => ({
-          ...card,
-          exercise: forced[i % forced.length] ?? card.exercise,
-        }))
-  const learn =
-    seeded?.learn === true || (mode === "learn" && seeded?.cards === undefined)
-  const first = learn
-    ? startLearnSession(start, {
-        random: seeded === undefined ? Math.random : keepOrder,
-      })
-    : startSession(start)
-  const events = seeded?.events?.(start) ?? []
-  return events.reduce(sessionReducer<SessionStudyCard>, first)
+type Shown = {
+  session: SessionState<SessionStudyCard>
+  /** Counts each time a card comes up. Meeting and practicing a word are two showings, as is a missed word coming back. */
+  showing: number
 }
 
-const previewSaveFailed = {
-  failed: true,
-  saved: false,
-  retry: () => {},
+function shownReducer(state: Shown, event: SessionEvent): Shown {
+  const session = sessionReducer(state.session, event)
+  if (session === state.session) return state
+  // "answered" is the card on screen turned over. Every other move brings one up, a restart included.
+  const turnedOver = session.status === "answered"
+  return { session, showing: state.showing + (turnedOver ? 0 : 1) }
 }
+
+/** `CardPrompt`'s phase: the session's status and, for a word being met, its place in the batch ("New word 2 of 5"). */
+function phaseOf(
+  session: Exclude<SessionState<SessionStudyCard>, { status: "complete" }>
+): CardPhase {
+  return session.status === "meet"
+    ? {
+        status: "meet",
+        current: session.batchSize - session.queue.length + 1,
+        total: session.batchSize,
+      }
+    : { status: session.status }
+}
+
+/** What a session that sends no reviews has to save. */
+const NO_REVIEWS: readonly SessionReview[] = []
 
 function SessionWorkspace({
-  course,
-  cards,
-  newLeft,
-  mode,
   preview,
   autoPlay,
+  ...loaded
 }: SessionWorkspaceProps): JSX.Element {
-  const [session, dispatch] = useReducer(
-    sessionReducer<SessionStudyCard>,
-    { cards, mode, preview, courseLanguage: course.learningLanguage },
-    initialSession
+  const { course, mode } = loaded
+  const inputs = sessionInputs(loaded, preview)
+  const { learningLanguage, answerLanguage } = inputs
+  const [{ session, showing }, dispatch] = useReducer(
+    shownReducer,
+    inputs.start,
+    (start): Shown => ({ session: start(), showing: 0 })
   )
   // Muting here lasts this session only and never saves (#269). The next one starts from the setting.
-  const [autoPlayOn, setAutoPlayOn] = useState(autoPlay)
-  const seeded = previewOf(preview)
-  // A preview's reviews are made up, so they are never saved.
-  const realSaving = useSaveReviews(session.reviews, {
-    enabled: seeded === undefined,
-  })
-  // A preview can show the notice for answers that didn't save. Its retry does nothing.
-  const saving = seeded?.saveFailed === true ? previewSaveFailed : realSaving
-  const learningLanguage =
-    seeded?.languages?.learning ?? course.learningLanguage
-  const answerLanguage = seeded?.languages?.answer ?? course.answerLanguage
+  const [soundOn, setSoundOn] = useState(autoPlay)
+  const sent = useSaveReviews(
+    inputs.reviews === "sent" ? session.reviews : NO_REVIEWS
+  )
+  // The notice for answers that didn't save, on demand. Its retry does nothing.
+  const saving =
+    inputs.reviews === "failed"
+      ? { failed: true, saved: false, retry: () => {} }
+      : sent
   // A learn session that leaves words out has used up today's: the summary offers a few more (#258).
-  const wordsLeft = seeded?.newLeft ?? newLeft
   const learnMore =
-    mode === "learn" && wordsLeft > 0 && !saving.failed
+    mode === "learn" && inputs.newLeft > 0 && !saving.failed
       ? {
           courseId: course.courseId,
-          count: Math.min(EXTRA_NEW_CARDS, wordsLeft),
+          count: extraNewCards(inputs.newLeft),
           ready: saving.saved,
         }
       : null
 
-  const onReveal = (elapsedMs: number | null): void => {
-    dispatch({ type: "REVEAL", elapsedMs })
-  }
-  // Time on screen this visit. Hidden-tab time is left out.
   const activeMs = useActiveTime()
-
-  // Meeting and practicing the same word are two appearances, as is a missed word coming back.
-  const appearance =
-    session.status === "complete"
-      ? "complete"
-      : `${session.status === "meet" ? "meet" : "test"}:${String(session.reviews.length)}:${String(session.upcoming.length)}`
-  // When this appearance's word first played. A listening card's think time starts there, not when it showed (#246).
-  const firstPlay = useRef<{ appearance: string; atMs: number } | null>(null)
-  const onPlay = (): void => {
-    if (firstPlay.current?.appearance === appearance) return
-    firstPlay.current = { appearance, atMs: activeMs() ?? 0 }
-  }
-  // `elapsedMs` runs from when the card showed: what a listening card falls back to if its word never played.
-  const onFlip = (elapsedMs: number | null): void => {
-    const played =
-      session.status === "prompt" &&
-      session.queue[0].exercise === "listening-flip" &&
-      firstPlay.current?.appearance === appearance
-        ? firstPlay.current.atMs
-        : null
-    const now = activeMs()
-    dispatch({
-      type: "FLIP",
-      elapsedMs: played === null || now === null ? elapsedMs : now - played,
-    })
-  }
+  const think = useThinkTime(activeMs, showing)
   // Active time when this round began, like a stopwatch lap, so a summary
   // after "Study these words again" counts that round only.
   const roundStartMs = useRef(0)
@@ -355,16 +308,7 @@ function SessionWorkspace({
 
   // The prompt card on screen, so focus can move to the next word.
   const promptRef = useRef<HTMLElement>(null)
-  // Starting over hands focus to the first word, as moving on does.
-  const onRestart = useCallback(() => {
-    roundStartMs.current = activeMs() ?? 0
-    flushSync(() => {
-      dispatch({ type: "RESTART" })
-    })
-    focusPrompt(promptRef.current)
-  }, [activeMs])
-  // Settles the word on screen and hands focus to the next one.
-  const settle = (event: SessionEvent): void => {
+  const moveOn = (event: SessionEvent): void => {
     // flushSync renders the next card now so focus can move to it. Otherwise focus
     // is lost with the pressed button and keyboard users restart from the page top.
     flushSync(() => {
@@ -372,29 +316,31 @@ function SessionWorkspace({
     })
     focusPrompt(promptRef.current)
   }
-  const onResolve = (outcome: AnswerOutcome): void => {
-    settle({ type: "RESOLVE", outcome, now: new Date() })
-  }
-  const onKnow = (elapsedMs: number | null): void => {
-    settle({ type: "KNOW", elapsedMs, now: new Date() })
-  }
-  // Meeting a word saves nothing (#241): the next word, or the practice, comes up.
-  const onNext = (): void => {
-    settle({ type: "NEXT" })
+  const onRestart = (): void => {
+    roundStartMs.current = activeMs() ?? 0
+    moveOn({ type: "RESTART" })
   }
 
   // Derive, don't store (docs/state-management.md).
   const counts = sessionCounts(session)
-  const derived: SessionView = {
+  const { title, total, completed } = inputs.view({
     title: course.title,
     total: counts.total,
     completed: counts.settled,
+  })
+  const sound = {
+    available: canPronounce && total > 0,
+    on: soundOn,
+    toggle: (): void => {
+      setSoundOn((on) => !on)
+    },
   }
-  const { title, total, completed } = seeded?.view?.(derived) ?? derived
-  const current = session.status === "complete" ? null : session.queue[0]
-  // A production card (#247) is answered in the learning language.
+  // A card that asks for the word (#247) is answered in the learning language.
   const typedLanguage =
-    current?.exercise === "term-typed" ? learningLanguage : answerLanguage
+    session.status !== "complete" &&
+    exerciseAsks(session.queue[0].exercise) === "term"
+      ? learningLanguage
+      : answerLanguage
 
   const startedRef = useRef(false)
   const completedRef = useRef(false)
@@ -433,21 +379,11 @@ function SessionWorkspace({
           cardId:
             session.status === "complete" ? null : session.queue[0].cardId,
         }}
-        autoPlay={
-          canPronounce && total > 0
-            ? {
-                on: autoPlayOn,
-                onToggle: () => {
-                  setAutoPlayOn((on) => !on)
-                },
-              }
-            : undefined
-        }
+        sound={sound}
       />
       <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="flex w-full max-w-xl flex-col gap-6">
-          {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-          preview !== undefined ? (
+          {import.meta.env.PREVIEWS && preview !== undefined ? (
             <StudyPreviewSwitcher
               courseId={course.courseId}
               current={preview}
@@ -473,90 +409,92 @@ function SessionWorkspace({
               <CardPrompt
                 ref={promptRef}
                 card={session.queue[0]}
-                exercise={session.queue[0].exercise}
                 mode={mode}
                 learningLanguage={learningLanguage}
                 answerLanguage={answerLanguage}
-                revealed={session.status !== "prompt"}
-                appearance={appearance}
-                autoPlay={autoPlayOn}
-                onPlay={onPlay}
-                meet={
-                  session.status === "meet"
-                    ? {
-                        current: session.batchSize - session.queue.length + 1,
-                        total: session.batchSize,
-                      }
-                    : undefined
-                }
+                phase={phaseOf(session)}
+                showing={showing}
+                soundOn={soundOn}
+                onPlay={think.onPlay}
               />
-              {session.status === "meet" ? (
+              {session.status !== "prompt" ? (
                 <AnswerBreakdown
                   card={session.queue[0]}
                   learningLanguage={learningLanguage}
                   answerLanguage={answerLanguage}
-                  meeting
+                  meeting={session.status === "meet"}
+                  verdict={
+                    session.status === "answered" &&
+                    session.evaluation !== null &&
+                    session.answer !== null ? (
+                      <AnswerVerdict
+                        evaluation={session.evaluation}
+                        answer={session.answer}
+                        answerLanguage={typedLanguage}
+                      />
+                    ) : null
+                  }
                 >
                   <MnemonicFrame
                     // Keyed so each word opens on its own first mnemonic.
-                    key={session.queue[0].cardId}
+                    key={showing}
                     card={session.queue[0]}
                     learningLanguage={learningLanguage}
                     answerLanguage={answerLanguage}
-                    remembersChoice
+                    remembersChoice={session.status === "meet"}
                   />
                 </AnswerBreakdown>
-              ) : session.status === "answered" ? (
-                <>
-                  <AnswerBreakdown
-                    card={session.queue[0]}
-                    learningLanguage={learningLanguage}
-                    answerLanguage={answerLanguage}
-                    verdict={
-                      session.evaluation !== null && session.answer !== null ? (
-                        <AnswerVerdict
-                          evaluation={session.evaluation}
-                          answer={session.answer}
-                          answerLanguage={typedLanguage}
-                        />
-                      ) : null
-                    }
-                  >
-                    <MnemonicFrame
-                      card={session.queue[0]}
-                      learningLanguage={learningLanguage}
-                      answerLanguage={answerLanguage}
-                    />
-                  </AnswerBreakdown>
-                </>
               ) : exerciseKind(session.queue[0].exercise) === "flip" ? (
-                <FlipButton key={session.queue[0].cardId} onFlip={onFlip} />
-              ) : (
-                <PromptActions
-                  key={session.queue[0].cardId}
-                  answerLanguage={typedLanguage}
-                  onSubmit={(answer, elapsedMs) => {
-                    dispatch({ type: "SUBMIT", answer, elapsedMs })
+                <FlipButton
+                  onFlip={() => {
+                    dispatch({ type: "FLIP", elapsedMs: think.elapsedMs() })
                   }}
-                  onReveal={onReveal}
                 />
+              ) : (
+                <>
+                  <AnswerForm
+                    answerLanguage={typedLanguage}
+                    onSubmit={(answer) => {
+                      dispatch({
+                        type: "SUBMIT",
+                        answer,
+                        elapsedMs: think.elapsedMs(),
+                      })
+                    }}
+                  />
+                  <RevealButton
+                    onReveal={() => {
+                      dispatch({ type: "REVEAL", elapsedMs: think.elapsedMs() })
+                    }}
+                  />
+                </>
               )}
             </>
           )}
         </div>
       </main>
       {/* Outside <main> so it can span the bottom of the screen, as the header spans the top. */}
-      {total > 0 && session.status === "meet" ? (
+      {session.status === "meet" ? (
         <MeetDock
-          key={session.queue[0].cardId}
-          onNext={onNext}
-          onKnow={canMarkKnown(session.queue[0].progress) ? onKnow : undefined}
+          // Meeting a word saves nothing (#241): the next word, or the practice, comes up.
+          onNext={() => {
+            moveOn({ type: "NEXT" })
+          }}
+          onKnow={
+            canMarkKnown(session.queue[0].progress)
+              ? () => {
+                  moveOn({
+                    type: "KNOW",
+                    elapsedMs: think.elapsedMs(),
+                    now: new Date(),
+                  })
+                }
+              : undefined
+          }
         />
       ) : null}
-      {total > 0 && session.status === "answered" ? (
+      {session.status === "answered" ? (
         <OutcomeDock
-          // Keyed so a requeued word that comes straight back gets a fresh dock.
-          key={session.reviews.length}
           attempt={
             exerciseKind(session.queue[0].exercise) === "flip"
               ? {
@@ -567,7 +505,9 @@ function SessionWorkspace({
           }
           elapsedMs={session.elapsedMs}
           progress={session.queue[0].progress}
-          onResolve={onResolve}
+          onResolve={(outcome) => {
+            moveOn({ type: "RESOLVE", outcome, now: new Date() })
+          }}
         />
       ) : null}
     </>

@@ -43,7 +43,6 @@ export function AnswerForm({
     input?.focus({ preventScroll: true })
   }, [])
 
-  /** Puts an accent bar character in place of the selection, and the caret after it. */
   function insert(character: string): void {
     const input = inputRef.current
     if (input === null) {
@@ -100,7 +99,6 @@ export function AnswerForm({
           enterKeyHint="done"
           className="h-12 rounded-lg px-3.5 text-base md:text-base"
         />
-        {/* Disabled while blank, which also stops Enter from submitting nothing. */}
         <Button
           type="submit"
           disabled={answer === ""}

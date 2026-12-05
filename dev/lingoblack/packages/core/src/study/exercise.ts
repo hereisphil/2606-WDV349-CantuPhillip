@@ -31,6 +31,20 @@ export function exerciseKind(exercise: Exercise): ExerciseKind {
   return KIND[exercise]
 }
 
+/** What the learner has to produce: the meaning when the word is the prompt, the word otherwise. */
+export type ExerciseAsks = "meaning" | "term"
+
+const ASKS = {
+  "meaning-typed": "meaning",
+  "listening-flip": "meaning",
+  "term-typed": "term",
+  "picture-flip": "term",
+} as const satisfies Record<Exercise, ExerciseAsks>
+
+export function exerciseAsks(exercise: Exercise): ExerciseAsks {
+  return ASKS[exercise]
+}
+
 /** What an exercise needs from a card to know its answer. */
 export type ExerciseCard = {
   readonly exercise: Exercise
@@ -47,14 +61,7 @@ export type ExerciseCard = {
  * word is the prompt, the word when the meaning or a picture is.
  */
 export function exerciseAnswers(card: ExerciseCard): readonly string[] {
-  switch (card.exercise) {
-    case "meaning-typed":
-    case "listening-flip":
-      return card.answers
-    case "term-typed":
-    case "picture-flip":
-      return [card.term]
-  }
+  return exerciseAsks(card.exercise) === "term" ? [card.term] : card.answers
 }
 
 /**
@@ -62,14 +69,7 @@ export function exerciseAnswers(card: ExerciseCard): readonly string[] {
  * estar when ser's meaning, "to be", is the prompt. None when the word is the prompt.
  */
 export function exerciseOtherWords(card: ExerciseCard): readonly string[] {
-  switch (card.exercise) {
-    case "meaning-typed":
-    case "listening-flip":
-      return []
-    case "term-typed":
-    case "picture-flip":
-      return card.sameMeaning ?? []
-  }
+  return exerciseAsks(card.exercise) === "term" ? (card.sameMeaning ?? []) : []
 }
 
 /** What a card has that some exercises need. */
@@ -87,15 +87,10 @@ export type ExerciseMaterials = {
 export function pickExercise(
   progress: CardProgress,
   materials: ExerciseMaterials,
-  random: () => number,
-  /** The exercises the app can draw. `meaning-typed` is always one. */
-  drawable: readonly Exercise[] = EXERCISES
+  random: () => number
 ): Exercise {
   if (progress.state !== "review") return "meaning-typed"
   const offered = EXERCISES.filter((exercise) => {
-    if (exercise !== "meaning-typed" && !drawable.includes(exercise)) {
-      return false
-    }
     switch (exercise) {
       case "meaning-typed":
       case "term-typed":

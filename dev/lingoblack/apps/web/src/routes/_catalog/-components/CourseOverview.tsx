@@ -1,20 +1,13 @@
 import type { JSX, ReactNode } from "react"
-import { Check } from "lucide-react"
 import type { CatalogCourseDetail } from "@workspace/schemas/api/catalog"
 import { Heading } from "@workspace/ui/components/heading"
 import { BackLink } from "@/components/back-link"
 import { Text } from "@workspace/ui/components/text"
-import { useFormatters } from "@/lib/formatters"
-import { LanguageBadge } from "@/routes/_app/-components/LanguageBadge"
+import { LanguageBadge } from "@/components/language-badge"
+import { CourseFacts } from "./CourseFacts"
 
 const messages = {
   back: "All courses",
-  words: {
-    one: "{count} word",
-    other: "{count} words",
-  },
-  added: "Added",
-  addedLabel: "On your dashboard",
   sampleHeading: "First words",
   sampleIntro: "You'll meet these first.",
   aboutHeading: "About this course",
@@ -39,8 +32,6 @@ export function CourseOverview({
   course: CatalogCourseDetail
   actions: ReactNode
 }): JSX.Element {
-  const { plural } = useFormatters()
-
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
@@ -54,18 +45,7 @@ export function CourseOverview({
             <Text variant="lead" className="text-pretty wrap-break-word">
               {course.description}
             </Text>
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-foreground tabular-nums">
-              <span>{plural(course.wordCount, messages.words)}</span>
-              {course.added ? (
-                <span
-                  title={messages.addedLabel}
-                  className="inline-flex items-center gap-1.5 font-semibold"
-                >
-                  <Check aria-hidden="true" className="size-4 text-success" />
-                  {messages.added}
-                </span>
-              ) : null}
-            </p>
+            <CourseFacts course={course} />
           </div>
         </div>
       </div>

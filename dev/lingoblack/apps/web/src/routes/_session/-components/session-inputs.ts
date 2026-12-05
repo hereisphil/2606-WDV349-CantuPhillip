@@ -1,0 +1,74 @@
+import type { StudyMode } from "@workspace/core/study/course-progress"
+import {
+  startLearnSession,
+  startSession,
+  type SessionState,
+} from "@workspace/core/study/session-reducer"
+import type { Course } from "@workspace/schemas/content/course"
+import {
+  withExercises,
+  type ProgressCard,
+  type SessionStudyCard,
+} from "./study-cards"
+import { hasVoiceFor } from "./voices"
+
+/** What the loader hands a session. */
+export type LoadedSession = {
+  course: Course
+  /** The session's cards from the API, in order, each with its progress. */
+  cards: readonly ProgressCard[]
+  /** Never-studied words the session leaves out. Only `learn` has any. */
+  newLeft: number
+  mode: StudyMode
+}
+
+/** What the session header shows of the session. */
+export type SessionView = {
+  title: string
+  /** Cards in the session queue when it started. */
+  total: number
+  completed: number
+}
+
+/**
+ * Everything a session runs on. `loadedInputs` makes it from the loader's data and a dev `?preview=`
+ * swaps parts of it (`previewInputs`), so the session below never asks which of the two it has.
+ */
+export type SessionInputs = {
+  /** The first state. Read once, when the session mounts. */
+  start: () => SessionState<SessionStudyCard>
+  /** BCP 47 tag of the terms. */
+  learningLanguage: string
+  /** BCP 47 tag of the meanings. */
+  answerLanguage: string
+  newLeft: number
+  /** Where settled reviews go: to the API, or nowhere. `failed` sends none and shows the "didn't save" notice. */
+  reviews: "sent" | "kept" | "failed"
+  /** What the header shows, given what the session derives. */
+  view: (derived: SessionView) => SessionView
+}
+
+/** A real session: the API's cards with their saved progress. A learn session meets its new words before it tests them (#241). */
+export function loadedInputs({
+  course,
+  cards,
+  newLeft,
+  mode,
+}: LoadedSession): SessionInputs {
+  return {
+    start: () => {
+      const picked = withExercises(cards, {
+        random: Math.random,
+        audio: hasVoiceFor(course.learningLanguage),
+      })
+      return mode === "learn"
+        ? startLearnSession(picked, { random: Math.random })
+        : startSession(picked)
+    },
+    learningLanguage: course.learningLanguage,
+    answerLanguage: course.answerLanguage,
+    newLeft,
+    reviews: "sent",
+    view: (derived) => derived,
+  }
+}
