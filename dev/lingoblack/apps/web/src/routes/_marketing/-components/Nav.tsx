@@ -5,7 +5,7 @@ import { LayoutDashboard, UserIcon } from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
-import { useHeroCtaInView } from "@/components/hero-cta"
+import { useHeroCtaInView, useHeroLogoInView } from "@/components/hero-in-view"
 import { MenuGlyph } from "@/components/menu-glyph"
 import { PlanBadge } from "@/components/plan-badge"
 import { ThemeMenu } from "@/components/theme-control"
@@ -173,6 +173,9 @@ export function Nav(): JSX.Element {
     select: (state) => state.location.pathname,
   })
   const heroCtaInView = useHeroCtaInView()
+  // The hero shows the logo, so the phone bar waits until it scrolls away.
+  // The open menu covers the hero, so it shows the mark there (#251).
+  const hidePhoneMark = useHeroLogoInView() && !mobileOpen
   // One amber button per screen: the catalog and the hero have their own.
   const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
 
@@ -264,9 +267,15 @@ export function Nav(): JSX.Element {
       </nav>
 
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 lg:hidden">
+        {/* Hidden keeps its space, so the bar doesn't jump when it comes back. */}
         <Link
           to="/"
-          className="flex min-h-11 items-center"
+          inert={hidePhoneMark}
+          aria-hidden={hidePhoneMark ? true : undefined}
+          className={cn(
+            "flex min-h-11 items-center",
+            hidePhoneMark && "invisible"
+          )}
           onClick={() => {
             scrollWindowToTop()
             setMobileOpen(false)
