@@ -25,6 +25,7 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
+import { useWindowScrolled } from "@/components/use-window-scrolled"
 import { track } from "@/lib/analytics"
 import type { Viewer } from "@/lib/queries"
 
@@ -173,9 +174,13 @@ export function Nav(): JSX.Element {
     select: (state) => state.location.pathname,
   })
   const heroCtaInView = useHeroCtaInView()
+  const heroLogoInView = useHeroLogoInView()
+  const scrolled = useWindowScrolled()
   // The hero shows the logo, so the phone bar waits until it scrolls away.
   // The open menu covers the hero, so it shows the mark there (#251).
-  const hidePhoneMark = useHeroLogoInView() && !mobileOpen
+  const hidePhoneMark = heroLogoInView && !mobileOpen
+  // At the top the phone bar has Theme. Scrolled, the full mark takes its room.
+  const phoneAtTop = mobileOpen || heroLogoInView || !scrolled
   // One amber button per screen: the catalog and the hero have their own.
   const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
 
@@ -245,7 +250,11 @@ export function Nav(): JSX.Element {
       {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174).
           Both sides take what they need, and wrap rather than scroll (#198). */}
       <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
-        <Link to="/" className="flex" onClick={scrollWindowToTop}>
+        <Link
+          to="/"
+          className="flex"
+          onClick={(event) => scrollWindowToTop(event)}
+        >
           <BrandMark />
         </Link>
 
@@ -267,26 +276,34 @@ export function Nav(): JSX.Element {
       </nav>
 
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 lg:hidden">
-        {/* Hidden keeps its space, so the bar doesn't jump when it comes back. */}
+        {/* Hidden keeps its space, so the bar doesn't jump when it comes back.
+            Padding makes the whole mark a 44 px target without moving the diamond. */}
         <Link
           to="/"
           inert={hidePhoneMark}
           aria-hidden={hidePhoneMark ? true : undefined}
           className={cn(
-            "flex min-h-11 items-center",
-            hidePhoneMark && "invisible"
+            "-ms-2 flex min-h-11 min-w-11 items-center rounded-md px-2 transition-[opacity,visibility] duration-200 motion-reduce:transition-none",
+            hidePhoneMark && "invisible opacity-0"
           )}
-          onClick={() => {
-            scrollWindowToTop()
+          onClick={(event) => {
+            scrollWindowToTop(event)
             setMobileOpen(false)
           }}
         >
-          {/* Under 400 px the word would push "Sign in" onto two lines. The hero shows it in full. */}
-          <BrandMark wordClassName="sr-only min-[25rem]:not-sr-only" />
+          {/* At the top, under 400 px, the word would push "Sign in" onto two lines. */}
+          <BrandMark
+            wordClassName={
+              phoneAtTop
+                ? "sr-only min-[25rem]:not-sr-only"
+                : "max-[25rem]:motion-safe:animate-in max-[25rem]:motion-safe:fade-in"
+            }
+          />
         </Link>
 
         <div className="flex items-center gap-1">
-          <ThemeMenu placement="topBar" />
+          {/* Back at the top, or from the open menu (#251). */}
+          {phoneAtTop ? <ThemeMenu placement="topBar" /> : null}
           <AccountSlot
             viewer={viewer}
             onNavigate={() => setMobileOpen(false)}
