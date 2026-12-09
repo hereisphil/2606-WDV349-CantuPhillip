@@ -50,7 +50,8 @@ export default defineConfig({
     // CI serves the audit build (`VITE_A11Y_AUDIT=1`). Locally, Vite keeps HMR.
     command: process.env.CI
       ? `bunx vite preview --host 127.0.0.1 --port ${port} --strictPort`
-      : `bunx vite --host 127.0.0.1 --port ${port} --strictPort`,
+      : // Vite 8.4 refuses a second dev server per project; this one has its own port.
+        `bunx vite --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
