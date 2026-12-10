@@ -82,7 +82,7 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `GET /api/catalog`                         | Every published course, and whether the viewer added it. Public                  | `@workspace/schemas/api/catalog`                  |
 | `GET /api/catalog/:courseId`               | One published course's overview, with a few sample words. Public                 | `@workspace/schemas/api/catalog`                  |
 | `POST /api/reviews`                        | Saves reviews; answers each card's new progress                                  | `@workspace/schemas/srs/review`                   |
-| `GET /api/history`                         | The viewer's week, days of study, retention and new words this month             | `@workspace/schemas/api/history`                  |
+| `GET /api/history`                         | The viewer's week, days of study, retention, new words this month and reviews left today | `@workspace/schemas/api/history`                  |
 | `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)       | `@workspace/schemas/api/feedback`                 |
 | `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                           | `@workspace/schemas/api/settings`                 |
 | `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                     | `@workspace/schemas/api/settings`                 |
@@ -227,7 +227,8 @@ What the dashboard's "This week" and "Your progress" show, worked out by `summar
   "days": [{ "date": "2026-11-15", "wordsStudied": 3 }],
   "daysOfStudy": 1,
   "retentionPercent": 100,
-  "newWordsThisMonth": 3
+  "newWordsThisMonth": 3,
+  "reviewBudget": { "remaining": 997, "resetsAt": "2026-11-16T18:00:00.000Z" }
 }
 ```
 
@@ -237,6 +238,7 @@ What the dashboard's "This week" and "Your progress" show, worked out by `summar
 | `daysOfStudy`       | REDESIGN.md section 5.7: any study counts, one day off is forgiven, today is never a miss yet                                |
 | `retentionPercent`  | Reviews of words already met that were not missed, last 30 days. A first sighting is not a test of memory. `null` before any |
 | `newWordsThisMonth` | Different words met for the first time this calendar month                                                                   |
+| `reviewBudget`      | Reviews the learner may still save before `resetsAt`, out of `REVIEW_BUDGET` (#182, #231). `resetsAt` is `null` while none is spent |
 
 Days of study can reach back years, so the route never reads the review log for it. It reads the **quarter hours** the learner studied in from `study_quarter_hours` (`studyQuarterHours`, #182), and core turns each into a date in the learner's zone. A trigger on `reviews` (`0014_study_quarter_hours_trigger.sql`) adds a row the first time a review lands in a quarter hour, so every way a review is saved records it. That costs 2 rows written for a new quarter hour and none for a repeat. A learner with 5,000 reviews over 100 days now reads about 4,000 rows per history load instead of about 13,600. Every zone's offset from UTC is a whole number of quarter hours (India is +5:30, Nepal +5:45), so a quarter hour never straddles anyone's midnight. That is at most 96 rows per study day.
 
@@ -369,7 +371,7 @@ The web app will call these through Better Auth's client, not by hand.
 - **Tries are limited per address**, counted in the `rate_limits` table so every Worker instance sees the same count. Sign-in allows 3 tries in 10 seconds, and sign-up 5 new accounts a minute. A refusal is `429` with `X-Retry-After` in seconds. The address is Cloudflare's `cf-connecting-ip` header, never `X-Forwarded-For`, which any client can set. Locally there is no such header, so every request shares one count.
 - **Saving reviews is limited too.** `POST /api/reviews` allows 60 requests a minute per learner and 1,200 per address (`REVIEW_LIMITS` in `src/routes/reviews.ts`), counted in LingoBlack's own `request_counts` table (#185). A refused request writes nothing. A refusal is `429` with `RATE_LIMITED` and `Retry-After`.
 - **Reading a learner's data is limited too** (#182). `GET /api/courses`, `GET /api/history`, `GET /api/settings` and `GET /api/courses/:courseId/study` share one count of 120 requests a minute per learner (`limitReads` in `src/lib/rate-limit.ts`). `limitLearner` counts per learner alone, one write a request, for reads the app makes often. A test in `src/lib/rate-limit.test.ts` expects `RATE_LIMITED` from every route outside `/api/health`, `/api/auth/*` and `/api/catalog` once a learner's counts are spent, so a new route needs a limit.
-- **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
+- **Each learner may save 1,000 reviews a day** (`REVIEW_BUDGET` in `src/routes/reviews.ts`, #182), so no one learner can use up D1's daily writes, which the whole Cloudflare account shares. Only reviews a request would save count, so a retried request costs nothing. The budget is charged before saving, and a request that would pass it saves none of its reviews and answers `429 RATE_LIMITED`, with `Retry-After` until the learner's day is over. That refusal names its limit, `"limit": "daily_reviews"`, so the app ends the session calmly instead of retrying (#231). `GET /api/history` answers what is left as `reviewBudget`. The day starts with the learner's first review and lasts 24 hours. `consume(db, key, limit, now, cost)` counts any amount this way.
 - **Each learner may send 5 feedback notes a day and 20 in 30 days** (`FEEDBACK_CAPS` in `src/routes/feedback.ts`, #243), and 5 a minute (`FEEDBACK_LIMITS`, with 300 a minute per address). The caps count the learner's saved notes in `feedback`, inside the insert (`src/db/feedback.ts`), not in `request_counts`: the cleanup deletes those rows after a day, which would reset a 30-day count. Notes are kept 30 days, so the longest cap window can't be longer, and a test says so. Only a note the schema accepts counts. Past a cap, `429 RATE_LIMITED` with `Retry-After` until the oldest note in that window ages out, and the app keeps the text.
 - `limitRequests` in [`src/lib/rate-limit.ts`](./src/lib/rate-limit.ts) can limit any other route the same way, after `requireViewer`. A public route has no learner to count, so it uses `limitAddress` from the same file, as the catalog does.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
@@ -456,7 +458,7 @@ The server never writes the sentence a learner reads. The web app maps the code 
 | `NOT_FOUND`       | 404    | No route matched, or the thing asked for does not exist                        |
 | `UNAUTHORIZED`    | 401    | No session, or one that has ended. The learner signs in again                  |
 | `FORBIDDEN`       | 403    | A write whose `Origin` isn't the app's own. See "Where a write comes from"     |
-| `RATE_LIMITED`    | 429    | Too many requests in a short time, or the day's review budget is spent. `Retry-After` says how many seconds to wait |
+| `RATE_LIMITED`    | 429    | Too many requests in a short time, or the day's review budget is spent (`"limit": "daily_reviews"`). `Retry-After` says how many seconds to wait |
 | `INTERNAL_ERROR`  | 500    | A route threw. The details go to the log, never the response                   |
 
 In a route, send an error with the helper from [`src/lib/errors.ts`](./src/lib/errors.ts):

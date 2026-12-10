@@ -48,6 +48,7 @@ import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { AnswerForm } from "./-components/AnswerForm"
 import { AnswerVerdict } from "./-components/AnswerVerdict"
 import { CardPrompt, type CardPhase } from "./-components/CardPrompt"
+import { LimitReached } from "./-components/LimitReached"
 import { FlipButton } from "./-components/FlipButton"
 import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
@@ -63,6 +64,7 @@ import {
 import { SessionSummary } from "./-components/SessionSummary"
 import type { SessionStudyCard } from "./-components/study-cards"
 import {
+  PREVIEW_LIMIT_OPENS_AT,
   previewInputs,
   previewLoadFails,
   studyPreviewNames,
@@ -281,11 +283,26 @@ function SessionWorkspace({
   const sent = useSaveReviews(
     inputs.reviews === "sent" ? session.reviews : NO_REVIEWS
   )
-  // The notice for answers that didn't save, on demand. Its retry does nothing.
+  // The notice for answers that didn't save, or the daily limit, on demand.
+  // Their retry and resume do nothing.
   const saving =
     inputs.reviews === "failed"
-      ? { failed: true, saved: false, retry: () => {} }
-      : sent
+      ? { ...sent, failed: true, saved: false, retry: () => {} }
+      : import.meta.env.PREVIEWS && inputs.reviews === "limit-reached"
+        ? {
+            ...sent,
+            saved: false,
+            limitReached: { opensAt: PREVIEW_LIMIT_OPENS_AT, open: false },
+            unsaved: Math.min(1, session.reviews.length),
+          }
+        : import.meta.env.PREVIEWS && inputs.reviews === "limit-open"
+          ? {
+              ...sent,
+              limitReached: { opensAt: PREVIEW_LIMIT_OPENS_AT, open: true },
+            }
+          : sent
+  // The day's reviews are used up (#231): the session ends here, whatever was left.
+  const { limitReached } = saving
   // A learn session that leaves words out has used up today's: the summary offers a few more (#258).
   const learnMore =
     mode === "learn" && inputs.newLeft > 0 && !saving.failed
@@ -395,6 +412,14 @@ function SessionWorkspace({
               heading={messages.empty.heading}
               body={messages.empty.body}
             />
+          ) : limitReached !== null ? (
+            <LimitReached
+              limit={limitReached}
+              answered={session.reviews.length}
+              unsaved={saving.unsaved}
+              finished={session.status === "complete"}
+              onResume={saving.resume}
+            />
           ) : session.status === "complete" ? (
             <SessionSummary
               finished={session.finished}
@@ -474,7 +499,7 @@ function SessionWorkspace({
         </div>
       </main>
       {/* Outside <main> so it can span the bottom of the screen, as the header spans the top. */}
-      {session.status === "meet" ? (
+      {limitReached === null && session.status === "meet" ? (
         <MeetDock
           // Meeting a word saves nothing (#241): the next word, or the practice, comes up.
           onNext={() => {
@@ -493,7 +518,7 @@ function SessionWorkspace({
           }
         />
       ) : null}
-      {session.status === "answered" ? (
+      {limitReached === null && session.status === "answered" ? (
         <OutcomeDock
           attempt={
             exerciseKind(session.queue[0].exercise) === "flip"

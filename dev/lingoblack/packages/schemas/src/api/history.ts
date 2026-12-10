@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { timeZoneSchema } from "../locale/time-zone"
+import { reviewBudgetSchema } from "../srs/review"
 
 /** The query string of `GET /api/history`. */
 export const historyQuerySchema = z.object({
@@ -36,6 +37,8 @@ export const studyHistorySchema = z.object({
   retentionPercent: z.int().min(0).max(100).nullable(),
   /** Different words met for the first time this calendar month. */
   newWordsThisMonth: count,
+  /** Reviews left to save today, so the dashboard can warn near the end (#231). */
+  reviewBudget: reviewBudgetSchema,
 })
 
 export type StudyHistoryData = z.infer<typeof studyHistorySchema>

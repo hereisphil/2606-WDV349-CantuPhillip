@@ -1,10 +1,11 @@
 import type { JSX, ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { Check } from "lucide-react"
+import { Check, Clock } from "lucide-react"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 import { learnMoreLink } from "@/lib/study-links"
+import { opensAgainMessage, type ReviewLimit } from "@/lib/review-limit"
 import type { DashboardCourse } from "./dashboard-metrics"
 import {
   courseTotal,
@@ -61,6 +62,15 @@ const messages = {
       other: "Practice {count} tricky words",
     },
     findAnother: "Find another course",
+  },
+  // The API's daily review limit (#231). Most learners never see either.
+  limit: {
+    close: {
+      one: "{count} answer left for today.",
+      other: "{count} answers left for today.",
+    },
+    heading: "That's all for today",
+    detail: "You reached today's review limit.",
   },
   empty: {
     heading: "Pick your first course",
@@ -315,6 +325,47 @@ function DoneContent({
   )
 }
 
+/** At the daily review limit: no button, because there is nothing to start until it resets. */
+function RestContent({
+  opensAt,
+  now,
+}: {
+  opensAt: Date | null
+  now: Date
+}): JSX.Element {
+  const { clock, format } = useFormatters()
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span
+        aria-hidden="true"
+        className="grid size-12 place-items-center rounded-full bg-hero-chip"
+      >
+        <Clock className="size-7" strokeWidth={2.5} />
+      </span>
+      <div className={textBlockClass}>
+        <p className={headlineClass}>{messages.limit.heading}</p>
+        <p className={mutedClass}>{messages.limit.detail}</p>
+        <p className={mutedClass}>
+          {opensAgainMessage(opensAt, now, { clock, format })}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Shown only near the daily limit, so it stays quiet until it matters. */
+function LimitNote({ remaining }: { remaining: number }): JSX.Element {
+  const { plural } = useFormatters()
+
+  return (
+    <p className="flex max-w-120 items-center gap-2 text-base text-hero-muted-foreground tabular-nums">
+      <Clock aria-hidden="true" className="size-4 shrink-0" />
+      {plural(remaining, messages.limit.close)}
+    </p>
+  )
+}
+
 function EmptyContent(): JSX.Element {
   return (
     <>
@@ -348,37 +399,52 @@ function HeroFrame({ children }: { children: ReactNode }): JSX.Element {
 }
 
 /** The one thing to do today: the focus course, its count and its button. */
-export function StudyHero({ state }: { state: TodayState }): JSX.Element {
+export function StudyHero({
+  state,
+  limit,
+  now,
+}: {
+  state: TodayState
+  /** The day's review budget (#231). */
+  limit: ReviewLimit
+  now: Date
+}): JSX.Element {
+  if (state.status === "no-courses") {
+    return (
+      <HeroFrame>
+        <EmptyContent />
+      </HeroFrame>
+    )
+  }
+  return (
+    <HeroFrame>
+      <CourseHeading course={state.course} />
+      {limit.status === "reached" ? (
+        <RestContent opensAt={limit.opensAt} now={now} />
+      ) : (
+        <>
+          <TodayContent state={state} />
+          {limit.status === "close" ? (
+            <LimitNote remaining={limit.remaining} />
+          ) : null}
+        </>
+      )}
+      <CourseProgress course={state.course} />
+    </HeroFrame>
+  )
+}
+
+function TodayContent({
+  state,
+}: {
+  state: Exclude<TodayState, { status: "no-courses" }>
+}): JSX.Element {
   switch (state.status) {
-    case "no-courses":
-      return (
-        <HeroFrame>
-          <EmptyContent />
-        </HeroFrame>
-      )
     case "review":
-      return (
-        <HeroFrame>
-          <CourseHeading course={state.course} />
-          <ReviewContent state={state} />
-          <CourseProgress course={state.course} />
-        </HeroFrame>
-      )
+      return <ReviewContent state={state} />
     case "learn":
-      return (
-        <HeroFrame>
-          <CourseHeading course={state.course} />
-          <LearnContent course={state.course} />
-          <CourseProgress course={state.course} />
-        </HeroFrame>
-      )
+      return <LearnContent course={state.course} />
     case "caught-up":
-      return (
-        <HeroFrame>
-          <CourseHeading course={state.course} />
-          <DoneContent course={state.course} keepGoing={state.keepGoing} />
-          <CourseProgress course={state.course} />
-        </HeroFrame>
-      )
+      return <DoneContent course={state.course} keepGoing={state.keepGoing} />
   }
 }

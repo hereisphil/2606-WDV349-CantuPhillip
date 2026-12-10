@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api"
 import { refetchAfterReviews, sessionQuery, submitReviews } from "@/lib/queries"
 
 type SaveReviews = {
-  /** Some reviews could not be saved, even after retrying. */
+  /** Some reviews could not be saved, even after retrying. Never for a rate limit, which waits instead. */
   failed: boolean
   /**
    * Every review so far is saved, or nothing is being saved. Until then the
@@ -18,7 +18,32 @@ type SaveReviews = {
   saved: boolean
   /** Tries the unsaved reviews again. */
   retry: () => void
+  /**
+   * The day's reviews ran out this session (#231). Unsaved ones save at the
+   * reset; then it's `open` until the learner goes on.
+   */
+  limitReached: LimitStop | null
+  /** Goes on with the session once studying is open again. */
+  resume: () => void
+  /** Reviews not saved yet. */
+  unsaved: number
 }
+
+/** Where a session stands at the daily review limit (#231). */
+export type LimitStop = {
+  /** When saving opens again, in ms since 1970. `null` when the API didn't say. */
+  opensAt: number | null
+  /** The limit has reset and every answer is saved: studying can go on. */
+  open: boolean
+}
+
+type Stop =
+  { status: "studying" } | { status: "stopped"; opensAt: number | null }
+
+const STUDYING: Stop = { status: "studying" }
+
+/** How long to wait on a rate limit whose answer had no `Retry-After`. */
+const RATE_LIMIT_WAIT_MS = 60_000
 
 /** What a review is sent as: its id, reused on retries, and who made it. */
 type Pinned = { reviewId: string; learnerId: string | undefined }
@@ -39,8 +64,14 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
     ): ReadonlySet<SessionReview> => new Set([...settled, ...more]),
     new Set<SessionReview>()
   )
+  // The daily limit's stop. It outlasts the error, so the session doesn't
+  // jump back to a word when the waiting answers save at the reset.
+  const [stop, setStop] = useReducer(
+    (_: Stop, next: Stop): Stop => next,
+    STUDYING
+  )
 
-  const { mutate, isPending, isError, reset } = useMutation({
+  const { mutate, isPending, isError, error, reset } = useMutation({
     // The response is ignored: the dashboard refetches its own counts below.
     mutationFn: submitReviews,
     // Runs even if the learner has left the page.
@@ -93,13 +124,41 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
             finish()
             reset()
           }
+          if (error instanceof ApiError && error.limit === "daily_reviews") {
+            setStop({ status: "stopped", opensAt: error.retryAt })
+          }
         },
       }
     )
   }, [isPending, isError, reviews, done, mutate, reset, queryClient])
 
-  const saved =
-    !isPending && !isError && reviews.every((review) => done.has(review))
+  // A rate limit is not a failure: wait as long as the API asks, then send
+  // what is still unsaved. "Try again" would only be refused again.
+  const limited =
+    error instanceof ApiError && error.code === "RATE_LIMITED" ? error : null
+  useEffect(() => {
+    if (limited === null) return
+    const retryAt = limited.retryAt ?? Date.now() + RATE_LIMIT_WAIT_MS
+    const timer = setTimeout(reset, Math.max(0, retryAt - Date.now()))
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [limited, reset])
 
-  return { failed: isError, saved, retry: reset }
+  const unsaved = reviews.filter((review) => !done.has(review)).length
+  const saved = !isPending && !isError && unsaved === 0
+
+  return {
+    failed: isError && limited === null,
+    saved,
+    retry: reset,
+    limitReached:
+      stop.status === "studying"
+        ? null
+        : { opensAt: stop.opensAt, open: limited === null && saved },
+    resume: () => {
+      setStop(STUDYING)
+    },
+    unsaved,
+  }
 }

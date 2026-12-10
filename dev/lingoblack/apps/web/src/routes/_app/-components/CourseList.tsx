@@ -1,6 +1,6 @@
 import { useId, useState, type JSX, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { Check, ChevronDown } from "lucide-react"
+import { Check, ChevronDown, Clock } from "lucide-react"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { cn } from "@workspace/ui/lib/utils"
@@ -102,7 +102,14 @@ function LearnMoreLink({ course }: { course: DashboardCourse }): JSX.Element {
   )
 }
 
-function CourseRow({ course }: { course: DashboardCourse }): JSX.Element {
+function CourseRow({
+  course,
+  lockedBy,
+}: {
+  course: DashboardCourse
+  /** The id of the reason every button is off, or `null` while studying is open. */
+  lockedBy: string | null
+}): JSX.Element {
   const { plural } = useFormatters()
   const action = courseAction(course)
 
@@ -119,9 +126,23 @@ function CourseRow({ course }: { course: DashboardCourse }): JSX.Element {
       </div>
       {/* The count stays in the status line so every row reads the same way; the button's name repeats it. */}
       {action === null ? (
-        extraNewCards(course.unseenCount) > 0 ? (
+        extraNewCards(course.unseenCount) > 0 && lockedBy === null ? (
           <LearnMoreLink course={course} />
         ) : null
+      ) : lockedBy !== null ? (
+        // Off, not gone, so the row keeps its shape until studying opens again.
+        <Button
+          variant="outline"
+          size="touch"
+          disabled
+          aria-label={plural(action.count, actionMessages[action.mode].label, {
+            course: course.title,
+          })}
+          aria-describedby={lockedBy}
+          className="ms-auto"
+        >
+          {actionMessages[action.mode].text}
+        </Button>
       ) : (
         <Link
           to="/study/$courseId"
@@ -148,10 +169,13 @@ function CourseRow({ course }: { course: DashboardCourse }): JSX.Element {
  */
 export function CourseList({
   courses,
+  locked,
   filter,
   className,
 }: {
   courses: readonly DashboardCourse[]
+  /** Why every study button is off: the daily review limit (#231). `null` while studying is open. */
+  locked: string | null
   filter: ReactNode
   /** Grid placement from the page. */
   className?: string | undefined
@@ -159,6 +183,7 @@ export function CourseList({
   const { plural } = useFormatters()
   const [expanded, setExpanded] = useState(false)
   const listId = useId()
+  const lockedId = useId()
 
   const hidden = courses.length - VISIBLE_COURSES
   const shown = expanded ? courses : courses.slice(0, VISIBLE_COURSES)
@@ -174,12 +199,25 @@ export function CourseList({
         </Heading>
         {filter}
       </div>
+      {locked === null ? null : (
+        <p
+          id={lockedId}
+          className="flex items-start gap-2 text-base text-muted-foreground"
+        >
+          <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {locked}
+        </p>
+      )}
       <ul
         id={listId}
         className="divide-y rounded-xl border bg-card shadow-xs dark:shadow-none"
       >
         {shown.map((course) => (
-          <CourseRow key={course.courseId} course={course} />
+          <CourseRow
+            key={course.courseId}
+            course={course}
+            lockedBy={locked === null ? null : lockedId}
+          />
         ))}
       </ul>
       {hidden > 0 ? (

@@ -33,6 +33,8 @@ import {
   startTestApi,
   type TestApi,
 } from "../db/test-d1"
+import { consume, learnerKey } from "../lib/rate-limit"
+import { REVIEW_BUDGET } from "./reviews"
 
 // 18:00 UTC on Sunday 15 November is noon in Mexico City (UTC-6).
 const now = new Date("2026-11-15T18:00:00.000Z")
@@ -211,6 +213,51 @@ describe("GET /api/history", () => {
     const result = studyHistorySchema.parse(await res.json())
 
     expect(result.days.at(-1)).toEqual({ date: "2026-11-15", wordsStudied: 1 })
+  })
+})
+
+describe("the review budget (#231)", () => {
+  const dayMs = REVIEW_BUDGET.windowSeconds * 1000
+
+  async function spend(count: number, at = now.getTime()): Promise<void> {
+    const key = learnerKey("reviews-daily", VIEWER_ID)
+    await consume(api.db, key, REVIEW_BUDGET, at, count)
+  }
+
+  it("is whole, with no reset, before any review", async () => {
+    expect((await history()).reviewBudget).toEqual({
+      remaining: REVIEW_BUDGET.max,
+      resetsAt: null,
+    })
+  })
+
+  it("counts down, and resets a day after the window's first review", async () => {
+    const start = now.getTime() - 60 * 60 * 1000
+    await spend(900, start)
+    await spend(40)
+
+    expect((await history()).reviewBudget).toEqual({
+      remaining: REVIEW_BUDGET.max - 940,
+      resetsAt: new Date(start + dayMs).toISOString(),
+    })
+  })
+
+  it("reaches zero, then is whole again once the day is over", async () => {
+    await spend(REVIEW_BUDGET.max)
+    expect((await history()).reviewBudget.remaining).toBe(0)
+
+    vi.setSystemTime(now.getTime() + dayMs)
+    expect((await history()).reviewBudget).toEqual({
+      remaining: REVIEW_BUDGET.max,
+      resetsAt: null,
+    })
+  })
+
+  it("is the viewer's own", async () => {
+    const key = learnerKey("reviews-daily", "someone-else")
+    await consume(api.db, key, REVIEW_BUDGET, now.getTime(), 500)
+
+    expect((await history()).reviewBudget.remaining).toBe(REVIEW_BUDGET.max)
   })
 })
 

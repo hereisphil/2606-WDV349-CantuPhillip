@@ -1,5 +1,6 @@
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
+import type { ReviewBudget } from "@workspace/schemas/srs/review"
 
 /** A course from `GET /api/courses` (#112). Only a study session needs `answerLanguage`, so previews leave it out. */
 export type DashboardCourse = Omit<CourseSummary, "answerLanguage">
@@ -33,6 +34,8 @@ export type DashboardMetrics = {
   /** Days of study, REDESIGN.md section 5.7. */
   daysOfStudy: number
   progressTrends: ProgressTrendsData
+  /** Reviews left today out of the API's daily budget (#231). */
+  reviewBudget: ReviewBudget
 }
 
 /**
@@ -58,5 +61,6 @@ export function metricsFromApi(
       retentionPercent: history.retentionPercent,
       newCardsThisMonth: history.newWordsThisMonth,
     },
+    reviewBudget: history.reviewBudget,
   }
 }

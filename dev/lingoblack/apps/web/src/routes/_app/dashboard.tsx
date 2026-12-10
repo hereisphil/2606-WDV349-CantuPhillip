@@ -1,5 +1,5 @@
-import type { JSX } from "react"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useEffect, useReducer, type JSX } from "react"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import {
   createFileRoute,
   Link,
@@ -15,6 +15,8 @@ import { useViewer, useViewerIfAny } from "@/components/session-provider"
 import { languageTagParam } from "@/lib/learning-languages"
 import { isPreviewName } from "@/lib/preview-name"
 import { coursesQuery, historyQuery } from "@/lib/queries"
+import { opensAgainMessage, reviewLimit } from "@/lib/review-limit"
+import { useFormatters } from "@/lib/formatters"
 import {
   metricsFromApi,
   type DashboardMetrics,
@@ -114,6 +116,23 @@ function Dashboard(): JSX.Element {
 function LiveDashboard(): JSX.Element {
   const { data: courses } = useSuspenseQuery(coursesQuery)
   const { data: history } = useSuspenseQuery(historyQuery)
+  const queryClient = useQueryClient()
+  // Renders again at the reset even if the refetch answers the same data.
+  const [, rerender] = useReducer((renders: number) => renders + 1, 0)
+  // At the daily limit, the page goes back to normal by itself at the reset (#231).
+  const { remaining, resetsAt } = history.reviewBudget
+  const reopensAt = remaining === 0 ? resetsAt : null
+  useEffect(() => {
+    if (reopensAt === null) return
+    const wait = Math.max(0, Date.parse(reopensAt) - Date.now()) + 1_000
+    const timer = setTimeout(() => {
+      rerender()
+      void queryClient.invalidateQueries({ queryKey: historyQuery.queryKey })
+    }, wait)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [reopensAt, queryClient])
   return <DashboardView metrics={metricsFromApi(courses, history)} />
 }
 
@@ -130,8 +149,16 @@ function DashboardView({
     dailyGoal,
     daysOfStudy,
     progressTrends,
+    reviewBudget,
   } = metrics
   const now = new Date()
+  const { clock, format } = useFormatters()
+  const limit = reviewLimit(reviewBudget, now)
+  // Why every study button is off, when the day's reviews are used up.
+  const locked =
+    limit.status === "reached"
+      ? opensAgainMessage(limit.opensAt, now, { clock, format })
+      : null
 
   // The hero, the week and the tip cover every course. The Studying menu
   // narrows only the list of other courses (REDESIGN.md 5.4).
@@ -147,7 +174,8 @@ function DashboardView({
     studying === undefined
       ? others
       : others.filter((course) => course.learningLanguage === studying)
-  const tip = tipFor(allCourses, today)
+  // Every tip leads to studying, which waits at the daily limit.
+  const tip = limit.status === "reached" ? null : tipFor(allCourses, today)
   // One course is the usual start, and enough: the page doesn't nudge a new
   // learner toward a second one, so "Your other courses" waits until there is one.
   const hasOtherCourses = others.length > 0
@@ -164,7 +192,7 @@ function DashboardView({
       />
       {today.status === "no-courses" ? (
         <div className="max-w-2xl">
-          <StudyHero state={today} />
+          <StudyHero state={today} limit={limit} now={now} />
         </div>
       ) : (
         <>
@@ -181,7 +209,7 @@ function DashboardView({
               )}
             >
               <div className="@[56rem]:col-start-1 @[56rem]:row-span-2 @[56rem]:row-start-1">
-                <StudyHero state={today} />
+                <StudyHero state={today} limit={limit} now={now} />
               </div>
               <div className="@[56rem]:col-start-2 @[56rem]:row-start-1">
                 <ThisWeek
@@ -195,6 +223,7 @@ function DashboardView({
               {hasOtherCourses ? (
                 <CourseList
                   courses={listedCourses}
+                  locked={locked}
                   filter={
                     languages.length > 0 ? (
                       <LanguageFilter
