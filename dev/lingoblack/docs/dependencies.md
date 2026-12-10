@@ -45,6 +45,30 @@ It never crosses a major version or moves an exact pin. Those stay manual (below
 
 ---
 
+## GitHub Actions
+
+Every `uses:` in `.github/workflows/` names a full commit SHA, with the release it came from in a trailing comment:
+
+```yaml
+uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+```
+
+A tag such as `v4` can be moved to point at other code, so a hijacked action would run inside CI, including the deploys that hold `CLOUDFLARE_API_TOKEN`. A commit SHA can't move (#171). The "Actions Pinned to SHAs" step in [`verify.yml`](../../../.github/workflows/verify.yml) fails a PR that uses an action by tag or branch. Local `./` actions and `docker://` images are exempt.
+
+**Keeping them current.** [`.github/dependabot.yml`](../../../.github/dependabot.yml) checks for newer releases every Monday at 13:00 UTC and opens PRs into `dev`, labelled `dx`, that move the SHA and its comment together. Minor and patch releases share one PR. Each new major gets its own, since it can change an action's inputs or the Node it runs on. It covers GitHub Actions only: `bun.lock` stays with the weekly update above. Like that workflow, it starts once the file is on `main`, because Dependabot reads its config from the default branch.
+
+**Reviewing a Dependabot PR.** Read the action's release notes for changed inputs or a new Node runtime, and merge once `validate` is green. These PRs skip the project board: they link no issue, and the runs Dependabot starts get no `PROJECT_TOKEN` (`project-board-sync.yml`).
+
+**Adding an action.** Pin the commit its release tag points at, never the tag:
+
+```bash
+git ls-remote --tags https://github.com/actions/checkout.git 'refs/tags/v4*'
+```
+
+When a tag also has a `^{}` line, use that SHA: it is the commit an annotated tag points to. Write the exact release in the comment (`# v4.4.0`, not `# v4`), so Dependabot and readers know what the SHA is.
+
+---
+
 ## Manual updates
 
 ### In range, now

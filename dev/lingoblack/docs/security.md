@@ -135,6 +135,7 @@ So the limits that matter are the account's daily ones on Free, not the size of 
 | Dependency install scripts don't run (no `trustedDependencies`) | Bun's default |
 | Weekly dependency update PR, through the same checks; majors and holds are written down | `.github/workflows/dependency-update.yml`, [dependencies.md](./dependencies.md) |
 | Unused dependencies fail CI | Knip in `validate` |
+| Every GitHub Action is pinned to a full commit SHA, so a moved tag can't change what CI and the deploys run. CI fails an action used by tag or branch, and Dependabot proposes updates weekly (#171) | `.github/workflows/`, `.github/dependabot.yml`, [dependencies.md](./dependencies.md#github-actions) |
 | Read-only `GITHUB_TOKEN` on verify and deploy jobs | `permissions: contents: read` |
 | `stage` and `main` take only pull requests, admins included, with `validate` passed on an up-to-date branch, signed commits and no force pushes. The deploys rely on this and don't run `validate` again (#215) | Branch protection |
 | Secrets live in Cloudflare and GitHub Actions only; `.env*`, `.dev.vars*` and `.cf` are ignored | `.gitignore` |
