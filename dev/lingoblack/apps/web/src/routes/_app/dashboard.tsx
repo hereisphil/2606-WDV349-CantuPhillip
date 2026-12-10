@@ -171,7 +171,8 @@ function DashboardView({
     studying === undefined
       ? others
       : others.filter((course) => course.learningLanguage === studying)
-  const tip = tipFor(allCourses, today)
+  // Every tip leads to studying, which waits at the daily limit.
+  const tip = limit.status === "reached" ? null : tipFor(allCourses, today)
   // One course is the usual start, and enough: the page doesn't nudge a new
   // learner toward a second one, so "Your other courses" waits until there is one.
   const hasOtherCourses = others.length > 0

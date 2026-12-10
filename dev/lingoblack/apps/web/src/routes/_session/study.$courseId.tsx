@@ -64,6 +64,7 @@ import {
 import { SessionSummary } from "./-components/SessionSummary"
 import type { SessionStudyCard } from "./-components/study-cards"
 import {
+  PREVIEW_LIMIT_OPENS_AT,
   previewInputs,
   previewLoadFails,
   studyPreviewNames,
@@ -286,7 +287,14 @@ function SessionWorkspace({
   const saving =
     inputs.reviews === "failed"
       ? { ...sent, failed: true, saved: false, retry: () => {} }
-      : sent
+      : import.meta.env.PREVIEWS && inputs.reviews === "limit-reached"
+        ? {
+            ...sent,
+            saved: false,
+            limitReached: { opensAt: PREVIEW_LIMIT_OPENS_AT },
+            unsaved: Math.min(1, session.reviews.length),
+          }
+        : sent
   // The day's reviews are used up (#231): the session ends here, whatever was left.
   const { limitReached } = saving
   // A learn session that leaves words out has used up today's: the summary offers a few more (#258).

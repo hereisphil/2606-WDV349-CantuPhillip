@@ -48,8 +48,10 @@ type StudyPreview = {
   view?: (derived: SessionView) => SessionView
   /** Never-studied words the session leaves out, in place of the API's. Above 0, a learn summary offers more (#258). */
   newLeft?: number
-  /** Shows the notice for answers that didn't save, as after a 429 or a dropped connection. */
+  /** Shows the notice for answers that didn't save, as after a dropped connection or a server error. */
   saveFailed?: true
+  /** Ends the session at the API's daily review limit, with the last answer still waiting (#231). */
+  limitReached?: true
   /** Shows the page for a session that couldn't load, instead of the session. */
   loadFailed?: true
 }
@@ -616,7 +618,7 @@ export const studyPreviews = {
   "save-failed": {
     group: "errors",
     description:
-      "Half done, and some answers didn't save (offline, or 429 from the rate limit)",
+      "Half done, and some answers didn't save (offline, or a server error)",
     cards: (cards) => cards,
     events: (cards) => finish(cards, Math.floor(cards.length / 2)),
     saveFailed: true,
@@ -627,6 +629,14 @@ export const studyPreviews = {
     cards: (cards) => cards,
     events: (cards) => finish(cards, cards.length),
     saveFailed: true,
+  },
+  "limit-reached": {
+    group: "errors",
+    description:
+      "The daily review limit ends the session mid-way: what saved, and when it opens",
+    cards: (cards) => cards,
+    events: (cards) => finish(cards, Math.floor(cards.length / 2)),
+    limitReached: true,
   },
   "load-error": {
     group: "errors",
@@ -641,6 +651,10 @@ export type StudyPreviewName = keyof typeof studyPreviews
 export const studyPreviewNames = Object.keys(
   studyPreviews
 ) as StudyPreviewName[]
+
+// Nine hours after the page loads: the limit's reset, as a learner at it would see it.
+export const PREVIEW_LIMIT_OPENS_AT =
+  /* @__PURE__ */ Date.now() + 9 * 60 * 60 * 1000
 
 /** Whether the preview shows the page for a session that couldn't load. */
 export function previewLoadFails(name: StudyPreviewName): boolean {
@@ -703,7 +717,12 @@ export function previewInputs(
     learningLanguage,
     answerLanguage: preview.languages?.answer ?? real.answerLanguage,
     newLeft: preview.newLeft ?? real.newLeft,
-    reviews: preview.saveFailed === true ? "failed" : "kept",
+    reviews:
+      preview.saveFailed === true
+        ? "failed"
+        : preview.limitReached === true
+          ? "limit-reached"
+          : "kept",
     view: preview.view ?? real.view,
   }
 }

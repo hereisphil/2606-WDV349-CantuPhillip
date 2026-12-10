@@ -15,6 +15,11 @@ export type DashboardPreview = {
 // Relative to page load so "2 hours ago" stays true whenever the prototype is opened.
 const seededAt = Date.now()
 
+/** A reset nine hours after page load, as a learner at the daily review limit sees it (#231). */
+function resetsLater(): string {
+  return new Date(seededAt + 9 * 60 * 60 * 1000).toISOString()
+}
+
 export function hoursAgo(hours: number): string {
   return new Date(seededAt - hours * 60 * 60 * 1000).toISOString()
 }
@@ -209,6 +214,8 @@ export const previewNames = [
   "same-language",
   "long-titles",
   "large-numbers",
+  "limit-close",
+  "limit-reached",
   "load-error",
 ] as const
 
@@ -327,6 +334,18 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
         },
         progressTrends: { ...base.progressTrends, newCardsThisMonth: 24318 },
         daysOfStudy: 1000,
+      },
+    },
+    "limit-close": {
+      metrics: {
+        ...base,
+        reviewBudget: { remaining: 37, resetsAt: resetsLater() },
+      },
+    },
+    "limit-reached": {
+      metrics: {
+        ...base,
+        reviewBudget: { remaining: 0, resetsAt: resetsLater() },
       },
     },
     "load-error": { metrics: base, loadFailed: true },

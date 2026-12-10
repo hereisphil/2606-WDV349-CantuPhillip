@@ -42,8 +42,11 @@ export type SessionInputs = {
   /** BCP 47 tag of the meanings. */
   answerLanguage: string
   newLeft: number
-  /** Where settled reviews go: to the API, or nowhere. `failed` sends none and shows the "didn't save" notice. */
-  reviews: "sent" | "kept" | "failed"
+  /**
+   * Where settled reviews go: to the API, or nowhere. `failed` sends none and shows the "didn't save" notice.
+   * `limit-reached` sends none and ends the session at the daily review limit (#231).
+   */
+  reviews: "sent" | "kept" | "failed" | "limit-reached"
   /** What the header shows, given what the session derives. */
   view: (derived: SessionView) => SessionView
 }
