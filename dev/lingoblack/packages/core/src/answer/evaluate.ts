@@ -19,21 +19,16 @@ export type Evaluation =
 
 export type EvaluateOptions = {
   /**
-   * Share of the expected answer's characters that may be typos.
-   * Default 0.25: none for 1–3 characters, 1 for 4–7, 2 for 8 or more.
-   */
-  readonly typoRatio?: number
-  /** Most typos forgiven however long the answer is. Default 2. */
-  readonly maxTypos?: number
-  /**
    * Words that are right for the prompt but not the one the card teaches, like estar for "to be"
    * on ser's card. Typed with at most wrong accents, and no accepted answer close, they are `near`.
    */
   readonly otherWords?: readonly string[]
 }
 
-const DEFAULT_TYPO_RATIO = 0.25
-const DEFAULT_MAX_TYPOS = 2
+/** Share of the expected answer's characters that may be typos: none for 1–3 characters, 1 for 4–7. */
+const TYPO_RATIO = 0.25
+/** Most typos forgiven however long the answer is: reached at 8 characters. */
+const MAX_TYPOS = 2
 
 /**
  * Compare what the learner typed with a card's accepted answer or answers.
@@ -54,7 +49,7 @@ export function evaluateAnswer(
 
   let best: Evaluation = { verdict: "wrong" }
   for (const answer of accepted) {
-    const result = compare(answer, typed, options)
+    const result = compare(answer, typed)
     if (rank(result) < rank(best)) best = result
     if (best.verdict === "exact") break
   }
@@ -75,11 +70,7 @@ function otherWord(words: readonly string[], typed: string): Evaluation {
     : { verdict: "near", matched: word, reason: "other-word", typos: 0 }
 }
 
-function compare(
-  answer: string,
-  typed: string,
-  options: EvaluateOptions
-): Evaluation {
+function compare(answer: string, typed: string): Evaluation {
   const target = normalizeAnswer(answer)
   if (target === "") return { verdict: "wrong" }
   if (target === typed) return { verdict: "exact", matched: answer }
@@ -89,19 +80,16 @@ function compare(
   if (typos === 0) {
     return { verdict: "near", matched: answer, reason: "accent", typos }
   }
-  if (typos <= allowedTypos(plainTarget, options)) {
+  if (typos <= allowedTypos(plainTarget)) {
     return { verdict: "near", matched: answer, reason: "typo", typos }
   }
   return { verdict: "wrong" }
 }
 
-function allowedTypos(target: string, options: EvaluateOptions): number {
-  const ratio = options.typoRatio ?? DEFAULT_TYPO_RATIO
-  const max = options.maxTypos ?? DEFAULT_MAX_TYPOS
-  return Math.min(max, Math.floor(Array.from(target).length * ratio))
+function allowedTypos(target: string): number {
+  return Math.min(MAX_TYPOS, Math.floor(Array.from(target).length * TYPO_RATIO))
 }
 
-/** Lower is better: exact, then accent-only, then fewest typos, then wrong. */
 function rank(evaluation: Evaluation): number {
   switch (evaluation.verdict) {
     case "exact":

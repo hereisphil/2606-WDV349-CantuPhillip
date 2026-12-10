@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readdirSync } from "node:fs"
+import { join } from "node:path"
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import {
@@ -8,14 +11,13 @@ import {
   verifications,
 } from "../db/schema"
 import { addUsers, startTestApi, VIEWER_ID, type TestApi } from "../db/test-d1"
-import {
-  deleteExpiredRows,
-  FEEDBACK_KEEP_MS,
-  RATE_LIMIT_ROW_MS,
-} from "./cleanup"
+import { apiRoot } from "../db/test-database"
+import { deleteExpiredRows, RATE_LIMIT_ROW_MS } from "./cleanup"
+import type { Limit } from "./rate-limit"
 
 const now = new Date("2026-11-20T04:00:00.000Z").getTime()
 const minute = 60_000
+const day = 24 * 60 * minute
 
 let api: TestApi
 
@@ -39,13 +41,13 @@ describe("deleteExpiredRows", () => {
         id: "old",
         key: "old",
         count: 3,
-        lastRequest: now - RATE_LIMIT_ROW_MS - minute,
+        lastRequest: now - day - minute,
       },
       {
         id: "recent",
         key: "recent",
         count: 3,
-        lastRequest: now - RATE_LIMIT_ROW_MS + minute,
+        lastRequest: now - day + minute,
       },
     ])
 
@@ -57,12 +59,8 @@ describe("deleteExpiredRows", () => {
 
   it("deletes LingoBlack's own counts a day after their window started", async () => {
     await api.db.insert(requestCounts).values([
-      { key: "old", count: 3, windowStart: now - RATE_LIMIT_ROW_MS - minute },
-      {
-        key: "recent",
-        count: 3,
-        windowStart: now - RATE_LIMIT_ROW_MS + minute,
-      },
+      { key: "old", count: 3, windowStart: now - day - minute },
+      { key: "recent", count: 3, windowStart: now - day + minute },
     ])
 
     await deleteExpiredRows(api.db, now)
@@ -124,18 +122,18 @@ describe("deleteExpiredRows", () => {
     expect(left).toEqual([{ id: "live" }])
   })
 
-  it("deletes feedback a year after it was sent", async () => {
+  it("deletes feedback 30 days after it was sent, and keeps newer notes", async () => {
     const note = { userId: VIEWER_ID, message: "Hi", page: "/dashboard" }
     await api.db.insert(feedback).values([
       {
         ...note,
         id: "old",
-        createdAt: new Date(now - FEEDBACK_KEEP_MS - minute),
+        createdAt: new Date(now - 30 * day - minute),
       },
       {
         ...note,
         id: "recent",
-        createdAt: new Date(now - FEEDBACK_KEEP_MS + minute),
+        createdAt: new Date(now - 30 * day + minute),
       },
     ])
 
@@ -143,5 +141,54 @@ describe("deleteExpiredRows", () => {
 
     const left = await api.db.select({ id: feedback.id }).from(feedback)
     expect(left).toEqual([{ id: "recent" }])
+  })
+})
+
+describe("how long a request count is kept", () => {
+  const isLimit = (value: unknown): value is Limit =>
+    typeof value === "object" && value !== null && "windowSeconds" in value
+
+  /** A limit exported alone, or the limits of a group like `{ perLearner, perAddress }`. */
+  function limitsIn(value: unknown): Limit[] {
+    if (isLimit(value)) return [value]
+    return typeof value === "object" && value !== null
+      ? Object.values(value).filter(isLimit)
+      : []
+  }
+
+  /** Every limit the route files and the limiter export, by export name. */
+  async function exportedLimits(): Promise<[name: string, limit: Limit][]> {
+    const routes = readdirSync(join(apiRoot, "src/routes"))
+      .filter((file) => !file.endsWith(".test.ts"))
+      .map((file) => file.replace(/\.ts$/, ""))
+    const modules = await Promise.all([
+      import("./rate-limit"),
+      ...routes.map(
+        (route) =>
+          import(`../routes/${route}.ts`) as Promise<Record<string, unknown>>
+      ),
+    ])
+    return modules.flatMap((module) =>
+      Object.entries(module).flatMap(([name, value]) =>
+        // The feedback caps count the notes kept, not rows the cleanup deletes.
+        name === "FEEDBACK_CAPS"
+          ? []
+          : limitsIn(value).map((limit): [string, Limit] => [name, limit])
+      )
+    )
+  }
+
+  it("is as long as the longest limit's window, so the nightly delete resets none", async () => {
+    const limits = await exportedLimits()
+
+    // If a refactor hid the limits, the check below would pass with none.
+    expect(limits.map(([name]) => name)).toEqual(
+      expect.arrayContaining(["READ_LIMIT", "REVIEW_BUDGET", "CATALOG_LIMIT"])
+    )
+    for (const [name, limit] of limits) {
+      expect(limit.windowSeconds * 1000, name).toBeLessThanOrEqual(
+        RATE_LIMIT_ROW_MS
+      )
+    }
   })
 })

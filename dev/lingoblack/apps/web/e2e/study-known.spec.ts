@@ -53,6 +53,7 @@ test.describe("I already know it", () => {
 
   test("is reachable with the keyboard, and gives the next word focus", async ({
     page,
+    sentReviews,
   }) => {
     await page.goto(study, { waitUntil: "networkidle" })
     await knownButton(page).focus()
@@ -60,6 +61,8 @@ test.describe("I already know it", () => {
 
     await expect(meetCard(page, "New word 2 of 5")).toBeFocused()
     await expect(page.getByText("4 words left")).toBeVisible()
+    // Enter settles the word once, and does not also run Next.
+    await expect.poll(() => sentReviews.length).toBe(1)
   })
 
   test("is not offered once the word is being practiced", async ({ page }) => {

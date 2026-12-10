@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm"
 
-import type { Database } from "./client"
+import type { Database, Statement } from "./client"
 import { enrollments } from "./schema"
 
 /**
@@ -8,7 +8,6 @@ import { enrollments } from "./schema"
  * here too, so the dashboard and the catalog read the same rows.
  */
 
-/** The ids of every course the learner has added. */
 export async function addedCourseIds(
   db: Database,
   userId: string
@@ -55,6 +54,22 @@ export async function addToDashboard(
     })
     .returning({ addedAt: enrollments.addedAt })
   return row?.addedAt ?? now
+}
+
+/**
+ * Adds a course when the learner studies it, built here and run in the batch that
+ * saves the review. A course already added keeps its first date.
+ */
+export function addWhenStudied(
+  db: Database,
+  userId: string,
+  courseId: string,
+  now: Date
+): Statement {
+  return db
+    .insert(enrollments)
+    .values({ userId, courseId, addedAt: now })
+    .onConflictDoNothing()
 }
 
 /**

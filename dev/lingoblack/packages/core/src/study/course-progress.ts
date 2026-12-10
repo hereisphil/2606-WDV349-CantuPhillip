@@ -15,6 +15,11 @@ export const DAILY_NEW_CARD_LIMIT = 10
  */
 export const EXTRA_NEW_CARDS = 5
 
+/** How many new words a "learn more" button offers, with `unseen` words left in the course. */
+export function extraNewCards(unseen: number): number {
+  return Math.min(EXTRA_NEW_CARDS, unseen)
+}
+
 /** Stability in days that counts as mastered: the usual "mature card" line. */
 export const MASTERED_STABILITY_DAYS = 21
 
@@ -65,10 +70,6 @@ export type DailyNewWords = {
   readonly dailyLimit?: number | undefined
 }
 
-/**
- * New words the learner can still start today: the daily limit, less the
- * ones already started today, and never more than are left.
- */
 function newWordsLeftToday(
   unseen: number,
   { newStartedToday = 0, dailyLimit = DAILY_NEW_CARD_LIMIT }: DailyNewWords

@@ -4,6 +4,7 @@ import {
   QueryClient,
   queryOptions,
   type FetchQueryOptions,
+  type QueryKey,
   type UseSuspenseQueryOptions,
 } from "@tanstack/react-query"
 import type { StudyMode } from "@workspace/core/study/course-progress"
@@ -190,7 +191,7 @@ export const historyQuery = queryOptions({
   staleTime: 10_000,
 })
 
-export type StudySessionParams = {
+type StudySessionParams = {
   courseId: string
   mode: StudyMode
   extra?: number | undefined
@@ -271,4 +272,48 @@ export function saveSettings(
     method: "PUT",
     body: JSON.stringify(settings),
   })
+}
+
+// What each write makes stale. Kept here, so a query that comes to depend on
+// a write is added in one place, not at every screen that saves.
+
+async function refetch(
+  queryClient: QueryClient,
+  queryKeys: readonly QueryKey[],
+  refetchType?: "all"
+): Promise<void> {
+  await Promise.all(
+    queryKeys.map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey, refetchType })
+    )
+  )
+}
+
+/**
+ * After reviews save. A first review adds its course, so the catalog's "Added" changes too.
+ * Fetches even with no screen showing them, so the dashboard is fresh by the time it opens.
+ */
+export function refetchAfterReviews(queryClient: QueryClient): Promise<void> {
+  return refetch(
+    queryClient,
+    [coursesQuery.queryKey, historyQuery.queryKey, catalogQuery.queryKey],
+    "all"
+  )
+}
+
+/** After a course is added to the dashboard or taken off it. */
+export function refetchAfterEnrollment(
+  queryClient: QueryClient
+): Promise<void> {
+  return refetch(queryClient, [catalogQuery.queryKey, coursesQuery.queryKey])
+}
+
+/** After Learning Settings save: the dashboard's counts follow new words a day. */
+export function refetchAfterSettings(queryClient: QueryClient): Promise<void> {
+  return refetch(queryClient, [coursesQuery.queryKey])
+}
+
+/** After the learner changes their name or password. */
+export function refetchViewer(queryClient: QueryClient): Promise<void> {
+  return refetch(queryClient, [sessionQuery.queryKey])
 }

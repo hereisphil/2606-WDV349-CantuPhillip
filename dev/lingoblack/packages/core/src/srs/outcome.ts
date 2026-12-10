@@ -31,7 +31,6 @@ const RATING_FOR_OUTCOME = {
   known: 4,
 } as const satisfies Record<ReviewOutcome, FsrsRating>
 
-/** Every answer outcome, from worst to best. */
 const ALL_OUTCOMES = [
   "missed",
   "tough",
@@ -47,7 +46,7 @@ export type OutcomeReview = {
 }
 
 /**
- * The outcomes a learner may pick, best default first. `null` means revealed
+ * The outcomes a learner may pick, worst to best. `null` means revealed
  * without typing. On a near answer the learner says typo or struggle.
  */
 export function outcomeChoices(
@@ -58,7 +57,7 @@ export function outcomeChoices(
     case "exact":
       return ["got_it", "easy"]
     case "near":
-      return ["got_it", "tough"]
+      return ["tough", "got_it"]
     case "wrong":
       return ["missed"]
   }

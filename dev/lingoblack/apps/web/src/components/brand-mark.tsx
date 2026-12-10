@@ -61,7 +61,6 @@ export function BrandMark({
         )}
       >
         Lingo
-        {/* "Black" is set in the typeface's Black weight. */}
         <span className="font-black">Black</span>
       </span>
     </span>

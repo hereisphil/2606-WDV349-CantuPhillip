@@ -33,7 +33,6 @@ settingsRoutes.get("/", limitReads, async (c) => {
   return c.json(body)
 })
 
-// Both settings at once, from the page's choices only (the schema refuses others).
 settingsRoutes.put(
   "/",
   limitRequests("settings", SETTINGS_LIMITS),

@@ -4,27 +4,28 @@ import {
   createFileRoute,
   Link,
   redirect,
-  useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
 import type { CatalogCourse } from "@workspace/schemas/api/catalog"
-import { Button } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { Section } from "@workspace/ui/components/section"
-import { Spinner } from "@workspace/ui/components/spinner"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
 import { LanguageMenu } from "@/components/language-menu"
+import { LoadErrorCard } from "@/components/load-error-card"
+import { LoadingRow } from "@/components/loading-row"
+import { PreviewSwitcher } from "@/components/PreviewSwitcher"
 import { useOptionalViewer } from "@/components/session-provider"
 import { keptInvite } from "@/lib/invite"
+import { languageTagParam, learningLanguages } from "@/lib/learning-languages"
+import { isPreviewName } from "@/lib/preview-name"
 import { catalogQuery } from "@/lib/queries"
 import { CatalogList } from "../-components/CatalogList"
 import { CatalogWelcome } from "../-components/CatalogWelcome"
 import { catalogPageClass } from "../-components/catalog-layout"
-import { CatalogPreviewSwitcher } from "../-components/CatalogPreviewSwitcher"
 import {
+  catalogPreviewNames,
   catalogPreviews,
-  isCatalogPreviewName,
   type CatalogPreviewName,
 } from "../-components/catalog-previews"
 import { BRAND } from "@workspace/schemas/brand"
@@ -57,27 +58,16 @@ type CatalogSearch = {
   welcome?: true | undefined
 }
 
-const languageTagPattern = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
-
-/** The learning languages on offer, each once, in the order they first appear. */
-function languagesOf(courses: readonly CatalogCourse[]): string[] {
-  return [...new Set(courses.map((course) => course.learningLanguage))]
-}
-
 // Public (#174): the `_catalog` layout never sends a visitor to /signin.
 // Every key is always set, even to undefined, because the router merges raw params into this result.
 export const Route = createFileRoute("/_catalog/courses/")({
   validateSearch: (search: Record<string, unknown>): CatalogSearch => ({
     preview:
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      isCatalogPreviewName(search.preview)
+      import.meta.env.PREVIEWS &&
+      isPreviewName(catalogPreviewNames, search.preview)
         ? search.preview
         : undefined,
-    language:
-      typeof search.language === "string" &&
-      languageTagPattern.test(search.language)
-        ? search.language
-        : undefined,
+    language: languageTagParam(search.language),
     welcome:
       search.welcome === true || search.welcome === "true" ? true : undefined,
   }),
@@ -94,7 +84,7 @@ export const Route = createFileRoute("/_catalog/courses/")({
     // A ?language= no course teaches is stale: drop it before the page renders.
     if (
       deps.language !== undefined &&
-      !languagesOf(courses).includes(deps.language)
+      !learningLanguages(courses).includes(deps.language)
     ) {
       throw redirect({
         to: "/courses",
@@ -110,10 +100,7 @@ export const Route = createFileRoute("/_catalog/courses/")({
 
 function Catalog(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    preview !== undefined
-  ) {
+  if (import.meta.env.PREVIEWS && preview !== undefined) {
     const seeded = catalogPreviews[preview]
     const switcher = (
       <Section padding="none" className={pageClass}>
@@ -160,7 +147,7 @@ function CatalogView({
   welcome?: { inviteKept: boolean } | undefined
 }): JSX.Element {
   const search = Route.useSearch()
-  const languages = languagesOf(courses)
+  const languages = learningLanguages(courses)
   // Previews skip the loader, so a stale ?language= is ignored here too.
   const language =
     search.language !== undefined && languages.includes(search.language)
@@ -176,8 +163,7 @@ function CatalogView({
       padding="compact"
       className={cn(pageClass, "flex flex-col gap-6 pb-12 sm:gap-8")}
     >
-      {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      search.preview !== undefined ? (
+      {import.meta.env.PREVIEWS && search.preview !== undefined ? (
         <CatalogPreviewSwitcher current={search.preview} />
       ) : null}
       {/* Stacked, never side by side: the menu's label changes width with the
@@ -229,39 +215,37 @@ function CatalogView({
 function CatalogPending(): JSX.Element {
   return (
     <Section padding="compact" className={pageClass}>
-      <div
-        role="status"
-        className="flex items-center gap-3 text-muted-foreground"
-      >
-        <Spinner />
-        <Text variant="muted">{messages.loading}</Text>
-      </div>
+      <LoadingRow label={messages.loading} />
     </Section>
   )
 }
 
 function CatalogError({ reset }: ErrorComponentProps): JSX.Element {
-  const router = useRouter()
   return (
     <Section padding="compact" className={pageClass}>
-      <div
-        role="alert"
-        className="flex max-w-xl flex-col items-start gap-4 rounded-xl border border-border bg-card p-6"
-      >
-        <Heading level={1} size="3">
-          {messages.error.heading}
-        </Heading>
-        <Text variant="muted">{messages.error.body}</Text>
-        <Button
-          size="touch"
-          onClick={() => {
-            reset()
-            void router.invalidate()
-          }}
-        >
-          {messages.error.retry}
-        </Button>
-      </div>
+      <LoadErrorCard
+        heading={messages.error.heading}
+        body={messages.error.body}
+        retry={{ label: messages.error.retry, reset }}
+      />
     </Section>
+  )
+}
+
+/** Development only: links between the seeded catalog states. */
+function CatalogPreviewSwitcher({
+  current,
+}: {
+  current: CatalogPreviewName
+}): JSX.Element {
+  return (
+    <PreviewSwitcher
+      label="Catalog previews"
+      names={catalogPreviewNames}
+      current={current}
+      renderLink={(name, props) => (
+        <Link to="/courses" search={{ preview: name }} {...props} />
+      )}
+    />
   )
 }

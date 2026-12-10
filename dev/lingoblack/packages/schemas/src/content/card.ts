@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { idSchema } from "./id"
-import { mnemonicSchema } from "./mnemonic"
+import { MAX_ALT_LENGTH, mnemonicSchema, shippedImageSrc } from "./mnemonic"
 
 /** Grammar fields are stable codes; the UI maps them to labels in the UI locale. */
 export const partOfSpeechSchema = z.enum([
@@ -22,14 +22,8 @@ export const grammaticalGenderSchema = z.enum([
 
 export type GrammaticalGender = z.infer<typeof grammaticalGenderSchema>
 
-/**
- * A picture LingoBlack ships in `apps/web/public/meaning-pictures/`, named by what it shows:
- * `/meaning-pictures/house.svg`. No other host or folder: the CSP allows only LingoBlack's own (#168).
- */
-export const meaningImageSrcSchema = z
-  .string()
-  .max(128)
-  .regex(/^\/meaning-pictures\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:svg|png|webp)$/)
+/** Named by what it shows: `/meaning-pictures/house.svg`. */
+export const meaningImageSrcSchema = shippedImageSrc("meaning-pictures")
 
 /**
  * A picture of what the word means, for the picture card (#248). Never the mnemonic's picture,
@@ -41,7 +35,7 @@ export const meaningImageSchema = z.object({
    * Names the thing in the course's `answerLanguage`, never the word: "A house". A screen reader
    * user hears it and says the word in the learning language.
    */
-  alt: z.string().min(1).max(250),
+  alt: z.string().min(1).max(MAX_ALT_LENGTH),
 })
 
 export type MeaningImage = z.infer<typeof meaningImageSchema>

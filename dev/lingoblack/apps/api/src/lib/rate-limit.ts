@@ -3,7 +3,7 @@ import type { Context, MiddlewareHandler } from "hono"
 
 import { database, type Database } from "../db/client"
 import { requestCounts } from "../db/schema"
-import type { AppEnv } from "../env"
+import { CLIENT_ADDRESS_HEADER, type AppEnv } from "../env"
 import { errorResponse } from "./errors"
 import { viewerId } from "./viewer"
 
@@ -27,7 +27,6 @@ export async function consume(
   if (cost > max) return { allowed: false, retryAfter: windowSeconds }
   const windowMs = windowSeconds * 1000
   const { count, windowStart } = requestCounts
-  // A finished window starts again at `cost`.
   const windowOver = sql`${now} - ${windowStart} >= ${windowMs}`
   const [row] = await db
     .insert(requestCounts)
@@ -44,7 +43,6 @@ export async function consume(
     .returning({ count })
   if (row !== undefined) return { allowed: true }
 
-  // Refused. A read, not a write, says how long until the window ends.
   const [current] = await db
     .select({ windowStart })
     .from(requestCounts)
@@ -55,7 +53,6 @@ export async function consume(
   return { allowed: false, retryAfter: Math.max(1, retryAfter) }
 }
 
-/** The `request_counts` key for a route and one learner. */
 export function learnerKey(route: string, userId: string): string {
   return `lingoblack|${route}|learner:${userId}`
 }
@@ -82,10 +79,9 @@ export function addressNetwork(address: string): string {
   return `${ipv6Groups(lower).slice(0, 4).join(":")}::/64`
 }
 
-/** The `request_counts` key for a route and the network a request came from. */
 function addressKey(c: Context<AppEnv>, route: string): string {
-  // Cloudflare sets this itself. Locally there is none, so one count is shared.
-  const address = c.req.header("cf-connecting-ip")
+  // Locally there is no such header, so one count is shared.
+  const address = c.req.header(CLIENT_ADDRESS_HEADER)
   const network = address === undefined ? "local" : addressNetwork(address)
   return `lingoblack|${route}|address:${network}`
 }
@@ -141,8 +137,8 @@ function limitLearner(route: string, limit: Limit): MiddlewareHandler<AppEnv> {
 }
 
 /**
- * Reads of one learner's data, shared by the dashboard, history and study
- * routes. Saving a review refetches two of them, so this is twice the review limit.
+ * Reads of one learner's data, shared by every route that mounts `limitReads`.
+ * Saving a review refetches two of them, so this is twice the review limit.
  */
 export const READ_LIMIT: Limit = { windowSeconds: 60, max: 120 }
 

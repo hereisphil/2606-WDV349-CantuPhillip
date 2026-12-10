@@ -2,17 +2,18 @@ import type { JSX } from "react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import {
   createFileRoute,
+  Link,
   redirect,
-  useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
-import { Button } from "@workspace/ui/components/button"
-import { Heading } from "@workspace/ui/components/heading"
 import { Section } from "@workspace/ui/components/section"
-import { Spinner } from "@workspace/ui/components/spinner"
-import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
+import { LoadErrorCard } from "@/components/load-error-card"
+import { LoadingRow } from "@/components/loading-row"
+import { PreviewSwitcher } from "@/components/PreviewSwitcher"
 import { useViewer, useViewerIfAny } from "@/components/session-provider"
+import { languageTagParam } from "@/lib/learning-languages"
+import { isPreviewName } from "@/lib/preview-name"
 import { coursesQuery, historyQuery } from "@/lib/queries"
 import {
   metricsFromApi,
@@ -20,7 +21,6 @@ import {
 } from "./-components/dashboard-metrics"
 import {
   otherCourses,
-  selectFocusCourse,
   sortCourses,
   studyingLanguages,
   tipFor,
@@ -29,14 +29,13 @@ import {
 } from "./-components/dashboard-model"
 import {
   dashboardPreviews,
-  isPreviewName,
+  previewNames,
   type DashboardPreview,
   type PreviewName,
 } from "./-components/dashboard-previews"
 import { DashboardGreeting } from "./-components/DashboardGreeting"
 import { CourseList } from "./-components/CourseList"
 import { LanguageFilter } from "./-components/LanguageFilter"
-import { PreviewSwitcher } from "./-components/PreviewSwitcher"
 import { ProgressDisclosure } from "./-components/ProgressDisclosure"
 import { StudyHero } from "./-components/StudyHero"
 import { ThisWeek } from "./-components/ThisWeek"
@@ -63,22 +62,14 @@ type DashboardSearch = {
   studying?: string | undefined
 }
 
-const languageTagPattern = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/
-
-// DEV / VITE_A11Y_AUDIT keep preview snapshots out of production deploy bundles.
 // Every key is always set, even to undefined, because the router merges raw params into this result.
 export const Route = createFileRoute("/_app/dashboard")({
   validateSearch: (search: Record<string, unknown>): DashboardSearch => ({
     preview:
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      isPreviewName(search.preview)
+      import.meta.env.PREVIEWS && isPreviewName(previewNames, search.preview)
         ? search.preview
         : undefined,
-    studying:
-      typeof search.studying === "string" &&
-      languageTagPattern.test(search.studying)
-        ? search.studying
-        : undefined,
+    studying: languageTagParam(search.studying),
   }),
   head: () => ({ meta: [{ title: messages.title }] }),
   // A preview is a fixed snapshot and never asks the API.
@@ -109,10 +100,7 @@ export const Route = createFileRoute("/_app/dashboard")({
 
 function Dashboard(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    preview !== undefined
-  ) {
+  if (import.meta.env.PREVIEWS && preview !== undefined) {
     const seeded: DashboardPreview = dashboardPreviews[preview]
     if (seeded.loadFailed === true) {
       return <DashboardError error={new Error("preview")} reset={() => {}} />
@@ -148,7 +136,6 @@ function DashboardView({
   // The hero, the week and the tip cover every course. The Studying menu
   // narrows only the list of other courses (REDESIGN.md 5.4).
   const today = todayState(allCourses)
-  const focusCourse = selectFocusCourse(allCourses)
   const others = otherCourses(allCourses)
   const languages = studyingLanguages(others)
   // Previews skip the loader, so a stale ?studying= is ignored here too.
@@ -167,16 +154,15 @@ function DashboardView({
 
   return (
     <Section padding="compact" className={pageClass}>
-      {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      preview !== undefined ? (
-        <PreviewSwitcher current={preview} />
+      {import.meta.env.PREVIEWS && preview !== undefined ? (
+        <DashboardPreviewSwitcher current={preview} />
       ) : null}
       <DashboardGreeting
         name={viewer.displayName}
         hasCourses={allCourses.length > 0}
         now={now}
       />
-      {focusCourse === null ? (
+      {today.status === "no-courses" ? (
         <div className="max-w-2xl">
           <StudyHero state={today} />
         </div>
@@ -253,13 +239,7 @@ function DashboardView({
 function DashboardPending(): JSX.Element {
   return (
     <Section padding="compact" className="px-4 pt-4 sm:px-6 sm:pt-8">
-      <div
-        role="status"
-        className="flex items-center gap-3 text-muted-foreground"
-      >
-        <Spinner />
-        <Text variant="muted">{messages.loading}</Text>
-      </div>
+      <LoadingRow label={messages.loading} />
     </Section>
   )
 }
@@ -269,38 +249,42 @@ function DashboardPending(): JSX.Element {
  * Time of day: without the courses, a new learner can't be told apart.
  */
 function DashboardError({ reset }: ErrorComponentProps): JSX.Element {
-  const router = useRouter()
   const { preview } = Route.useSearch()
   // An ended session also lands here, on its way to /signin: no one to greet.
   const name = useViewerIfAny()?.displayName
   return (
     <Section padding="compact" className={pageClass}>
-      {(import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      preview !== undefined ? (
-        <PreviewSwitcher current={preview} />
+      {import.meta.env.PREVIEWS && preview !== undefined ? (
+        <DashboardPreviewSwitcher current={preview} />
       ) : null}
       {name === undefined ? null : (
         <DashboardGreeting name={name} hasCourses now={new Date()} />
       )}
-      <div
-        role="alert"
-        className="flex max-w-xl flex-col items-start gap-4 rounded-xl border border-border bg-card p-6"
-      >
-        {/* The greeting is the page's heading; this card is a part of it. */}
-        <Heading level={name === undefined ? 1 : 2} size="3">
-          {messages.error.heading}
-        </Heading>
-        <Text variant="muted">{messages.error.body}</Text>
-        <Button
-          size="touch"
-          onClick={() => {
-            reset()
-            void router.invalidate()
-          }}
-        >
-          {messages.error.retry}
-        </Button>
-      </div>
+      <LoadErrorCard
+        heading={messages.error.heading}
+        // The greeting is the page's heading; this card is a part of it.
+        level={name === undefined ? 1 : 2}
+        body={messages.error.body}
+        retry={{ label: messages.error.retry, reset }}
+      />
     </Section>
+  )
+}
+
+/** Development only: links between the seeded dashboard states. */
+function DashboardPreviewSwitcher({
+  current,
+}: {
+  current: PreviewName
+}): JSX.Element {
+  return (
+    <PreviewSwitcher
+      label="Dashboard previews"
+      names={previewNames}
+      current={current}
+      renderLink={(name, props) => (
+        <Link to="/dashboard" search={{ preview: name }} {...props} />
+      )}
+    />
   )
 }

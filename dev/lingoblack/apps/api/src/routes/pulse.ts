@@ -1,7 +1,7 @@
 import { Hono } from "hono"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 
-import type { AppEnv } from "../env"
+import { CLIENT_ADDRESS_HEADER, type AppEnv } from "../env"
 
 /** PostHog EU ingest and static asset hosts (#211). */
 const API_HOST = "eu.i.posthog.com"
@@ -56,7 +56,7 @@ export function preparePulseUpstream(
   headers.delete("cookie")
   headers.delete("authorization")
   headers.delete("host")
-  const ip = request.headers.get("CF-Connecting-IP") ?? ""
+  const ip = request.headers.get(CLIENT_ADDRESS_HEADER) ?? ""
   if (ip.length > 0) headers.set("X-Forwarded-For", ip)
 
   return {

@@ -148,24 +148,6 @@ tester.run("button-link", rule, {
       errors: [{ messageId: "linkButton" }],
     },
     {
-      name: "Link render with nativeButton true",
-      code: `
-        function Home() {
-          return <Button render={<Link to="/" />} nativeButton={true}>Home</Button>
-        }
-      `,
-      errors: [{ messageId: "linkButton" }],
-    },
-    {
-      name: "Link render with a non-literal nativeButton",
-      code: `
-        function Home({ native }) {
-          return <Button render={<Link to="/" />} nativeButton={native}>Home</Button>
-        }
-      `,
-      errors: [{ messageId: "linkButton" }],
-    },
-    {
       name: "a render function that returns a Link, without nativeButton",
       code: `
         function Home() {

@@ -1,4 +1,4 @@
-import { parseApiEnv } from "@workspace/schemas/env/api"
+import { LOCAL_HOSTS, parseApiEnv } from "@workspace/schemas/env/api"
 import type { MiddlewareHandler } from "hono"
 
 import type { AppEnv } from "../env"
@@ -6,8 +6,6 @@ import { errorResponse } from "./errors"
 
 // Reads never change anything, so only these need proof of where they came from.
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
-
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"])
 
 /** A home or office network address: 10.x, 172.16 to 172.31, or 192.168.x. */
 function isPrivateIPv4(host: string): boolean {

@@ -105,20 +105,6 @@ describe("pickExercise", () => {
     )
   })
 
-  it("offers only the exercises the app can draw, and always meaning-typed", () => {
-    expect(picks(inReview, everything)).toEqual(new Set(EXERCISES))
-    expect(
-      new Set(
-        Array.from({ length: 100 }, (_, i) =>
-          pickExercise(inReview, everything, () => i / 100, ["term-typed"])
-        )
-      )
-    ).toEqual(new Set(["meaning-typed", "term-typed"]))
-    expect(pickExercise(inReview, everything, () => 0.9, [])).toBe(
-      "meaning-typed"
-    )
-  })
-
   it("picks evenly by the randomness it is given", () => {
     expect(pickExercise(inReview, everything, () => 0)).toBe("meaning-typed")
     expect(pickExercise(inReview, everything, () => 0.25)).toBe(

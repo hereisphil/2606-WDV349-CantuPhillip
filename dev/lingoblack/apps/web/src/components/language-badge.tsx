@@ -5,7 +5,7 @@ import { useFormatters } from "@/lib/formatters"
 
 const toneClasses = {
   default: "",
-  // On the navy hero: the hero's own chip color, not the page's gray.
+  // On the black hero: the hero's own chip color, not the page's gray.
   hero: "bg-hero-chip text-hero-foreground",
 } as const
 

@@ -26,7 +26,6 @@ const queryClient = createQueryClient({
 
 const router = createRouter({
   routeTree,
-  // Loaders reach the cache through the router context.
   context: { queryClient },
   defaultPreload: "intent",
   defaultStaleTime: 5000,
@@ -45,8 +44,8 @@ declare module "@tanstack/react-router" {
 // An invite link can open any page, such as a course; sign-up still finds the code.
 keepInviteFromUrl()
 
-// Dev and CI audit builds: ?pseudo=long|rtl|cjk stretches or flips strings for layout tests.
-if (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") {
+// ?pseudo=long|rtl|cjk stretches or flips strings for layout tests.
+if (import.meta.env.PREVIEWS) {
   void import("@/lib/pseudo-locale").then(({ startPseudoLocale }) => {
     startPseudoLocale()
   })

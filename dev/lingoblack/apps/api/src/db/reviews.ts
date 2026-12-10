@@ -8,17 +8,12 @@ import { and, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm"
 
 import type { RecordedReview } from "../lib/review-batch"
 import { idGroups, runTogether, type Database } from "./client"
+import { addWhenStudied } from "./enrollments"
 import { progressUpserts } from "./progress"
-import {
-  cards,
-  enrollments,
-  reviews,
-  studyQuarterHours as studied,
-} from "./schema"
+import { cards, reviews, studyQuarterHours as studied } from "./schema"
 
 type NewReviewRow = typeof reviews.$inferInsert
 
-/** A recorded review as a `reviews` row. Timestamps go in as `Date`. */
 function reviewToRow(userId: string, review: RecordedReview): NewReviewRow {
   return {
     id: review.reviewId,
@@ -79,13 +74,8 @@ export async function saveReviews(
     ),
     ...progressUpserts(db, userId, progress, now),
     // In the same batch, so progress never exists for a course missing from
-    // the dashboard (#174). A course already added keeps its first date.
-    ...courseIds.map((courseId) =>
-      db
-        .insert(enrollments)
-        .values({ userId, courseId, addedAt: now })
-        .onConflictDoNothing()
-    ),
+    // the dashboard (#174).
+    ...courseIds.map((courseId) => addWhenStudied(db, userId, courseId, now)),
   ])
 }
 

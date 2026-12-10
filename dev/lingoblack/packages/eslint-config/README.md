@@ -8,7 +8,6 @@ Shared ESLint flat configs for the LingoBlack monorepo.
 | --------------------------------- | ----------------------------------------------------- |
 | `@workspace/eslint-config/base`   | Non-React TypeScript packages                         |
 | `@workspace/eslint-config/react`  | React apps / UI libraries (Vite)                      |
-| `@workspace/eslint-config/plugin` | Local `lingoblack/*` rules (already registered by `react`) |
 
 ## Usage
 

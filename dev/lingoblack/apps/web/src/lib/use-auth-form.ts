@@ -46,6 +46,10 @@ type AuthForm<Field extends string> = {
   dispatch: Dispatch<FormEvent<Field>>
   /** The form's `onSubmit`. Validates, sends, and reports how it went. */
   submit: (event: SubmitEvent<HTMLFormElement>) => void
+  /** Sending, or sent: the fields stay locked while the next screen loads. */
+  busy: boolean
+  /** What the last submit got wrong, by field. */
+  fieldErrors: FieldErrors<Field>
 }
 
 /**
@@ -87,5 +91,11 @@ export function useAuthForm<Field extends string>(
     })
   }
 
-  return { state, dispatch, submit }
+  return {
+    state,
+    dispatch,
+    submit,
+    busy: state.status === "submitting" || state.status === "success",
+    fieldErrors: state.status === "idle" ? state.fieldErrors : {},
+  }
 }

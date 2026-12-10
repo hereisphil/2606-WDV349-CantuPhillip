@@ -127,14 +127,22 @@ test.describe("finding the catalog", () => {
 
     test("the header's Theme menu switches to dark", async ({ page }) => {
       await page.goto("/courses", { waitUntil: "networkidle" })
+      const background = (): Promise<string> =>
+        page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+      const light = await background()
 
-      await page
-        .getByRole("banner")
-        .getByRole("button", { name: "Theme" })
-        .click()
+      const theme = page.getByRole("banner").getByRole("button", {
+        name: "Theme",
+      })
+      await theme.click()
       await page.getByRole("menuitemradio", { name: "Dark" }).click()
 
-      await expect(page.locator("html")).toHaveClass(/dark/)
+      // What a visitor sees: the page changes color, and the menu says which theme is on.
+      await expect.poll(background).not.toBe(light)
+      await theme.click()
+      await expect(
+        page.getByRole("menuitemradio", { name: "Dark" })
+      ).toBeChecked()
     })
 
     for (const width of [320, 375, 768, 1024, 1440]) {
@@ -162,12 +170,16 @@ test.describe("finding the catalog", () => {
 
       if (isMobile) {
         await page.getByRole("button", { name: "Navigation menu" }).click()
+        await expect(
+          page.getByRole("menuitem", { name: "Dashboard" })
+        ).toBeVisible()
         await page.getByRole("menuitem", { name: "Courses" }).click()
       } else {
-        await page
-          .getByRole("navigation", { name: "Primary" })
-          .getByRole("link", { name: "Courses" })
-          .click()
+        const rail = page.getByRole("navigation", { name: "Primary" })
+        await expect(
+          rail.getByRole("link", { name: "Dashboard" })
+        ).toHaveAttribute("aria-current", "page")
+        await rail.getByRole("link", { name: "Courses" }).click()
       }
 
       await expect(page).toHaveURL(/\/courses$/)

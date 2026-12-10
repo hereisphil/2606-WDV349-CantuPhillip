@@ -1,5 +1,6 @@
-import { EXTRA_NEW_CARDS } from "@workspace/core/study/course-progress"
+import { extraNewCards } from "@workspace/core/study/course-progress"
 import { addDays, localDateKey } from "@/lib/dates"
+import { learningLanguages } from "@/lib/learning-languages"
 import type { DailyStudy, DashboardCourse } from "./dashboard-metrics"
 
 // Rough review pace until #112 can measure it from review history.
@@ -29,7 +30,6 @@ function compareRecency(a: DashboardCourse, b: DashboardCourse): number {
   return b.lastReviewedAt.localeCompare(a.lastReviewedAt)
 }
 
-/** Most due first; then courses with new cards; ties go to the most recently studied. */
 function compareByNeed(a: DashboardCourse, b: DashboardCourse): number {
   if (a.dueCount !== b.dueCount) {
     return b.dueCount - a.dueCount
@@ -48,36 +48,29 @@ export function sortCourses(
   return [...courses].sort(compareByNeed)
 }
 
-/** Each learning language once, in the order its first course appears. */
-function learningLanguages(courses: readonly DashboardCourse[]): string[] {
-  return [...new Set(courses.map((course) => course.learningLanguage))]
-}
-
-export function selectFocusCourse(
-  courses: readonly DashboardCourse[]
-): DashboardCourse | null {
-  return sortCourses(courses)[0] ?? null
-}
-
-/** Every course but the hero's, most in need first. */
+/** The list under the hero. The hero's course comes from `todayState`, so it never shows twice. */
 export function otherCourses(
   courses: readonly DashboardCourse[]
 ): DashboardCourse[] {
-  const focus = selectFocusCourse(courses)
+  const today = todayState(courses)
+  const hero = today.status === "no-courses" ? null : today.course
   return sortCourses(courses).filter(
-    (course) => course.courseId !== focus?.courseId
+    (course) => course.courseId !== hero?.courseId
   )
 }
 
-/** Above this many other courses, the list offers the Studying menu. */
-const MAX_UNFILTERED_COURSES = 5
+/**
+ * Rows the list shows before "Show all". Past it, not every course is one
+ * tap away, so the list also offers the Studying menu (REDESIGN.md 5.4).
+ */
+export const VISIBLE_COURSES = 5
 
-/** The Studying menu's languages. Empty when every course is one tap away. */
+/** The Studying menu's languages. Empty when the menu has no use. */
 export function studyingLanguages(
   others: readonly DashboardCourse[]
 ): string[] {
   const languages = learningLanguages(others)
-  return others.length > MAX_UNFILTERED_COURSES && languages.length >= 2
+  return others.length > VISIBLE_COURSES && languages.length >= 2
     ? languages
     : []
 }
@@ -86,7 +79,6 @@ export function courseTotal(course: DashboardCourse): number {
   return course.masteredCount + course.learningCount + course.unseenCount
 }
 
-/** Words the learner has met: mastered plus still learning. */
 export function startedCount(course: DashboardCourse): number {
   return course.masteredCount + course.learningCount
 }
@@ -94,10 +86,10 @@ export function startedCount(course: DashboardCourse): number {
 export type TodayState =
   | {
       status: "review"
-      /** Due in the focus course only: the session its button opens. */
+      /** Due in the hero's course only: the session its button opens. */
       dueCount: number
       minutes: number
-      focusCourse: DashboardCourse
+      course: DashboardCourse
     }
   | { status: "learn"; course: DashboardCourse }
   | {
@@ -116,14 +108,6 @@ export type KeepGoing = {
   trickyCount: number
 }
 
-/**
- * New words a "learn more" button offers past today's limit: a few at a time,
- * so the reviews they bring stay small (#258). 0 when none are left.
- */
-export function extraNewFor(course: DashboardCourse): number {
-  return Math.min(EXTRA_NEW_CARDS, course.unseenCount)
-}
-
 function keepGoing(courses: readonly DashboardCourse[]): KeepGoing | null {
   const course = sortCourses(courses).find(
     (candidate) => candidate.unseenCount > 0 || candidate.trickyCount > 0
@@ -133,14 +117,14 @@ function keepGoing(courses: readonly DashboardCourse[]): KeepGoing | null {
   }
   return {
     course,
-    extraNew: extraNewFor(course),
+    extraNew: extraNewCards(course.unseenCount),
     trickyCount: course.trickyCount,
   }
 }
 
 export function todayState(courses: readonly DashboardCourse[]): TodayState {
-  const focusCourse = selectFocusCourse(courses)
-  if (focusCourse === null) {
+  const focusCourse = sortCourses(courses)[0]
+  if (focusCourse === undefined) {
     return { status: "no-courses" }
   }
 
@@ -151,7 +135,7 @@ export function todayState(courses: readonly DashboardCourse[]): TodayState {
       status: "review",
       dueCount: focusCourse.dueCount,
       minutes: estimateMinutes(focusCourse.dueCount),
-      focusCourse,
+      course: focusCourse,
     }
   }
 
@@ -193,23 +177,18 @@ export function tipFor(
   return heroPractices ? null : { kind: "tricky", course }
 }
 
+/** The session a course's button opens today, and how many words it holds. */
 export type CourseAction = {
-  courseId: string
   mode: "review" | "learn"
   count: number
 }
 
-/** Review when anything is due, otherwise learn new cards, otherwise nothing. */
 export function courseAction(course: DashboardCourse): CourseAction | null {
   if (course.dueCount > 0) {
-    return { courseId: course.courseId, mode: "review", count: course.dueCount }
+    return { mode: "review", count: course.dueCount }
   }
   if (course.newAvailable > 0) {
-    return {
-      courseId: course.courseId,
-      mode: "learn",
-      count: course.newAvailable,
-    }
+    return { mode: "learn", count: course.newAvailable }
   }
   return null
 }

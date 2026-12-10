@@ -3,12 +3,11 @@ import { describe, expect, it } from "vitest"
 import {
   DEFAULT_LEARNER_SETTINGS,
   learnerSettingsSchema,
-  NEW_WORDS_PER_DAY_CHOICES,
   updateLearnerSettingsRequestSchema,
 } from "./settings"
 
 describe("updateLearnerSettingsRequestSchema", () => {
-  it.each(NEW_WORDS_PER_DAY_CHOICES)("accepts %i new words a day", (n) => {
+  it.each([5, 10, 15, 20])("accepts %i new words a day", (n) => {
     expect(
       updateLearnerSettingsRequestSchema.parse({
         newWordsPerDay: n,

@@ -51,15 +51,15 @@ export function suggestOutcome({
 }
 
 export type SuggestFlipOutcomeInput = {
-  /** The answer the learner had to think of: core's `exerciseAnswers(card)[0]`. */
+  /** The answer the learner had to think of: `exerciseAnswers(card)[0]`. */
   readonly answer: string
   /** From the prompt to the flip, from `capElapsedMs`. */
   readonly elapsedMs: number | null
 }
 
 /**
- * A flip card's outcome to pre-highlight, or `null` for the dock's own default
- * ("got it"). A slow flip moves it down, never up past `got_it`.
+ * A flip card's outcome to pre-highlight, or `null` for the default ("got it").
+ * A slow flip moves it down, never up past `got_it`.
  */
 export function suggestFlipOutcome({
   answer,
@@ -72,7 +72,44 @@ export function suggestFlipOutcome({
   return null
 }
 
-/** A quick answer: time to read the prompt, plus time per character. */
+/**
+ * What opened the outcome choices: a typed answer the Evaluator checked, a reveal
+ * without typing (`evaluation: null`), or a flip card turned over (#245).
+ */
+export type Attempt =
+  | { readonly kind: "typed"; readonly evaluation: Evaluation | null }
+  | {
+      readonly kind: "flip"
+      /** What the learner had to think of: `exerciseAnswers(card)[0]`. */
+      readonly answer: string
+    }
+
+/**
+ * The outcome Enter confirms, or `null` on a near miss, where only the learner knows. The timing nudge, else "got it"
+ * when correct or flipped (never "easy"), else "missed" when wrong or revealed, so the word comes back this session.
+ */
+export function defaultOutcome(
+  attempt: Attempt,
+  elapsedMs: number | null,
+  progress: CardProgress
+): AnswerOutcome | null {
+  if (attempt.kind === "flip") {
+    return suggestFlipOutcome({ answer: attempt.answer, elapsedMs }) ?? "got_it"
+  }
+  const { evaluation } = attempt
+  const suggested = suggestOutcome({ evaluation, elapsedMs, progress })
+  if (suggested !== null) return suggested
+  if (evaluation === null) return "missed"
+  switch (evaluation.verdict) {
+    case "exact":
+      return "got_it"
+    case "near":
+      return null
+    case "wrong":
+      return "missed"
+  }
+}
+
 function quickMs(answer: string): number {
   return BASE_MS + PER_CHARACTER_MS * Array.from(normalizeAnswer(answer)).length
 }

@@ -42,7 +42,6 @@ export async function bodyInviteHash(body: unknown): Promise<string | null> {
   return inviteCodeHash(code)
 }
 
-/** Neither claimed nor revoked. */
 const open = (hash: string): SQL | undefined =>
   and(
     eq(invites.codeHash, hash),

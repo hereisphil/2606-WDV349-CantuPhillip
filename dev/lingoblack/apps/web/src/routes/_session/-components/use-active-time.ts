@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react"
 
 /**
  * Ms since mount minus hidden-tab time, so switching away doesn't look slow. `null` before the first effect.
- * Feeds `elapsedMs` on SUBMIT and REVEAL, which core caps (`capElapsedMs`). Refs, since nothing renders from it.
+ * The session's clock: think time (`useThinkTime`) and a round's minutes read it. Refs, since nothing renders from it.
  */
 export function useActiveTime(): () => number | null {
   const startedAt = useRef<number | null>(null)

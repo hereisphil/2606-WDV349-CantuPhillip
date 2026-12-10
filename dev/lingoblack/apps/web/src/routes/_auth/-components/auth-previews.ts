@@ -5,6 +5,7 @@ import {
 } from "@workspace/core/form/form-reducer"
 import { TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
 import type { AuthResult } from "@/lib/auth"
+import type { RefusalCode } from "@/lib/auth-messages"
 
 // Development-only `?preview=` states for /signin and /signup. Plain data, so
 // a production build, where nothing reads them, drops them.
@@ -13,10 +14,13 @@ export type AuthPreview = {
   /** One line on what to check, shown in the switcher. */
   description: string
   /** What the form shows: its own field checks, a server refusal, or waiting. */
-  shows: "field-errors" | "submitting" | { refusal: string }
+  shows: "field-errors" | "submitting" | { refusal: RefusalCode | NoCopyCode }
   /** Field values to start from, over a filled-in form. */
   fields?: Readonly<Record<string, string>>
 }
+
+/** Stands for a code the API might add before the app has copy for it. */
+type NoCopyCode = "SOMETHING_NEW"
 
 const filled = {
   inviteCode: "7K3QM9XW2HJ5RTV8BNCF4PZ6YD",
@@ -110,17 +114,12 @@ export const signUpPreviews = {
 export type SignInPreviewName = keyof typeof signInPreviews
 export type SignUpPreviewName = keyof typeof signUpPreviews
 
-export function isSignInPreviewName(
-  value: unknown
-): value is SignInPreviewName {
-  return typeof value === "string" && Object.hasOwn(signInPreviews, value)
-}
-
-export function isSignUpPreviewName(
-  value: unknown
-): value is SignUpPreviewName {
-  return typeof value === "string" && Object.hasOwn(signUpPreviews, value)
-}
+export const signInPreviewNames = Object.keys(
+  signInPreviews
+) as SignInPreviewName[]
+export const signUpPreviewNames = Object.keys(
+  signUpPreviews
+) as SignUpPreviewName[]
 
 /** The form state a preview opens in, reached through the real reducer. */
 export function previewState<Field extends string>(

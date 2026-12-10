@@ -19,7 +19,7 @@ import { capElapsedMs } from "./timing"
 
 /**
  * New words met before they are practiced. Working memory holds about four
- * new items (Cowan, 2001); 5 makes the daily 10 two even rounds (#241).
+ * new items (Cowan, 2001); 5 makes the default daily 10 two even rounds (#241).
  */
 export const LEARN_BATCH_SIZE = 5
 
@@ -185,9 +185,7 @@ export function sessionReducer<T extends SessionCard>(
         case "NEXT":
           return meetNext(state, state.queue.slice(1), state)
         case "KNOW":
-          return canMarkKnown(state.queue[0].progress)
-            ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
-            : state
+          return know(state, event)
         default:
           return state
       }
@@ -206,25 +204,17 @@ export function sessionReducer<T extends SessionCard>(
               })
             : state
         case "REVEAL":
-          return isTyped(state)
+        case "FLIP":
+          // REVEAL belongs to a typed card, FLIP to a flip card.
+          return isTyped(state) === (event.type === "REVEAL")
             ? answer(state, {
                 answer: null,
                 evaluation: null,
                 elapsedMs: event.elapsedMs,
               })
             : state
-        case "FLIP":
-          return isTyped(state)
-            ? state
-            : answer(state, {
-                answer: null,
-                evaluation: null,
-                elapsedMs: event.elapsedMs,
-              })
         case "KNOW":
-          return canMarkKnown(state.queue[0].progress)
-            ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
-            : state
+          return know(state, event)
         default:
           return state
       }
@@ -241,7 +231,6 @@ function isTyped<T extends SessionCard>(
   return exerciseKind(state.queue[0].exercise) === "typed"
 }
 
-/** Shows the card on screen's answer. Caps the response time. */
 function answer<T extends SessionCard>(
   state: Extract<SessionState<T>, { status: "prompt" }>,
   {
@@ -264,6 +253,15 @@ function answer<T extends SessionCard>(
     evaluation,
     elapsedMs: cappedOrNull(elapsedMs),
   }
+}
+
+function know<T extends SessionCard>(
+  state: Extract<SessionState<T>, { status: "meet" | "prompt" }>,
+  event: Extract<SessionEvent, { type: "KNOW" }>
+): SessionState<T> {
+  return canMarkKnown(state.queue[0].progress)
+    ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
+    : state
 }
 
 function resolve<T extends SessionCard>(
@@ -317,7 +315,6 @@ function settle<T extends SessionCard>(
       }
 }
 
-/** Shows the next word to meet, or the next step once there are none. */
 function meetNext<T extends SessionCard>(
   state: Extract<SessionState<T>, { status: "meet" }>,
   rest: readonly T[],
@@ -340,7 +337,6 @@ function meetNext<T extends SessionCard>(
       }
 }
 
-/** Starts the first upcoming step that has cards left, or completes. */
 function advance<T extends SessionCard>(
   upcoming: readonly SessionPhase<T>[],
   finished: readonly T[],

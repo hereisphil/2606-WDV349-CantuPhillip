@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { BRAND } from "../brand"
 
-/** The same ceiling as a mnemonic author's display name. */
+/** Also the ceiling of a mnemonic author's name (`content/mnemonic.ts`). */
 export const DISPLAY_NAME_MAX_LENGTH = 64
 
 // Controls, private-use glyphs, invisible characters (bidi marks included) and
@@ -121,7 +121,10 @@ export const displayNameSchema = z
     z
       .string()
       .min(1, "Enter your name.")
-      .max(DISPLAY_NAME_MAX_LENGTH, "Use 64 characters or fewer.")
+      .max(
+        DISPLAY_NAME_MAX_LENGTH,
+        `Use ${String(DISPLAY_NAME_MAX_LENGTH)} characters or fewer.`
+      )
       .refine(
         (name) => !isReservedDisplayName(name),
         `That name is kept for the ${BRAND.name} team. Choose another one.`

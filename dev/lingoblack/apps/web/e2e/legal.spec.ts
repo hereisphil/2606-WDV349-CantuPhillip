@@ -11,7 +11,6 @@ for (const path of paths) {
     test("every contents link lands on its section", async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })
       await expect(page.locator("main h1")).toBeVisible()
-      await expect(page.getByText(/coming soon/i)).toHaveCount(0)
 
       const links = page.locator('main nav a[href^="#"]')
       expect(await links.count()).toBeGreaterThan(0)

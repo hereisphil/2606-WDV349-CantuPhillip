@@ -9,8 +9,7 @@
   },
   "exports": {
     "./base": "./base.js",
-    "./react": "./react.js",
-    "./plugin": "./plugin.js"
+    "./react": "./react.js"
   },
   "dependencies": {
     "@eslint/js": "^10",

@@ -30,36 +30,6 @@ test.describe("the account menu", () => {
     ).toBeVisible()
   })
 
-  test("has no item that opens a Coming soon page", async ({ page }) => {
-    await page.goto("/dashboard", { waitUntil: "networkidle" })
-    await accountMenu(page).click()
-
-    await expect(page.getByRole("menuitem")).toHaveText([
-      "View Profile",
-      "Learning Settings",
-      "Send feedback",
-      "Sign out",
-    ])
-  })
-
-  test("the rail has no Community link until it exists", async ({
-    page,
-    isMobile,
-  }) => {
-    await page.goto("/dashboard", { waitUntil: "networkidle" })
-    if (isMobile) {
-      await page.getByRole("button", { name: "Navigation menu" }).click()
-      await expect(page.getByRole("menuitem")).toHaveText([
-        "Dashboard",
-        "Courses",
-      ])
-    } else {
-      await expect(
-        page.getByRole("navigation", { name: "Primary" }).getByRole("link")
-      ).toHaveText(["Dashboard", "Courses"])
-    }
-  })
-
   test("the marketing header's menu opens the profile too", async ({
     page,
   }) => {

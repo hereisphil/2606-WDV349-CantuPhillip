@@ -28,7 +28,6 @@ const tableName = (statement: string): string =>
     statement
   )?.[1] ?? ""
 
-/** Tables in an order where every parent comes before its children. */
 function parentsFirst(creates: readonly string[]): string[] {
   const parents = new Map(
     creates.map((create) => [

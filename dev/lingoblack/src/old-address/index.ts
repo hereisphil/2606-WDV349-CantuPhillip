@@ -34,8 +34,7 @@ const movingPage = `<!doctype html>
 </body>
 </html>`
 
-/** The same path and query on the new address. */
-export function redirectTo(requestUrl: string, target: string): string {
+function redirectTo(requestUrl: string, target: string): string {
   const from = new URL(requestUrl)
   return new URL(`${from.pathname}${from.search}`, target).toString()
 }

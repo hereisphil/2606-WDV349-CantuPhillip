@@ -2,7 +2,7 @@
 /* eslint-disable no-console -- a command-line tool: the terminal is its output */
 import { createInvitesStatement } from "../invites/invite-admin"
 import { generateInviteCode, inviteCodeHash } from "../lib/invites"
-import { appOrigin, fail, targetArg, wrangler } from "./d1"
+import { appOrigin, fail, refuseUnknownFlags, targetArg, wrangler } from "./d1"
 
 /**
  * `bun run db:create-invites --count <n> [--target local|staging|production] [--yes]`.
@@ -19,12 +19,7 @@ const usage = `Usage: bun run db:create-invites --count <n> [--target local|stag
 
 const argv = process.argv.slice(2)
 if (argv.includes("--help")) fail(usage)
-const known = ["--count", "--target", "--yes"]
-const unknown = argv.filter(
-  (arg) => arg.startsWith("--") && !known.includes(arg)
-)
-if (unknown.length > 0)
-  fail(`Unknown option ${unknown.join(", ")}.\n\n${usage}`)
+refuseUnknownFlags(argv, ["--count", "--target", "--yes"], usage)
 
 const target = targetArg(argv, ["local", "staging", "production"], usage)
 const countIndex = argv.indexOf("--count")
