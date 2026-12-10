@@ -4,7 +4,9 @@ import {
   daysOfStudy,
   localDate,
   newWordsStartedOn,
+  historyWindows,
   retentionStart,
+  todayWindowStart,
   shiftDate,
   summarizeHistory,
   type CardSighting,
@@ -13,17 +15,19 @@ import {
 
 describe("localDate", () => {
   it("builds one formatter per time zone, not one per call (#182)", () => {
+    const zones = ["Pacific/Chatham", "Asia/Kathmandu"]
+    // The first call per zone builds its formatter, whichever test ran before this one.
+    for (const zone of zones) localDate(new Date(Date.UTC(2026, 10, 15)), zone)
+
     const built = vi.spyOn(Intl, "DateTimeFormat")
     try {
       for (let minute = 0; minute < 50; minute += 1) {
-        localDate(
-          new Date(Date.UTC(2026, 10, 15, 0, minute)),
-          "Pacific/Chatham"
-        )
-        localDate(new Date(Date.UTC(2026, 10, 15, 0, minute)), "Asia/Kathmandu")
+        for (const zone of zones) {
+          localDate(new Date(Date.UTC(2026, 10, 15, 0, minute)), zone)
+        }
       }
 
-      expect(built).toHaveBeenCalledTimes(2)
+      expect(built).not.toHaveBeenCalled()
     } finally {
       built.mockRestore()
     }
@@ -129,6 +133,27 @@ describe("retentionStart", () => {
   })
 })
 
+describe("historyWindows", () => {
+  const now = new Date("2026-11-15T18:00:00.000Z")
+
+  it("starts the week 8 days back and the month 33, a day to spare for time zones", () => {
+    expect(historyWindows(now).seen).toEqual(
+      new Date("2026-11-07T18:00:00.000Z")
+    )
+    expect(historyWindows(now).firstSightings).toEqual(
+      new Date("2026-10-13T18:00:00.000Z")
+    )
+  })
+
+  it("starts recalls where reviews remembered starts", () => {
+    expect(historyWindows(now).recalls).toEqual(retentionStart(now))
+  })
+
+  it("starts today's first sightings two days back", () => {
+    expect(todayWindowStart(now)).toEqual(new Date("2026-11-13T18:00:00.000Z"))
+  })
+})
+
 describe("summarizeHistory", () => {
   const now = new Date("2026-11-15T18:00:00.000Z")
   const timeZone = "America/Mexico_City"
@@ -209,9 +234,12 @@ describe("summarizeHistory", () => {
   it("passes the study dates to days of study, from the local today", () => {
     const { daysOfStudy: count } = summarizeHistory({
       ...none,
-      studyDates: ["2026-11-15", "2026-11-14", "2026-11-12"],
+      // 03:00 UTC on the 16th is still the 15th in Mexico City.
+      now: new Date("2026-11-16T03:00:00.000Z"),
+      studyDates: ["2026-11-13", "2026-11-12"],
     })
 
-    expect(count).toBe(3)
+    // From the 15th, the 14th is the one day off forgiven. From the 16th it would be 0.
+    expect(count).toBe(2)
   })
 })

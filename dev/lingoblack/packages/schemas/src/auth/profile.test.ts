@@ -4,13 +4,13 @@ import { changePasswordSchema, renameSchema } from "./profile"
 
 describe("renameSchema", () => {
   it("takes a name, tidied as sign-up tidies it", () => {
-    expect(renameSchema.parse({ name: "  Lucía​ " })).toEqual({
+    expect(renameSchema.parse({ name: "  Lucía\u200B " })).toEqual({
       name: "Lucía",
     })
   })
 
   it.each([
-    ["blank", " ​ "],
+    ["blank", " \u200B "],
     ["over 64 characters", "M".repeat(65)],
     ["LingoBlack's", "Lingo Black"],
   ])("refuses a name sign-up refuses: %s", (_, name) => {

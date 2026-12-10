@@ -35,8 +35,12 @@ permissions:
   contents: read
 
 jobs:
+  # Dependabot's PRs (.github/dependabot.yml) link no issue, and runs it starts
+  # get no PROJECT_TOKEN, so the job would only fail on them.
   update-board:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

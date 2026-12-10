@@ -8,7 +8,12 @@ import {
 import type { QueryClient } from "@tanstack/react-query"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
-import { signUpSchema, TERMS_VERSION } from "@workspace/schemas/auth/sign-up"
+import type { AuthRefusalCode } from "@workspace/schemas/auth/refusal"
+import {
+  PASSWORD_MIN_LENGTH,
+  signUpSchema,
+  TERMS_VERSION,
+} from "@workspace/schemas/auth/sign-up"
 import { Button } from "@workspace/ui/components/button"
 import { ApiError } from "@/lib/api"
 import { track } from "@/lib/analytics"
@@ -27,14 +32,15 @@ import { AuthCard, authLinkClass } from "./-components/AuthCard"
 import { AuthPreviewSwitcher } from "./-components/AuthPreviewSwitcher"
 import { ConsentField } from "./-components/ConsentField"
 import {
-  isSignUpPreviewName,
   neverAnswers,
   previewState,
+  signUpPreviewNames,
   signUpPreviews,
   type SignUpPreviewName,
 } from "./-components/auth-previews"
 import { FormField } from "@/components/form-field"
-import { refusalMessage } from "@/lib/auth-messages"
+import { FormRefusal } from "@/components/form-refusal"
+import { isPreviewName } from "@/lib/preview-name"
 import { useAuthForm, validateWith } from "@/lib/use-auth-form"
 import { BRAND } from "@workspace/schemas/brand"
 
@@ -55,8 +61,8 @@ export const Route = createFileRoute("/_auth/signup")({
         ? search.invite
         : undefined,
     preview:
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      isSignUpPreviewName(search.preview)
+      import.meta.env.PREVIEWS &&
+      isPreviewName(signUpPreviewNames, search.preview)
         ? search.preview
         : undefined,
   }),
@@ -64,11 +70,7 @@ export const Route = createFileRoute("/_auth/signup")({
   beforeLoad: async (args) => {
     // Kept for the tab, so it survives the trip through the catalog.
     keepInvite(args.search.invite)
-    if (
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      args.search.preview !== undefined
-    )
-      return
+    if (import.meta.env.PREVIEWS && args.search.preview !== undefined) return
     await redirectViewer(args, args.search.redirect)
     await requireCourse(args.context.queryClient, args.search.redirect)
   },
@@ -106,8 +108,7 @@ const messages = {
   nameHint: "Shown next to the memory tips you share.",
   email: "Email address",
   password: "Password",
-  passwordHint:
-    "Use 8 or more characters. Include a capital letter, a lowercase letter and a symbol.",
+  passwordHint: `Use ${String(PASSWORD_MIN_LENGTH)} or more characters. Include a capital letter, a lowercase letter and a symbol.`,
   inviteCode: "Invite code",
   inviteCodeHint: `${BRAND.name} is invite-only during the beta. Your code is in your invitation.`,
   submit: "Create account",
@@ -141,7 +142,11 @@ async function signUpOnce(
   fields: Parameters<typeof signUp>[0]
 ): Promise<AuthResult> {
   const result = await signUp(fields)
-  if (!result.ok && result.code === "INVITE_INVALID") forgetInvite()
+  if (
+    !result.ok &&
+    result.code === ("INVITE_INVALID" satisfies AuthRefusalCode)
+  )
+    forgetInvite()
   return result
 }
 
@@ -172,14 +177,12 @@ const richTags = {
 
 function SignUp(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    preview !== undefined
-  ) {
+  if (import.meta.env.PREVIEWS && preview !== undefined) {
     return (
       <div className="flex w-full max-w-md flex-col items-center">
         <AuthPreviewSwitcher
           previews={signUpPreviews}
+          names={signUpPreviewNames}
           current={preview}
           renderLink={(name, props) => (
             <Link
@@ -190,7 +193,6 @@ function SignUp(): JSX.Element {
             />
           )}
         />
-        {/* Keyed, so switching previews starts the form over. */}
         <SignUpForm key={preview} preview={preview} />
       </div>
     )
@@ -210,13 +212,11 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     enabled: courseId !== null,
   })
   const seeded =
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    preview !== undefined
+    import.meta.env.PREVIEWS && preview !== undefined
       ? signUpPreviews[preview]
       : undefined
-  const { state, dispatch, submit } = useAuthForm(
+  const { state, dispatch, submit, busy, fieldErrors } = useAuthForm(
     reducer,
-    // The link's code wins; otherwise one kept from a link opened earlier in this tab.
     { ...emptyForm, inviteCode: invite ?? keptInvite() },
     seeded === undefined ? signUpOnce : neverAnswers,
     async () => {
@@ -238,10 +238,6 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)
   )
-
-  // The fields stay locked after success, while the dashboard loads.
-  const busy = state.status === "submitting" || state.status === "success"
-  const fieldErrors = state.status === "idle" ? state.fieldErrors : {}
 
   return (
     <AuthCard
@@ -323,11 +319,7 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
           {rich(messages.acceptTerms, richTags)}
         </ConsentField>
 
-        {state.status === "error" ? (
-          <p role="alert" className="text-base text-destructive">
-            {refusalMessage(state.code)}
-          </p>
-        ) : null}
+        <FormRefusal state={state} />
 
         <Button
           type="submit"

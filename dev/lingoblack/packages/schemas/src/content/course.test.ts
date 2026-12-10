@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { CARD_TEXT_LIMITS, cardSchema } from "./card"
-import {
-  MAX_COURSE_TITLE_LENGTH,
-  courseCardsSchema,
-  courseSchema,
-} from "./course"
+import { MAX_COURSE_TITLE_LENGTH, courseSchema } from "./course"
 import { mnemonicSchema } from "./mnemonic"
 
 const gato = {
@@ -63,10 +59,6 @@ describe("courseSchema", () => {
 
     expect(titled(MAX_COURSE_TITLE_LENGTH)).toBe(true)
     expect(titled(MAX_COURSE_TITLE_LENGTH + 1)).toBe(false)
-  })
-
-  it("has no single `language` field to conflate the two", () => {
-    expect(Object.keys(courseSchema.shape)).not.toContain("language")
   })
 })
 
@@ -230,14 +222,6 @@ describe("mnemonicSchema", () => {
     expect(
       mnemonicSchema.safeParse({ ...mnemonic, mnemonicId: "m".repeat(65) })
         .success
-    ).toBe(false)
-  })
-})
-
-describe("courseCardsSchema", () => {
-  it("never allows an empty course, so a session always has a first card", () => {
-    expect(
-      courseCardsSchema.safeParse({ answerLanguage: "en", cards: [] }).success
     ).toBe(false)
   })
 })

@@ -47,7 +47,7 @@ These are floors, not a style guide. Each one exists because a real screen broke
 ## Every new screen or state
 
 - Add a `?preview=` state for each case worth looking at: empty, long text, large numbers. Add its name to `dashboard-previews.ts` or `study-previews.ts` and the axe, floors and pseudo-localization specs pick it up. A new route adds its path to those three specs in `apps/web/e2e/`.
-- A DEV-only tool is gated with `import.meta.env.DEV`, carries `data-dev-only` on its root, and is listed in the lint exemption in `apps/web/eslint.config.js`.
+- A DEV-only tool is gated with `import.meta.env.DEV_TOOLS` (a `?preview=` fixture with `import.meta.env.PREVIEWS`; both are set in `apps/web/vite.config.ts`), carries `data-dev-only` on its root, and is listed in the lint exemption in `apps/web/eslint.config.js`.
 
 ## Brand
 

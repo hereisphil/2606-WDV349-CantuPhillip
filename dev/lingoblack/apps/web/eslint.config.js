@@ -93,10 +93,8 @@ export default defineConfig([
   {
     files: [
       "src/components/dev-previews-menu.tsx",
-      "src/routes/_app/-components/PreviewSwitcher.tsx",
+      "src/components/PreviewSwitcher.tsx",
       "src/routes/_session/-components/StudyPreviewSwitcher.tsx",
-      "src/routes/_catalog/-components/CatalogPreviewSwitcher.tsx",
-      "src/routes/_catalog/-components/OverviewPreviewSwitcher.tsx",
     ],
     rules: {
       "lingoblack/no-restricted-classes": "off",

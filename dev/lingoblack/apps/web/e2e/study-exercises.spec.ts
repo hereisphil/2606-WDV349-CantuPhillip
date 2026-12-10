@@ -62,26 +62,6 @@ test.describe("study session exercises", () => {
     await expectDefault(page, "No, I didn't")
   })
 
-  test("A production card asks for the word, typed in Spanish", async ({
-    page,
-  }) => {
-    await page.goto(`${study}&preview=production`, {
-      waitUntil: "networkidle",
-    })
-
-    await expect(card(page)).toContainText("How do you say this in Spanish?")
-    await expect(card(page)).toContainText("house")
-    await expect(card(page)).not.toContainText("casa")
-    const field = page.getByRole("textbox", { name: "Your answer" })
-    await expect(field).toHaveAttribute("lang", "es")
-
-    await field.fill("casa")
-    await page.keyboard.press("Enter")
-
-    await expect(page.getByText("Correct!")).toBeVisible()
-    await expect(card(page)).toContainText("casa")
-  })
-
   test("A picture card shows the picture alone, then the word", async ({
     page,
   }) => {

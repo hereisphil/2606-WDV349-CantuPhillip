@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { BrandMark } from "@/components/brand-mark"
-import { useReportHeroCta } from "@/components/hero-cta"
+import { useReportHeroCta, useReportHeroLogo } from "@/components/hero-in-view"
 import { marketingSections } from "@/components/marketing-sections"
 import { useOptionalViewer } from "@/components/session-provider"
 import { track } from "@/lib/analytics"
@@ -19,15 +19,20 @@ const messages = {
 export function Hero(): JSX.Element {
   const hintId = useId()
   const ctaRef = useRef<HTMLAnchorElement>(null)
+  const logoRef = useRef<HTMLSpanElement>(null)
   // A returning learner gets a way back to their courses (#238).
   const viewer = useOptionalViewer()
   const loading = viewer === undefined
   const signedIn = Boolean(viewer)
   // The header hides its own amber button while this one is on screen.
   useReportHeroCta(ctaRef)
+  // And the phone header hides its brand mark while this one shows (#251).
+  useReportHeroLogo(logoRef)
   return (
     <section className="mx-auto flex min-h-[calc(100svh-var(--marketing-header-clearance))] max-w-4xl flex-col items-center justify-center px-6 pt-16 pb-24 text-center">
-      <BrandMark size="hero" />
+      <span ref={logoRef} className="inline-flex">
+        <BrandMark size="hero" />
+      </span>
 
       <h1 className="mt-10 text-5xl font-semibold text-balance sm:mt-12 sm:text-6xl lg:text-7xl">
         Stop Brute-Forcing Your{" "}

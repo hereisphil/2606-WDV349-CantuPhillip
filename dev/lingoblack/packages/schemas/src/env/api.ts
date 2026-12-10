@@ -1,6 +1,10 @@
 import { z } from "zod"
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"])
+/** A developer's own machine: the one place plain `http` is allowed. */
+export const LOCAL_HOSTS: ReadonlySet<string> = new Set([
+  "localhost",
+  "127.0.0.1",
+])
 
 /** `https` everywhere but a developer's own machine, so cookies are `Secure`. */
 function isSecureOrLocal(value: string): boolean {

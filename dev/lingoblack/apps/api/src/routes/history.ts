@@ -1,7 +1,6 @@
 import {
-  HISTORY_DAYS,
+  historyWindows,
   localDate,
-  retentionStart,
   summarizeHistory,
 } from "@workspace/core/study/history"
 import {
@@ -29,13 +28,6 @@ export const historyRoutes = new Hono<AppEnv>()
 historyRoutes.use(requireViewer)
 historyRoutes.use(limitReads)
 
-const DAY_MS = 24 * 60 * 60 * 1000
-// A day to spare for the widest time-zone offsets: the week fits in 8 days,
-// and a local month in 33.
-const WEEK_MS = (HISTORY_DAYS + 1) * DAY_MS
-const MONTH_MS = 33 * DAY_MS
-
-// The viewer's study history: the week, days of study, retention, new words.
 historyRoutes.get("/", validate("query", historyQuerySchema), async (c) => {
   const db = database(c.env.DB)
   const now = new Date()
@@ -44,10 +36,11 @@ historyRoutes.get("/", validate("query", historyQuerySchema), async (c) => {
 
   // Each is bounded by cards and quarter hours, not by how often a learner
   // repeats a card (#182). Days of study reads one row per quarter hour studied.
+  const since = historyWindows(now)
   const [seen, firstSightings, recalls, quarterHours] = await Promise.all([
-    cardsSeenSince(db, userId, new Date(now.getTime() - WEEK_MS)),
-    firstSightingsSince(db, userId, new Date(now.getTime() - MONTH_MS)),
-    recallCountsSince(db, userId, retentionStart(now)),
+    cardsSeenSince(db, userId, since.seen),
+    firstSightingsSince(db, userId, since.firstSightings),
+    recallCountsSince(db, userId, since.recalls),
     studyQuarterHours(db, userId),
   ])
 

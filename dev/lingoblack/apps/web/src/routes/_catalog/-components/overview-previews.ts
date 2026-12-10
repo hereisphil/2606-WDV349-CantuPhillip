@@ -148,12 +148,3 @@ function buildPreviews(): Record<OverviewPreviewName, OverviewPreview> {
 }
 
 export const overviewPreviews = /* @__PURE__ */ buildPreviews()
-
-export function isOverviewPreviewName(
-  value: unknown
-): value is OverviewPreviewName {
-  return (
-    typeof value === "string" &&
-    (overviewPreviewNames as readonly string[]).includes(value)
-  )
-}

@@ -9,11 +9,6 @@ const THEME_STORAGE_KEY = "theme"
 const COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 const THEME_VALUES: Theme[] = ["dark", "light", "system"]
 
-type ThemeProviderProps = {
-  children: React.ReactNode
-  defaultTheme?: Theme
-}
-
 type ThemeProviderState = {
   /** What the learner chose, including "system" (Match my device). */
   theme: Theme
@@ -34,12 +29,15 @@ function isTheme(value: string | null): value is Theme {
   return THEME_VALUES.includes(value as Theme)
 }
 
-function readStoredTheme(fallback: Theme): Theme {
+// index.html's pre-paint script falls back to the device setting too.
+const DEFAULT_THEME: Theme = "system"
+
+function readStoredTheme(): Theme {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY)
-    return isTheme(stored) ? stored : fallback
+    return isTheme(stored) ? stored : DEFAULT_THEME
   } catch {
-    return fallback
+    return DEFAULT_THEME
   }
 }
 
@@ -83,7 +81,6 @@ function disableTransitionsTemporarily(): () => void {
   }
 }
 
-/** Puts the theme class on <html> and matches the browser's toolbar color to the page. */
 function applyTheme(resolvedTheme: ResolvedTheme): void {
   const root = document.documentElement
   const restoreTransitions = disableTransitionsTemporarily()
@@ -105,11 +102,10 @@ function applyTheme(resolvedTheme: ResolvedTheme): void {
 
 export function ThemeProvider({
   children,
-  defaultTheme = "system",
-}: ThemeProviderProps): React.JSX.Element {
-  const [theme, setThemeState] = React.useState<Theme>(() =>
-    readStoredTheme(defaultTheme)
-  )
+}: {
+  children: React.ReactNode
+}): React.JSX.Element {
+  const [theme, setThemeState] = React.useState<Theme>(readStoredTheme)
   const systemTheme = React.useSyncExternalStore(
     subscribeToSystemTheme,
     getSystemTheme
@@ -136,7 +132,7 @@ export function ThemeProvider({
         return
       }
 
-      setThemeState(isTheme(event.newValue) ? event.newValue : defaultTheme)
+      setThemeState(isTheme(event.newValue) ? event.newValue : DEFAULT_THEME)
     }
 
     window.addEventListener("storage", handleStorageChange)
@@ -144,7 +140,7 @@ export function ThemeProvider({
     return () => {
       window.removeEventListener("storage", handleStorageChange)
     }
-  }, [defaultTheme])
+  }, [])
 
   const value = React.useMemo(
     () => ({

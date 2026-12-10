@@ -1,7 +1,15 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 
 import { app } from "../app"
-import { startTestApi, TEST_ORIGIN, type TestApi } from "../db/test-d1"
+import { startTestApi, type TestApi } from "../db/test-d1"
 import { preparePulseUpstream, PULSE_BODY_LIMIT } from "./pulse"
 
 let api: TestApi
@@ -122,23 +130,36 @@ describe("POST /api/pulse", () => {
     expect(await res.json()).toEqual({ error: { code: "NOT_FOUND" } })
   })
 
-  it("accepts a same-origin write to an SDK path shape", async () => {
-    // Do not hit the real PostHog host in CI: only check we get past the gates.
-    const prepared = preparePulseUpstream(
-      new Request(`${TEST_ORIGIN}/api/pulse/e/`, {
+  it("forwards a same-origin write to PostHog, without the learner's cookie", async () => {
+    // Stands in for PostHog, so no test reaches the real host.
+    const sent: { url: string; headers: Headers }[] = []
+    const postHog: typeof fetch = (input, init) => {
+      sent.push({ url: String(input), headers: new Headers(init?.headers) })
+      return Promise.resolve(new Response('{"status":1}', { status: 202 }))
+    }
+    vi.stubGlobal("fetch", postHog)
+
+    // The test helper adds the app's own Origin to every write.
+    const res = await api.request(
+      "/api/pulse/e/?ip=0",
+      {
         method: "POST",
         headers: {
-          Origin: TEST_ORIGIN,
           "Content-Type": "text/plain",
-          Cookie: "better-auth.session=secret",
+          Cookie: "better-auth.session_token=secret",
+          Authorization: "Bearer not-a-posthog-key",
         },
         body: "{}",
-      }),
-      "/e/",
-      new TextEncoder().encode("{}").buffer as ArrayBuffer
+      },
+      null
     )
-    expect("error" in prepared).toBe(false)
-    if ("error" in prepared) return
-    expect(prepared.headers.get("Cookie")).toBeNull()
+
+    expect(res.status).toBe(202)
+    expect(await res.text()).toBe('{"status":1}')
+    expect(sent.map(({ url }) => url)).toEqual([
+      "https://eu.i.posthog.com/e/?ip=0",
+    ])
+    expect(sent[0]?.headers.get("Cookie")).toBeNull()
+    expect(sent[0]?.headers.get("Authorization")).toBeNull()
   })
 })

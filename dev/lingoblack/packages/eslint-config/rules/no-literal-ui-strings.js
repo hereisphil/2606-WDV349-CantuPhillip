@@ -64,7 +64,6 @@ const rule = {
       context.report({ node, messageId: "literal", data: { text } })
     }
 
-    /** Reports string literals, template literals, and `+` concatenation in an expression. */
     function checkExpression(node) {
       if (node === null || node === undefined) {
         return

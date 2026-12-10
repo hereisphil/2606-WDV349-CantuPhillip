@@ -4,8 +4,6 @@
 @import "@fontsource-variable/inter";
 
 @custom-variant dark (&:where(.dark, .dark *));
-@source "../../../apps/**/*.{ts,tsx}";
-@source "../../../components/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 
 /*
@@ -380,7 +378,7 @@
   --cta-hover: var(--amber-200);
   --cta-active: var(--amber-400);
   --cta-edge: var(--amber-600);
-  /* Shadows do not show on navy, so dark mode uses a soft amber glow instead. */
+  /* Shadows do not show on ink, so dark mode uses a soft amber glow instead. */
   --cta-shadow:
     0 3px 0 0 var(--cta-edge),
     0 0 22px -6px color-mix(in oklab, var(--cta) 55%, transparent);
@@ -389,7 +387,7 @@
     0 0 28px -6px color-mix(in oklab, var(--cta) 65%, transparent);
   --cta-shadow-active: 0 1px 0 0 var(--cta-edge);
 
-  /* Black disappears on navy, so the facets catch more light and a soft backlight sets the stone apart. */
+  /* Black disappears on ink, so the facets catch more light and a soft backlight sets the stone apart. */
   --mark: var(--ink-1000);
   --mark-facet: var(--ink-700);
   --mark-gleam: var(--amber-400);

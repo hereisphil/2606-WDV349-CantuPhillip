@@ -23,6 +23,36 @@ function textOrNull(value: string | undefined): string {
   return value === undefined ? "NULL" : text(value)
 }
 
+/** For a stored value a re-import never changes: the row's id, what its `WHERE` checks, and learners' votes. */
+const KEPT = null
+
+/** A column's name, its SQL value, and what a re-import sets when that is not the file's value. */
+type Column = readonly [
+  name: string,
+  value: string,
+  again?: string | typeof KEPT,
+]
+
+/**
+ * An insert that updates the row on a second import, from one column list, so no column the
+ * insert writes can be left out of the update. `where` says which stored rows may change.
+ */
+function upsert(
+  table: string,
+  columns: readonly Column[],
+  where?: string
+): string {
+  const names = columns.map(([name]) => name)
+  const values = columns.map(([, value]) => value)
+  const updates = columns.flatMap(([name, , again]) =>
+    again === KEPT ? [] : [`  ${name} = ${again ?? `excluded.${name}`}`]
+  )
+  return `INSERT INTO ${table} (${names.join(", ")})
+VALUES (${values.join(", ")})
+ON CONFLICT (id) DO UPDATE SET
+${updates.join(",\n")}${where === undefined ? "" : `\nWHERE ${where}`}`
+}
+
 /** Ids per statement in a check, so no statement nears D1's 100 KB limit. */
 const IDS_PER_CHECK = 1_000
 
@@ -121,20 +151,24 @@ VALUES (${text(STARTER_AUTHOR.id)}, ${text(STARTER_AUTHOR.name)}, ${text(STARTER
 ON CONFLICT (id) DO UPDATE SET name = excluded.name`
   )
 
-  // A course already published keeps its date; unpublishing hides it again.
   statements.push(
-    `INSERT INTO courses (id, title, learning_language, answer_language, description, published_at, source, license, attribution, updated_at)
-VALUES (${courseId}, ${text(course.title)}, ${text(course.learningLanguage)}, ${text(course.answerLanguage)}, ${text(course.description)}, ${course.published ? stamp : "NULL"}, ${text(course.source)}, ${text(course.license)}, ${textOrNull(course.attribution)}, ${stamp})
-ON CONFLICT (id) DO UPDATE SET
-  title = excluded.title,
-  learning_language = excluded.learning_language,
-  answer_language = excluded.answer_language,
-  description = excluded.description,
-  published_at = CASE WHEN excluded.published_at IS NULL THEN NULL ELSE coalesce(courses.published_at, excluded.published_at) END,
-  source = excluded.source,
-  license = excluded.license,
-  attribution = excluded.attribution,
-  updated_at = excluded.updated_at`
+    upsert("courses", [
+      ["id", courseId, KEPT],
+      ["title", text(course.title)],
+      ["learning_language", text(course.learningLanguage)],
+      ["answer_language", text(course.answerLanguage)],
+      ["description", text(course.description)],
+      [
+        "published_at",
+        course.published ? stamp : "NULL",
+        // A course already published keeps its date; unpublishing hides it again.
+        "CASE WHEN excluded.published_at IS NULL THEN NULL ELSE coalesce(courses.published_at, excluded.published_at) END",
+      ],
+      ["source", text(course.source)],
+      ["license", text(course.license)],
+      ["attribution", textOrNull(course.attribution)],
+      ["updated_at", stamp],
+    ])
   )
 
   // Out of the way first, so a reordered word can take a place another still holds.
@@ -144,33 +178,43 @@ ON CONFLICT (id) DO UPDATE SET
 
   cards.forEach((card, index) => {
     statements.push(
-      `INSERT INTO cards (id, course_id, position, term, part_of_speech, gender, answers, phonetic, example_text, example_translation, meaning_image_src, meaning_image_alt, updated_at)
-VALUES (${text(card.cardId)}, ${courseId}, ${String(index + 1)}, ${text(card.term)}, ${text(card.partOfSpeech)}, ${textOrNull(card.gender)}, ${text(JSON.stringify(card.answers))}, ${text(card.phonetic)}, ${text(card.example.text)}, ${text(card.example.translation)}, ${textOrNull(card.meaningImage?.src)}, ${textOrNull(card.meaningImage?.alt)}, ${stamp})
-ON CONFLICT (id) DO UPDATE SET
-  position = excluded.position,
-  term = excluded.term,
-  part_of_speech = excluded.part_of_speech,
-  gender = excluded.gender,
-  answers = excluded.answers,
-  phonetic = excluded.phonetic,
-  example_text = excluded.example_text,
-  example_translation = excluded.example_translation,
-  meaning_image_src = excluded.meaning_image_src,
-  meaning_image_alt = excluded.meaning_image_alt,
-  updated_at = excluded.updated_at
-WHERE cards.course_id = excluded.course_id`
+      upsert(
+        "cards",
+        [
+          ["id", text(card.cardId), KEPT],
+          ["course_id", courseId, KEPT],
+          ["position", String(index + 1)],
+          ["term", text(card.term)],
+          ["part_of_speech", text(card.partOfSpeech)],
+          ["gender", textOrNull(card.gender)],
+          ["answers", text(JSON.stringify(card.answers))],
+          ["phonetic", text(card.phonetic)],
+          ["example_text", text(card.example.text)],
+          ["example_translation", text(card.example.translation)],
+          ["meaning_image_src", textOrNull(card.meaningImage?.src)],
+          ["meaning_image_alt", textOrNull(card.meaningImage?.alt)],
+          ["updated_at", stamp],
+        ],
+        "cards.course_id = excluded.course_id"
+      )
     )
     for (const mnemonic of card.mnemonics ?? []) {
       statements.push(
-        `INSERT INTO mnemonics (id, card_id, author_id, content_locale, story, upvotes, image_src, image_alt, updated_at)
-VALUES (${text(mnemonic.mnemonicId)}, ${text(card.cardId)}, ${text(STARTER_AUTHOR.id)}, ${text(mnemonic.contentLocale)}, ${text(JSON.stringify(mnemonic.story))}, 0, ${textOrNull(mnemonic.image?.src)}, ${textOrNull(mnemonic.image?.alt)}, ${stamp})
-ON CONFLICT (id) DO UPDATE SET
-  content_locale = excluded.content_locale,
-  story = excluded.story,
-  image_src = excluded.image_src,
-  image_alt = excluded.image_alt,
-  updated_at = excluded.updated_at
-WHERE mnemonics.author_id = excluded.author_id AND mnemonics.card_id = excluded.card_id`
+        upsert(
+          "mnemonics",
+          [
+            ["id", text(mnemonic.mnemonicId), KEPT],
+            ["card_id", text(card.cardId), KEPT],
+            ["author_id", text(STARTER_AUTHOR.id), KEPT],
+            ["content_locale", text(mnemonic.contentLocale)],
+            ["story", text(JSON.stringify(mnemonic.story))],
+            ["upvotes", "0", KEPT],
+            ["image_src", textOrNull(mnemonic.image?.src)],
+            ["image_alt", textOrNull(mnemonic.image?.alt)],
+            ["updated_at", stamp],
+          ],
+          "mnemonics.author_id = excluded.author_id AND mnemonics.card_id = excluded.card_id"
+        )
       )
     }
   })

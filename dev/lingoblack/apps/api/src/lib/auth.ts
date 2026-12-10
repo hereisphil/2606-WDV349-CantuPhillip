@@ -4,6 +4,7 @@ import {
   isReservedDisplayName,
   tidyDisplayName,
 } from "@workspace/schemas/auth/display-name"
+import type { AuthRefusalCode } from "@workspace/schemas/auth/refusal"
 import {
   EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -28,6 +29,7 @@ import {
   users,
   verifications,
 } from "../db/schema"
+import { CLIENT_ADDRESS_HEADER } from "../env"
 import {
   bodyInviteHash,
   claimInvite,
@@ -39,17 +41,6 @@ import { isTrustedOrigin } from "./same-origin"
 import { BRAND } from "@workspace/schemas/brand"
 
 type Auth = ReturnType<typeof betterAuth<BetterAuthOptions>>
-
-/** The auth routes the web app calls (`apps/web/src/lib/auth.ts`, `queries.ts`). */
-export const AUTH_PATHS_IN_USE: readonly string[] = [
-  "/sign-up/email",
-  "/sign-in/email",
-  "/sign-out",
-  "/get-session",
-  // The profile page (#244): a new name, and a new password.
-  "/update-user",
-  "/change-password",
-]
 
 // Every other route Better Auth registers answers 404 (#184). Turn one back on
 // only with the feature that needs it: `change-email` with a verification email, say.
@@ -84,7 +75,13 @@ const UNUSED_AUTH_ROUTES = new Set(["/callback/:id", "/reset-password/:token"])
 // New accounts from one address: room for a household, not for a script.
 const SIGN_UP_LIMIT = { window: 60, max: 5 }
 
-// Every route that sets a password, and the body field that carries it.
+function bodyField(body: unknown, field: string): unknown {
+  return typeof body === "object" && body !== null
+    ? (body as Record<string, unknown>)[field]
+    : undefined
+}
+
+// `/reset-password` is off until #175 and stays here, so its rule holds the day it ships.
 const NEW_PASSWORD_FIELD: Partial<Record<string, string>> = {
   "/sign-up/email": "password",
   "/change-password": "newPassword",
@@ -94,34 +91,29 @@ const NEW_PASSWORD_FIELD: Partial<Record<string, string>> = {
 /** The password a request wants to set, if it is one of those routes. */
 function newPassword(path: string, body: unknown): unknown {
   const field = NEW_PASSWORD_FIELD[path]
-  if (field === undefined || typeof body !== "object" || body === null) {
-    return undefined
-  }
-  return (body as Record<string, unknown>)[field]
+  return field === undefined ? undefined : bodyField(body, field)
 }
 
 /** True when a sign-up body accepts the current Terms of Service (#170). */
 function acceptsTerms(body: unknown): boolean {
-  return (
-    typeof body === "object" &&
-    body !== null &&
-    (body as Record<string, unknown>).acceptedTermsVersion === TERMS_VERSION
-  )
+  return bodyField(body, "acceptedTermsVersion") === TERMS_VERSION
+}
+
+/** A refusal by one of LingoBlack's own rules. `message` goes out beside the code; the web ignores it and shows its own copy. */
+function refusal(code: AuthRefusalCode, message: string): APIError {
+  return new APIError("BAD_REQUEST", { code, message })
 }
 
 /** One answer for a missing, unknown, used or revoked code, so none is told apart. */
 function inviteInvalid(): APIError {
-  return new APIError("BAD_REQUEST", {
-    code: "INVITE_INVALID",
-    message: "That invite code doesn't work",
-  })
+  return refusal("INVITE_INVALID", "That invite code doesn't work")
 }
 
-/** A field of a request body, if the body is an object. */
-function bodyField(body: unknown, field: string): unknown {
-  return typeof body === "object" && body !== null
-    ? (body as Record<string, unknown>)[field]
-    : undefined
+function nameReserved(): APIError {
+  return refusal(
+    "NAME_RESERVED",
+    `That name is kept for the ${BRAND.name} team`
+  )
 }
 
 // A profile picture's URL. Nothing shows one yet; Google sign-in (#107) will send one.
@@ -133,20 +125,20 @@ const IMAGE_URL_MAX_LENGTH = 2_048
  */
 function checkProfileFields(user: { email?: unknown; image?: unknown }): void {
   if (typeof user.email === "string" && user.email.length > EMAIL_MAX_LENGTH) {
-    throw new APIError("BAD_REQUEST", {
-      code: "EMAIL_TOO_LONG",
-      message: `Use an email address of ${String(EMAIL_MAX_LENGTH)} characters or fewer`,
-    })
+    throw refusal(
+      "EMAIL_TOO_LONG",
+      `Use an email address of ${String(EMAIL_MAX_LENGTH)} characters or fewer`
+    )
   }
   const { image } = user
   if (
     typeof image === "string" &&
     (image.length > IMAGE_URL_MAX_LENGTH || !image.startsWith("https://"))
   ) {
-    throw new APIError("BAD_REQUEST", {
-      code: "IMAGE_INVALID",
-      message: `A profile image is an https URL of ${String(IMAGE_URL_MAX_LENGTH)} characters or fewer`,
-    })
+    throw refusal(
+      "IMAGE_INVALID",
+      `A profile image is an https URL of ${String(IMAGE_URL_MAX_LENGTH)} characters or fewer`
+    )
   }
 }
 
@@ -168,21 +160,15 @@ function nameRefusal(name: unknown): APIError | null {
     return null
   }
   if (typeof name === "string" && isReservedDisplayName(name)) {
-    return new APIError("BAD_REQUEST", {
-      code: "NAME_RESERVED",
-      message: `That name is kept for the ${BRAND.name} team`,
-    })
+    return nameReserved()
   }
   if (typeof name === "string" && tidyDisplayName(name) !== "") {
-    return new APIError("BAD_REQUEST", {
-      code: "NAME_TOO_LONG",
-      message: `Use a name of ${String(DISPLAY_NAME_MAX_LENGTH)} characters or fewer`,
-    })
+    return refusal(
+      "NAME_TOO_LONG",
+      `Use a name of ${String(DISPLAY_NAME_MAX_LENGTH)} characters or fewer`
+    )
   }
-  return new APIError("BAD_REQUEST", {
-    code: "NAME_REQUIRED",
-    message: "Enter a name",
-  })
+  return refusal("NAME_REQUIRED", "Enter a name")
 }
 
 /**
@@ -193,13 +179,10 @@ function checkRename(body: unknown): void {
   const fields =
     typeof body === "object" && body !== null ? Object.keys(body) : []
   if (fields.length !== 1 || fields[0] !== "name") {
-    throw new APIError("BAD_REQUEST", {
-      code: "ONLY_NAME_CHANGES",
-      message: "Only the name can be changed here",
-    })
+    throw refusal("ONLY_NAME_CHANGES", "Only the name can be changed here")
   }
-  const refusal = nameRefusal(bodyField(body, "name"))
-  if (refusal !== null) throw refusal
+  const refused = nameRefusal(bodyField(body, "name"))
+  if (refused !== null) throw refused
 }
 
 /**
@@ -225,7 +208,6 @@ function authOptions(env: Env): BetterAuthOptions {
     disabledPaths: UNUSED_AUTH_PATHS,
     database: drizzleAdapter(db, {
       provider: "sqlite",
-      // Our tables are plural: `users`, `sessions`, `accounts`.
       usePlural: true,
       schema: { users, sessions, accounts, verifications, rateLimits },
     }),
@@ -295,10 +277,10 @@ function authOptions(env: Env): BetterAuthOptions {
       before: createAuthMiddleware(async (ctx) => {
         if (UNUSED_AUTH_ROUTES.has(ctx.path)) throw new APIError("NOT_FOUND")
         if (ctx.path === "/sign-up/email" && !acceptsTerms(ctx.body)) {
-          throw new APIError("BAD_REQUEST", {
-            code: "TERMS_NOT_ACCEPTED",
-            message: "Accept the Terms of Service to sign up",
-          })
+          throw refusal(
+            "TERMS_NOT_ACCEPTED",
+            "Accept the Terms of Service to sign up"
+          )
         }
         // Klopo's `authors@lingoblack.invalid` among them: taken first, it would
         // stop every course import (#184).
@@ -308,10 +290,10 @@ function authOptions(env: Env): BetterAuthOptions {
           typeof email === "string" &&
           isReservedEmail(email)
         ) {
-          throw new APIError("BAD_REQUEST", {
-            code: "EMAIL_RESERVED",
-            message: "Use an email address that can get mail",
-          })
+          throw refusal(
+            "EMAIL_RESERVED",
+            "Use an email address that can get mail"
+          )
         }
         const name = bodyField(ctx.body, "name")
         if (
@@ -319,19 +301,15 @@ function authOptions(env: Env): BetterAuthOptions {
           typeof name === "string" &&
           isReservedDisplayName(name)
         ) {
-          throw new APIError("BAD_REQUEST", {
-            code: "NAME_RESERVED",
-            message: `That name is kept for the ${BRAND.name} team`,
-          })
+          throw nameReserved()
         }
         if (ctx.path === "/update-user") checkRename(ctx.body)
         const password = newPassword(ctx.path, ctx.body)
         if (typeof password === "string" && !meetsPasswordRules(password)) {
-          throw new APIError("BAD_REQUEST", {
-            code: "PASSWORD_TOO_WEAK",
-            message:
-              "Password needs a capital, a lowercase letter and a symbol",
-          })
+          throw refusal(
+            "PASSWORD_TOO_WEAK",
+            "Password needs a capital, a lowercase letter and a symbol"
+          )
         }
         // Before the ~110 ms password hash, so a bad code costs almost nothing (#191).
         if (ctx.path === "/sign-up/email") {
@@ -372,7 +350,7 @@ function authOptions(env: Env): BetterAuthOptions {
     advanced: {
       // Cloudflare sets this header itself. Any client can send the default,
       // `X-Forwarded-For`, and so pretend to be a new address on every try.
-      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+      ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] },
       // Both default to off under a test runner. Never turn either on.
       disableOriginCheck: false,
       disableCSRFCheck: false,

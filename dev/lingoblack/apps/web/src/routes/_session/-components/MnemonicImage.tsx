@@ -45,6 +45,7 @@ export function MnemonicImage({
 
   return (
     <div
+      data-slot="mnemonic-picture"
       className={cn(
         "relative aspect-4/3 w-full overflow-hidden rounded-lg bg-muted",
         className

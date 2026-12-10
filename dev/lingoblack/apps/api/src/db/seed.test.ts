@@ -2,24 +2,42 @@
 import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import type { DatabaseSync } from "node:sqlite"
-import {
-  courseCardsSchema,
-  courseSchema,
-} from "@workspace/schemas/content/course"
+import { courseSchema } from "@workspace/schemas/content/course"
 import { meaningImageSrcSchema } from "@workspace/schemas/content/card"
 import { mnemonicImageSrcSchema } from "@workspace/schemas/content/mnemonic"
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
-import { apiRoot, countRows, migratedDatabase, seed } from "./test-database"
+import { database } from "./client"
+import { cardsById } from "./content"
+import { startD1 } from "./test-d1"
+import {
+  apiRoot,
+  countRows,
+  migratedDatabase,
+  migrationStatements,
+  seed,
+} from "./test-database"
 
 /**
- * Runs the hand-written `seed/prototype.sql` and parses the rows as the API
+ * Runs the hand-written `seed/prototype.sql` and reads the rows as the API
  * sends them, to catch a bad part of speech, broken JSON or a missing picture.
  */
 
 type Row = Record<string, unknown>
 
 let db: DatabaseSync
+let d1: Awaited<ReturnType<typeof startD1>>
+
+// The seed on a real D1 too: the API's own mappers (`cardsById`) only read that.
+beforeAll(async () => {
+  d1 = await startD1()
+  await d1.run(migrationStatements())
+  await d1.seed()
+})
+
+afterAll(async () => {
+  await d1.stop()
+})
 
 beforeEach(() => {
   db = migratedDatabase()
@@ -35,43 +53,6 @@ function seededCourses(): Row[] {
     SELECT id AS courseId, title, learning_language AS learningLanguage,
       answer_language AS answerLanguage
     FROM courses ORDER BY id`)
-}
-
-/** A card's mnemonics in the shape of `mnemonicSchema`, most upvoted first. */
-function mnemonicsOf(cardId: string): Row[] {
-  return all(
-    `SELECT m.id, m.content_locale, m.story, m.upvotes, m.image_src,
-       m.image_alt, u.name AS author_name
-     FROM mnemonics m LEFT JOIN users u ON u.id = m.author_id
-     WHERE m.card_id = ? ORDER BY m.upvotes DESC`,
-    cardId
-  ).map((row) => ({
-    mnemonicId: row.id,
-    contentLocale: row.content_locale,
-    story: JSON.parse(String(row.story)) as unknown,
-    author: { displayName: row.author_name },
-    upvotes: row.upvotes,
-    ...(row.image_src !== null && {
-      image: { src: row.image_src, alt: row.image_alt },
-    }),
-  }))
-}
-
-/** A course's cards in the shape of `cardSchema`, in study order. */
-function cardsOf(courseId: string): Row[] {
-  return all(
-    "SELECT * FROM cards WHERE course_id = ? ORDER BY position",
-    courseId
-  ).map((row) => ({
-    cardId: row.id,
-    term: row.term,
-    partOfSpeech: row.part_of_speech,
-    ...(row.gender !== null && { gender: row.gender }),
-    answers: JSON.parse(String(row.answers)) as unknown,
-    phonetic: row.phonetic,
-    example: { text: row.example_text, translation: row.example_translation },
-    mnemonics: mnemonicsOf(String(row.id)),
-  }))
 }
 
 describe("the seeded prototype learner", () => {
@@ -124,18 +105,24 @@ describe("the seeded courses", () => {
     expect(unlisted).toEqual([])
   })
 
-  it("hold only valid cards and mnemonics, and are never empty", () => {
+  it("hold only valid cards and mnemonics, and are never empty", async () => {
+    let mnemonicCount = 0
     for (const course of seededCourses()) {
-      const courseCards = {
-        answerLanguage: course.answerLanguage,
-        cards: cardsOf(String(course.courseId)),
-      }
+      const courseId = String(course.courseId)
+      const cardIds = all("SELECT id FROM cards WHERE course_id = ?", courseId)
+        .map((row) => String(row.id))
+        .sort()
 
-      expect(
-        courseCardsSchema.safeParse(courseCards).error?.issues,
-        String(course.courseId)
-      ).toBeUndefined()
+      // The API leaves out a card or a mnemonic its schema refuses.
+      const cards = await cardsById(database(d1.env.DB), cardIds)
+
+      expect(cardIds.length, courseId).toBeGreaterThan(0)
+      expect([...cards.keys()].sort(), courseId).toEqual(cardIds)
+      for (const card of cards.values()) {
+        mnemonicCount += card.mnemonics?.length ?? 0
+      }
     }
+    expect(mnemonicCount).toBe(countRows(db, "mnemonics"))
   })
 
   it("number each course's cards from 1 with no gaps", () => {

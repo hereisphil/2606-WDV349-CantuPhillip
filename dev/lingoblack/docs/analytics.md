@@ -46,7 +46,7 @@ Pageviews are captured automatically on every route change. Everything else is a
 | Event | Sent when | Properties |
 | --- | --- | --- |
 | `$pageview` | A route loads or changes | The path, with the query string scrubbed (see Privacy rules) |
-| `cta_clicked` | A visitor clicks a marketing call to action | `location` (`hero`, `nav`, `footer`, ...) |
+| `cta_clicked` | A visitor clicks a marketing call to action | `location` (`hero`, `nav`, `course`) |
 | `invite_link_opened` | A visitor lands with an invite link | None. Never the code |
 | `signup_completed` | Sign-up succeeds | `course_id` |
 | `course_added` | A signed-in learner adds a course from the catalog | `course_id` |

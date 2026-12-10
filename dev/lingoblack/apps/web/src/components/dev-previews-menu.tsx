@@ -13,12 +13,12 @@ import {
 } from "@workspace/ui/components/dropdown-menu"
 import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
-import { prototypeDashboardMetrics } from "@/routes/_app/-components/dashboard-metrics"
+import { overviewPreviews } from "@/routes/_catalog/-components/overview-previews"
 
 // Development-only shortcut to the `?preview=` snapshots. `__root.tsx` lazy-loads it
-// behind `import.meta.env.DEV`, so it never reaches production or the axe audit.
+// behind `import.meta.env.DEV_TOOLS`, so it never reaches production or the axe audit.
 
-const studyCourseId = prototypeDashboardMetrics.courses[0].courseId
+const studyCourseId = overviewPreviews.learner.course.courseId
 
 export default function DevPreviewsMenu(): JSX.Element {
   const inPreview = useLocation({
@@ -36,7 +36,7 @@ export default function DevPreviewsMenu(): JSX.Element {
   })
 
   // Bottom-left: clear of the app bar and session header, opposite the Router Devtools (bottom-right).
-  // From md up, the app sidebar (md:w-64) has its account menu down there, so step past it.
+  // From md up, the app sidebar (md:w-56 lg:w-64) has its account menu down there, so step past it.
   return (
     <div
       className={cn(

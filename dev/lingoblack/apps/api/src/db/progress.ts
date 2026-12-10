@@ -51,7 +51,6 @@ export function progressToRow(
   }
 }
 
-/** One learner's saved progress in every course, by course id. */
 export async function progressByCourse(
   db: Database,
   userId: string

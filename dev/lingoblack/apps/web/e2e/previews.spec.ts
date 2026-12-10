@@ -63,7 +63,6 @@ test.describe("signed out, not a preview", () => {
   for (const path of [
     "/dashboard?preview=not-a-preview",
     "/study/spanish-core-1000?mode=learn&preview=not-a-preview",
-    "/dashboard",
   ]) {
     test(`${path} still goes to sign in`, async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })

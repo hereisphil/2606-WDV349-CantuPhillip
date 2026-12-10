@@ -154,14 +154,26 @@ test.describe("when the courses answer is not JSON", () => {
 test.describe("the dashboard's history", () => {
   test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
 
-  test("Shows what the history route answers", async ({ page }) => {
-    await page.goto("/dashboard", { waitUntil: "networkidle" })
+  test.describe("with numbers of its own", () => {
+    test.use({
+      api: {
+        history: {
+          daysOfStudy: 9,
+          retentionPercent: 73,
+          newWordsThisMonth: 317,
+        },
+      },
+    })
 
-    await expect(page.getByText("12 days of study")).toBeVisible()
-    await page.getByText("Your progress", { exact: true }).last().click()
-    const stats = page.locator("dl").first()
-    await expect(stats).toContainText("84%")
-    await expect(stats).toContainText("142")
+    test("Shows what the history route answers", async ({ page }) => {
+      await page.goto("/dashboard", { waitUntil: "networkidle" })
+
+      await expect(page.getByText("9 days of study")).toBeVisible()
+      const progress = page.getByRole("region", { name: "Your progress" })
+      await progress.locator("summary").click()
+      await expect(progress.getByText("73%", { exact: true })).toBeVisible()
+      await expect(progress.getByText("317", { exact: true })).toBeVisible()
+    })
   })
 
   test.describe("with one word studied today", () => {
@@ -195,10 +207,11 @@ test.describe("the dashboard's history", () => {
       await page.goto("/dashboard", { waitUntil: "networkidle" })
 
       await expect(page.getByText(/days? of study/)).toHaveCount(0)
-      await page.getByText("Your progress", { exact: true }).last().click()
-      await expect(page.locator("dl").first()).not.toContainText(
-        "Reviews remembered"
-      )
+      const progress = page.getByRole("region", { name: "Your progress" })
+      await progress.locator("summary").click()
+      // Open, so the missing number is not just hidden.
+      await expect(progress.getByText("New words this month")).toBeVisible()
+      await expect(progress).not.toContainText("Reviews remembered")
     })
   })
 })

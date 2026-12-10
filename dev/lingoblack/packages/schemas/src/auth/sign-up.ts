@@ -8,6 +8,9 @@ export const PASSWORD_MAX_LENGTH = 128
 /** The longest address SMTP carries (RFC 5321). The API refuses longer ones too. */
 export const EMAIL_MAX_LENGTH = 254
 
+export const PASSWORD_TOO_SHORT_MESSAGE = `Password must be at least ${String(PASSWORD_MIN_LENGTH)} characters.`
+export const PASSWORD_TOO_LONG_MESSAGE = `Use ${String(PASSWORD_MAX_LENGTH)} characters or fewer.`
+
 /**
  * The Terms of Service a learner accepts at sign-up: their "last updated"
  * date. Change it whenever the Terms change in a way that matters (#170).
@@ -37,8 +40,8 @@ export const passwordSchema = PASSWORD_RULES.reduce(
   (schema, { pattern, message }) => schema.regex(pattern, message),
   z
     .string()
-    .min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters.")
-    .max(PASSWORD_MAX_LENGTH, "Use 128 characters or fewer.")
+    .min(PASSWORD_MIN_LENGTH, PASSWORD_TOO_SHORT_MESSAGE)
+    .max(PASSWORD_MAX_LENGTH, PASSWORD_TOO_LONG_MESSAGE)
 )
 
 /**
@@ -66,7 +69,10 @@ export const signUpSchema = z.object({
   name: displayNameSchema,
   email: z
     .email("Enter a valid email address.")
-    .max(EMAIL_MAX_LENGTH, "Use 254 characters or fewer.")
+    .max(
+      EMAIL_MAX_LENGTH,
+      `Use ${String(EMAIL_MAX_LENGTH)} characters or fewer.`
+    )
     .refine(
       (email) => !isReservedEmail(email),
       "Use an email address that can get mail."

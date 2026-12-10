@@ -15,14 +15,15 @@ import {
 import { AuthCard, authLinkClass } from "./-components/AuthCard"
 import { AuthPreviewSwitcher } from "./-components/AuthPreviewSwitcher"
 import {
-  isSignInPreviewName,
   neverAnswers,
   previewState,
+  signInPreviewNames,
   signInPreviews,
   type SignInPreviewName,
 } from "./-components/auth-previews"
 import { FormField } from "@/components/form-field"
-import { refusalMessage } from "@/lib/auth-messages"
+import { FormRefusal } from "@/components/form-refusal"
+import { isPreviewName } from "@/lib/preview-name"
 import { useAuthForm, validateWith } from "@/lib/use-auth-form"
 import { BRAND } from "@workspace/schemas/brand"
 
@@ -37,15 +38,14 @@ export const Route = createFileRoute("/_auth/signin")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: safeReturnPath(search.redirect),
     preview:
-      (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-      isSignInPreviewName(search.preview)
+      import.meta.env.PREVIEWS &&
+      isPreviewName(signInPreviewNames, search.preview)
         ? search.preview
         : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
   beforeLoad: (args) =>
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    args.search.preview !== undefined
+    import.meta.env.PREVIEWS && args.search.preview !== undefined
       ? undefined
       : redirectViewer(args, args.search.redirect),
   component: SignIn,
@@ -69,14 +69,12 @@ const emptyForm = { email: "", password: "" }
 
 function SignIn(): JSX.Element {
   const { preview } = Route.useSearch()
-  if (
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    preview !== undefined
-  ) {
+  if (import.meta.env.PREVIEWS && preview !== undefined) {
     return (
       <div className="flex w-full max-w-md flex-col items-center">
         <AuthPreviewSwitcher
           previews={signInPreviews}
+          names={signInPreviewNames}
           current={preview}
           renderLink={(name, props) => (
             <Link
@@ -87,7 +85,6 @@ function SignIn(): JSX.Element {
             />
           )}
         />
-        {/* Keyed, so switching previews starts the form over. */}
         <SignInForm key={preview} preview={preview} />
       </div>
     )
@@ -100,11 +97,10 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
   const queryClient = useQueryClient()
   const { redirect } = Route.useSearch()
   const seeded =
-    (import.meta.env.DEV || import.meta.env.VITE_A11Y_AUDIT === "1") &&
-    preview !== undefined
+    import.meta.env.PREVIEWS && preview !== undefined
       ? signInPreviews[preview]
       : undefined
-  const { state, dispatch, submit } = useAuthForm(
+  const { state, dispatch, submit, busy, fieldErrors } = useAuthForm(
     reducer,
     emptyForm,
     seeded === undefined ? signIn : neverAnswers,
@@ -114,10 +110,6 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)
   )
-
-  // The fields stay locked after success, while the dashboard loads.
-  const busy = state.status === "submitting" || state.status === "success"
-  const fieldErrors = state.status === "idle" ? state.fieldErrors : {}
 
   return (
     <AuthCard
@@ -151,11 +143,7 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
           disabled={busy}
         />
 
-        {state.status === "error" ? (
-          <p role="alert" className="text-base text-destructive">
-            {refusalMessage(state.code)}
-          </p>
-        ) : null}
+        <FormRefusal state={state} />
 
         <Button
           type="submit"

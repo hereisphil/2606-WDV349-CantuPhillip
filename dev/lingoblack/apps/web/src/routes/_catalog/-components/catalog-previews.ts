@@ -103,12 +103,3 @@ function buildPreviews(): Record<CatalogPreviewName, CatalogPreview> {
 }
 
 export const catalogPreviews = /* @__PURE__ */ buildPreviews()
-
-export function isCatalogPreviewName(
-  value: unknown
-): value is CatalogPreviewName {
-  return (
-    typeof value === "string" &&
-    (catalogPreviewNames as readonly string[]).includes(value)
-  )
-}

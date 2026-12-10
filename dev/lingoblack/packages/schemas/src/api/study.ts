@@ -17,6 +17,9 @@ export type StudyModeData = z.infer<typeof studyModeSchema>
  */
 export const MAX_SESSION_CARDS = 100
 
+/** The most new words one "learn more" may ask for past today's limit. */
+export const MAX_EXTRA_NEW_CARDS = 100
+
 /** The path params of `GET /api/courses/:courseId/study`. */
 export const studyParamsSchema = z.object({
   courseId: idSchema,
@@ -31,7 +34,7 @@ export type StudyParams = z.infer<typeof studyParamsSchema>
 export const studyQuerySchema = z.object({
   mode: studyModeSchema.default("review"),
   /** New cards to add past today's limit. Only `learn` uses it. */
-  extra: z.coerce.number().int().positive().max(100).optional(),
+  extra: z.coerce.number().int().positive().max(MAX_EXTRA_NEW_CARDS).optional(),
   /** Where the viewer is, for "today" in the daily new-word limit. */
   timeZone: timeZoneSchema.default("UTC"),
 })

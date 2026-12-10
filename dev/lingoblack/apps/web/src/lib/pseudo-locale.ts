@@ -98,7 +98,6 @@ function toCjk(text: string): string {
   if (!/[A-Za-z]/.test(text)) {
     return text
   }
-  // Each Latin word becomes about half as many CJK characters, with no spaces.
   return text.replace(/[A-Za-z']+\s*/g, (word) => {
     const letters = word.replace(/[^A-Za-z]/g, "")
     const count = Math.max(1, Math.ceil(letters.length / 2))

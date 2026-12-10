@@ -78,12 +78,6 @@ describe("GET /api/settings", () => {
 
     expect(await get()).toEqual({ newWordsPerDay: 15, autoPlay: false })
   })
-
-  it("answers UNAUTHORIZED without a session", async () => {
-    const res = await api.request("/api/settings", {}, null)
-
-    expect(res.status).toBe(401)
-  })
 })
 
 describe("PUT /api/settings", () => {

@@ -10,12 +10,12 @@ export default defineConfig([
       },
     },
   },
-  // Core is shared by web, API, and mobile, so it stays free of any UI runtime
-  // (docs/architecture.md).
+  // Core is shared by web, API, and mobile, so it stays free of any UI runtime (docs/architecture.md).
+  // The typescript-eslint copy of the rule keeps the base config's `no-restricted-imports` (the `cn` guard).
   {
     files: ["src/**/*.ts"],
     rules: {
-      "no-restricted-imports": [
+      "@typescript-eslint/no-restricted-imports": [
         "error",
         {
           patterns: [
