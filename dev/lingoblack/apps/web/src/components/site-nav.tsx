@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import type { JSX, ReactNode } from "react"
+import type { JSX, MouseEvent, ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import { marketingSections } from "@/components/marketing-sections"
 
@@ -52,8 +52,26 @@ export const footerNav = [
   "conduct",
 ] as const satisfies readonly PageId[]
 
-export function scrollWindowToTop(): void {
-  window.scrollTo({ top: 0, left: 0, behavior: "smooth" })
+/**
+ * Scrolls to the top. A link to the page already open also stays put: the
+ * router's scroll restoration undid the glide on iOS Safari (#251).
+ */
+export function scrollWindowToTop(event?: MouseEvent<HTMLAnchorElement>): void {
+  if (event && isPlainClickToThisPage(event)) event.preventDefault()
+  // No glide for learners who asked their device for less motion (#251).
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  window.scrollTo({ top: 0, left: 0, behavior: reduce ? "auto" : "smooth" })
+}
+
+function isPlainClickToThisPage(event: MouseEvent<HTMLAnchorElement>): boolean {
+  const modified =
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  const target = new URL(event.currentTarget.href)
+  return !modified && target.pathname === window.location.pathname
 }
 
 function scrollsToTop(page: (typeof pages)[PageId]): boolean {
@@ -70,8 +88,8 @@ export function MarketingLink({
   onClick?: () => void
 }): JSX.Element {
   const page = pages[id]
-  const handleClick = (): void => {
-    if (scrollsToTop(page)) scrollWindowToTop()
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (scrollsToTop(page)) scrollWindowToTop(event)
     onClick?.()
   }
 
@@ -90,7 +108,7 @@ function MarketingRouteLink({
 }: {
   page: (typeof pages)[PageId]
   className: string
-  onClick?: () => void
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
   children: ReactNode
 }): JSX.Element {
   if (page.to === "/") {
