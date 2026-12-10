@@ -16,7 +16,8 @@ name: Weekly Dependency Update
 #   the checkout keeps no credentials. It hands over the changed files.
 # - `publish` holds the write permissions. It checks nothing out and runs no
 #   bun, no repository script and no git hook: it checks the handed-over files
-#   and gives them to GitHub's API.
+#   and gives them to GitHub's API. verify.yml's "Write Jobs Run No Package Code"
+#   step fails a job that can write and runs bun or checks out the repository.
 on:
   schedule:
     - cron: "0 13 * * 1" # Mondays 13:00 UTC

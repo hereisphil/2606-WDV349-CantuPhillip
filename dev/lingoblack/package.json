@@ -15,6 +15,7 @@
     "knip": "knip",
     "deps:update": "bash scripts/update-deps.sh",
     "deps:audit": "bun scripts/audit.ts",
+    "check:workflows": "bun scripts/check-workflows.ts",
     "cf-typegen": "wrangler types && bun run --cwd apps/api cf-typegen",
     "prepare": "lefthook install",
     "deploy:staging": "turbo build && wrangler deploy --env staging",
