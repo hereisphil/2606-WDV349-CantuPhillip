@@ -145,6 +145,38 @@ So the limits that matter are the account's daily ones on Free, not the size of 
 | The dev server answers on `localhost` only, and refuses to serve `.env*`, `.dev.vars*`, `.wrangler` and `.cf` under `/@fs/`. It listened on every network address until #185, and Vite's own deny list doesn't cover the Worker's vars or the invite lists, so anyone on the same Wi-Fi could read them. `bun run dev:lan` in `apps/web` opens the network on purpose | `server.host` and `server.fs.deny` in `apps/web/vite.config.ts` |
 | Node 26 LTS everywhere | `.nvmrc`, `engines`, workflows |
 
+### GitHub settings
+
+These live in the repository's settings, not in a file, so the answers are written here. Read through the API on 2026-12-09 (#183). Check them again after changing a setting.
+
+- **Default branch: `main`.** GitHub runs schedules and reads Dependabot's config from it, so the weekly dependency update has run every Monday since it reached `main` (last on 2026-12-08). A clone made before `main` became the default can still say `origin/HEAD → dev`: that is a stale local ref, fixed with `git remote set-head origin --auto`.
+- **Environments.** `staging` deploys only from `stage`, and `production` only from `main` (a branch rule on each, no other protection rules). A job naming either environment on another branch is refused before its first step.
+- **Where the secrets are.** `CLOUDFLARE_API_TOKEN` and `PROJECT_TOKEN` are repository secrets, so any workflow on any branch can read them. Only `production` has an environment variable (`VITE_POSTHOG_KEY`). Moving the Cloudflare token into the environments is open: see "Still to do in the settings" below.
+- **Branch protection.** No rulesets, only classic branch protection:
+
+  | Branch | Protection |
+  | --- | --- |
+  | `stage`, `main` | Pull requests only, admins included; `validate` must pass; 0 approvals required, stale ones dismissed; signed commits; no force pushes or deletions |
+  | `dev` | None. Owner's docs-only commits go straight to it, and nothing deploys from it. What reaches `stage` still goes through a `dev → stage` pull request and `validate` |
+
+  Since `dev` takes pushes from any token that can write, no job holding a write token may run code nobody has reviewed. #183 enforces that.
+- **Can `github-actions[bot]` approve its own pull requests?** "Allow GitHub Actions to create and approve pull requests" is on, because the weekly update opens its PR with `GITHUB_TOKEN`. GitHub never lets an author approve its own pull request, and no branch requires an approval, so a bot approval satisfies no rule today. If `stage` or `main` ever requires one, that one setting also lets the bot approve a pull request someone else opened, and it can't be split from "create": the weekly update would then need its own app or token instead.
+- **Workflow token.** `GITHUB_TOKEN` is read-only unless a workflow asks for more (Settings → Actions → General, "Workflow permissions").
+- **Not set, worth turning on:** "Require actions to be pinned to a full-length commit SHA" (Settings → Actions → General) would back up #171's CI step from GitHub's side. Every action is already pinned, so it would break nothing.
+
+### Still to do in the settings (#183)
+
+Only the owner can do these: they need a new Cloudflare token and GitHub's secret settings.
+
+- [ ] **One Cloudflare token per environment, as an environment secret.** A repository secret is readable by every workflow on every branch. An environment secret only reaches a job that names the environment, and the environments only run on `stage` and `main`. The workflows already read `secrets.CLOUDFLARE_API_TOKEN`, and an environment's secret wins over the repository's, so no workflow changes.
+  1. In Cloudflare (My Profile → API Tokens), open the current CI token and note its permissions.
+  2. Create `lingoblack-ci-staging` with the same account permissions (Workers Scripts Edit and D1 Edit at least) and no zone permissions: staging stays on `workers.dev`.
+  3. Create `lingoblack-ci-production` with the same account permissions plus Zone → Workers Routes Edit on `lingoblack.com`, for its custom domain. It needs D1 Edit too: production has its own database since #114.
+  4. Store each one in its environment: `gh secret set CLOUDFLARE_API_TOKEN --env staging`, then `--env production` (each prompts for the value).
+  5. Delete the repository secret (`gh secret delete CLOUDFLARE_API_TOKEN`), let the next promotion deploy both environments, then delete the old token in Cloudflare.
+
+  Cloudflare can't scope a token to one Worker or one database, so both tokens can still change every Worker and D1 database on the account. What the split buys: only `stage` and `main` runs can read a token, staging's can't touch `lingoblack.com`, and either can be replaced alone.
+
 ## Compliance
 
 - **Accessibility:** axe (WCAG 2.2 AA) runs in CI on every preview in both themes.
