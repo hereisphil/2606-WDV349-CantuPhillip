@@ -62,6 +62,22 @@ export type CourseProgressSummary = {
   readonly lastReviewedAt: string | null
 }
 
+/**
+ * Every word started: no new words are left, only reviews (#179). Comes weeks
+ * before every word is learned (mastered), which the dashboard counts toward it.
+ */
+export function isCourseFinished(
+  summary: Pick<
+    CourseProgressSummary,
+    "masteredCount" | "learningCount" | "unseenCount"
+  >
+): boolean {
+  return (
+    summary.unseenCount === 0 &&
+    summary.masteredCount + summary.learningCount > 0
+  )
+}
+
 /** How many new words a day, and how many the learner has already met today. */
 export type DailyNewWords = {
   /** Words in this course first met today, from `newWordsStartedOn` in history.ts. */

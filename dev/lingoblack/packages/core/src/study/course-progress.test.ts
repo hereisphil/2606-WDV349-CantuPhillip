@@ -6,6 +6,7 @@ import {
   MASTERED_STABILITY_DAYS,
   TRICKY_LAPSES,
   extraNewCards,
+  isCourseFinished,
   isMastered,
   isSeen,
   isTricky,
@@ -146,6 +147,27 @@ describe("summarizeCourseProgress", () => {
       learningCount: 0,
       unseenCount: 2,
     })
+  })
+})
+
+describe("isCourseFinished", () => {
+  const counts = { masteredCount: 0, learningCount: 0, unseenCount: 0 }
+
+  it("is finished once every word is started, before every word is learned", () => {
+    expect(isCourseFinished({ ...counts, learningCount: 3 })).toBe(true)
+    expect(
+      isCourseFinished({ ...counts, masteredCount: 2, learningCount: 1 })
+    ).toBe(true)
+  })
+
+  it("is not finished while a word is still unseen", () => {
+    expect(
+      isCourseFinished({ ...counts, masteredCount: 9, unseenCount: 1 })
+    ).toBe(false)
+  })
+
+  it("is not finished when the course has no words", () => {
+    expect(isCourseFinished(counts)).toBe(false)
   })
 })
 

@@ -40,6 +40,12 @@ The API saves at most 1,000 reviews per learner a day (`REVIEW_BUDGET`, #182). T
 - **Times are the learner's.** "Studying opens again today at 9:05 PM." or "tomorrow at 7:02 AM.", in their time zone and clock format.
 - The number belongs in `REVIEW_BUDGET` and `docs/security.md`, "The database's limits", never in the web app.
 
+## A finished course (#179)
+
+Finishing a course is the biggest milestone the app has, so the dashboard says so.
+
+- **Finished means every word started** (`isCourseFinished` in `@workspace/core/study/course-progress`): no new words are left, only reviews. That comes weeks before every word is learned, so the copy counts learned words toward it instead of waiting for them.
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.
