@@ -1,8 +1,8 @@
-import type { JSX, ReactNode } from "react"
+import { useRef, type JSX, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import { Check, Clock, PartyPopper } from "lucide-react"
 import { isCourseFinished } from "@workspace/core/study/course-progress"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { addDays, localDateKey } from "@/lib/dates"
 import { useFormatters, type Formatters } from "@/lib/formatters"
@@ -17,6 +17,7 @@ import {
   type TodayState,
 } from "./dashboard-model"
 import { LanguageBadge } from "@/components/language-badge"
+import { useNextCourseDismissed } from "./next-course-dismissal"
 
 const messages = {
   review: {
@@ -84,6 +85,8 @@ const messages = {
     seeNext: "See the next course",
     seeNextLabel: "See {course}",
     findMore: "Find more {language} courses",
+    notNow: "Not now",
+    notNowLabel: "Not now, hide this suggestion",
   },
   // The API's daily review limit (#231). Most learners never see either.
   limit: {
@@ -399,6 +402,11 @@ function FinishedContent({
   const formatters = useFormatters()
   const { plural, format, languageName } = formatters
   const trickyCount = keepGoing?.trickyCount ?? 0
+  // Set aside for good, in this browser. The celebration stays.
+  const [dismissed, dismiss] = useNextCourseDismissed(course.courseId)
+  const invite = !dismissed
+  // Where focus goes when the button that had it disappears.
+  const headlineRef = useRef<HTMLParagraphElement>(null)
 
   return (
     <>
@@ -410,7 +418,13 @@ function FinishedContent({
           <PartyPopper className="size-7" strokeWidth={2.25} />
         </span>
         <div className={textBlockClass}>
-          <p className={headlineClass}>{messages.finished.heading}</p>
+          <p
+            ref={headlineRef}
+            tabIndex={-1}
+            className={cn(headlineClass, "outline-none")}
+          >
+            {messages.finished.heading}
+          </p>
           <p className={mutedClass}>
             {plural(courseTotal(course), messages.finished.started)}
           </p>
@@ -425,37 +439,53 @@ function FinishedContent({
           )}
         </div>
       </div>
-      <div className="flex flex-col gap-3">
-        {next.kind === "catalog" ? null : (
-          <div className={textBlockClass}>
-            <p className="font-semibold">
-              {format(messages.finished.moreOf, {
-                language: languageName(course.learningLanguage),
-              })}
-            </p>
-            {next.kind === "course" ? (
-              <p className="text-base text-pretty text-hero-muted-foreground">
-                {format(messages.finished.tryNext, {
-                  course: next.course.title,
+      {invite || trickyCount > 0 ? (
+        <div className="flex flex-col gap-3">
+          {!invite || next.kind === "catalog" ? null : (
+            <div className={textBlockClass}>
+              <p className="font-semibold">
+                {format(messages.finished.moreOf, {
+                  language: languageName(course.learningLanguage),
                 })}
               </p>
+              {next.kind === "course" ? (
+                <p className="text-base text-pretty text-hero-muted-foreground">
+                  {format(messages.finished.tryNext, {
+                    course: next.course.title,
+                  })}
+                </p>
+              ) : null}
+            </div>
+          )}
+          <div className={actionsClass}>
+            {invite ? <NextCourseLink next={next} /> : null}
+            {trickyCount > 0 ? (
+              <Link
+                to="/study/$courseId"
+                params={{ courseId: course.courseId }}
+                search={{ mode: "practice" }}
+                className={quietButtonClass}
+              >
+                {plural(trickyCount, messages.done.practice)}
+              </Link>
+            ) : null}
+            {invite ? (
+              <Button
+                variant="ghost"
+                size="touch-lg"
+                aria-label={messages.finished.notNowLabel}
+                onClick={() => {
+                  dismiss()
+                  headlineRef.current?.focus()
+                }}
+                className="font-semibold text-hero-foreground hover:bg-hero-chip-hover hover:text-hero-foreground dark:hover:bg-hero-chip-hover"
+              >
+                {messages.finished.notNow}
+              </Button>
             ) : null}
           </div>
-        )}
-        <div className={actionsClass}>
-          <NextCourseLink next={next} />
-          {trickyCount > 0 ? (
-            <Link
-              to="/study/$courseId"
-              params={{ courseId: course.courseId }}
-              search={{ mode: "practice" }}
-              className={quietButtonClass}
-            >
-              {plural(trickyCount, messages.done.practice)}
-            </Link>
-          ) : null}
         </div>
-      </div>
+      ) : null}
     </>
   )
 }

@@ -46,6 +46,10 @@ Finishing a course is the biggest milestone the app has, so the dashboard says s
 
 - **Finished means every word started** (`isCourseFinished` in `@workspace/core/study/course-progress`): no new words are left, only reviews. That comes weeks before every word is learned, so the copy counts learned words toward it instead of waiting for them.
 - **One course follows another by `follows`**, an optional `courseId` in the course file (`docs/course-files.md`). Courses have no level, and catalog order is by title, which says nothing about what comes next. The next course is a published one in the same learning language that follows the finished one; failing that, the first other one in that language in catalog order.
+- **Reviews waiting:** "Start review" stays the amber main action, as it always is. The hero adds "You finished this course!", and its bar counts learned words: "640 of 1,000 words learned."
+- **Nothing waiting:** a quiet celebration with no amber button. "You finished this course!", how many words were started, and when the next review comes ("Your next review is tomorrow at 7:02 AM."). Then the invitation: "Ready for more Spanish?", the next course and "See the next course" (its overview, where adding it is one tap). With no next course, "Find more Spanish courses", or "Find another course" when the language has nothing else.
+- **The learner's choice.** Reviewing a finished course is a fine place to be, never a problem to solve. "Not now" sets the invitation aside for good in this browser (`next-course-dismissal.ts`), and ignoring it changes nothing. Reviews work exactly as before.
+- **The catalog never holds up the dashboard.** It loads only once a course is finished, and until it arrives (or if it fails) the hero links the language's courses.
 
 ## When unsure
 
