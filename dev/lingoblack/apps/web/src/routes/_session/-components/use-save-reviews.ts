@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api"
 import { refetchAfterReviews, sessionQuery, submitReviews } from "@/lib/queries"
 
 type SaveReviews = {
-  /** Some reviews could not be saved, even after retrying. */
+  /** Some reviews could not be saved, even after retrying. Never for a rate limit, which waits instead. */
   failed: boolean
   /**
    * Every review so far is saved, or nothing is being saved. Until then the
@@ -18,7 +18,17 @@ type SaveReviews = {
   saved: boolean
   /** Tries the unsaved reviews again. */
   retry: () => void
+  /**
+   * The day's reviews are used up (#231): when saving opens again, or `null`
+   * when the API didn't say. The unsaved ones wait, and save then.
+   */
+  limitReached: { opensAt: number | null } | null
+  /** Reviews not saved yet. */
+  unsaved: number
 }
+
+/** How long to wait on a rate limit whose answer had no `Retry-After`. */
+const RATE_LIMIT_WAIT_MS = 60_000
 
 /** What a review is sent as: its id, reused on retries, and who made it. */
 type Pinned = { reviewId: string; learnerId: string | undefined }
@@ -40,7 +50,7 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
     new Set<SessionReview>()
   )
 
-  const { mutate, isPending, isError, reset } = useMutation({
+  const { mutate, isPending, isError, error, reset } = useMutation({
     // The response is ignored: the dashboard refetches its own counts below.
     mutationFn: submitReviews,
     // Runs even if the learner has left the page.
@@ -98,8 +108,28 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
     )
   }, [isPending, isError, reviews, done, mutate, reset, queryClient])
 
-  const saved =
-    !isPending && !isError && reviews.every((review) => done.has(review))
+  // A rate limit is not a failure: wait as long as the API asks, then send
+  // what is still unsaved. "Try again" would only be refused again.
+  const limited =
+    error instanceof ApiError && error.code === "RATE_LIMITED" ? error : null
+  useEffect(() => {
+    if (limited === null) return
+    const retryAt = limited.retryAt ?? Date.now() + RATE_LIMIT_WAIT_MS
+    const timer = setTimeout(reset, Math.max(0, retryAt - Date.now()))
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [limited, reset])
 
-  return { failed: isError, saved, retry: reset }
+  const unsaved = reviews.filter((review) => !done.has(review)).length
+  const saved = !isPending && !isError && unsaved === 0
+
+  return {
+    failed: isError && limited === null,
+    saved,
+    retry: reset,
+    limitReached:
+      limited?.limit === "daily_reviews" ? { opensAt: limited.retryAt } : null,
+    unsaved,
+  }
 }

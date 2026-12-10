@@ -17,8 +17,12 @@ const STATUS = {
  * The only way a route should send an error: a stable code and its status,
  * never a sentence. `return errorResponse(c, "NOT_FOUND")`.
  */
-export function errorResponse(c: Context, code: ApiErrorCode): Response {
-  const body: ApiError = { error: { code } }
+export function errorResponse(
+  c: Context,
+  code: ApiErrorCode,
+  detail: Omit<ApiError["error"], "code"> = {}
+): Response {
+  const body: ApiError = { error: { code, ...detail } }
   return c.json(body, STATUS[code])
 }
 

@@ -1,3 +1,4 @@
+import type { RateLimitName } from "@workspace/schemas/api/error"
 import { eq, sql } from "drizzle-orm"
 import type { Context, MiddlewareHandler } from "hono"
 
@@ -111,10 +112,14 @@ function addressKey(c: Context<AppEnv>, route: string): string {
   return `lingoblack|${route}|address:${network}`
 }
 
-/** `429 RATE_LIMITED` with `Retry-After`, or `null` when every limit allowed it. */
+/**
+ * `429 RATE_LIMITED` with `Retry-After`, or `null` when every limit allowed it.
+ * `limit` names the refusing limit for a client that treats it apart.
+ */
 export function refusal(
   c: Context<AppEnv>,
-  decisions: readonly Decision[]
+  decisions: readonly Decision[],
+  limit?: RateLimitName
 ): Response | null {
   const waits = decisions.flatMap((decision) =>
     decision.allowed ? [] : [decision.retryAfter]
@@ -122,7 +127,7 @@ export function refusal(
   if (waits.length === 0) return null
 
   c.header("Retry-After", String(Math.max(...waits)))
-  return errorResponse(c, "RATE_LIMITED")
+  return errorResponse(c, "RATE_LIMITED", limit === undefined ? {} : { limit })
 }
 
 /**

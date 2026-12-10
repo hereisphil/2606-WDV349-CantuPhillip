@@ -111,7 +111,8 @@ reviewRoutes.post(
         now.getTime(),
         fresh.length
       )
-      const refused = refusal(c, [budget])
+      // Named, so the app ends the session calmly instead of retrying (#231).
+      const refused = refusal(c, [budget], "daily_reviews")
       if (refused !== null) return refused
     }
 
