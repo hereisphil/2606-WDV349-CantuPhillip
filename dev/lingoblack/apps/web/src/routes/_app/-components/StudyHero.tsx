@@ -70,10 +70,6 @@ const messages = {
   // Every word started (#179). Reviewing a finished course is a fine place to be.
   finished: {
     heading: "You finished this course!",
-    started: {
-      one: "You started its only word.",
-      other: "You started all {count} words.",
-    },
     nextReview: {
       today: "Your next review is today at {time}.",
       tomorrow: "Your next review is tomorrow at {time}.",
@@ -83,7 +79,7 @@ const messages = {
     moreOf: "Ready for more {language}?",
     tryNext: "Try {course} next.",
     seeNext: "See the next course",
-    seeNextLabel: "See {course}",
+    seeNextLabel: "See the next course, {course}",
     findMore: "Find more {language} courses",
     notNow: "Not now",
     notNowLabel: "Not now, hide this suggestion",
@@ -222,12 +218,6 @@ function ReviewContent({
         <p className={mutedClass}>
           {format(messages.review.duration, { duration: duration(minutes) })}
         </p>
-        {isCourseFinished(course) ? (
-          <p className="mt-2 flex items-center gap-2 text-lg font-semibold">
-            <Check aria-hidden="true" className="size-5 shrink-0" />
-            {messages.finished.heading}
-          </p>
-        ) : null}
       </div>
       <div className={actionsClass}>
         <Link
@@ -257,6 +247,13 @@ function ReviewContent({
           </Link>
         ) : null}
       </div>
+      {/* Under the button, so Start review keeps its place on a small phone. */}
+      {isCourseFinished(course) ? (
+        <p className="flex max-w-120 items-center gap-2 text-lg font-semibold">
+          <Check aria-hidden="true" className="size-5 shrink-0" />
+          {messages.finished.heading}
+        </p>
+      ) : null}
     </>
   )
 }
@@ -411,9 +408,10 @@ function FinishedContent({
   return (
     <>
       <div className="flex flex-col gap-3">
+        {/* Decoration: on a phone, the room goes to the way on. */}
         <span
           aria-hidden="true"
-          className="grid size-12 place-items-center rounded-full bg-hero-chip"
+          className="hidden size-12 place-items-center rounded-full bg-hero-chip @min-[520px]:grid"
         >
           <PartyPopper className="size-7" strokeWidth={2.25} />
         </span>
@@ -424,9 +422,6 @@ function FinishedContent({
             className={cn(headlineClass, "outline-none")}
           >
             {messages.finished.heading}
-          </p>
-          <p className={mutedClass}>
-            {plural(courseTotal(course), messages.finished.started)}
           </p>
           {course.nextReviewAt === null ? null : (
             <p className={mutedClass}>
