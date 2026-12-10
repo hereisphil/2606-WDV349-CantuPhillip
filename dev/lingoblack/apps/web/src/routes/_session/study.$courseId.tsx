@@ -48,6 +48,7 @@ import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { AnswerForm } from "./-components/AnswerForm"
 import { AnswerVerdict } from "./-components/AnswerVerdict"
 import { CardPrompt, type CardPhase } from "./-components/CardPrompt"
+import { LimitReached } from "./-components/LimitReached"
 import { FlipButton } from "./-components/FlipButton"
 import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
@@ -284,8 +285,10 @@ function SessionWorkspace({
   // The notice for answers that didn't save, on demand. Its retry does nothing.
   const saving =
     inputs.reviews === "failed"
-      ? { failed: true, saved: false, retry: () => {} }
+      ? { ...sent, failed: true, saved: false, retry: () => {} }
       : sent
+  // The day's reviews are used up (#231): the session ends here, whatever was left.
+  const { limitReached } = saving
   // A learn session that leaves words out has used up today's: the summary offers a few more (#258).
   const learnMore =
     mode === "learn" && inputs.newLeft > 0 && !saving.failed
@@ -395,6 +398,12 @@ function SessionWorkspace({
               heading={messages.empty.heading}
               body={messages.empty.body}
             />
+          ) : limitReached !== null ? (
+            <LimitReached
+              opensAt={limitReached.opensAt}
+              answered={session.reviews.length}
+              unsaved={saving.unsaved}
+            />
           ) : session.status === "complete" ? (
             <SessionSummary
               finished={session.finished}
@@ -474,7 +483,7 @@ function SessionWorkspace({
         </div>
       </main>
       {/* Outside <main> so it can span the bottom of the screen, as the header spans the top. */}
-      {session.status === "meet" ? (
+      {limitReached === null && session.status === "meet" ? (
         <MeetDock
           // Meeting a word saves nothing (#241): the next word, or the practice, comes up.
           onNext={() => {
@@ -493,7 +502,7 @@ function SessionWorkspace({
           }
         />
       ) : null}
-      {session.status === "answered" ? (
+      {limitReached === null && session.status === "answered" ? (
         <OutcomeDock
           attempt={
             exerciseKind(session.queue[0].exercise) === "flip"
