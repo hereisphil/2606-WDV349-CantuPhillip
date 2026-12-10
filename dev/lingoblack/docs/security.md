@@ -132,7 +132,7 @@ So the limits that matter are the account's daily ones on Free, not the size of 
 | --- | --- |
 | Skip any package version younger than 3 days, and save exact versions on `bun add` | `bunfig.toml` (`minimumReleaseAge`, `exact`) |
 | CI installs only what the lockfile says | `bun install --frozen-lockfile` in every workflow |
-| Dependency install scripts don't run (no `trustedDependencies`) | Bun's default |
+| Only `lefthook`'s install script runs, and it only does what our own `prepare` script does (`lefthook install`). Bun has a built-in allow-list that ran `workerd`'s too until #183. A list of our own replaces it, and an empty one doesn't: Bun drops `[]` and goes back to its own list. `workerd` works without its script (it only swaps a JavaScript launcher for the binary), checked with a fresh install, the tests, `wrangler types` and the dry-run deploys | `trustedDependencies` in `package.json` and `bun.lock` |
 | Weekly dependency update PR, through the same checks; majors and holds are written down | `.github/workflows/dependency-update.yml`, [dependencies.md](./dependencies.md) |
 | The weekly update's new packages run with a read-only token and no saved credentials. A second job, which runs no package code and checks nothing out, makes the commit and the PR from the handed-over files, after checking them (#183) | `.github/workflows/dependency-update.yml`, [dependencies.md](./dependencies.md#weekly-update-automatic) |
 | Unused dependencies fail CI | Knip in `validate` |

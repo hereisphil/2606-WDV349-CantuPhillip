@@ -14,6 +14,7 @@ How LingoBlack keeps its packages current, and which upgrades are on hold and wh
 | `bun.lock` | The exact versions installed, locally and in CI (`bun install --frozen-lockfile`) |
 | `bunfig.toml` `exact = true` | `bun add` saves an exact pin. That is why some packages are pinned: it records how they were added, not a decision to hold them |
 | `bunfig.toml` `minimumReleaseAge` | Bun skips any release younger than 3 days, a buffer against a compromised or broken publish. `bun outdated` marks those rows with `*` |
+| `package.json` `trustedDependencies` | The only packages whose install scripts run: `lefthook`, whose script repeats our own `prepare`. It replaces Bun's built-in allow-list (#183). A new package whose install script matters goes here on purpose, after reading the script. `bun install --verbose` prints a `[Scripts] Starting scripts for` line for each one that runs (`bun pm untrusted` said 0 skipped even when `workerd`'s was) |
 
 ---
 
