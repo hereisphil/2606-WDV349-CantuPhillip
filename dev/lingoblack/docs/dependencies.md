@@ -83,7 +83,7 @@ cd dev/lingoblack
 bun run deps:update
 ```
 
-It refuses to run with uncommitted `package.json` or `bun.lock` changes, since step 2 restores those files. Then run the same gate as CI: `format:check`, `typecheck`, `bunx tsc --noEmit`, `lint`, `test`, `knip`, `build`, and in `apps/web` both `bun run test:a11y` and `bun run test:e2e` (or `bun run test:browser` for both).
+It refuses to run with uncommitted `package.json` or `bun.lock` changes, since step 2 restores those files. Then run the same gate as CI: `format:check`, `typecheck`, `typecheck:worker`, `lint`, `test`, `knip`, `build`, and in `apps/web` both `bun run test:a11y` and `bun run test:e2e` (or `bun run test:browser` for both).
 
 **Playwright after a lockfile change.** The first run re-optimizes Vite's dependencies, and on that cold start the retry-timing tests in `api-sync.spec.ts` can fail. Run the suite again before blaming the upgrade. Don't edit `vite.config.ts` mid-run either: Vite restarts its server.
 
@@ -102,7 +102,7 @@ The `playwright image` job fails, naming what to change, when:
 
 **Timeouts.** Every step that downloads something (checkout, Node, Bun, `bun install`) has its own `timeout-minutes`, a few times its usual length. A slow source then fails that one step in minutes and the log names it. Re-run the job. Pulling the image happens before the first step, so it can't carry a timeout of its own.
 
-**Locally** nothing changes: `bunx playwright install chromium` gets the browser, and `bash scripts/playwright-image.sh` prints the image CI will use.
+**Locally** nothing changes: `bun run playwright install chromium` in `apps/web` gets the browser, and `bash scripts/playwright-image.sh` prints the image CI will use.
 
 ### A major version or an exact pin
 

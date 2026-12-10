@@ -49,8 +49,8 @@ export function targetArg<T extends Target>(
 
 export function wrangler(target: Target, args: readonly string[]): string {
   const result = spawnSync(
-    "bunx",
-    ["wrangler", "d1", "execute", ...targets[target], ...args],
+    "bun",
+    ["run", "wrangler", "d1", "execute", ...targets[target], ...args],
     // Captured, and shown only when it fails: a success prints one line per statement.
     { cwd: apiDir, encoding: "utf8", stdio: "pipe" }
   )

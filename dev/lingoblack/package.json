@@ -10,13 +10,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "turbo typecheck",
+    "typecheck:worker": "tsc --noEmit",
     "test": "turbo test && vitest run --dir src",
     "knip": "knip",
     "deps:update": "bash scripts/update-deps.sh",
     "cf-typegen": "wrangler types && bun run --cwd apps/api cf-typegen",
     "prepare": "lefthook install",
-    "deploy:staging": "turbo build && bunx wrangler deploy --env staging",
-    "deploy:prod": "turbo build && bunx wrangler deploy --env=\"\""
+    "deploy:staging": "turbo build && wrangler deploy --env staging",
+    "deploy:prod": "turbo build && wrangler deploy --env=\"\""
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",

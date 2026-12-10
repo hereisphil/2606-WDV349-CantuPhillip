@@ -87,7 +87,7 @@ jobs:
       # The Worker entry (dev/lingoblack/src/index.ts) is not a Turbo workspace
       # package, so `turbo typecheck` never sees it. Check it explicitly.
       - name: Type Check (Worker)
-        run: bunx tsc --noEmit
+        run: bun run typecheck:worker
 
       - name: Lint
         run: bun run lint
@@ -118,18 +118,18 @@ jobs:
       # Bundles the Worker + wrangler config without deploying or needing
       # Cloudflare credentials (the web dist/ from Build must exist first).
       - name: Wrangler Dry Run (Staging)
-        run: bunx wrangler deploy --dry-run --env staging
+        run: bun run wrangler deploy --dry-run --env staging
 
       - name: Wrangler Dry Run (API Staging)
         working-directory: dev/lingoblack/apps/api
-        run: bunx wrangler deploy --dry-run --env staging --outdir "$RUNNER_TEMP/api-staging"
+        run: bun run wrangler deploy --dry-run --env staging --outdir "$RUNNER_TEMP/api-staging"
 
       - name: Wrangler Dry Run (Production)
-        run: bunx wrangler deploy --dry-run --env=""
+        run: bun run wrangler deploy --dry-run --env=""
 
       - name: Wrangler Dry Run (API Production)
         working-directory: dev/lingoblack/apps/api
-        run: bunx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"
+        run: bun run wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"
 
   # Picks the Playwright image axe and e2e run in, from bun.lock's version
   # (dev/lingoblack/docs/dependencies.md, "Playwright and the CI image").
