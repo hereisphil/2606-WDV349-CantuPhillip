@@ -156,7 +156,7 @@ These live in the repository's settings, not in a file, so the answers are writt
 
 - **Default branch: `main`.** GitHub runs schedules and reads Dependabot's config from it, so the weekly dependency update has run every Monday since it reached `main` (last on 2026-12-08). A clone made before `main` became the default can still say `origin/HEAD → dev`: that is a stale local ref, fixed with `git remote set-head origin --auto`.
 - **Environments.** `staging` deploys only from `stage`, and `production` only from `main` (a branch rule on each, no other protection rules). A job naming either environment on another branch is refused before its first step.
-- **Where the secrets are.** `CLOUDFLARE_API_TOKEN` and `PROJECT_TOKEN` are repository secrets, so any workflow on any branch can read them. Only `production` has an environment variable (`VITE_POSTHOG_KEY`). Moving the Cloudflare token into the environments is open: see "Still to do in the settings" below.
+- **Where the secrets are.** `CLOUDFLARE_API_TOKEN` is an environment secret in `staging` and in `production`, a separate Cloudflare token in each, since 2026-12-09. `PROJECT_TOKEN` is a repository secret, so any workflow on any branch can read it. `production` also has one environment variable, `VITE_POSTHOG_KEY`.
 - **Branch protection.** No rulesets, only classic branch protection:
 
   | Branch | Protection |
@@ -173,7 +173,7 @@ These live in the repository's settings, not in a file, so the answers are writt
 
 Only the owner can do these: they need a new Cloudflare token and GitHub's secret settings.
 
-- [ ] **One Cloudflare token per environment, as an environment secret.** A repository secret is readable by every workflow on every branch. An environment secret only reaches a job that names the environment, and the environments only run on `stage` and `main`. The workflows already read `secrets.CLOUDFLARE_API_TOKEN`, and an environment's secret wins over the repository's, so no workflow changes.
+- [x] **One Cloudflare token per environment, as an environment secret.** Done by the owner on 2026-12-09: both environment secrets set and the repository secret deleted. Left: the next promotion proves both tokens deploy, then the old `github-actions` token is deleted in Cloudflare. A repository secret is readable by every workflow on every branch. An environment secret only reaches a job that names the environment, and the environments only run on `stage` and `main`. The workflows already read `secrets.CLOUDFLARE_API_TOKEN`, and an environment's secret wins over the repository's, so no workflow changes.
   1. In Cloudflare (My Profile → API Tokens), open the current CI token and note its permissions.
   2. Create `lingoblack-ci-staging` with the same account permissions (Workers Scripts Edit and D1 Edit at least) and no zone permissions: staging stays on `workers.dev`.
   3. Create `lingoblack-ci-production` with the same account permissions plus Zone → Workers Routes Edit on `lingoblack.com`, for its custom domain. It needs D1 Edit too: production has its own database since #114.
