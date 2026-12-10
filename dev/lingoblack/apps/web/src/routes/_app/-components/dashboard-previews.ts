@@ -269,6 +269,7 @@ export const previewNames = [
   "caught-up",
   "finished",
   "finished-review",
+  "finished-in-list",
   "goal-met",
   "one-course",
   "many-courses",
@@ -322,6 +323,29 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
         ...base,
         courses: [
           finishedCourse({ dueCount: 24, lastReviewedAt: hoursAgo(20) }),
+        ],
+      },
+    },
+    // The next course added: the finished one moves into "Your other courses".
+    "finished-in-list": {
+      metrics: {
+        ...base,
+        courses: [
+          finishedCourse({ dueCount: 6 }),
+          course("spanish-at-the-table", "Spanish at the Table", "es", {
+            dueCount: 9,
+            masteredCount: 0,
+            learningCount: 30,
+            unseenCount: 370,
+            lastReviewedAt: hoursAgo(3),
+          }),
+          course("spanish-for-travelers", "Spanish for Travelers", "es", {
+            newAvailable: 0,
+            masteredCount: 120,
+            learningCount: 80,
+            unseenCount: 0,
+            lastReviewedAt: hoursAgo(30),
+          }),
         ],
       },
     },
