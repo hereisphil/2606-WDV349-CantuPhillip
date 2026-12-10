@@ -32,7 +32,7 @@ export function opensOn(opensAt: Date, now: Date): "today" | "tomorrow" {
 }
 
 /** Shared by the dashboard and the study page, so both say it the same way. */
-export const reviewLimitMessages = {
+const reviewLimitMessages = {
   opensAgain: {
     today: "Studying opens again today at {time}.",
     tomorrow: "Studying opens again tomorrow at {time}.",

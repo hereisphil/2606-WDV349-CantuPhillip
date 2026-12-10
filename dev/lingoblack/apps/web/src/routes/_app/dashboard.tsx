@@ -1,4 +1,4 @@
-import { useEffect, type JSX } from "react"
+import { useEffect, useReducer, type JSX } from "react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import {
   createFileRoute,
@@ -117,6 +117,8 @@ function LiveDashboard(): JSX.Element {
   const { data: courses } = useSuspenseQuery(coursesQuery)
   const { data: history } = useSuspenseQuery(historyQuery)
   const queryClient = useQueryClient()
+  // Renders again at the reset even if the refetch answers the same data.
+  const [, rerender] = useReducer((renders: number) => renders + 1, 0)
   // At the daily limit, the page goes back to normal by itself at the reset (#231).
   const { remaining, resetsAt } = history.reviewBudget
   const reopensAt = remaining === 0 ? resetsAt : null
@@ -124,6 +126,7 @@ function LiveDashboard(): JSX.Element {
     if (reopensAt === null) return
     const wait = Math.max(0, Date.parse(reopensAt) - Date.now()) + 1_000
     const timer = setTimeout(() => {
+      rerender()
       void queryClient.invalidateQueries({ queryKey: historyQuery.queryKey })
     }, wait)
     return () => {
