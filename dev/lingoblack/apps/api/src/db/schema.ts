@@ -249,6 +249,11 @@ export const courses = sqliteTable(
     license: text("license"),
     /** The credit line the license asks for, when it asks for one. */
     attribution: text("attribution"),
+    /**
+     * The course this one comes after, in the same language (#179). No
+     * foreign key: a course file may name one imported later.
+     */
+    follows: text("follows"),
     ...timestamps,
   },
   (t) => [index("courses_learning_language_idx").on(t.learningLanguage)]

@@ -25,6 +25,7 @@ function course(
     description: "Everyday words you will hear first, each with a story.",
     wordCount: 120,
     added: false,
+    follows: null,
     ...details,
   }
 }

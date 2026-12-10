@@ -77,7 +77,10 @@ describe("GET /api/catalog", () => {
     await addCourse(api.db, "french", 2)
     await addCourse(api.db, "draft", 1)
     await publishCourse(api.db, "spanish", { title: "Spanish Basics" })
-    await publishCourse(api.db, "french", { title: "French Basics" })
+    await publishCourse(api.db, "french", {
+      title: "French Basics",
+      follows: "spanish",
+    })
 
     expect(await getCatalog()).toEqual([
       {
@@ -88,6 +91,7 @@ describe("GET /api/catalog", () => {
         description: "Words for french.",
         wordCount: 2,
         added: false,
+        follows: "spanish",
       },
       {
         courseId: "spanish",
@@ -97,6 +101,7 @@ describe("GET /api/catalog", () => {
         description: "Words for spanish.",
         wordCount: 3,
         added: false,
+        follows: null,
       },
     ])
   })

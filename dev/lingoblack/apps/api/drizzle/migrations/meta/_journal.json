@@ -148,6 +148,13 @@
       "when": 1796351548638,
       "tag": "0020_learner_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796916475459,
+      "tag": "0021_course_follows",
+      "breakpoints": true
     }
   ]
 }

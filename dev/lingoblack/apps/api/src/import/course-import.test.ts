@@ -90,6 +90,15 @@ describe("importing a course file", () => {
       source: "Written for LingoBlack",
       license: "CC BY 4.0",
       attribution: "Spanish in the Kitchen, by LingoBlack, under CC BY 4.0.",
+      follows: "spanish-starter",
+    })
+  })
+
+  it("leaves follows empty for a course that names none", () => {
+    load(edited((file) => delete file.course.follows))
+
+    expect(db.prepare("SELECT follows FROM courses").get()).toEqual({
+      follows: null,
     })
   })
 
