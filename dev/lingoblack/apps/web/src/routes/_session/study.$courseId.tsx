@@ -283,7 +283,8 @@ function SessionWorkspace({
   const sent = useSaveReviews(
     inputs.reviews === "sent" ? session.reviews : NO_REVIEWS
   )
-  // The notice for answers that didn't save, on demand. Its retry does nothing.
+  // The notice for answers that didn't save, or the daily limit, on demand.
+  // Their retry and resume do nothing.
   const saving =
     inputs.reviews === "failed"
       ? { ...sent, failed: true, saved: false, retry: () => {} }
@@ -291,10 +292,15 @@ function SessionWorkspace({
         ? {
             ...sent,
             saved: false,
-            limitReached: { opensAt: PREVIEW_LIMIT_OPENS_AT },
+            limitReached: { opensAt: PREVIEW_LIMIT_OPENS_AT, open: false },
             unsaved: Math.min(1, session.reviews.length),
           }
-        : sent
+        : import.meta.env.PREVIEWS && inputs.reviews === "limit-open"
+          ? {
+              ...sent,
+              limitReached: { opensAt: PREVIEW_LIMIT_OPENS_AT, open: true },
+            }
+          : sent
   // The day's reviews are used up (#231): the session ends here, whatever was left.
   const { limitReached } = saving
   // A learn session that leaves words out has used up today's: the summary offers a few more (#258).
@@ -408,9 +414,11 @@ function SessionWorkspace({
             />
           ) : limitReached !== null ? (
             <LimitReached
-              opensAt={limitReached.opensAt}
+              limit={limitReached}
               answered={session.reviews.length}
               unsaved={saving.unsaved}
+              finished={session.status === "complete"}
+              onResume={saving.resume}
             />
           ) : session.status === "complete" ? (
             <SessionSummary

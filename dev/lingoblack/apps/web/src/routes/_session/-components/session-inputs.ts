@@ -44,9 +44,9 @@ export type SessionInputs = {
   newLeft: number
   /**
    * Where settled reviews go: to the API, or nowhere. `failed` sends none and shows the "didn't save" notice.
-   * `limit-reached` sends none and ends the session at the daily review limit (#231).
+   * `limit-reached` and `limit-open` send none, and end at the daily limit (#231), before and after its reset.
    */
-  reviews: "sent" | "kept" | "failed" | "limit-reached"
+  reviews: "sent" | "kept" | "failed" | "limit-reached" | "limit-open"
   /** What the header shows, given what the session derives. */
   view: (derived: SessionView) => SessionView
 }

@@ -19,13 +19,28 @@ type SaveReviews = {
   /** Tries the unsaved reviews again. */
   retry: () => void
   /**
-   * The day's reviews are used up (#231): when saving opens again, or `null`
-   * when the API didn't say. The unsaved ones wait, and save then.
+   * The day's reviews ran out this session (#231). Unsaved ones save at the
+   * reset; then it's `open` until the learner goes on.
    */
-  limitReached: { opensAt: number | null } | null
+  limitReached: LimitStop | null
+  /** Goes on with the session once studying is open again. */
+  resume: () => void
   /** Reviews not saved yet. */
   unsaved: number
 }
+
+/** Where a session stands at the daily review limit (#231). */
+export type LimitStop = {
+  /** When saving opens again, in ms since 1970. `null` when the API didn't say. */
+  opensAt: number | null
+  /** The limit has reset and every answer is saved: studying can go on. */
+  open: boolean
+}
+
+type Stop =
+  { status: "studying" } | { status: "stopped"; opensAt: number | null }
+
+const STUDYING: Stop = { status: "studying" }
 
 /** How long to wait on a rate limit whose answer had no `Retry-After`. */
 const RATE_LIMIT_WAIT_MS = 60_000
@@ -48,6 +63,12 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
       more: readonly SessionReview[]
     ): ReadonlySet<SessionReview> => new Set([...settled, ...more]),
     new Set<SessionReview>()
+  )
+  // The daily limit's stop. It outlasts the error, so the session doesn't
+  // jump back to a word when the waiting answers save at the reset.
+  const [stop, setStop] = useReducer(
+    (_: Stop, next: Stop): Stop => next,
+    STUDYING
   )
 
   const { mutate, isPending, isError, error, reset } = useMutation({
@@ -103,6 +124,9 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
             finish()
             reset()
           }
+          if (error instanceof ApiError && error.limit === "daily_reviews") {
+            setStop({ status: "stopped", opensAt: error.retryAt })
+          }
         },
       }
     )
@@ -129,7 +153,12 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
     saved,
     retry: reset,
     limitReached:
-      limited?.limit === "daily_reviews" ? { opensAt: limited.retryAt } : null,
+      stop.status === "studying"
+        ? null
+        : { opensAt: stop.opensAt, open: limited === null && saved },
+    resume: () => {
+      setStop(STUDYING)
+    },
     unsaved,
   }
 }

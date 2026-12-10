@@ -50,8 +50,11 @@ type StudyPreview = {
   newLeft?: number
   /** Shows the notice for answers that didn't save, as after a dropped connection or a server error. */
   saveFailed?: true
-  /** Ends the session at the API's daily review limit, with the last answer still waiting (#231). */
-  limitReached?: true
+  /**
+   * Ends the session at the API's daily review limit (#231): `closed` with the
+   * last answer still waiting, `open` once the limit resets with the page open.
+   */
+  limitReached?: "closed" | "open"
   /** Shows the page for a session that couldn't load, instead of the session. */
   loadFailed?: true
 }
@@ -636,7 +639,15 @@ export const studyPreviews = {
       "The daily review limit ends the session mid-way: what saved, and when it opens",
     cards: (cards) => cards,
     events: (cards) => finish(cards, Math.floor(cards.length / 2)),
-    limitReached: true,
+    limitReached: "closed",
+  },
+  "limit-open": {
+    group: "errors",
+    description:
+      "The daily limit reset with the page open: all saved, keep studying",
+    cards: (cards) => cards,
+    events: (cards) => finish(cards, Math.floor(cards.length / 2)),
+    limitReached: "open",
   },
   "load-error": {
     group: "errors",
@@ -720,9 +731,11 @@ export function previewInputs(
     reviews:
       preview.saveFailed === true
         ? "failed"
-        : preview.limitReached === true
+        : preview.limitReached === "closed"
           ? "limit-reached"
-          : "kept",
+          : preview.limitReached === "open"
+            ? "limit-open"
+            : "kept",
     view: preview.view ?? real.view,
   }
 }

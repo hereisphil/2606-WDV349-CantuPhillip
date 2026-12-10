@@ -129,6 +129,8 @@ export type ApiStub = {
    * `429 RATE_LIMITED`, as `apps/api` does past `REVIEW_BUDGET` (#231).
    */
   reviewLimitAfter?: number
+  /** The daily limit's `Retry-After`, in seconds. Past it, `reviewLimitAfter` saves again. Nine hours by default. */
+  reviewLimitResetsAfter?: number
   /** Refuses the first `POST /api/reviews` with the minute's `429`, `Retry-After: 1`, then saves (#231). */
   reviewsBusyOnce?: boolean
   /**
@@ -259,6 +261,8 @@ async function stubApi(
   // For `reviewLimitAfter` and `reviewsBusyOnce`.
   let savedCount = 0
   let busyOnce = false
+  // When the daily limit resets, once a review is refused.
+  let limitResetsAt: number | null = null
 
   // Saving changes what the next GET answers, as the real API does.
   let settings: LearnerSettings = {
@@ -478,11 +482,14 @@ async function stubApi(
     }
     if (
       stub.reviewLimitAfter !== undefined &&
-      savedCount + body.reviews.length > stub.reviewLimitAfter
+      savedCount + body.reviews.length > stub.reviewLimitAfter &&
+      (limitResetsAt === null || Date.now() < limitResetsAt)
     ) {
+      const retryAfter = stub.reviewLimitResetsAfter ?? 9 * 60 * 60
+      limitResetsAt ??= Date.now() + retryAfter * 1000
       return route.fulfill({
         status: 429,
-        headers: { "Retry-After": String(9 * 60 * 60) },
+        headers: { "Retry-After": String(retryAfter) },
         json: { error: { code: "RATE_LIMITED", limit: "daily_reviews" } },
       })
     }

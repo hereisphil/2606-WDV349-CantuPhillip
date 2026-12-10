@@ -36,6 +36,7 @@ The API saves at most 1,000 reviews per learner a day (`REVIEW_BUDGET`, #182). T
 - **Reached on the dashboard.** The hero says "That's all for today", why, and when studying opens again, with no button. Each course row keeps its Review or Learn button, turned off, described by the same "opens again" sentence. The tip hides: every tip leads to studying. The page refetches at the reset and goes back to normal by itself.
 - **Reached mid-session.** The session ends where it is (`LimitReached`): what saved, whether the last answers still wait, when studying opens again, and an amber "Back to dashboard". Never "Try again": a retry would be refused for hours.
 - **No answer is lost while the tab is open.** Unsaved answers wait, and save at the reset (`useSaveReviews`). Any `RATE_LIMITED` waits for `Retry-After` instead of failing; only the daily limit (`"limit": "daily_reviews"`) ends the session.
+- **Open again, said out loud.** If the page is still open at the reset, the panel stays and turns into "Studying is open again": every answer is saved, with an amber "Keep studying" (Enter) and "Back to dashboard". It never jumps back to a word on its own.
 - **Times are the learner's.** "Studying opens again today at 9:05 PM." or "tomorrow at 7:02 AM.", in their time zone and clock format.
 - The number belongs in `REVIEW_BUDGET` and `docs/security.md`, "The database's limits", never in the web app.
 

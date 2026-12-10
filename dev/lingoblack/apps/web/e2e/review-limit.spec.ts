@@ -57,6 +57,47 @@ test.describe("reaching the daily limit mid-session", () => {
   })
 })
 
+test.describe("the daily limit resets with the page open", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({ api: { reviewLimitAfter: 1, reviewLimitResetsAfter: 2 } })
+
+  test("Saves the waiting answer, says so, and goes on when asked", async ({
+    page,
+    sentReviews,
+  }) => {
+    await openPractice(page, study)
+    await revealAndPick(page, "3")
+    await revealAndPick(page, "3")
+    await expect(
+      page.getByRole("region", { name: "That's all for today" })
+    ).toBeVisible()
+
+    // Not back to a word on its own: the panel says studying is open.
+    const open = page.getByRole("region", { name: "Studying is open again" })
+    await expect(open).toBeVisible({ timeout: 10_000 })
+    await expect(open).toBeFocused()
+    await expect(open).toContainText("Today's review limit has reset.")
+    await expect(open).toContainText(
+      "All 2 answers from this session are saved."
+    )
+    // The refused answer was sent again, with the same id.
+    expect(sentReviews).toHaveLength(3)
+    expect(sentReviews[2]?.reviewId).toBe(sentReviews[1]?.reviewId)
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("link", { name: "Back to dashboard" })
+    ).toBeVisible()
+
+    await page.keyboard.press("Enter")
+    await expect(open).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Reveal answer" })
+    ).toBeVisible()
+  })
+})
+
 test.describe("a short rate limit", () => {
   test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
   test.use({ api: { reviewsBusyOnce: true } })
