@@ -1,11 +1,17 @@
 import { useEffect, useReducer, type JSX } from "react"
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query"
 import {
   createFileRoute,
   Link,
   redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
+import { isCourseFinished } from "@workspace/core/study/course-progress"
+import type { CatalogCourse } from "@workspace/schemas/api/catalog"
 import { Section } from "@workspace/ui/components/section"
 import { cn } from "@workspace/ui/lib/utils"
 import { LoadErrorCard } from "@/components/load-error-card"
@@ -14,7 +20,7 @@ import { PreviewSwitcher } from "@/components/PreviewSwitcher"
 import { useViewer, useViewerIfAny } from "@/components/session-provider"
 import { languageTagParam } from "@/lib/learning-languages"
 import { isPreviewName } from "@/lib/preview-name"
-import { coursesQuery, historyQuery } from "@/lib/queries"
+import { catalogQuery, coursesQuery, historyQuery } from "@/lib/queries"
 import { opensAgainMessage, reviewLimit } from "@/lib/review-limit"
 import { useFormatters } from "@/lib/formatters"
 import {
@@ -22,6 +28,7 @@ import {
   type DashboardMetrics,
 } from "./-components/dashboard-metrics"
 import {
+  nextCourse,
   otherCourses,
   sortCourses,
   studyingLanguages,
@@ -94,6 +101,11 @@ export const Route = createFileRoute("/_app/dashboard")({
     ) {
       throw redirect({ to: "/dashboard", search: {}, replace: true })
     }
+    // Only a finished course invites a next one (#179). Never waited on: the
+    // hero guesses the language until the catalog arrives.
+    if (courses.some(isCourseFinished)) {
+      void context.queryClient.prefetchQuery(catalogQuery)
+    }
   },
   component: Dashboard,
   pendingComponent: DashboardPending,
@@ -107,7 +119,9 @@ function Dashboard(): JSX.Element {
     if (seeded.loadFailed === true) {
       return <DashboardError error={new Error("preview")} reset={() => {}} />
     }
-    return <DashboardView metrics={seeded.metrics} />
+    return (
+      <DashboardView metrics={seeded.metrics} catalog={seeded.catalog ?? []} />
+    )
   }
   return <LiveDashboard />
 }
@@ -117,6 +131,11 @@ function LiveDashboard(): JSX.Element {
   const { data: courses } = useSuspenseQuery(coursesQuery)
   const { data: history } = useSuspenseQuery(historyQuery)
   const queryClient = useQueryClient()
+  // A failed catalog only costs the suggestion: the hero links the language instead.
+  const { data: catalog } = useQuery({
+    ...catalogQuery,
+    enabled: courses.some(isCourseFinished),
+  })
   // Renders again at the reset even if the refetch answers the same data.
   const [, rerender] = useReducer((renders: number) => renders + 1, 0)
   // At the daily limit, the page goes back to normal by itself at the reset (#231).
@@ -133,13 +152,21 @@ function LiveDashboard(): JSX.Element {
       clearTimeout(timer)
     }
   }, [reopensAt, queryClient])
-  return <DashboardView metrics={metricsFromApi(courses, history)} />
+  return (
+    <DashboardView
+      metrics={metricsFromApi(courses, history)}
+      catalog={catalog}
+    />
+  )
 }
 
 function DashboardView({
   metrics,
+  catalog,
 }: {
   metrics: DashboardMetrics
+  /** For a finished course's next one. `undefined` until it loads. */
+  catalog: readonly CatalogCourse[] | undefined
 }): JSX.Element {
   const viewer = useViewer()
   const search = Route.useSearch()
@@ -163,6 +190,10 @@ function DashboardView({
   // The hero, the week and the tip cover every course. The Studying menu
   // narrows only the list of other courses (REDESIGN.md 5.4).
   const today = todayState(allCourses)
+  const next =
+    today.status === "no-courses"
+      ? ({ kind: "catalog" } as const)
+      : nextCourse(today.course, catalog)
   const others = otherCourses(allCourses)
   const languages = studyingLanguages(others)
   // Previews skip the loader, so a stale ?studying= is ignored here too.
@@ -192,7 +223,7 @@ function DashboardView({
       />
       {today.status === "no-courses" ? (
         <div className="max-w-2xl">
-          <StudyHero state={today} limit={limit} now={now} />
+          <StudyHero state={today} limit={limit} next={next} now={now} />
         </div>
       ) : (
         <>
@@ -209,7 +240,7 @@ function DashboardView({
               )}
             >
               <div className="@[56rem]:col-start-1 @[56rem]:row-span-2 @[56rem]:row-start-1">
-                <StudyHero state={today} limit={limit} now={now} />
+                <StudyHero state={today} limit={limit} next={next} now={now} />
               </div>
               <div className="@[56rem]:col-start-2 @[56rem]:row-start-1">
                 <ThisWeek

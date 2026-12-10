@@ -1,3 +1,4 @@
+import type { CatalogCourse } from "@workspace/schemas/api/catalog"
 import { addDays, localDateKey } from "@/lib/dates"
 import type {
   DailyStudy,
@@ -10,6 +11,8 @@ export type DashboardPreview = {
   metrics: DashboardMetrics
   /** Shows the page for a dashboard that couldn't load, instead of the numbers. */
   loadFailed?: true
+  /** What `GET /api/catalog` lists, for a finished course's next one (#179). */
+  catalog?: CatalogCourse[]
 }
 
 // Relative to page load so "2 hours ago" stays true whenever the prototype is opened.
@@ -53,6 +56,40 @@ function finishedCourse(
     lastReviewedAt: hoursAgo(1),
     ...counts,
   })
+}
+
+function listed(
+  courseId: string,
+  title: string,
+  learningLanguage: string,
+  details: Partial<CatalogCourse> = {}
+): CatalogCourse {
+  return {
+    courseId,
+    title,
+    learningLanguage,
+    answerLanguage: "en",
+    description: "Everyday words you will hear first, each with a story.",
+    wordCount: 400,
+    added: false,
+    follows: null,
+    ...details,
+  }
+}
+
+/** A catalog where one Spanish course follows the finished one. */
+function buildCatalog(): CatalogCourse[] {
+  return [
+    listed("french-travel-phrases", "French Travel Phrases", "fr"),
+    listed("spanish-at-the-table", "Spanish at the Table", "es", {
+      follows: "spanish-core-1000",
+    }),
+    listed("spanish-core-1000", "Spanish Core 1000", "es", {
+      wordCount: 1000,
+      added: true,
+    }),
+    listed("spanish-for-travelers", "Spanish for Travelers", "es"),
+  ]
 }
 
 /** What every snapshot starts from, and the e2e API stand-in too (`e2e/api.ts`). */
@@ -278,6 +315,7 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
         courses: [finishedCourse()],
         dailyGoal: withToday(18),
       },
+      catalog: buildCatalog(),
     },
     "finished-review": {
       metrics: {

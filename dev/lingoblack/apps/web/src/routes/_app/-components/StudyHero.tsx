@@ -13,6 +13,7 @@ import {
   courseTotal,
   startedCount,
   type KeepGoing,
+  type NextCourse,
   type TodayState,
 } from "./dashboard-model"
 import { LanguageBadge } from "@/components/language-badge"
@@ -77,6 +78,11 @@ const messages = {
       tomorrow: "Your next review is tomorrow at {time}.",
       later: "Your next review is on {date}.",
     },
+    // An invitation, never a push: the learner may stay right here.
+    moreOf: "Ready for more {language}?",
+    tryNext: "Try {course} next.",
+    seeNext: "See the next course",
+    seeNextLabel: "See {course}",
     findMore: "Find more {language} courses",
   },
   // The API's daily review limit (#231). Most learners never see either.
@@ -382,10 +388,12 @@ function nextReviewMessage(
 function FinishedContent({
   course,
   keepGoing,
+  next,
   now,
 }: {
   course: DashboardCourse
   keepGoing: KeepGoing | null
+  next: NextCourse
   now: Date
 }): JSX.Element {
   const formatters = useFormatters()
@@ -417,29 +425,78 @@ function FinishedContent({
           )}
         </div>
       </div>
-      <div className={actionsClass}>
-        <Link
-          to="/courses"
-          search={{ language: course.learningLanguage }}
-          className={quietButtonClass}
-        >
-          {format(messages.finished.findMore, {
-            language: languageName(course.learningLanguage),
-          })}
-        </Link>
-        {trickyCount > 0 ? (
-          <Link
-            to="/study/$courseId"
-            params={{ courseId: course.courseId }}
-            search={{ mode: "practice" }}
-            className={quietButtonClass}
-          >
-            {plural(trickyCount, messages.done.practice)}
-          </Link>
-        ) : null}
+      <div className="flex flex-col gap-3">
+        {next.kind === "catalog" ? null : (
+          <div className={textBlockClass}>
+            <p className="font-semibold">
+              {format(messages.finished.moreOf, {
+                language: languageName(course.learningLanguage),
+              })}
+            </p>
+            {next.kind === "course" ? (
+              <p className="text-base text-pretty text-hero-muted-foreground">
+                {format(messages.finished.tryNext, {
+                  course: next.course.title,
+                })}
+              </p>
+            ) : null}
+          </div>
+        )}
+        <div className={actionsClass}>
+          <NextCourseLink next={next} />
+          {trickyCount > 0 ? (
+            <Link
+              to="/study/$courseId"
+              params={{ courseId: course.courseId }}
+              search={{ mode: "practice" }}
+              className={quietButtonClass}
+            >
+              {plural(trickyCount, messages.done.practice)}
+            </Link>
+          ) : null}
+        </div>
       </div>
     </>
   )
+}
+
+/** The way to the next course: its overview, where adding it is one tap. */
+function NextCourseLink({ next }: { next: NextCourse }): JSX.Element {
+  const { format, languageName } = useFormatters()
+
+  switch (next.kind) {
+    case "course":
+      return (
+        <Link
+          to="/courses/$courseId"
+          params={{ courseId: next.course.courseId }}
+          aria-label={format(messages.finished.seeNextLabel, {
+            course: next.course.title,
+          })}
+          className={quietButtonClass}
+        >
+          {messages.finished.seeNext}
+        </Link>
+      )
+    case "language":
+      return (
+        <Link
+          to="/courses"
+          search={{ language: next.language }}
+          className={quietButtonClass}
+        >
+          {format(messages.finished.findMore, {
+            language: languageName(next.language),
+          })}
+        </Link>
+      )
+    case "catalog":
+      return (
+        <Link to="/courses" className={quietButtonClass}>
+          {messages.done.findAnother}
+        </Link>
+      )
+  }
 }
 
 /** At the daily review limit: no button, because there is nothing to start until it resets. */
@@ -519,11 +576,14 @@ function HeroFrame({ children }: { children: ReactNode }): JSX.Element {
 export function StudyHero({
   state,
   limit,
+  next,
   now,
 }: {
   state: TodayState
   /** The day's review budget (#231). */
   limit: ReviewLimit
+  /** Where a finished course invites the learner next (#179). */
+  next: NextCourse
   now: Date
 }): JSX.Element {
   if (state.status === "no-courses") {
@@ -540,7 +600,7 @@ export function StudyHero({
         <RestContent opensAt={limit.opensAt} now={now} />
       ) : (
         <>
-          <TodayContent state={state} now={now} />
+          <TodayContent state={state} next={next} now={now} />
           {limit.status === "close" ? (
             <LimitNote remaining={limit.remaining} />
           ) : null}
@@ -553,9 +613,11 @@ export function StudyHero({
 
 function TodayContent({
   state,
+  next,
   now,
 }: {
   state: Exclude<TodayState, { status: "no-courses" }>
+  next: NextCourse
   now: Date
 }): JSX.Element {
   switch (state.status) {
@@ -568,6 +630,7 @@ function TodayContent({
         <FinishedContent
           course={state.course}
           keepGoing={state.keepGoing}
+          next={next}
           now={now}
         />
       ) : (
