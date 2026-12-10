@@ -1,3 +1,5 @@
+import type { CourseSummary } from "@workspace/schemas/api/courses"
+import { dashboardPreviews } from "../src/routes/_app/-components/dashboard-previews"
 import { expect, test } from "./api"
 
 /**
@@ -102,6 +104,69 @@ test.describe("dashboard pseudo-localization", () => {
         })
       }
     }
+  }
+})
+
+// A finished course (#179): its main link is the next course, or Start review.
+const finishedCourse: CourseSummary = {
+  ...dashboardPreviews.finished.metrics.courses[0]!,
+  answerLanguage: "en",
+}
+// With nothing waiting there is no main action on purpose, so its link keeps
+// the issue's 375 px floor: at 320 px, 1.5 times longer text pushes it below.
+const finishedStates = [
+  {
+    name: "nothing waiting",
+    dueCount: 0,
+    link: "See the next course, Spanish at the Table",
+    foldFrom: 375,
+  },
+  {
+    name: "reviews waiting",
+    dueCount: 24,
+    link: /^Start review/,
+    foldFrom: 0,
+  },
+] as const
+
+test.describe("finished course pseudo-localization", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+
+  for (const { name, dueCount, link, foldFrom } of finishedStates) {
+    test.describe(name, () => {
+      test.use({
+        api: {
+          courses: [{ ...finishedCourse, dueCount }],
+          catalog: dashboardPreviews.finished.catalog ?? [],
+        },
+      })
+
+      for (const mode of modes) {
+        for (const { width, height } of sizes) {
+          test(`${mode} ${width}x${height}`, async ({ page }) => {
+            await page.setViewportSize({ width, height })
+            await page.goto(`/dashboard?pseudo=${mode}`, { waitUntil: "load" })
+            const mainLink = page
+              .locator("section[aria-labelledby=study-hero-heading]")
+              .getByRole("link", { name: link })
+            await expect(mainLink).toBeVisible()
+
+            const pageWidth = await page.evaluate(
+              () => document.documentElement.scrollWidth
+            )
+            expect(pageWidth, "the page scrolls sideways").toBeLessThanOrEqual(
+              width
+            )
+            if (width < foldFrom) return
+            const box = await mainLink.boundingBox()
+            expect(
+              (box?.y ?? 0) + (box?.height ?? 0),
+              "the main link is cut off by the first screen"
+            ).toBeLessThanOrEqual(height)
+          })
+        }
+      }
+    })
   }
 })
 

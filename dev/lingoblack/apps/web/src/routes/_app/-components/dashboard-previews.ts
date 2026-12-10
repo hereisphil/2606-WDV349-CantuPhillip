@@ -269,6 +269,7 @@ export const previewNames = [
   "caught-up",
   "finished",
   "finished-review",
+  "finished-no-next",
   "finished-in-list",
   "goal-met",
   "one-course",
@@ -325,6 +326,19 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
           finishedCourse({ dueCount: 24, lastReviewedAt: hoursAgo(20) }),
         ],
       },
+    },
+    // Nothing else in Spanish yet, as at launch: every course is the way on.
+    "finished-no-next": {
+      metrics: {
+        ...base,
+        courses: [finishedCourse({ trickyCount: 3 })],
+        dailyGoal: withToday(18),
+      },
+      catalog: buildCatalog().filter(
+        (listing) =>
+          listing.learningLanguage !== "es" ||
+          listing.courseId === "spanish-core-1000"
+      ),
     },
     // The next course added: the finished one moves into "Your other courses".
     "finished-in-list": {
