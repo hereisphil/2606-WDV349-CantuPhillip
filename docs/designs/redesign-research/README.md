@@ -38,11 +38,14 @@ These produced the token set. They are kept as a record. **The live check is now
 | [results.md](./color/results.md) | The full table of checked pairings. |
 | [preview.png](./color/preview.png) | A static mock of the tokens. Not the real page. |
 
-To rerun the check, install the two packages listed in `color/package.json` (`culori` and `apca-w3`) in that folder, then run:
+To rerun the check, install the two packages `color/bun.lock` pins (`culori` and `apca-w3`, the versions `packages/ui` uses) in that folder, then run it:
 
 ```bash
+bun install --frozen-lockfile
 node verify.mjs
 ```
+
+The output matches `results.md` (checked 2026-12-09, #183).
 
 ## Baseline
 
