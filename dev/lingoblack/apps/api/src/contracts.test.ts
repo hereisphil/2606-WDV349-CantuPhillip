@@ -54,9 +54,11 @@ describe("schemas match @workspace/core", () => {
   })
 
   it("has the same study history", () => {
-    // Each fits the other: the same fields, whatever is marked readonly.
-    expectTypeOf<StudyHistory>().toExtend<StudyHistoryData>()
-    expectTypeOf<StudyHistoryData>().toExtend<StudyHistory>()
+    // Each fits the other: the same fields, whatever is marked readonly. The
+    // route adds the review budget, which core doesn't count (#231).
+    type Summarized = Omit<StudyHistoryData, "reviewBudget">
+    expectTypeOf<StudyHistory>().toExtend<Summarized>()
+    expectTypeOf<Summarized>().toExtend<StudyHistory>()
   })
 
   it("has the same new words a day for a learner who never chose one", () => {

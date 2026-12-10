@@ -53,6 +53,31 @@ export async function consume(
   return { allowed: false, retryAfter: Math.max(1, retryAfter) }
 }
 
+/** What is left of a limit, and when it is whole again (`null`: nothing spent). */
+export type Standing = { remaining: number; resetsAt: number | null }
+
+/** Reads `key`'s count without spending any of it. */
+export async function standing(
+  db: Database,
+  key: string,
+  { windowSeconds, max }: Limit,
+  now: number
+): Promise<Standing> {
+  const { count, windowStart } = requestCounts
+  const [row] = await db
+    .select({ count, windowStart })
+    .from(requestCounts)
+    .where(eq(requestCounts.key, key))
+  const windowMs = windowSeconds * 1000
+  if (row === undefined || now - row.windowStart >= windowMs) {
+    return { remaining: max, resetsAt: null }
+  }
+  return {
+    remaining: Math.max(0, max - row.count),
+    resetsAt: row.windowStart + windowMs,
+  }
+}
+
 export function learnerKey(route: string, userId: string): string {
   return `lingoblack|${route}|learner:${userId}`
 }

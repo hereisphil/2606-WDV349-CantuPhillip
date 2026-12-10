@@ -1,16 +1,23 @@
 import {
   submitReviewsRequestSchema,
+  type ReviewBudget,
   type SubmitReviewsResponse,
 } from "@workspace/schemas/srs/review"
 import { Hono } from "hono"
 
-import { database } from "../db/client"
+import { database, type Database } from "../db/client"
 import { studyableCourseIdsByCard } from "../db/content"
 import { progressForCards } from "../db/progress"
 import { recordedReviewIds, saveReviews } from "../db/reviews"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
-import { consume, learnerKey, limitRequests, refusal } from "../lib/rate-limit"
+import {
+  consume,
+  learnerKey,
+  limitRequests,
+  refusal,
+  standing,
+} from "../lib/rate-limit"
 import { applyReviews } from "../lib/review-batch"
 import { validate } from "../lib/validate"
 import { requireViewer, viewerId } from "../lib/viewer"
@@ -37,6 +44,24 @@ reviewRoutes.use(limitRequests("reviews", REVIEW_LIMITS))
  * writes on Workers Free. See docs/security.md, "The database's limits" (#182).
  */
 export const REVIEW_BUDGET = { windowSeconds: 24 * 60 * 60, max: 1_000 }
+
+/** What is left of a learner's daily budget, for the dashboard (#231). */
+export async function reviewBudget(
+  db: Database,
+  userId: string,
+  now: Date
+): Promise<ReviewBudget> {
+  const { remaining, resetsAt } = await standing(
+    db,
+    learnerKey("reviews-daily", userId),
+    REVIEW_BUDGET,
+    now.getTime()
+  )
+  return {
+    remaining,
+    resetsAt: resetsAt === null ? null : new Date(resetsAt).toISOString(),
+  }
+}
 
 reviewRoutes.post(
   "/",

@@ -83,3 +83,15 @@ export const submitReviewsResponseSchema = z.object({
 })
 
 export type SubmitReviewsResponse = z.infer<typeof submitReviewsResponseSchema>
+
+/**
+ * How many more reviews the viewer may save, out of the API's daily budget
+ * (#182), and when the whole budget is back. Shown near the end of it (#231).
+ */
+export const reviewBudgetSchema = z.object({
+  remaining: z.int().nonnegative(),
+  /** UTC ISO 8601. `null` while none of it is spent. */
+  resetsAt: z.iso.datetime().nullable(),
+})
+
+export type ReviewBudget = z.infer<typeof reviewBudgetSchema>

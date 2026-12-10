@@ -52,6 +52,7 @@ export function history(): StudyHistoryData {
     daysOfStudy,
     retentionPercent: progressTrends.retentionPercent,
     newWordsThisMonth: progressTrends.newCardsThisMonth,
+    reviewBudget: { remaining: 1_000, resetsAt: null },
   }
 }
 

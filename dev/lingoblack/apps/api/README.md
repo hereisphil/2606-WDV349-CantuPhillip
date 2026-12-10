@@ -82,7 +82,7 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `GET /api/catalog`                         | Every published course, and whether the viewer added it. Public                  | `@workspace/schemas/api/catalog`                  |
 | `GET /api/catalog/:courseId`               | One published course's overview, with a few sample words. Public                 | `@workspace/schemas/api/catalog`                  |
 | `POST /api/reviews`                        | Saves reviews; answers each card's new progress                                  | `@workspace/schemas/srs/review`                   |
-| `GET /api/history`                         | The viewer's week, days of study, retention and new words this month             | `@workspace/schemas/api/history`                  |
+| `GET /api/history`                         | The viewer's week, days of study, retention, new words this month and reviews left today | `@workspace/schemas/api/history`                  |
 | `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)       | `@workspace/schemas/api/feedback`                 |
 | `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                           | `@workspace/schemas/api/settings`                 |
 | `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                     | `@workspace/schemas/api/settings`                 |
@@ -227,7 +227,8 @@ What the dashboard's "This week" and "Your progress" show, worked out by `summar
   "days": [{ "date": "2026-11-15", "wordsStudied": 3 }],
   "daysOfStudy": 1,
   "retentionPercent": 100,
-  "newWordsThisMonth": 3
+  "newWordsThisMonth": 3,
+  "reviewBudget": { "remaining": 997, "resetsAt": "2026-11-16T18:00:00.000Z" }
 }
 ```
 
@@ -237,6 +238,7 @@ What the dashboard's "This week" and "Your progress" show, worked out by `summar
 | `daysOfStudy`       | REDESIGN.md section 5.7: any study counts, one day off is forgiven, today is never a miss yet                                |
 | `retentionPercent`  | Reviews of words already met that were not missed, last 30 days. A first sighting is not a test of memory. `null` before any |
 | `newWordsThisMonth` | Different words met for the first time this calendar month                                                                   |
+| `reviewBudget`      | Reviews the learner may still save before `resetsAt`, out of `REVIEW_BUDGET` (#182, #231). `resetsAt` is `null` while none is spent |
 
 Days of study can reach back years, so the route never reads the review log for it. It reads the **quarter hours** the learner studied in from `study_quarter_hours` (`studyQuarterHours`, #182), and core turns each into a date in the learner's zone. A trigger on `reviews` (`0014_study_quarter_hours_trigger.sql`) adds a row the first time a review lands in a quarter hour, so every way a review is saved records it. That costs 2 rows written for a new quarter hour and none for a repeat. A learner with 5,000 reviews over 100 days now reads about 4,000 rows per history load instead of about 13,600. Every zone's offset from UTC is a whole number of quarter hours (India is +5:30, Nepal +5:45), so a quarter hour never straddles anyone's midnight. That is at most 96 rows per study day.
 
