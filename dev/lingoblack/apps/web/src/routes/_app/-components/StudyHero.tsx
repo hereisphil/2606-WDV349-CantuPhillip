@@ -1,9 +1,11 @@
 import type { JSX, ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { Check, Clock } from "lucide-react"
+import { Check, Clock, PartyPopper } from "lucide-react"
+import { isCourseFinished } from "@workspace/core/study/course-progress"
 import { buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
-import { useFormatters } from "@/lib/formatters"
+import { addDays, localDateKey } from "@/lib/dates"
+import { useFormatters, type Formatters } from "@/lib/formatters"
 import { learnMoreLink } from "@/lib/study-links"
 import { opensAgainMessage, type ReviewLimit } from "@/lib/review-limit"
 import type { DashboardCourse } from "./dashboard-metrics"
@@ -63,6 +65,20 @@ const messages = {
     },
     findAnother: "Find another course",
   },
+  // Every word started (#179). Reviewing a finished course is a fine place to be.
+  finished: {
+    heading: "You finished this course!",
+    started: {
+      one: "You started its only word.",
+      other: "You started all {count} words.",
+    },
+    nextReview: {
+      today: "Your next review is today at {time}.",
+      tomorrow: "Your next review is tomorrow at {time}.",
+      later: "Your next review is on {date}.",
+    },
+    findMore: "Find more {language} courses",
+  },
   // The API's daily review limit (#231). Most learners never see either.
   limit: {
     close: {
@@ -80,6 +96,11 @@ const messages = {
   progress: {
     one: "{started} of {count} word started",
     other: "{started} of {count} words started",
+  },
+  // A finished course counts learned words instead: every word is started.
+  learned: {
+    one: "{learned} of {count} word learned",
+    other: "{learned} of {count} words learned",
   },
 } as const
 
@@ -146,12 +167,16 @@ function BigCount({
   )
 }
 
-/** One fill for the words started. The sentence carries the numbers, so the bar is hidden from screen readers. */
+/**
+ * One fill for the words started, or learned once all are started. The
+ * sentence carries the numbers, so the bar is hidden from screen readers.
+ */
 function CourseProgress({ course }: { course: DashboardCourse }): JSX.Element {
   const { plural } = useFormatters()
   const total = courseTotal(course)
-  const started = startedCount(course)
-  const share = total > 0 ? (started / total) * 100 : 0
+  const finished = isCourseFinished(course)
+  const filled = finished ? course.masteredCount : startedCount(course)
+  const share = total > 0 ? (filled / total) * 100 : 0
 
   return (
     <div className="flex max-w-120 flex-col gap-2">
@@ -165,7 +190,9 @@ function CourseProgress({ course }: { course: DashboardCourse }): JSX.Element {
         />
       </div>
       <p className="text-base text-hero-muted-foreground tabular-nums">
-        {plural(total, messages.progress, { started })}
+        {finished
+          ? plural(total, messages.learned, { learned: course.masteredCount })
+          : plural(total, messages.progress, { started: filled })}
       </p>
     </div>
   )
@@ -186,6 +213,12 @@ function ReviewContent({
         <p className={mutedClass}>
           {format(messages.review.duration, { duration: duration(minutes) })}
         </p>
+        {isCourseFinished(course) ? (
+          <p className="mt-2 flex items-center gap-2 text-lg font-semibold">
+            <Check aria-hidden="true" className="size-5 shrink-0" />
+            {messages.finished.heading}
+          </p>
+        ) : null}
       </div>
       <div className={actionsClass}>
         <Link
@@ -325,6 +358,90 @@ function DoneContent({
   )
 }
 
+/** "Your next review is tomorrow at 7:02 AM.", where the learner is. */
+function nextReviewMessage(
+  at: Date,
+  now: Date,
+  { clock, day, format }: Pick<Formatters, "clock" | "day" | "format">
+): string {
+  const { nextReview } = messages.finished
+  const key = localDateKey(at)
+  if (key <= localDateKey(now)) {
+    return format(nextReview.today, { time: clock(at) })
+  }
+  if (key === localDateKey(addDays(now, 1))) {
+    return format(nextReview.tomorrow, { time: clock(at) })
+  }
+  return format(nextReview.later, { date: day(at) })
+}
+
+/**
+ * Every word started and nothing to review: a quiet celebration, when the
+ * next review comes, and where more of the same language waits (#179).
+ */
+function FinishedContent({
+  course,
+  keepGoing,
+  now,
+}: {
+  course: DashboardCourse
+  keepGoing: KeepGoing | null
+  now: Date
+}): JSX.Element {
+  const formatters = useFormatters()
+  const { plural, format, languageName } = formatters
+  const trickyCount = keepGoing?.trickyCount ?? 0
+
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-12 place-items-center rounded-full bg-hero-chip"
+        >
+          <PartyPopper className="size-7" strokeWidth={2.25} />
+        </span>
+        <div className={textBlockClass}>
+          <p className={headlineClass}>{messages.finished.heading}</p>
+          <p className={mutedClass}>
+            {plural(courseTotal(course), messages.finished.started)}
+          </p>
+          {course.nextReviewAt === null ? null : (
+            <p className={mutedClass}>
+              {nextReviewMessage(
+                new Date(course.nextReviewAt),
+                now,
+                formatters
+              )}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className={actionsClass}>
+        <Link
+          to="/courses"
+          search={{ language: course.learningLanguage }}
+          className={quietButtonClass}
+        >
+          {format(messages.finished.findMore, {
+            language: languageName(course.learningLanguage),
+          })}
+        </Link>
+        {trickyCount > 0 ? (
+          <Link
+            to="/study/$courseId"
+            params={{ courseId: course.courseId }}
+            search={{ mode: "practice" }}
+            className={quietButtonClass}
+          >
+            {plural(trickyCount, messages.done.practice)}
+          </Link>
+        ) : null}
+      </div>
+    </>
+  )
+}
+
 /** At the daily review limit: no button, because there is nothing to start until it resets. */
 function RestContent({
   opensAt,
@@ -423,7 +540,7 @@ export function StudyHero({
         <RestContent opensAt={limit.opensAt} now={now} />
       ) : (
         <>
-          <TodayContent state={state} />
+          <TodayContent state={state} now={now} />
           {limit.status === "close" ? (
             <LimitNote remaining={limit.remaining} />
           ) : null}
@@ -436,8 +553,10 @@ export function StudyHero({
 
 function TodayContent({
   state,
+  now,
 }: {
   state: Exclude<TodayState, { status: "no-courses" }>
+  now: Date
 }): JSX.Element {
   switch (state.status) {
     case "review":
@@ -445,6 +564,14 @@ function TodayContent({
     case "learn":
       return <LearnContent course={state.course} />
     case "caught-up":
-      return <DoneContent course={state.course} keepGoing={state.keepGoing} />
+      return isCourseFinished(state.course) ? (
+        <FinishedContent
+          course={state.course}
+          keepGoing={state.keepGoing}
+          now={now}
+        />
+      ) : (
+        <DoneContent course={state.course} keepGoing={state.keepGoing} />
+      )
   }
 }

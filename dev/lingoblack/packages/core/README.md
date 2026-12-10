@@ -213,7 +213,7 @@ Two questions, one set of rules: where does a learner stand in a course, and whi
 | tricky | Forgotten 3 times or more, and not mastered | `TRICKY_LAPSES` |
 | new today | Unseen, up to the learner's new words a day (10 unless set) less the words first met today | `dailyLimit`, `DAILY_NEW_CARD_LIMIT` |
 
-`summarizeCourseProgress(cardCount, progress, now, daily)` returns the dashboard's counts: `dueCount`, `newAvailable`, `masteredCount`, `learningCount`, `unseenCount`, `trickyCount`, `lastReviewedAt`. Mastered, learning and unseen always add up to the course.
+`summarizeCourseProgress(cardCount, progress, now, daily)` returns the dashboard's counts: `dueCount`, `newAvailable`, `masteredCount`, `learningCount`, `unseenCount`, `trickyCount`, `lastReviewedAt`, `nextReviewAt` (when the next word not due yet comes due). Mastered, learning and unseen always add up to the course. `isCourseFinished(summary)` is true once every word is started (#179).
 
 `sessionCards(cards, mode, { now, extra, ...daily })` returns one session's cards in study order:
 

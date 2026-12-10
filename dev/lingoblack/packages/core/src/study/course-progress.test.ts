@@ -90,6 +90,7 @@ describe("summarizeCourseProgress", () => {
       unseenCount: 5,
       trickyCount: 0,
       lastReviewedAt: null,
+      nextReviewAt: null,
     })
   })
 
@@ -138,6 +139,26 @@ describe("summarizeCourseProgress", () => {
 
     expect(summarizeCourseProgress(3, progress, later(4)).lastReviewedAt).toBe(
       later(3).toISOString()
+    )
+  })
+
+  it("says when the next word not due yet comes due", () => {
+    const progress = [
+      settled("a", { due: later(1).toISOString() }),
+      settled("b", { due: later(5).toISOString() }),
+      settled("c", { due: later(3).toISOString() }),
+    ]
+
+    expect(summarizeCourseProgress(3, progress, start).nextReviewAt).toBe(
+      later(1).toISOString()
+    )
+    // "a" is due by then, so it waits in dueCount and "c" comes next.
+    expect(summarizeCourseProgress(3, progress, later(2))).toMatchObject({
+      dueCount: 1,
+      nextReviewAt: later(3).toISOString(),
+    })
+    expect(summarizeCourseProgress(3, progress, later(5)).nextReviewAt).toBe(
+      null
     )
   })
 

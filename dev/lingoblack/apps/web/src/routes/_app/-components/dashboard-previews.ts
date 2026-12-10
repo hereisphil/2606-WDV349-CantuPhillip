@@ -24,6 +24,10 @@ export function hoursAgo(hours: number): string {
   return new Date(seededAt - hours * 60 * 60 * 1000).toISOString()
 }
 
+function hoursFromNow(hours: number): string {
+  return hoursAgo(-hours)
+}
+
 function recentDays(
   cardsOldestFirst: readonly number[],
   clearedDaysAgo: readonly number[] = []
@@ -35,6 +39,20 @@ function recentDays(
     cardsStudied,
     cleared: clearedDaysAgo.includes(lastIndex - index),
   }))
+}
+
+/** Every word in the learner's only course started: no new words left (#179). */
+function finishedCourse(
+  counts: Partial<DashboardCourse> = {}
+): DashboardCourse {
+  return course("spanish-core-1000", "Spanish Core 1000", "es", {
+    newAvailable: 0,
+    masteredCount: 640,
+    learningCount: 360,
+    unseenCount: 0,
+    lastReviewedAt: hoursAgo(1),
+    ...counts,
+  })
 }
 
 /** What every snapshot starts from, and the e2e API stand-in too (`e2e/api.ts`). */
@@ -52,6 +70,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 800,
         trickyCount: 4,
         lastReviewedAt: hoursAgo(2),
+        nextReviewAt: hoursFromNow(5),
       },
       {
         courseId: "japanese-kana",
@@ -64,6 +83,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 34,
         trickyCount: 3,
         lastReviewedAt: hoursAgo(26),
+        nextReviewAt: hoursFromNow(5),
       },
       {
         courseId: "french-travel-phrases",
@@ -76,6 +96,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 200,
         trickyCount: 0,
         lastReviewedAt: hoursAgo(72),
+        nextReviewAt: hoursFromNow(5),
       },
       {
         courseId: "portuguese-essentials",
@@ -88,6 +109,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 80,
         trickyCount: 0,
         lastReviewedAt: hoursAgo(24 * 14),
+        nextReviewAt: hoursFromNow(5),
       },
     ],
     dailyGoal: {
@@ -133,6 +155,7 @@ function course(
     unseenCount: 140,
     trickyCount: 0,
     lastReviewedAt: hoursAgo(48),
+    nextReviewAt: hoursFromNow(20),
     ...counts,
   }
 }
@@ -208,6 +231,7 @@ export const previewNames = [
   "learn",
   "caught-up",
   "finished",
+  "finished-review",
   "goal-met",
   "one-course",
   "many-courses",
@@ -251,16 +275,16 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
     finished: {
       metrics: {
         ...base,
-        courses: [
-          course("spanish-core-1000", "Spanish Core 1000", "es", {
-            newAvailable: 0,
-            masteredCount: 640,
-            learningCount: 360,
-            unseenCount: 0,
-            lastReviewedAt: hoursAgo(1),
-          }),
-        ],
+        courses: [finishedCourse()],
         dailyGoal: withToday(18),
+      },
+    },
+    "finished-review": {
+      metrics: {
+        ...base,
+        courses: [
+          finishedCourse({ dueCount: 24, lastReviewedAt: hoursAgo(20) }),
+        ],
       },
     },
     "goal-met": {

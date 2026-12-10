@@ -94,7 +94,7 @@ Every answer carries `Cache-Control: no-store`. The data is one learner's and ch
 
 ### `GET /api/courses`
 
-What the dashboard shows: each course the viewer added (#174), plus seven numbers for the viewer. A course they removed is left off, though its progress stays. A new learner has added nothing, so the list starts empty.
+What the dashboard shows: each course the viewer added (#174), plus seven numbers for the viewer and when its next review comes. A course they removed is left off, though its progress stays. A new learner has added nothing, so the list starts empty.
 
 ```json
 {
@@ -110,7 +110,8 @@ What the dashboard shows: each course the viewer added (#174), plus seven number
       "learningCount": 1,
       "unseenCount": 4,
       "trickyCount": 0,
-      "lastReviewedAt": "2026-11-15T03:25:51.774Z"
+      "lastReviewedAt": "2026-11-15T03:25:51.774Z",
+      "nextReviewAt": "2026-11-16T03:25:51.774Z"
     }
   ]
 }

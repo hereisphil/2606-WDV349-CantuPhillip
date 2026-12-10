@@ -60,6 +60,8 @@ export type CourseProgressSummary = {
   readonly trickyCount: number
   /** The latest review in the course; `null` if it has never been studied. */
   readonly lastReviewedAt: string | null
+  /** When the next word not due yet comes due, UTC ISO; `null` when none is waiting. */
+  readonly nextReviewAt: string | null
 }
 
 /**
@@ -118,14 +120,25 @@ export function summarizeCourseProgress(
     }
   }
 
+  const due = seen.filter((card) => isDue(card, now))
+  let nextReview: number | null = null
+  for (const card of seen) {
+    const at = Date.parse(card.due)
+    if (!isDue(card, now) && (nextReview === null || at < nextReview)) {
+      nextReview = at
+    }
+  }
+
   return {
-    dueCount: seen.filter((card) => isDue(card, now)).length,
+    dueCount: due.length,
     newAvailable: newWordsLeftToday(unseenCount, daily),
     masteredCount,
     learningCount: seen.length - masteredCount,
     unseenCount,
     trickyCount: seen.filter(isTricky).length,
     lastReviewedAt,
+    nextReviewAt:
+      nextReview === null ? null : new Date(nextReview).toISOString(),
   }
 }
 
