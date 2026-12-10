@@ -73,14 +73,57 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898289+github-actions[bot]@users.noreply.github.com"
+          repo="$GITHUB_REPOSITORY"
+          dev_sha=$(git rev-parse HEAD)
+
+          # stage and main take signed commits only, so the commit is made by
+          # GitHub (createCommitOnBranch), which signs it, never by `git commit`
+          # here. An unsigned one blocked the dev → stage promotion (#277).
+          # It is built on a scratch branch cut from dev; $BRANCH then moves to
+          # it in one step. Resetting $BRANCH to dev first would put the PR's
+          # head inside dev, and GitHub would mark the open PR as merged.
+          scratch="$BRANCH-signing"
+          trap 'gh api -X DELETE "repos/$repo/git/refs/heads/$scratch" > /dev/null 2>&1 || true' EXIT
+          gh api -X DELETE "repos/$repo/git/refs/heads/$scratch" > /dev/null 2>&1 || true
+          gh api -X POST "repos/$repo/git/refs" -f ref="refs/heads/$scratch" -f sha="$dev_sha" > /dev/null
+
+          # Paths from the repository root, as createCommitOnBranch wants them.
+          : > "$RUNNER_TEMP/additions.jsonl"
+          git diff --name-only -- bun.lock worker-configuration.d.ts apps/api/worker-configuration.d.ts |
+            while IFS= read -r path; do
+              base64 -w0 "$GITHUB_WORKSPACE/$path" > "$RUNNER_TEMP/content.b64"
+              jq -cn --arg path "$path" --rawfile contents "$RUNNER_TEMP/content.b64" \
+                '{path: $path, contents: $contents}' >> "$RUNNER_TEMP/additions.jsonl"
+            done
+
+          jq -n \
+            --arg repo "$repo" --arg branch "$scratch" --arg head "$dev_sha" \
+            --arg headline "[DX] Weekly in-range dependency update." \
+            --arg body "Lockfile and generated Worker types only, from \`bun run deps:update\`." \
+            --slurpfile additions "$RUNNER_TEMP/additions.jsonl" \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid signature { isValid } } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+                expectedHeadOid: $head,
+                message: { headline: $headline, body: $body },
+                fileChanges: { additions: $additions }
+              } }
+            }' > "$RUNNER_TEMP/commit.json"
+          commit=$(gh api graphql --input "$RUNNER_TEMP/commit.json" --jq '.data.createCommitOnBranch.commit')
+          sha=$(jq -r '.oid' <<< "$commit")
+          if [ "$(jq -r '.signature.isValid // false' <<< "$commit")" != "true" ]; then
+            echo "::error::GitHub didn't sign $sha, so stage would refuse it. Nothing was pushed to $BRANCH."
+            exit 1
+          fi
 
           # Rebuilt from the latest dev each week, so the PR never goes stale.
-          git switch -C "$BRANCH"
-          git add bun.lock worker-configuration.d.ts apps/api/worker-configuration.d.ts
-          git commit -m "[DX] Weekly in-range dependency update." -m "Lockfile and generated Worker types only, from \`bun run deps:update\`."
-          git push --force origin "$BRANCH"
+          if gh api "repos/$repo/git/ref/heads/$BRANCH" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$repo/git/refs/heads/$BRANCH" -f sha="$sha" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$repo/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$sha" > /dev/null
+          fi
+          echo "$BRANCH is now $sha, signed by GitHub."
 
           body="$RUNNER_TEMP/body.md"
           {

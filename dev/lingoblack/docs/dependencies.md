@@ -35,11 +35,13 @@ It never crosses a major version or moves an exact pin. Those stay manual (below
 - "Allow GitHub Actions to create and approve pull requests" in Settings → Actions → General. Without it the PR step fails with a 403.
 - The workflow on `main`. GitHub runs schedules from the default branch only.
 
+**Signed commits.** `stage` and `main` take signed commits only, admins included, and a plain `git commit` in a workflow is unsigned: one blocked the promotion in #277. So the job never commits with git. GitHub makes the commit through its API (`createCommitOnBranch`), which signs it, on a scratch branch cut from `dev`. The job checks the signature, then moves `dx-weekly_dependency_update` to that commit in one step and deletes the scratch branch. If GitHub didn't sign it, the job fails and the update branch is left alone. (Resetting the update branch to `dev` first would put the open PR's head inside `dev`, and GitHub would mark the PR as merged.)
+
 **CI on the PR.** PRs and pushes made with `GITHUB_TOKEN` don't fire `pull_request` workflows, so the job starts `verify.yml` on its branch with `workflow_dispatch`. The `validate` result shows on the PR as usual.
 
 **Reviewing it:**
 
-- Merge it once `validate` is green, before the next Monday. Each run rebuilds the branch from `dev` and force-pushes, which drops any commit added to it by hand.
+- Merge it once `validate` is green, before the next Monday. Each run rebuilds the branch from `dev` and moves it to the new commit, which drops any commit added to it by hand. A commit you add must be signed too, or the next promotion stops on it.
 - Read the release notes for anything that touches studying, saving reviews or the API.
 - If Prettier or the router plugin changed their output, `validate` fails on format. Run `bun run format` (and `bun run build` for `routeTree.gen.ts`) on the branch and commit.
 
