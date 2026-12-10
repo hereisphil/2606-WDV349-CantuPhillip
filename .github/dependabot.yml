@@ -1,0 +1,31 @@
+# Keeps the commit-SHA pins in .github/workflows/ current (#171).
+# GitHub Actions only: bun.lock has its own weekly update
+# (workflows/dependency-update.yml, dev/lingoblack/docs/dependencies.md).
+#
+# Each pin is `owner/action@<full SHA> # vX.Y.Z`; an update PR moves the SHA and
+# the comment together. Minor and patch releases share one PR; a new major gets
+# its own, since it can change inputs or the Node it runs on.
+#
+# Dependabot reads this file from the default branch, main, so it starts once
+# promoted there. Its PRs go into dev and run verify.yml like any other.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "13:00" # UTC, with the weekly dependency update
+    labels:
+      - dx
+    commit-message:
+      # The trailing space stops Dependabot adding a colon after "]".
+      prefix: "[DX] "
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
