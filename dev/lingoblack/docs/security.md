@@ -139,6 +139,7 @@ So the limits that matter are the account's daily ones on Free, not the size of 
 | A high or critical advisory in a package that ships (the web app's or the API's run-time dependencies) fails CI; advisories in dev tools are listed (#183) | `bun run deps:audit` in `validate`, [dependencies.md](./dependencies.md#advisories) |
 | Every GitHub Action is pinned to a full commit SHA, so a moved tag can't change what CI and the deploys run. CI fails an action used by tag or branch, and Dependabot proposes updates weekly (#171) | `.github/workflows/`, `.github/dependabot.yml`, [dependencies.md](./dependencies.md#github-actions) |
 | Read-only `GITHUB_TOKEN` on verify and deploy jobs | `permissions: contents: read` |
+| The project board sync reads and closes issues with its own `GITHUB_TOKEN` (`issues: write`) and uses `PROJECT_TOKEN` only for the board, so that token needs only the `project` scope (#183). It also closes a milestone it empties, since a close made with `GITHUB_TOKEN` doesn't start `milestone-auto-close.yml` | `.github/workflows/project-board-sync.yml` |
 | `stage` and `main` take only pull requests, admins included, with `validate` passed on an up-to-date branch, signed commits and no force pushes. The deploys rely on this and don't run `validate` again (#215) | Branch protection |
 | Only `stage` deploys to staging and only `main` to production. The `staging` and `production` environments allow only that branch, and each deploy job also checks `github.ref`, so a dispatch on another branch is skipped before it reaches the environment (#183) | Settings → Environments, `if:` in `staging.yml` and `production.yml` |
 | The build never sees `CLOUDFLARE_API_TOKEN`, only Wrangler does. `turbo build` runs in strict mode, which passes a task only the variables it declares, plus `VITE_*` for the web app's Vite build. Strict was already Turbo 2's default, and is now set on purpose: a task printing its environment saw `token=absent posthog=phc` in strict mode and the token in loose mode (#183). Don't switch to loose, and don't add the token to `env`, `globalEnv` or `passThroughEnv` | `envMode` in `turbo.json` |
@@ -179,6 +180,10 @@ Only the owner can do these: they need a new Cloudflare token and GitHub's secre
   5. Delete the repository secret (`gh secret delete CLOUDFLARE_API_TOKEN`), let the next promotion deploy both environments, then delete the old token in Cloudflare.
 
   Cloudflare can't scope a token to one Worker or one database, so both tokens can still change every Worker and D1 database on the account. What the split buys: only `stage` and `main` runs can read a token, staging's can't touch `lingoblack.com`, and either can be replaced alone.
+- [ ] **A `PROJECT_TOKEN` that can only touch projects.** Today it is a classic PAT with `repo`, which can push to every repository the owner has. Since #183 the board sync uses it only for the board; reading and closing issues uses the workflow's own `GITHUB_TOKEN` (`issues: write`).
+  1. In GitHub (Settings → Developer settings → Personal access tokens → Tokens (classic)), create a token with only the `project` scope, and an expiry.
+  2. `gh secret set PROJECT_TOKEN` with it, then delete the old token.
+  3. On the next pull request into `dev`, check the "Sync PR to project board" run moved its card. It reads issues through the board without `repo` because this repository is public: if it ever goes private, the token needs `repo` again.
 
 ## Compliance
 
