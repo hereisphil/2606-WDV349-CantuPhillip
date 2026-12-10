@@ -315,7 +315,7 @@ It answers `201` with the note's id: `{ "id": "…" }`. The **Send feedback** di
 Nothing in the app shows the notes. Read the newest 50 with `wrangler`, from `apps/api`:
 
 ```bash
-bunx wrangler d1 execute lingoblack-production --env production --remote --command "
+bun run wrangler d1 execute lingoblack-production --env production --remote --command "
   SELECT datetime(f.created_at / 1000, 'unixepoch') AS sent_utc,
          u.email, f.mood, f.page, f.course_id, c.term AS word, f.message
   FROM feedback f
@@ -653,7 +653,7 @@ Never edit a migration that is already committed; write a new one. CI regenerate
 
 **Watch for table rebuilds.** SQLite cannot change most constraints in place, so for those `drizzle-kit` writes a rebuild: `PRAGMA foreign_keys=OFF`, create `__new_<table>`, copy the rows, drop the old table, rename. On D1 that destroys data. D1 runs each migration as one transaction, where that pragma does nothing, so dropping the old table fires every `ON DELETE CASCADE`. Rebuilding `courses` deletes every card, mnemonic, progress row and review; `PRAGMA defer_foreign_keys` does not stop it either. Both were tried while writing `0002`.
 
-If a generated migration has `__new_` in it and the table has children, do not commit it. Reach the same rule another way: a trigger (as in `0002`), a new column, or a new table. For hand-written SQL, `bunx drizzle-kit generate --custom --name <name>` makes an empty migration that CI's regenerate check accepts.
+If a generated migration has `__new_` in it and the table has children, do not commit it. Reach the same rule another way: a trigger (as in `0002`), a new column, or a new table. For hand-written SQL, `bun run drizzle-kit generate --custom --name <name>` makes an empty migration that CI's regenerate check accepts.
 
 [`src/db/migrations-d1.test.ts`](./src/db/migrations-d1.test.ts) guards this. It applies the first migration to a real D1, adds rows written for that first schema (not the seed, which follows the latest one), then applies each later migration and fails if any table lost rows. A migration may add rows, as `0006` does.
 

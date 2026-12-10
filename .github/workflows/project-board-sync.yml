@@ -21,8 +21,14 @@ name: Sync PR to project board
 # Capstone project workflows "Item closed" and "Auto-close issue" must stay Off.
 # This Action owns close timing and column moves; those built-ins race Staging → Done.
 #
-# PROJECT_TOKEN must be a classic PAT with the `project` and `repo` scopes.
-# Fine-grained tokens cannot edit a user-owned Project.
+# Two tokens, each with as little as it needs (#183):
+# - GITHUB_TOKEN (issues: write) reads the PR and its issues, and closes them.
+#   A close made with it starts no workflow, so this job also closes a
+#   milestone it empties, as milestone-auto-close.yml does for other closes.
+# - PROJECT_TOKEN, a classic PAT with the `project` scope only, reads and moves
+#   cards (project_gh below). Fine-grained tokens cannot edit a user-owned
+#   Project, and GITHUB_TOKEN cannot see one. It reads issue numbers through
+#   the board, which works without `repo` because this repository is public.
 on:
   pull_request:
     types: [opened, reopened, closed]
@@ -33,6 +39,8 @@ concurrency:
 
 permissions:
   contents: read
+  issues: write
+  pull-requests: read
 
 jobs:
   # Dependabot's PRs (.github/dependabot.yml) link no issue, and runs it starts
@@ -46,7 +54,8 @@ jobs:
     steps:
       - name: Move linked issues on the Capstone board
         env:
-          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
           ACTION: ${{ github.event.action }}
           MERGED: ${{ github.event.pull_request.merged }}
           BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
@@ -66,7 +75,12 @@ jobs:
               ;;
           esac
 
-          PROJECT_JSON=$(gh api graphql \
+          # The board's own calls. Everything else uses GITHUB_TOKEN.
+          project_gh() {
+            GH_TOKEN="$PROJECT_TOKEN" gh "$@"
+          }
+
+          PROJECT_JSON=$(project_gh api graphql \
             -f login="$PROJECT_OWNER" \
             -F number="$PROJECT_NUMBER" \
             -f query='
@@ -113,7 +127,7 @@ jobs:
           set_status() {
             local item_id="$1"
             local option="$2"
-            gh api graphql \
+            project_gh api graphql \
               -f project="$PROJECT_ID" \
               -f item="$item_id" \
               -f field="$FIELD_ID" \
@@ -160,6 +174,21 @@ jobs:
             if [ "$state" = "OPEN" ]; then
               gh issue close "$number" --repo "$REPO" --reason completed --comment "$comment"
               echo "Closed #$number"
+              close_milestone_if_empty "$number"
+            fi
+          }
+
+          # A close made with GITHUB_TOKEN starts no workflow, so
+          # milestone-auto-close.yml never sees it: do its job here.
+          close_milestone_if_empty() {
+            local number="$1"
+            local milestone open
+            milestone=$(gh api "repos/$REPO/issues/$number" --jq '.milestone.number // empty')
+            [ -n "$milestone" ] || return 0
+            open=$(gh api "repos/$REPO/milestones/$milestone" --jq .open_issues)
+            if [ "$open" -eq 0 ]; then
+              gh api -X PATCH "repos/$REPO/milestones/$milestone" -f state=closed > /dev/null
+              echo "Closed milestone #$milestone (0 open issues)"
             fi
           }
 
@@ -169,7 +198,7 @@ jobs:
           # "missing null" from the empty payload.
           project_item() {
             local number="$1"
-            gh api graphql \
+            project_gh api graphql \
               -f owner="${REPO%/*}" \
               -f repo="${REPO#*/}" \
               -F number="$number" \
@@ -216,7 +245,7 @@ jobs:
                 echo "Issue #$number has no node id to add to the project." >&2
                 exit 1
               fi
-              gh api graphql \
+              project_gh api graphql \
                 -f project="$PROJECT_ID" \
                 -f content="$content_id" \
                 -f query='
@@ -345,7 +374,7 @@ jobs:
             local page
             while :; do
               if [ -n "$cursor" ]; then
-                page=$(gh api graphql \
+                page=$(project_gh api graphql \
                   -f id="$PROJECT_ID" \
                   -f cursor="$cursor" \
                   -f query='
@@ -373,7 +402,7 @@ jobs:
                     }
                   ')
               else
-                page=$(gh api graphql \
+                page=$(project_gh api graphql \
                   -f id="$PROJECT_ID" \
                   -f query='
                     query($id: ID!) {
