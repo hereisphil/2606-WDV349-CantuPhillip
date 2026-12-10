@@ -136,6 +136,7 @@ So the limits that matter are the account's daily ones on Free, not the size of 
 | Weekly dependency update PR, through the same checks; majors and holds are written down | `.github/workflows/dependency-update.yml`, [dependencies.md](./dependencies.md) |
 | The weekly update's new packages run with a read-only token and no saved credentials. A second job, which runs no package code and checks nothing out, makes the commit and the PR from the handed-over files, after checking them (#183) | `.github/workflows/dependency-update.yml`, [dependencies.md](./dependencies.md#weekly-update-automatic) |
 | Unused dependencies fail CI | Knip in `validate` |
+| A high or critical advisory in a package that ships (the web app's or the API's run-time dependencies) fails CI; advisories in dev tools are listed (#183) | `bun run deps:audit` in `validate`, [dependencies.md](./dependencies.md#advisories) |
 | Every GitHub Action is pinned to a full commit SHA, so a moved tag can't change what CI and the deploys run. CI fails an action used by tag or branch, and Dependabot proposes updates weekly (#171) | `.github/workflows/`, `.github/dependabot.yml`, [dependencies.md](./dependencies.md#github-actions) |
 | Read-only `GITHUB_TOKEN` on verify and deploy jobs | `permissions: contents: read` |
 | `stage` and `main` take only pull requests, admins included, with `validate` passed on an up-to-date branch, signed commits and no force pushes. The deploys rely on this and don't run `validate` again (#215) | Branch protection |

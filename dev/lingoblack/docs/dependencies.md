@@ -74,6 +74,17 @@ When a tag also has a `^{}` line, use that SHA: it is the commit an annotated ta
 
 ---
 
+## Advisories
+
+`bun run deps:audit` ([`scripts/audit.ts`](../scripts/audit.ts)) runs `bun audit` and sorts each advisory by whether its package **ships**: reached from the run-time `dependencies` of `apps/web` or `apps/api`, through workspace packages, their dependencies and required peers, at a version the advisory covers. Optional peers don't count: `better-auth` lists `vitest` and `drizzle-kit`, which are installed for other reasons.
+
+- **A high or critical advisory in a package that ships fails CI** (the "Dependency Advisories" step in `verify.yml`, #183).
+- Everything else is listed in the log, with one warning. On 2026-12-09 that was 54 advisories, all in build and dev tools (wrangler's `undici`, the shadcn CLI's `fast-uri` and `ip-address`, eslint's `cross-spawn`), none in the 65 packages that ship. The weekly update moves most of them. A dev tool never reaches a learner, but it does run on this machine and in CI, so a serious one is still worth a manual update.
+
+When it fails, move the package to a fixed version: `bun update <name>` if its range allows one, or an `overrides` entry in the root `package.json` for a transitive dependency. If the advisory can't apply to LingoBlack, add its URL to `accepted` in `scripts/audit.ts`, with the reason and a date to look again.
+
+---
+
 ## Manual updates
 
 ### In range, now

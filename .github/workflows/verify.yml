@@ -111,6 +111,13 @@ jobs:
       - name: Unused Code (Knip)
         run: bun run knip
 
+      # bun audit, failing only on a high or critical advisory in a package the
+      # web app or the API ships; the rest are listed in the log (#183,
+      # dev/lingoblack/docs/dependencies.md, "Advisories").
+      - name: Dependency Advisories
+        run: bun run deps:audit
+        timeout-minutes: 2
+
       # Production deploy bundle: no VITE_A11Y_AUDIT, so previews stay out.
       - name: Build
         run: bun run build
