@@ -9,16 +9,22 @@ name: Weekly Dependency Update
 # Settings → Actions → General, or the PR step fails with a 403.
 # GitHub runs schedules (and `gh workflow run`) from the default branch, main,
 # so this starts once it is promoted there.
+#
+# Two jobs, so code nobody has reviewed never holds a write token (#183):
+# - `update` runs the freshly updated packages (`bun update`, `bun install`
+#   with its `prepare` script, `wrangler types`). Its token can only read, and
+#   the checkout keeps no credentials. It hands over the changed files.
+# - `publish` holds the write permissions. It checks nothing out and runs no
+#   bun, no repository script and no git hook: it checks the handed-over files
+#   and gives them to GitHub's API. verify.yml's "Write Jobs Run No Package Code"
+#   step fails a job that can write and runs bun or checks out the repository.
 on:
   schedule:
     - cron: "0 13 * * 1" # Mondays 13:00 UTC
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  # Lets this job start verify.yml on the update branch (see the last step).
-  actions: write
+  contents: read
 
 concurrency:
   group: dependency-update
@@ -32,6 +38,11 @@ jobs:
     name: update
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      dev_sha: ${{ steps.update.outputs.dev_sha }}
     defaults:
       run:
         working-directory: dev/lingoblack
@@ -41,16 +52,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: dev
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: dev/lingoblack/.nvmrc
 
+      # No cache: this job runs unreviewed package code, and a cache saved on
+      # main can be restored by the deploys, which hold CLOUDFLARE_API_TOKEN.
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.3.13
+          no-cache: true
 
       - name: Install Dependencies
         run: bun install --frozen-lockfile
@@ -59,6 +74,7 @@ jobs:
       - name: Update In-Range Dependencies
         id: update
         run: |
+          echo "dev_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           bun run --silent deps:update > "$RUNNER_TEMP/bumps.md"
           if git diff --quiet -- bun.lock; then
             echo "Everything is already current."
@@ -67,37 +83,121 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Open or Refresh the Pull Request
+      # Paths from the repository root (git diff prints them that way), as
+      # createCommitOnBranch wants them.
+      - name: Collect the Changed Files
         if: steps.update.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/update"
+          mkdir -p "$out/files"
+          cp "$RUNNER_TEMP/bumps.md" "$out/bumps.md"
+          git diff --name-only -- bun.lock worker-configuration.d.ts apps/api/worker-configuration.d.ts |
+            while IFS= read -r path; do
+              mkdir -p "$out/files/$(dirname "$path")"
+              cp "$GITHUB_WORKSPACE/$path" "$out/files/$path"
+            done
+
+      - name: Hand Over the Changed Files
+        if: steps.update.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-update
+          path: ${{ runner.temp }}/update/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      # Lets this job start verify.yml on the update branch (see the last step).
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # No checkout here, so gh needs the repository named.
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Receive the Changed Files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dependency-update
+          path: ${{ runner.temp }}/update
+
+      - name: Open or Refresh the Pull Request
         env:
-          GH_TOKEN: ${{ github.token }}
+          DEV_SHA: ${{ needs.update.outputs.dev_sha }}
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
-          dev_sha=$(git rev-parse HEAD)
+          dir="$RUNNER_TEMP/update"
+          allowed=(
+            dev/lingoblack/bun.lock
+            dev/lingoblack/worker-configuration.d.ts
+            dev/lingoblack/apps/api/worker-configuration.d.ts
+          )
+
+          # Everything handed over came from a job that ran unreviewed code,
+          # so it is checked before use. The commit must be on dev.
+          if ! [[ "$DEV_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::The update job named no commit."
+            exit 1
+          fi
+          case "$(gh api "repos/$repo/compare/$DEV_SHA...dev" --jq .status)" in
+            identical | ahead) ;;
+            *)
+              echo "::error::$DEV_SHA is not a commit on dev."
+              exit 1
+              ;;
+          esac
+
+          # Only the bump list and the three generated files, as plain files.
+          while IFS= read -r -d '' entry; do
+            entry=${entry#./}
+            ok=false
+            if [ -f "$dir/$entry" ] && [ ! -L "$dir/$entry" ]; then
+              [ "$entry" = bumps.md ] && ok=true
+              for path in "${allowed[@]}"; do
+                [ "$entry" = "files/$path" ] && ok=true
+              done
+            fi
+            if [ "$ok" != true ]; then
+              echo "::error::Unexpected file from the update job: $entry"
+              exit 1
+            fi
+          done < <(cd "$dir" && find . -mindepth 1 ! -type d -print0)
+          if [ ! -f "$dir/files/dev/lingoblack/bun.lock" ]; then
+            echo "::error::The update job handed over no bun.lock."
+            exit 1
+          fi
 
           # stage and main take signed commits only, so the commit is made by
-          # GitHub (createCommitOnBranch), which signs it, never by `git commit`
-          # here. An unsigned one blocked the dev → stage promotion (#277).
+          # GitHub (createCommitOnBranch), which signs it, never by `git commit`.
+          # An unsigned one blocked the dev → stage promotion (#277).
           # It is built on a scratch branch cut from dev; $BRANCH then moves to
           # it in one step. Resetting $BRANCH to dev first would put the PR's
           # head inside dev, and GitHub would mark the open PR as merged.
           scratch="$BRANCH-signing"
           trap 'gh api -X DELETE "repos/$repo/git/refs/heads/$scratch" > /dev/null 2>&1 || true' EXIT
           gh api -X DELETE "repos/$repo/git/refs/heads/$scratch" > /dev/null 2>&1 || true
-          gh api -X POST "repos/$repo/git/refs" -f ref="refs/heads/$scratch" -f sha="$dev_sha" > /dev/null
+          gh api -X POST "repos/$repo/git/refs" -f ref="refs/heads/$scratch" -f sha="$DEV_SHA" > /dev/null
 
-          # Paths from the repository root, as createCommitOnBranch wants them.
           : > "$RUNNER_TEMP/additions.jsonl"
-          git diff --name-only -- bun.lock worker-configuration.d.ts apps/api/worker-configuration.d.ts |
-            while IFS= read -r path; do
-              base64 -w0 "$GITHUB_WORKSPACE/$path" > "$RUNNER_TEMP/content.b64"
-              jq -cn --arg path "$path" --rawfile contents "$RUNNER_TEMP/content.b64" \
-                '{path: $path, contents: $contents}' >> "$RUNNER_TEMP/additions.jsonl"
-            done
+          for path in "${allowed[@]}"; do
+            [ -f "$dir/files/$path" ] || continue
+            base64 -w0 "$dir/files/$path" > "$RUNNER_TEMP/content.b64"
+            jq -cn --arg path "$path" --rawfile contents "$RUNNER_TEMP/content.b64" \
+              '{path: $path, contents: $contents}' >> "$RUNNER_TEMP/additions.jsonl"
+          done
 
           jq -n \
-            --arg repo "$repo" --arg branch "$scratch" --arg head "$dev_sha" \
+            --arg repo "$repo" --arg branch "$scratch" --arg head "$DEV_SHA" \
             --arg headline "[DX] Weekly in-range dependency update." \
             --arg body "Lockfile and generated Worker types only, from \`bun run deps:update\`." \
             --slurpfile additions "$RUNNER_TEMP/additions.jsonl" \
@@ -132,8 +232,8 @@ jobs:
             echo "- Major versions and exact pins are left for a person to review."
             echo
             echo "### Direct dependencies bumped"
-            if [ -s "$RUNNER_TEMP/bumps.md" ]; then
-              cat "$RUNNER_TEMP/bumps.md"
+            if [ -s "$dir/bumps.md" ]; then
+              head -c 20000 "$dir/bumps.md"
             else
               echo "- None. Only transitive dependencies moved."
             fi
@@ -155,7 +255,4 @@ jobs:
       # Pushes and PRs made with GITHUB_TOKEN don't fire pull_request workflows,
       # but workflow_dispatch does, and its `validate` run lands on the PR's head.
       - name: Start CI on the Update Branch
-        if: steps.update.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: gh workflow run verify.yml --ref "$BRANCH"

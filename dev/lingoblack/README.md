@@ -52,7 +52,7 @@ git push --no-verify
 Prefer `LEFTHOOK=0` when you only need to skip LingoBlack quality gates. Re-install hooks after clone if needed:
 
 ```bash
-cd dev/lingoblack && bunx lefthook install
+cd dev/lingoblack && bun run lefthook install
 ```
 
 ## Knip (unused code / deps)
@@ -75,10 +75,10 @@ bun run test
 
 ## Adding shadcn/ui components
 
-From the monorepo root (`dev/lingoblack`):
+With the shadcn CLI pinned in `packages/ui` (a dev dependency), never `bunx shadcn@latest`, which runs whatever was published that day (#183):
 
 ```bash
-bunx shadcn@latest add button -c apps/web
+cd packages/ui && bun run shadcn add button -c ../../apps/web
 ```
 
 Components land in `packages/ui/src/components`. Import with:

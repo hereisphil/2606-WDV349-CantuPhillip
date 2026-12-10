@@ -14,6 +14,7 @@ How LingoBlack keeps its packages current, and which upgrades are on hold and wh
 | `bun.lock` | The exact versions installed, locally and in CI (`bun install --frozen-lockfile`) |
 | `bunfig.toml` `exact = true` | `bun add` saves an exact pin. That is why some packages are pinned: it records how they were added, not a decision to hold them |
 | `bunfig.toml` `minimumReleaseAge` | Bun skips any release younger than 3 days, a buffer against a compromised or broken publish. `bun outdated` marks those rows with `*` |
+| `package.json` `trustedDependencies` | The only packages whose install scripts run: `lefthook`, whose script repeats our own `prepare`. It replaces Bun's built-in allow-list (#183). A new package whose install script matters goes here on purpose, after reading the script. `bun install --verbose` prints a `[Scripts] Starting scripts for` line for each one that runs (`bun pm untrusted` said 0 skipped even when `workerd`'s was) |
 
 ---
 
@@ -34,6 +35,8 @@ It never crosses a major version or moves an exact pin. Those stay manual (below
 
 - "Allow GitHub Actions to create and approve pull requests" in Settings → Actions → General. Without it the PR step fails with a 403.
 - The workflow on `main`. GitHub runs schedules from the default branch only.
+
+**Two jobs, and only one can write** (#183). The update runs code nobody has reviewed yet: the new `wrangler` runs in `wrangler types`, the new `lefthook` in `bun install`'s `prepare` script. So that job, `update`, gets a read-only token and a checkout that keeps no credentials, and Bun's binary isn't cached, because the deploys could restore a cache saved on `main`. It hands the changed files (`bun.lock`, the two `worker-configuration.d.ts` files) and the bump list to the second job as an artifact. `publish` holds `contents`, `pull-requests` and `actions: write`, and runs no bun, no repository script and no git hook: it checks nothing out. It accepts only those four files, as plain files, and only a starting commit that is on `dev`, then makes the commit and the PR through GitHub's API. The "Write Jobs Run No Package Code" step in `verify.yml` keeps it that way.
 
 **Signed commits.** `stage` and `main` take signed commits only, admins included, and a plain `git commit` in a workflow is unsigned: one blocked the promotion in #277. So the job never commits with git. GitHub makes the commit through its API (`createCommitOnBranch`), which signs it, on a scratch branch cut from `dev`. The job checks the signature, then moves `dx-weekly_dependency_update` to that commit in one step and deletes the scratch branch. If GitHub didn't sign it, the job fails and the update branch is left alone. (Resetting the update branch to `dev` first would put the open PR's head inside `dev`, and GitHub would mark the PR as merged.)
 
@@ -71,6 +74,17 @@ When a tag also has a `^{}` line, use that SHA: it is the commit an annotated ta
 
 ---
 
+## Advisories
+
+`bun run deps:audit` ([`scripts/audit.ts`](../scripts/audit.ts)) runs `bun audit` and sorts each advisory by whether its package **ships**: reached from the run-time `dependencies` of `apps/web` or `apps/api`, through workspace packages, their dependencies and required peers, at a version the advisory covers. Optional peers don't count: `better-auth` lists `vitest` and `drizzle-kit`, which are installed for other reasons.
+
+- **A high or critical advisory in a package that ships fails CI** (the "Dependency Advisories" step in `verify.yml`, #183).
+- Everything else is listed in the log, with one warning. On 2026-12-09 that was 54 advisories, all in build and dev tools (wrangler's `undici`, the shadcn CLI's `fast-uri` and `ip-address`, eslint's `cross-spawn`), none in the 65 packages that ship. The weekly update moves most of them. A dev tool never reaches a learner, but it does run on this machine and in CI, so a serious one is still worth a manual update.
+
+When it fails, move the package to a fixed version: `bun update <name>` if its range allows one, or an `overrides` entry in the root `package.json` for a transitive dependency. If the advisory can't apply to LingoBlack, add its URL to `accepted` in `scripts/audit.ts`, with the reason and a date to look again.
+
+---
+
 ## Manual updates
 
 ### In range, now
@@ -80,7 +94,7 @@ cd dev/lingoblack
 bun run deps:update
 ```
 
-It refuses to run with uncommitted `package.json` or `bun.lock` changes, since step 2 restores those files. Then run the same gate as CI: `format:check`, `typecheck`, `bunx tsc --noEmit`, `lint`, `test`, `knip`, `build`, and in `apps/web` both `bun run test:a11y` and `bun run test:e2e` (or `bun run test:browser` for both).
+It refuses to run with uncommitted `package.json` or `bun.lock` changes, since step 2 restores those files. Then run the same gate as CI: `format:check`, `typecheck`, `typecheck:worker`, `lint`, `test`, `knip`, `build`, and in `apps/web` both `bun run test:a11y` and `bun run test:e2e` (or `bun run test:browser` for both).
 
 **Playwright after a lockfile change.** The first run re-optimizes Vite's dependencies, and on that cold start the retry-timing tests in `api-sync.spec.ts` can fail. Run the suite again before blaming the upgrade. Don't edit `vite.config.ts` mid-run either: Vite restarts its server.
 
@@ -99,7 +113,7 @@ The `playwright image` job fails, naming what to change, when:
 
 **Timeouts.** Every step that downloads something (checkout, Node, Bun, `bun install`) has its own `timeout-minutes`, a few times its usual length. A slow source then fails that one step in minutes and the log names it. Re-run the job. Pulling the image happens before the first step, so it can't carry a timeout of its own.
 
-**Locally** nothing changes: `bunx playwright install chromium` gets the browser, and `bash scripts/playwright-image.sh` prints the image CI will use.
+**Locally** nothing changes: `bun run playwright install chromium` in `apps/web` gets the browser, and `bash scripts/playwright-image.sh` prints the image CI will use.
 
 ### A major version or an exact pin
 

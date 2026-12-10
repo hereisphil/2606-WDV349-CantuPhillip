@@ -1,7 +1,9 @@
 name: Auto-close empty milestones
 
-# When the last open issue in a milestone closes (usually on stage merge via
-# project-board-sync), close the milestone. Reversible if closed by mistake.
+# When the last open issue in a milestone closes, close the milestone.
+# Reversible if closed by mistake. This covers closes made by a person:
+# project-board-sync closes issues with GITHUB_TOKEN, which starts no workflow,
+# so it closes an emptied milestone itself (#183).
 on:
   issues:
     types: [closed]

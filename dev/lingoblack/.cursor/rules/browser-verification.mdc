@@ -42,7 +42,7 @@ Prove a new check can fail: break the screen on purpose, watch the spec go red, 
 
 ## Fallback: headless Brave
 
-If Playwright's browser is not installed (`bunx playwright install chromium`), drive headless Brave over the Chrome DevTools Protocol instead.
+If Playwright's browser is not installed (`bun run playwright install chromium` in `apps/web`), drive headless Brave over the Chrome DevTools Protocol instead.
 
 ```bash
 "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" \

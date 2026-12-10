@@ -9,7 +9,7 @@ alwaysApply: true
 
 ## Why not the CLI
 
-The shadcn registry lists the npm package **`cn`** as a dependency of every component, in every style, and imports `cn` from it instead of our helper. `shadcn add` (and `bunx --bun shadcn@latest add`) therefore runs `bun add cn` and writes `cn` into `packages/ui/package.json` and `bun.lock`. That package is unrelated to our `cn()` and ships its own executable. Some registry files also import shadcn's own site code (the spinner imports `@/app/(create)/components/icon-placeholder`).
+The shadcn registry lists the npm package **`cn`** as a dependency of every component, in every style, and imports `cn` from it instead of our helper. `shadcn add` (run as `bun run shadcn add` from `packages/ui`, see the README) therefore runs `bun add cn` and writes `cn` into `packages/ui/package.json` and `bun.lock`. That package is unrelated to our `cn()` and ships its own executable. Some registry files also import shadcn's own site code (the spinner imports `@/app/(create)/components/icon-placeholder`).
 
 Copying by hand never installs anything, and it means every line gets read before it lands.
 
