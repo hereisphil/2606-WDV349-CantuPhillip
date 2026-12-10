@@ -94,6 +94,7 @@ function buildBase(): DashboardMetrics {
       retentionPercent: 84,
       newCardsThisMonth: 142,
     },
+    reviewBudget: { remaining: 1_000, resetsAt: null },
   }
 }
 
