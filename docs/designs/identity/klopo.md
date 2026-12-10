@@ -80,6 +80,7 @@ Drafts, to show the voice. Real copy goes through the `messages` objects and the
 | During a study session | **No** | Nothing interrupts recall |
 | Error messages, save failures | **No** | The learner needs the facts, not a character |
 | Sign-in, sign-up, password forms | **No** | |
+| The daily review limit (#231) | Yes, once art exists | A planned stop, not a failure. Standing at ease, the forge banked for the night. Until then the screen has no character |
 | Terms, Privacy Policy, Code of Conduct | **No** | |
 | Anything about money, when that exists | **No** | |
 

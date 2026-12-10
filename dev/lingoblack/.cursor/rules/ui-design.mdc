@@ -43,6 +43,7 @@ These are floors, not a style guide. Each one exists because a real screen broke
 - No sentence over 12 words. No idioms.
 - A count and the button next to it mean the same thing: the number in "16 words to review" is what "Start review" opens.
 - Copy lives in `messages` objects (`i18n-foundations.mdc`).
+- A limit is a planned stop, not an error, and never the learner's fault. Say what happened, what is safe and when it opens, in plain sentences. The daily review limit (#231, `product-ux.mdc`) says: "That's all for today." "You reached today's review limit." "Studying opens again tomorrow at 7:02 AM." "Your last answer isn't saved yet." No "sorry", no "too many", no warning color.
 
 ## Every new screen or state
 

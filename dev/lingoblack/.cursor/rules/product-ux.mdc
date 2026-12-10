@@ -28,6 +28,17 @@ Full detail: `docs/product-ux.md` and `docs/roadmap.md`.
 - Logged-in marketing nav: emphasize **Open app** / **Dashboard**, not “you are trapped in the product.”
 - Do not replace marketing layout chrome with the full app shell on `/`.
 
+## The daily review limit (#231)
+
+The API saves at most 1,000 reviews per learner a day (`REVIEW_BUDGET`, #182). That is far above the daily goal, so it stays quiet until it matters, and reaching it is a planned stop, not a failure.
+
+- **Quiet until close.** The dashboard says nothing while more than 100 are left (`REVIEWS_LEFT_SHOWN_FROM` in `apps/web/src/lib/review-limit.ts`). From 100 down, the hero adds one line: "37 answers left for today."
+- **Reached on the dashboard.** The hero says "That's all for today", why, and when studying opens again, with no button. Each course row keeps its Review or Learn button, turned off, described by the same "opens again" sentence. The tip hides: every tip leads to studying. The page refetches at the reset and goes back to normal by itself.
+- **Reached mid-session.** The session ends where it is (`LimitReached`): what saved, whether the last answers still wait, when studying opens again, and an amber "Back to dashboard". Never "Try again": a retry would be refused for hours.
+- **No answer is lost while the tab is open.** Unsaved answers wait, and save at the reset (`useSaveReviews`). Any `RATE_LIMITED` waits for `Retry-After` instead of failing; only the daily limit (`"limit": "daily_reviews"`) ends the session.
+- **Times are the learner's.** "Studying opens again today at 9:05 PM." or "tomorrow at 7:02 AM.", in their time zone and clock format.
+- The number belongs in `REVIEW_BUDGET` and `docs/security.md`, "The database's limits", never in the web app.
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.
