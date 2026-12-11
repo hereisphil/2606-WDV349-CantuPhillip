@@ -22,3 +22,6 @@ Update: The product is being renamed LingoBlack (#215), and it has an identity: 
 
 Date: 2026-12-10
 Update: Mockups for the wide desktop study session (#291), at 1280 × 800, 1440 × 900 and 1920 × 1080 in focus mode: the new word and its mnemonic side by side, and the four outcome buttons in one row. Drawn from the real app's components, with measurements and the open questions, in [wide-session/](./wide-session/README.md). Waiting for approval before any code changes.
+
+Date: 2026-12-10
+Update: Mockups for the sign-up redesign (#293), at 1280 × 800, 1440 × 900 and 375 × 812, light and dark: on desktop the black hero side (the course, its first word and story, three reasons) beside the form, with an amber "Create account" on the first screen; on phones a black band above the form. Drawn from the real page, with measurements, every preview state and five open questions, in [signup-split/](./signup-split/README.md). Waiting for approval before any code changes.
