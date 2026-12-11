@@ -285,7 +285,7 @@ It answers the progress of every card the request named, once per card: `{ "prog
 
 Each review saves three things together: the card's new state in `user_progress`, one row in `reviews` (the review log, below), and the card's course on the viewer's dashboard (`enrollments`, #174).
 
-- **A client reports what happened, never the result.** The route loads its own saved progress and schedules with core's `applyOutcome`. Extra fields in the body (a made-up `stability`, say) are dropped by the schema.
+- **A client reports what happened, never the result.** The route loads its own saved progress and schedules with core's `applyOutcome`, at the learner's saved `desiredRetention` (#133). Extra fields in the body (a made-up `stability`, say) are dropped by the schema.
 - **The server's clock decides when.** Devices' clocks disagree, and FSRS measures memory by the time since the last review. The last review in a request happened now, by the server's clock. Earlier ones in the same request keep their distance from it, because the gap between two reviews on one device is real even when its clock is wrong. One review per request, the usual case, is simply stamped now. See [`src/lib/review-batch.ts`](./src/lib/review-batch.ts).
 - **In order, oldest first.** A missed word comes back in the same session, so one card can appear twice.
 - **All or nothing.** One unknown card answers `NOT_FOUND` and saves nothing. A card in a draft the viewer never added counts as unknown, so a review can't put a hidden course on the dashboard (#174). The writes go in one D1 batch, which is a transaction.
@@ -336,14 +336,23 @@ For staging, use `lingoblack-staging --env staging`. For your local database, `l
 ### `GET` and `PUT /api/settings`
 
 ```json
-{ "newWordsPerDay": 15, "autoPlay": false }
+{
+  "newWordsPerDay": 15,
+  "autoPlay": false,
+  "gradingMode": "simple",
+  "desiredRetention": 0.95,
+  "showFsrsNames": false
+}
 ```
 
-The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true }` for a learner who never saved any. `PUT` takes both, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
+The viewer's Learning Settings (#249, #133). `GET` answers them, or `DEFAULT_LEARNER_SETTINGS` (10, `true`, `"assistive"`, `0.9`, `false`) for a learner who never saved any. `PUT` takes every setting, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
 
 - **`newWordsPerDay`** is 5, 10, 15 or 20 (`NEW_WORDS_PER_DAY_CHOICES`). `GET /api/courses` and a `learn` session use it for the daily limit, so the dashboard and the next session follow at once.
 - **`autoPlay`** is `true` or `false`: whether each word plays on its own when its card comes up (#239). The play button works either way.
-- **Signed in only**, and the learner is the session's. A body with another number, only one setting, or any other key answers `INVALID_REQUEST` and saves nothing.
+- **`gradingMode`** is `assistive`, `simple` or `full` (#133): which outcomes a study session offers after an answer (`outcomeChoices` in `packages/core/README.md`). The API takes any outcome either way; the mode is the app's.
+- **`desiredRetention`** is 0.85, 0.9 or 0.95 (`DESIRED_RETENTION_CHOICES`, #133): FSRS's target chance of remembering a word when it comes due. `POST /api/reviews` schedules with it, so a change applies from the next answer saved. Cards already scheduled keep their due dates until their next review.
+- **`showFsrsNames`** is `true` or `false` (#133): whether the outcome buttons read FSRS's Again, Hard, Good and Easy instead of LingoBlack's own words.
+- **Signed in only**, and the learner is the session's. A body with another value, a setting left out, or any other key answers `INVALID_REQUEST` and saves nothing. A tab opened before #133 sends two settings, so its next change is refused until it reloads.
 - `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
 
 ### `/api/auth/*`: sign-in (#108)
@@ -515,7 +524,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
 | `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days |
-| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20) and auto-play (#249). No row means the defaults. Gone with the learner |
+| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20) and auto-play (#249); grading mode, desired retention and FSRS names (#133, migration 0022). No row means the defaults. Gone with the learner |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 

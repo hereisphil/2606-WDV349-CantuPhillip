@@ -23,7 +23,12 @@ import {
 
 import { progressFromRow } from "../db/progress"
 import { saveReviews } from "../db/reviews"
-import { enrollments, reviews as reviewLog, userProgress } from "../db/schema"
+import {
+  enrollments,
+  learnerSettings,
+  reviews as reviewLog,
+  userProgress,
+} from "../db/schema"
 import { applyReviews } from "../lib/review-batch"
 import { MAX_JSON_BODY_BYTES } from "../lib/validate"
 import {
@@ -140,6 +145,22 @@ describe("POST /api/reviews", () => {
     expect(second).toEqual(applyOutcome(first, "easy", later).progress)
     expect(second?.reps).toBe(2)
     expect(await savedRows()).toHaveLength(1)
+  })
+
+  it("schedules for the learner's desired retention (#133)", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: VIEWER_ID, desiredRetention: 0.95 })
+    const fresh = createProgress("spanish-1", now)
+    const strict = applyOutcome(fresh, "got_it", now, {
+      desiredRetention: 0.95,
+    }).progress
+
+    const [progress] = await submit([review("spanish-1")])
+
+    expect(progress).toEqual(strict)
+    expect(progress).not.toEqual(applyOutcome(fresh, "got_it", now).progress)
   })
 
   it("applies a missed word's two reviews in order, minutes apart", async () => {

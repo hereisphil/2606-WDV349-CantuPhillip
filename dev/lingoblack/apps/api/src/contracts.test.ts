@@ -1,4 +1,9 @@
-import { applyOutcome, type ReviewOutcome } from "@workspace/core/srs/outcome"
+import {
+  applyOutcome,
+  DEFAULT_GRADING,
+  type GradingMode,
+  type ReviewOutcome,
+} from "@workspace/core/srs/outcome"
 import { createProgress, type CardProgress } from "@workspace/core/srs/progress"
 import {
   DAILY_NEW_CARD_LIMIT,
@@ -10,7 +15,11 @@ import type { SessionReview } from "@workspace/core/study/session-reducer"
 import type { StudyHistory } from "@workspace/core/study/history"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
-import { DEFAULT_LEARNER_SETTINGS } from "@workspace/schemas/api/settings"
+import {
+  DEFAULT_LEARNER_SETTINGS,
+  DESIRED_RETENTION_CHOICES,
+  type GradingModeData,
+} from "@workspace/schemas/api/settings"
 import type { StudyModeData } from "@workspace/schemas/api/study"
 import type { Course } from "@workspace/schemas/content/course"
 import {
@@ -64,6 +73,28 @@ describe("schemas match @workspace/core", () => {
   it("has the same new words a day for a learner who never chose one", () => {
     expect(DEFAULT_LEARNER_SETTINGS.newWordsPerDay).toBe(DAILY_NEW_CARD_LIMIT)
   })
+
+  it("has the same grading modes (#133)", () => {
+    expectTypeOf<GradingModeData>().toEqualTypeOf<GradingMode>()
+  })
+
+  it("has the same grading for a learner who never chose any (#133)", () => {
+    expect({
+      mode: DEFAULT_LEARNER_SETTINGS.gradingMode,
+      desiredRetention: DEFAULT_LEARNER_SETTINGS.desiredRetention,
+    }).toEqual(DEFAULT_GRADING)
+  })
+
+  it.each(DESIRED_RETENTION_CHOICES)(
+    "schedules at a desired retention of %d",
+    (desiredRetention) => {
+      const now = new Date("2026-11-14T20:00:00.000Z")
+      const fresh = createProgress("es-gato", now)
+      expect(() =>
+        applyOutcome(fresh, "got_it", now, { desiredRetention })
+      ).not.toThrow()
+    }
+  )
 
   it("accepts the progress core creates and schedules", () => {
     const now = new Date("2026-11-14T20:00:00.000Z")

@@ -2,18 +2,59 @@ import { describe, expect, it } from "vitest"
 
 import {
   DEFAULT_LEARNER_SETTINGS,
+  DESIRED_RETENTION_CHOICES,
+  GRADING_MODE_CHOICES,
   learnerSettingsSchema,
   updateLearnerSettingsRequestSchema,
 } from "./settings"
 
 describe("updateLearnerSettingsRequestSchema", () => {
   it.each([5, 10, 15, 20])("accepts %i new words a day", (n) => {
+    const body = { ...DEFAULT_LEARNER_SETTINGS, newWordsPerDay: n }
+    expect(updateLearnerSettingsRequestSchema.parse(body)).toEqual(body)
+  })
+
+  it.each(GRADING_MODE_CHOICES)("accepts grading mode %s (#133)", (mode) => {
+    const body = { ...DEFAULT_LEARNER_SETTINGS, gradingMode: mode }
+    expect(updateLearnerSettingsRequestSchema.parse(body)).toEqual(body)
+  })
+
+  it.each(DESIRED_RETENTION_CHOICES)(
+    "accepts a desired retention of %d (#133)",
+    (desiredRetention) => {
+      const body = { ...DEFAULT_LEARNER_SETTINGS, desiredRetention }
+      expect(updateLearnerSettingsRequestSchema.parse(body)).toEqual(body)
+    }
+  )
+
+  it.each(["anki", "", null])("refuses grading mode %s", (gradingMode) => {
     expect(
-      updateLearnerSettingsRequestSchema.parse({
-        newWordsPerDay: n,
-        autoPlay: false,
-      })
-    ).toEqual({ newWordsPerDay: n, autoPlay: false })
+      updateLearnerSettingsRequestSchema.safeParse({
+        ...DEFAULT_LEARNER_SETTINGS,
+        gradingMode,
+      }).success
+    ).toBe(false)
+  })
+
+  it.each([0.8, 0.86, 1, 90, "0.9", null])(
+    "refuses a desired retention of %s",
+    (desiredRetention) => {
+      expect(
+        updateLearnerSettingsRequestSchema.safeParse({
+          ...DEFAULT_LEARNER_SETTINGS,
+          desiredRetention,
+        }).success
+      ).toBe(false)
+    }
+  )
+
+  it("refuses the settings from before #133, which lack grading", () => {
+    expect(
+      updateLearnerSettingsRequestSchema.safeParse({
+        newWordsPerDay: 10,
+        autoPlay: true,
+      }).success
+    ).toBe(false)
   })
 
   it.each([0, 1, 7, 12, 25, 100, -5, 10.5, "10", null])(
@@ -21,8 +62,8 @@ describe("updateLearnerSettingsRequestSchema", () => {
     (newWordsPerDay) => {
       expect(
         updateLearnerSettingsRequestSchema.safeParse({
+          ...DEFAULT_LEARNER_SETTINGS,
           newWordsPerDay,
-          autoPlay: true,
         }).success
       ).toBe(false)
     }
@@ -31,7 +72,7 @@ describe("updateLearnerSettingsRequestSchema", () => {
   it.each(["true", 1, null, undefined])("refuses autoPlay %s", (autoPlay) => {
     expect(
       updateLearnerSettingsRequestSchema.safeParse({
-        newWordsPerDay: 10,
+        ...DEFAULT_LEARNER_SETTINGS,
         autoPlay,
       }).success
     ).toBe(false)
@@ -55,10 +96,13 @@ describe("updateLearnerSettingsRequestSchema", () => {
 })
 
 describe("DEFAULT_LEARNER_SETTINGS", () => {
-  it("is 10 new words a day with words playing on their own", () => {
+  it("is 10 new words a day with words playing on their own, graded as before #133", () => {
     expect(learnerSettingsSchema.parse(DEFAULT_LEARNER_SETTINGS)).toEqual({
       newWordsPerDay: 10,
       autoPlay: true,
+      gradingMode: "assistive",
+      desiredRetention: 0.9,
+      showFsrsNames: false,
     })
   })
 })

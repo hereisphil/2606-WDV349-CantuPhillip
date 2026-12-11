@@ -9,6 +9,8 @@ import {
 import type { MnemonicStoryPart } from "@workspace/schemas/content/mnemonic"
 import {
   DEFAULT_LEARNER_SETTINGS,
+  DESIRED_RETENTION_CHOICES,
+  GRADING_MODE_CHOICES,
   NEW_WORDS_PER_DAY_CHOICES,
 } from "@workspace/schemas/api/settings"
 import { progressStateSchema } from "@workspace/schemas/srs/progress"
@@ -527,6 +529,16 @@ export const learnerSettings = sqliteTable(
     autoPlay: integer("auto_play", { mode: "boolean" })
       .notNull()
       .default(DEFAULT_LEARNER_SETTINGS.autoPlay),
+    // Grading settings (#133), added by migration 0022.
+    gradingMode: text("grading_mode", { enum: GRADING_MODE_CHOICES })
+      .notNull()
+      .default(DEFAULT_LEARNER_SETTINGS.gradingMode),
+    desiredRetention: real("desired_retention")
+      .notNull()
+      .default(DEFAULT_LEARNER_SETTINGS.desiredRetention),
+    showFsrsNames: integer("show_fsrs_names", { mode: "boolean" })
+      .notNull()
+      .default(DEFAULT_LEARNER_SETTINGS.showFsrsNames),
     updatedAt,
   },
   (t) => [
@@ -535,5 +547,17 @@ export const learnerSettings = sqliteTable(
       sql`${t.newWordsPerDay} in ${sql.raw(`(${NEW_WORDS_PER_DAY_CHOICES.join(", ")})`)}`
     ),
     check("learner_settings_auto_play_check", sql`${t.autoPlay} in (0, 1)`),
+    check(
+      "learner_settings_grading_mode_check",
+      oneOf(t.gradingMode, GRADING_MODE_CHOICES)
+    ),
+    check(
+      "learner_settings_desired_retention_check",
+      sql`${t.desiredRetention} in ${sql.raw(`(${DESIRED_RETENTION_CHOICES.join(", ")})`)}`
+    ),
+    check(
+      "learner_settings_show_fsrs_names_check",
+      sql`${t.showFsrsNames} in (0, 1)`
+    ),
   ]
 )

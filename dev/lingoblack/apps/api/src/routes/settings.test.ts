@@ -1,5 +1,6 @@
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import {
+  DEFAULT_LEARNER_SETTINGS as defaults,
   learnerSettingsSchema,
   type LearnerSettings,
 } from "@workspace/schemas/api/settings"
@@ -67,7 +68,11 @@ function put(body: unknown, as?: string | null): Promise<Response> {
 
 describe("GET /api/settings", () => {
   it("answers the defaults for a learner who never saved any", async () => {
-    expect(await get()).toEqual({ newWordsPerDay: 10, autoPlay: true })
+    expect(await get()).toEqual({
+      ...defaults,
+      newWordsPerDay: 10,
+      autoPlay: true,
+    })
     expect(await api.db.select().from(learnerSettings)).toEqual([])
   })
 
@@ -76,21 +81,42 @@ describe("GET /api/settings", () => {
       .insert(learnerSettings)
       .values({ userId: VIEWER_ID, newWordsPerDay: 15, autoPlay: false })
 
-    expect(await get()).toEqual({ newWordsPerDay: 15, autoPlay: false })
+    expect(await get()).toEqual({
+      ...defaults,
+      newWordsPerDay: 15,
+      autoPlay: false,
+    })
   })
 })
 
 describe("PUT /api/settings", () => {
+  it("saves the grading settings (#133)", async () => {
+    const grading = {
+      ...defaults,
+      gradingMode: "full",
+      desiredRetention: 0.95,
+      showFsrsNames: true,
+    } as const
+    expect((await put(grading)).status).toBe(200)
+
+    expect(await get()).toEqual(grading)
+    expect(await api.db.select().from(learnerSettings)).toEqual([
+      { ...grading, userId: VIEWER_ID, updatedAt: now },
+    ])
+  })
+
   it("saves both settings and answers them", async () => {
-    const res = await put({ newWordsPerDay: 5, autoPlay: false })
+    const res = await put({ ...defaults, newWordsPerDay: 5, autoPlay: false })
 
     expect(res.status).toBe(200)
     expect(learnerSettingsSchema.parse(await res.json())).toEqual({
+      ...defaults,
       newWordsPerDay: 5,
       autoPlay: false,
     })
     expect(await api.db.select().from(learnerSettings)).toEqual([
       {
+        ...defaults,
         userId: VIEWER_ID,
         newWordsPerDay: 5,
         autoPlay: false,
@@ -100,20 +126,25 @@ describe("PUT /api/settings", () => {
   })
 
   it("replaces what was saved before, in one row", async () => {
-    await put({ newWordsPerDay: 5, autoPlay: false })
+    await put({ ...defaults, newWordsPerDay: 5, autoPlay: false })
     vi.setSystemTime(now.getTime() + 60_000)
-    await put({ newWordsPerDay: 20, autoPlay: true })
+    await put({ ...defaults, newWordsPerDay: 20, autoPlay: true })
 
-    expect(await get()).toEqual({ newWordsPerDay: 20, autoPlay: true })
+    expect(await get()).toEqual({
+      ...defaults,
+      newWordsPerDay: 20,
+      autoPlay: true,
+    })
     const rows = await api.db.select().from(learnerSettings)
     expect(rows).toHaveLength(1)
     expect(rows[0]?.updatedAt).toEqual(new Date(now.getTime() + 60_000))
   })
 
   it("saves for the viewer only", async () => {
-    await put({ newWordsPerDay: 20, autoPlay: false })
+    await put({ ...defaults, newWordsPerDay: 20, autoPlay: false })
 
     expect(await get(AUTHOR_ID)).toEqual({
+      ...defaults,
       newWordsPerDay: 10,
       autoPlay: true,
     })
@@ -122,17 +153,31 @@ describe("PUT /api/settings", () => {
   it.each([
     [
       "a number the page does not offer",
-      { newWordsPerDay: 12, autoPlay: true },
+      { ...defaults, newWordsPerDay: 12, autoPlay: true },
     ],
-    ["more than the page offers", { newWordsPerDay: 50, autoPlay: true }],
-    ["zero", { newWordsPerDay: 0, autoPlay: true }],
-    ["a number as text", { newWordsPerDay: "10", autoPlay: true }],
-    ["autoPlay that is not true or false", { newWordsPerDay: 10, autoPlay: 1 }],
-    ["one setting alone", { newWordsPerDay: 10 }],
     [
-      "a setting the API does not know",
-      { newWordsPerDay: 10, autoPlay: true, userId: AUTHOR_ID },
+      "more than the page offers",
+      { ...defaults, newWordsPerDay: 50, autoPlay: true },
     ],
+    ["zero", { ...defaults, newWordsPerDay: 0, autoPlay: true }],
+    ["a number as text", { ...defaults, newWordsPerDay: "10" }],
+    ["autoPlay that is not true or false", { ...defaults, autoPlay: 1 }],
+    [
+      "a grading mode the page does not offer",
+      { ...defaults, gradingMode: "anki" },
+    ],
+    [
+      "a desired retention the page does not offer",
+      { ...defaults, desiredRetention: 0.8 },
+    ],
+    ["a desired retention as a percent", { ...defaults, desiredRetention: 90 }],
+    [
+      "showFsrsNames that is not true or false",
+      { ...defaults, showFsrsNames: "yes" },
+    ],
+    ["one setting alone", { newWordsPerDay: 10 }],
+    ["the settings from before #133", { newWordsPerDay: 10, autoPlay: true }],
+    ["a setting the API does not know", { ...defaults, userId: AUTHOR_ID }],
     ["no body", undefined],
   ])("refuses %s and saves nothing", async (_, body) => {
     const res = await put(body)
@@ -145,7 +190,10 @@ describe("PUT /api/settings", () => {
   })
 
   it("answers UNAUTHORIZED without a session", async () => {
-    const res = await put({ newWordsPerDay: 5, autoPlay: true }, null)
+    const res = await put(
+      { ...defaults, newWordsPerDay: 5, autoPlay: true },
+      null
+    )
 
     expect(res.status).toBe(401)
     expect(await api.db.select().from(learnerSettings)).toEqual([])
@@ -162,7 +210,11 @@ describe("the per-learner limit", () => {
       windowStart: Date.now(),
     })
 
-    const refused = await put({ newWordsPerDay: 20, autoPlay: true })
+    const refused = await put({
+      ...defaults,
+      newWordsPerDay: 20,
+      autoPlay: true,
+    })
 
     expect(refused.status).toBe(429)
     expect(apiErrorSchema.parse(await refused.json()).error.code).toBe(
@@ -174,6 +226,8 @@ describe("the per-learner limit", () => {
     expect(await api.db.select().from(learnerSettings)).toEqual([])
 
     vi.setSystemTime(now.getTime() + windowSeconds * 1000)
-    expect((await put({ newWordsPerDay: 20, autoPlay: true })).status).toBe(200)
+    expect(
+      (await put({ ...defaults, newWordsPerDay: 20, autoPlay: true })).status
+    ).toBe(200)
   })
 })

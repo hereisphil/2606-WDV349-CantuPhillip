@@ -9,6 +9,7 @@ import { database, type Database } from "../db/client"
 import { studyableCourseIdsByCard } from "../db/content"
 import { progressForCards } from "../db/progress"
 import { recordedReviewIds, saveReviews } from "../db/reviews"
+import { readSettings } from "../db/settings"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
 import {
@@ -79,7 +80,7 @@ reviewRoutes.post(
     }
     const cardIds = [...new Set(reviews.map((review) => review.cardId))]
 
-    const [courseOf, saved, recorded] = await Promise.all([
+    const [courseOf, saved, recorded, settings] = await Promise.all([
       studyableCourseIdsByCard(db, userId, cardIds),
       progressForCards(db, userId, cardIds),
       recordedReviewIds(
@@ -87,6 +88,7 @@ reviewRoutes.post(
         userId,
         reviews.map((review) => review.reviewId)
       ),
+      readSettings(db, userId),
     ])
     // One unknown card refuses the whole request, so nothing is half saved. A
     // card in a draft the viewer never added counts as unknown (#174).
@@ -116,7 +118,10 @@ reviewRoutes.post(
       if (refused !== null) return refused
     }
 
-    const applied = applyReviews(saved, fresh, now)
+    // Scheduled for the learner's desired retention when it arrives (#133).
+    const applied = applyReviews(saved, fresh, now, {
+      desiredRetention: settings.desiredRetention,
+    })
     // Studying a course adds it to the dashboard. Only fresh reviews count,
     // so a retried old request never brings back a course the learner removed.
     const studied = new Set(
