@@ -20,6 +20,7 @@ import type { AppEnv } from "../env"
 import { validate } from "../lib/validate"
 import { limitReads } from "../lib/rate-limit"
 import { requireViewer, viewerId } from "../lib/viewer"
+import { reviewBudget } from "./reviews"
 
 /** Mounted at `/api/history`. */
 export const historyRoutes = new Hono<AppEnv>()
@@ -37,20 +38,25 @@ historyRoutes.get("/", validate("query", historyQuerySchema), async (c) => {
   // Each is bounded by cards and quarter hours, not by how often a learner
   // repeats a card (#182). Days of study reads one row per quarter hour studied.
   const since = historyWindows(now)
-  const [seen, firstSightings, recalls, quarterHours] = await Promise.all([
-    cardsSeenSince(db, userId, since.seen),
-    firstSightingsSince(db, userId, since.firstSightings),
-    recallCountsSince(db, userId, since.recalls),
-    studyQuarterHours(db, userId),
-  ])
+  const [seen, firstSightings, recalls, quarterHours, budget] =
+    await Promise.all([
+      cardsSeenSince(db, userId, since.seen),
+      firstSightingsSince(db, userId, since.firstSightings),
+      recallCountsSince(db, userId, since.recalls),
+      studyQuarterHours(db, userId),
+      reviewBudget(db, userId, now),
+    ])
 
-  const body: StudyHistoryData = summarizeHistory({
-    seen,
-    firstSightings,
-    recalls,
-    studyDates: quarterHours.map((instant) => localDate(instant, timeZone)),
-    now,
-    timeZone,
-  })
+  const body: StudyHistoryData = {
+    ...summarizeHistory({
+      seen,
+      firstSightings,
+      recalls,
+      studyDates: quarterHours.map((instant) => localDate(instant, timeZone)),
+      now,
+      timeZone,
+    }),
+    reviewBudget: budget,
+  }
   return c.json(body)
 })

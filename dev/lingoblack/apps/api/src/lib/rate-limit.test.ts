@@ -380,7 +380,7 @@ describe("POST /api/reviews", () => {
         String(REVIEW_BUDGET.windowSeconds)
       )
       expect(apiErrorSchema.parse(await refused.json())).toEqual({
-        error: { code: "RATE_LIMITED" },
+        error: { code: "RATE_LIMITED", limit: "daily_reviews" },
       })
       expect(await savedReviews()).toEqual([])
       const progress = await api.db.select().from(userProgress)

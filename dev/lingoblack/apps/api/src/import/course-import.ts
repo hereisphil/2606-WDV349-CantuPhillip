@@ -167,6 +167,7 @@ ON CONFLICT (id) DO UPDATE SET name = excluded.name`
       ["source", text(course.source)],
       ["license", text(course.license)],
       ["attribution", textOrNull(course.attribution)],
+      ["follows", textOrNull(course.follows)],
       ["updated_at", stamp],
     ])
   )

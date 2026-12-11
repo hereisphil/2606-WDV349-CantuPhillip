@@ -122,6 +122,7 @@ const allDone: CourseSummary = {
   unseenCount: 80,
   trickyCount: 0,
   lastReviewedAt: new Date().toISOString(),
+  nextReviewAt: null,
 }
 
 /** The hero's course: something to review, so it is never the one All done. */
@@ -140,7 +141,7 @@ test.describe("learn more today, on the dashboard", () => {
       courses: [
         reviewing,
         allDone,
-        // Every word started: All done, and nothing more to learn.
+        // Every word started: Finished, and nothing more to learn (#179).
         {
           ...allDone,
           courseId: "french-travel-phrases",
@@ -184,7 +185,8 @@ test.describe("learn more today, on the dashboard", () => {
     await expect(list.getByRole("link", { name: /more new word/ })).toHaveCount(
       1
     )
-    await expect(list.getByText("All done")).toHaveCount(2)
+    await expect(list.getByText("All done")).toHaveCount(1)
+    await expect(list.getByText("Finished")).toHaveCount(1)
     // The hero's main action stays the review.
     await expect(
       page.getByRole("link", { name: /^Start review/ })

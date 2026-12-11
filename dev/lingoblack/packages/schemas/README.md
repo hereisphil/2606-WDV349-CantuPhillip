@@ -14,7 +14,7 @@ Use this package for validation at API boundaries, forms, and env parsing. **Do 
 | `@workspace/schemas/api/error` | The API's error body and its stable error codes |
 | `@workspace/schemas/api/feedback` | `POST /api/feedback`: a tester's message, its mood and the page it came from |
 | `@workspace/schemas/api/health` | `GET /api/health` response |
-| `@workspace/schemas/api/history` | `GET /api/history`: its `timeZone` query and `StudyHistoryData` (the week, days of study, retention, new words) |
+| `@workspace/schemas/api/history` | `GET /api/history`: its `timeZone` query and `StudyHistoryData` (the week, days of study, retention, new words, reviews left today) |
 | `@workspace/schemas/api/settings` | `GET` and `PUT /api/settings`: `LearnerSettings`, its defaults and the new words a day a learner may pick |
 | `@workspace/schemas/api/study` | `GET /api/courses/:courseId/study`: the `mode` and `extra` query (`extra` up to `MAX_EXTRA_NEW_CARDS`), and `StudySession` (cards with progress) |
 | `@workspace/schemas/auth/display-name` | `displayNameSchema`, and the tidying and reserved-name checks the API runs too |

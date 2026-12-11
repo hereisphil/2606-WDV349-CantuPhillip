@@ -179,8 +179,15 @@ export function OutcomeDock({
           ? "[:root:has(&)]:scroll-pb-48 [@media(min-height:45rem)]:[:root:has(&)]:scroll-pb-60"
           : "[:root:has(&)]:scroll-pb-32"
       )}
-      // One choice sits beside its hint, so the dock stays one row tall on a phone.
-      rowClassName={choices.length === 1 ? "items-center gap-4" : "flex-col"}
+      // One choice sits beside its hint, so the dock stays one row tall on a phone. From 64rem, three or four choices
+      // line up in one row as wide as the session (#291); a label too long to fit beside them wraps above.
+      rowClassName={
+        choices.length === 1
+          ? "items-center gap-4"
+          : choices.length > 2
+            ? "flex-col @5xl:max-w-6xl @5xl:flex-row @5xl:flex-wrap @5xl:items-center @5xl:gap-x-6"
+            : "flex-col"
+      }
     >
       {showLabel ? (
         <p id={labelId} className="font-semibold text-foreground">
@@ -195,7 +202,9 @@ export function OutcomeDock({
       <div
         className={cn(
           "grid gap-2 sm:gap-3",
-          choices.length > 1 ? "grid-cols-2" : "ms-auto max-w-1/2"
+          choices.length > 1 ? "grid-cols-2" : "ms-auto max-w-1/2",
+          choices.length > 2 &&
+            "@5xl:min-w-[min(100%,48rem)] @5xl:flex-1 @5xl:grid-cols-4"
         )}
       >
         {choices.map((outcome, index) => {

@@ -13,6 +13,7 @@ import {
   findPublishedCourse,
   firstWords,
   listPublishedCourses,
+  topStory,
   type PublishedCourse,
 } from "../db/content"
 import { addedCourseIds, hasAdded } from "../db/enrollments"
@@ -43,8 +44,14 @@ function listed(
   wordCount: number,
   added: boolean
 ): CatalogResponse["courses"][number] {
-  const { courseId, title, learningLanguage, answerLanguage, description } =
-    course
+  const {
+    courseId,
+    title,
+    learningLanguage,
+    answerLanguage,
+    description,
+    follows,
+  } = course
   return {
     courseId,
     title,
@@ -53,6 +60,7 @@ function listed(
     description,
     wordCount,
     added,
+    follows,
   }
 }
 
@@ -96,6 +104,9 @@ catalogRoutes.get(
       firstWords(db, courseId, SAMPLE_WORD_COUNT),
       learner === null ? false : hasAdded(db, learner, courseId),
     ])
+    const firstWord = sampleWords[0]
+    const firstStory =
+      firstWord === undefined ? null : await topStory(db, firstWord.cardId)
 
     const body: CatalogCourseDetail = {
       ...listed(course, wordCount, added),
@@ -104,6 +115,7 @@ catalogRoutes.get(
       license: course.license,
       attribution: course.attribution,
       sampleWords,
+      firstStory,
     }
     return c.json(body)
   }

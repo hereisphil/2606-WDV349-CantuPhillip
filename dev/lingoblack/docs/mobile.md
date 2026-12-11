@@ -64,7 +64,7 @@ Exact UI library is an implementation decision; record it here when chosen:
 | --- | --- |
 | `packages/ui` (shadcn / Base UI) | DOM + web Tailwind assumptions |
 | TanStack Router file routes | Different navigation model (`react-navigation` / Expo Router) |
-| Marketing Astro pages | Not a native concern; use links / custom tabs to `{brand}.com` if needed |
+| Marketing and other public pages | Not a native concern; use links / custom tabs to `{brand}.com` if needed |
 | Web-only env schemas | Split `env/web`, `env/mobile`, `env/api` exports |
 
 ### Visual parity goal
@@ -141,7 +141,7 @@ A later iteration may queue review grades offline — domain logic in `packages/
 ## Anti-patterns
 
 - [ ] Forking SRS math into a mobile-only file “just for now”
-- [ ] Waiting for perfect Astro marketing split before starting mobile (mobile depends on API/domain, not Astro)
+- [ ] Waiting for static public pages (Phase 3) before starting mobile (mobile depends on API/domain, not on how the website is rendered)
 - [ ] Trying to render web shadcn components inside WebViews as the primary UI
 - [ ] Shipping Reactotron enabled in production/store builds
 - [ ] Building mobile against an undocumented, unstable API

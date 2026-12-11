@@ -65,7 +65,12 @@ type CardPromptProps = {
   onPlay: () => void
   /** The study session moves focus here when a new word comes up. */
   ref?: Ref<HTMLElement>
+  /** Placement in the session's layout, such as filling its column on a wide screen (#291). */
+  className?: string
 }
+
+/** Past this many characters, a revealed term steps down a size on a wide screen, so a phrase leaves room for its answer (#291). */
+const LONG_TERM_CHARS = 24
 
 /** What the top of the card shows: the word, or one exercise's front. */
 type Face = "term" | "meaning" | "listening" | "picture"
@@ -98,6 +103,7 @@ export function CardPrompt({
   soundOn,
   onPlay,
   ref,
+  className,
 }: CardPromptProps): JSX.Element {
   const { format, languageName, rich } = useFormatters()
   // Once the answer shows, or while a word is being met, the card shows the word and no instruction to recall it.
@@ -135,7 +141,8 @@ export function CardPrompt({
       className={cn(
         "flex flex-col rounded-xl border border-border bg-card p-6 outline-none sm:min-h-72 sm:gap-6 sm:p-8",
         // On phones the card tightens once revealed, so the answer sits right under the term.
-        revealed ? "gap-2" : "min-h-72 gap-6"
+        revealed ? "gap-2" : "min-h-72 gap-6",
+        className
       )}
     >
       <p
@@ -163,6 +170,7 @@ export function CardPrompt({
               text={card.term}
               lang={learningLanguage}
               grammar={grammar}
+              compact={revealed && card.term.length > LONG_TERM_CHARS}
             />
             {canPronounce ? (
               // Keyed so a new card starts with a fresh button, never a leftover spinner.
@@ -249,18 +257,24 @@ function Headline({
   text,
   lang,
   grammar,
+  compact = false,
 }: {
   text: string
   /** BCP 47 tag of `text`, so screen readers and speech pick the right voice. */
   lang: string
   grammar: string
+  /** A long revealed term, a size down beside its answer on a wide screen. */
+  compact?: boolean
 }): JSX.Element {
   return (
     <>
       <p
         id={promptIds.term}
         lang={lang}
-        className="font-heading text-4xl font-bold tracking-tight text-balance break-words sm:text-6xl"
+        className={cn(
+          "font-heading text-4xl font-bold tracking-tight text-balance break-words sm:text-6xl",
+          compact && "@5xl:text-4xl"
+        )}
       >
         {text}
       </p>

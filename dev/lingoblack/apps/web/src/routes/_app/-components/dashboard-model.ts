@@ -1,3 +1,4 @@
+import type { CatalogCourse } from "@workspace/schemas/api/catalog"
 import { extraNewCards } from "@workspace/core/study/course-progress"
 import { addDays, localDateKey } from "@/lib/dates"
 import { learningLanguages } from "@/lib/learning-languages"
@@ -149,6 +150,41 @@ export function todayState(courses: readonly DashboardCourse[]): TodayState {
     course: more?.course ?? focusCourse,
     keepGoing: more,
   }
+}
+
+/**
+ * Where a finished course invites the learner next (#179): a course in the
+ * same language, that language in the catalog, or the whole catalog.
+ */
+export type NextCourse =
+  | { kind: "course"; course: CatalogCourse }
+  | { kind: "language"; language: string }
+  | { kind: "catalog" }
+
+/**
+ * The course that follows `finished`, else the next in its language by catalog
+ * order, never one already added. Until the catalog loads, the language.
+ */
+export function nextCourse(
+  finished: DashboardCourse,
+  catalog: readonly CatalogCourse[] | undefined
+): NextCourse {
+  const language = finished.learningLanguage
+  if (catalog === undefined) return { kind: "language", language }
+  const sameLanguage = catalog.filter(
+    (course) => course.learningLanguage === language
+  )
+  const candidates = sameLanguage.filter(
+    (course) => !course.added && course.courseId !== finished.courseId
+  )
+  const next =
+    candidates.find((course) => course.follows === finished.courseId) ??
+    candidates[0]
+  if (next !== undefined) return { kind: "course", course: next }
+  // A list holding only courses they already have is a dead end.
+  return sameLanguage.some((course) => course.courseId !== finished.courseId)
+    ? { kind: "language", language }
+    : { kind: "catalog" }
 }
 
 /** What the tip card shows. `null` hides it. */

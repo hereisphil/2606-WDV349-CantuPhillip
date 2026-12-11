@@ -79,6 +79,8 @@ test.describe("meeting new words", () => {
 
   test("Enter held down moves on one word, not more", async ({ page }) => {
     await page.goto(study, { waitUntil: "networkidle" })
+    // The session waits up to a second for voices, after the network is idle.
+    await expect(card(page, "New word 1 of 5")).toBeVisible()
     await page.keyboard.down("Enter")
     await expect(card(page, "New word 2 of 5")).toBeVisible()
     // The keys that repeat while Enter is held must not skip the word.
@@ -132,4 +134,69 @@ test.describe("meeting new words on a phone", () => {
       ).toBeLessThanOrEqual(viewport.width)
     })
   }
+})
+
+/** A new word, its meaning, its example and its mnemonic on one screen, side by side (#291). */
+test.describe("meeting new words on a wide screen", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test(`all of it shows with no scrolling at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await keepPracticeOrder(page)
+      await page.goto(study, { waitUntil: "networkidle" })
+      const word = card(page, "New word 1 of 5")
+      const about = page.getByRole("region", { name: "About this word" })
+      const dockTop = await page
+        .getByRole("button", { name: "Next", exact: true })
+        .evaluate(
+          (next) =>
+            next.closest("[role=group]")?.getBoundingClientRect().top ?? 0
+        )
+
+      for (const part of [
+        word,
+        about.getByRole("heading", { name: "Meaning" }),
+        about.getByRole("heading", { name: "Example" }),
+        mnemonic(page),
+      ]) {
+        const box = await part.boundingBox()
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(dockTop)
+      }
+      // Word first, mnemonic beside it at the end of the line.
+      const wordBox = await word.boundingBox()
+      const storyBox = await mnemonic(page).boundingBox()
+      expect(storyBox?.x ?? 0).toBeGreaterThan(
+        (wordBox?.x ?? 0) + (wordBox?.width ?? 0)
+      )
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollHeight > window.innerHeight
+        )
+      ).toBe(false)
+    })
+  }
+
+  test("right to left, the word is on the right and the mnemonic on the left", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(`${study}&preview=meet&pseudo=rtl`, {
+      waitUntil: "networkidle",
+    })
+    const word = await page
+      .locator("section", { has: page.locator("#session-mode") })
+      .boundingBox()
+    const story = await page
+      .locator("main section[aria-labelledby]")
+      .last()
+      .boundingBox()
+    expect((story?.x ?? 0) + (story?.width ?? 0)).toBeLessThan(word?.x ?? 0)
+  })
 })

@@ -131,7 +131,7 @@ test.describe("signed out, a visitor", () => {
       .locator("main")
       .getByRole("link", { name: "Start learning", exact: true })
       .click()
-    await expect(page.locator("main [data-slot=card]")).toContainText(
+    await expect(page.getByRole("complementary")).toContainText(
       "Spanish Core 1000"
     )
     await expect(page.getByLabel("Invite code")).toHaveValue(INVITE)

@@ -28,6 +28,29 @@ Full detail: `docs/product-ux.md` and `docs/roadmap.md`.
 - Logged-in marketing nav: emphasize **Open app** / **Dashboard**, not “you are trapped in the product.”
 - Do not replace marketing layout chrome with the full app shell on `/`.
 
+## The daily review limit (#231)
+
+The API saves at most 1,000 reviews per learner a day (`REVIEW_BUDGET`, #182). That is far above the daily goal, so it stays quiet until it matters, and reaching it is a planned stop, not a failure.
+
+- **Quiet until close.** The dashboard says nothing while more than 100 are left (`REVIEWS_LEFT_SHOWN_FROM` in `apps/web/src/lib/review-limit.ts`). From 100 down, the hero adds one line: "37 answers left for today."
+- **Reached on the dashboard.** The hero says "That's all for today", why, and when studying opens again, with no button. Each course row keeps its Review or Learn button, turned off, described by the same "opens again" sentence. The tip hides: every tip leads to studying. The page refetches at the reset and goes back to normal by itself.
+- **Reached mid-session.** The session ends where it is (`LimitReached`): what saved, whether the last answers still wait, when studying opens again, and an amber "Back to dashboard". Never "Try again": a retry would be refused for hours.
+- **No answer is lost while the tab is open.** Unsaved answers wait, and save at the reset (`useSaveReviews`). Any `RATE_LIMITED` waits for `Retry-After` instead of failing; only the daily limit (`"limit": "daily_reviews"`) ends the session.
+- **Open again, said out loud.** If the page is still open at the reset, the panel stays and turns into "Studying is open again": every answer is saved, with an amber "Keep studying" (Enter) and "Back to dashboard". It never jumps back to a word on its own.
+- **Times are the learner's.** "Studying opens again today at 9:05 PM." or "tomorrow at 7:02 AM.", in their time zone and clock format.
+- The number belongs in `REVIEW_BUDGET` and `docs/security.md`, "The database's limits", never in the web app.
+
+## A finished course (#179)
+
+Finishing a course is the biggest milestone the app has, so the dashboard says so.
+
+- **Finished means every word started** (`isCourseFinished` in `@workspace/core/study/course-progress`): no new words are left, only reviews. That comes weeks before every word is learned, so the copy counts learned words toward it instead of waiting for them.
+- **One course follows another by `follows`**, an optional `courseId` in the course file (`docs/course-files.md`). Courses have no level, and catalog order is by title, which says nothing about what comes next. The next course is a published one in the same learning language that follows the finished one; failing that, the first other one in that language in catalog order.
+- **Reviews waiting:** "Start review" stays the amber main action, as it always is. The hero adds "You finished this course!" under it, so the button keeps its place on a small phone, and its bar counts learned words: "640 of 1,000 words learned."
+- **Nothing waiting:** a quiet celebration with no amber button. "You finished this course!" and when the next review comes ("Your next review is tomorrow at 7:02 AM."). Then the invitation: "Ready for more Spanish?", the next course and "See the next course" (its overview, where adding it is one tap). With no next course, "Find more Spanish courses", or "Find another course" when the language has nothing else.
+- **The learner's choice.** Reviewing a finished course is a fine place to be, never a problem to solve. "Not now" sets the invitation aside for good in this browser (`next-course-dismissal.ts`), and ignoring it changes nothing. Reviews work exactly as before.
+- **The catalog never holds up the dashboard.** It loads only once a course is finished, and until it arrives (or if it fails) the hero links the language's courses.
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.

@@ -21,10 +21,20 @@ export const apiErrorCodeSchema = z.enum([
 
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>
 
+/**
+ * Which limit refused a `RATE_LIMITED` request, when a client should tell it
+ * apart. `daily_reviews`: the learner's reviews for the day are used up (#231).
+ */
+export const rateLimitNameSchema = z.enum(["daily_reviews"])
+
+export type RateLimitName = z.infer<typeof rateLimitNameSchema>
+
 /** The body of every non-2xx API response. */
 export const apiErrorSchema = z.object({
   error: z.object({
     code: apiErrorCodeSchema,
+    /** Only on some `RATE_LIMITED` answers. `Retry-After` says how long to wait. */
+    limit: rateLimitNameSchema.optional(),
   }),
 })
 

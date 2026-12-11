@@ -6,12 +6,26 @@
     "directory": "./apps/web/dist",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
-    // The Worker runs for every path, as on staging: /api/* would otherwise get
-    // the SPA fallback's index.html, and the pages and files would go out
-    // without the security headers (#168). Each file now counts against the
-    // free plan's 100,000 Worker requests a day, where static assets alone are
-    // free (docs/security.md, "Security headers").
-    "run_worker_first": true
+    // The Worker runs for every page and for /api/*, never for the static
+    // folders (#302). A request Cloudflare answers from a file is free. One the
+    // Worker answers counts against the free plan's 100,000 a day, and a page
+    // load was 49 of those while the Worker ran for every file.
+    // Files served without the Worker get the security headers from
+    // apps/web/public/_headers, the same ones the Worker sets (#168). Pages
+    // still go through the Worker, so a page's headers never depend on that
+    // file. A new top-level folder in apps/web/public runs the Worker until it
+    // is listed here: src/index.test.ts fails to say so.
+    // Staging keeps `true` below: its password check has to run for every path.
+    "run_worker_first": [
+      "/*",
+      "!/assets/*",
+      "!/meaning-pictures/*",
+      "!/mnemonics/*",
+      "!/og/*",
+      "!/favicon.ico",
+      "!/icon.svg",
+      "!/apple-touch-icon.png"
+    ]
   },
   // Production (`--env=""`, Worker "lingoblack"): /api/* goes to apps/api, as on
   // staging, so the browser stays on one origin (#114). Not inherited by env.staging.
@@ -45,6 +59,7 @@
         "directory": "./apps/web/dist",
         "not_found_handling": "single-page-application",
         "binding": "ASSETS",
+        // Every path, so nothing on staging is served without the password.
         "run_worker_first": true
       }
     }

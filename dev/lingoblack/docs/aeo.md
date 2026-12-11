@@ -251,13 +251,13 @@ After the domain exists, Cloudflare's AI Crawl Control shows the same thing at t
 
 ### Markdown for agents: try it, then decide
 
-An agent that fetches a course page gets an empty shell until #178 ships. A small bridge is possible before then: when a request for a public page says `Accept: text/markdown`, the gate Worker answers with Markdown built from the metadata table and the catalog API (the title, the description, the facts, and for a course its first words with their mnemonics).
+An agent that fetches a course page gets an empty shell until Phase 3 ships (#178). A small bridge is possible before then: when a request for a public page says `Accept: text/markdown`, the gate Worker answers with Markdown built from the metadata table and the catalog API (the title, the description, the facts, and for a course its first words with their mnemonics).
 
 This is an experiment, not a commitment:
 
 - No engine's documentation asks for it, and Google says Markdown isn't needed for Search.
 - Cloudflare's own Markdown for Agents is on the Pro plan and up, and it converts the HTML a site already serves. LingoBlack's HTML is empty, so it would have nothing to convert.
-- Build it only if the Worker's counts show agents asking for Markdown. If #178 lands first, it is dropped.
+- Build it only if the Worker's counts show agents asking for Markdown. If Phase 3 lands first, it is dropped.
 
 ---
 
@@ -302,7 +302,7 @@ What that means for LingoBlack:
 
 - **The plan isn't the blocker. The domain is.** The feature is on the Free plan. It needs a Cloudflare zone, which `lingoblack.com` is since the move in #215. Turning it on waits on #175, like Search Console's Domain property and everything printed.
 - **Moving to Workers Paid (5 USD a month) doesn't unlock it** and isn't needed for it. Paid removes the crawl limit of 500 pages a day, which LingoBlack is nowhere near, and it is where overage starts being billed. Markdown for Agents is a different thing again: it needs the Pro plan on the zone, not Workers Paid.
-- **It could read LingoBlack before #178 does,** if "Rendered sites" mode works on the app. That is to try.
+- **It could read LingoBlack before Phase 3 ships (#178),** if "Rendered sites" mode works on the app. That is to try.
 - **It needs something worth retrieving.** It indexes public pages. Until course pages show their mnemonics and the guides exist (#212), the index is a few sentences.
 - **It needs the sitemap** (#212, Stage 2), and it obeys the zone's bot rules, so the AI crawler policies must be set to allow.
 - **It is a bet.** Nothing says which agents look for the meta tags. It costs nothing to place, and the Worker's count of `/.well-known/search` requests will say whether anything calls it.
@@ -403,15 +403,15 @@ Five stages. Stage 0 needs nothing. Each later stage names what it waits on.
 - **Test:** a request with a known bot's user agent is counted once, with no IP address in the log line. An unknown agent isn't counted as a bot.
 - **Decide on Markdown** after 30 days of counts.
 
-### Stage 3: content in the first response (waits on #178)
+### Stage 3: content in the first response (Phase 3, decided in #178)
 
-Not planned here. It is the change that matters most for answer engines, because it is what lets a crawler that doesn't run JavaScript read a mnemonic. This plan adds one requirement to #178's decision: **AI crawlers and user-request agents are readers of the public pages,** next to Bing and link previews.
+Not planned here. It is the change that matters most for answer engines, because it is what lets a crawler that doesn't run JavaScript read a mnemonic. #178 decided (2026-12-11) on a static HTML file for every public page, which meets this plan's one requirement: **AI crawlers and user-request agents are readers of the public pages,** next to Bing and link previews.
 
 ### Stage 4: after the domain (waits on #175, owner)
 
 - **Check the zone's AI crawler policies.** Cloudflare's docs say new domains default to "Allow" for search, agents and training. Confirm it, and leave the managed `robots.txt` off so the site's own file is the only one.
 - **AI Crawl Control.** On every plan. The Free plan identifies crawlers by user agent and shows the past 24 hours.
-- **Turn on Search for Agents,** in rendered mode if #178 hasn't shipped, with the excluded paths above. Query it by hand with three of the 16 prompts and record what comes back.
+- **Turn on Search for Agents,** in rendered mode if Phase 3 hasn't shipped, with the excluded paths above. Query it by hand with three of the 16 prompts and record what comes back.
 - **Bing Webmaster Tools and Search Console** are set up in #212. Open their AI reports once data shows.
 - **Add the AI referrers** to the "LingoBlack marketing" dashboard (#211).
 - **Start the off-site list** from the citation log, and hand it to the marketing work (#213).
@@ -439,7 +439,7 @@ Not planned here. It is the change that matters most for answer engines, because
 ## Limits and dependencies
 
 - **#212 comes first.** `robots.txt`, real 404s, the sitemap, the metadata, the honest landing page and the five new pages all live there. This plan has little to stand on without them.
-- **#178 (rendering).** Until public pages arrive as HTML, an AI crawler reads titles and descriptions at best.
+- **Phase 3 (rendering, decided in #178).** Until public pages arrive as HTML, an AI crawler reads titles and descriptions at best.
 - **The domain (#175) and the brand.** Search for Agents, AI Crawl Control and every off-site step wait on them.
 - **Invite-only sign-up (#191).** The goal during the beta is accuracy, not recommendations.
 - **Answers vary.** The same prompt gives different answers on different days, accounts and countries. The log is a sample of 100, not a measurement.

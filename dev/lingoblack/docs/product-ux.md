@@ -111,7 +111,7 @@ Do not replace the entire marketing nav with the authenticated app shell on `/`.
 | Surface | Chrome |
 | --- | --- |
 | Marketing routes | Marketing `Nav` + `Footer` (current `_marketing` layout) |
-| Course catalog (`/courses`, `/courses/$courseId`) | Marketing `Nav` + `Footer` for a visitor; the app shell for a signed-in learner (#174). Whether that stays one page after the Phase 3 split is open (#178) |
+| Course catalog (`/courses`, `/courses/$courseId`) | Marketing `Nav` + `Footer` for a visitor; the app shell for a signed-in learner (#174). After Phase 3 a visitor gets the static page, and a signed-in learner still gets the app shell (#178) |
 | Auth routes | Minimal / branded; back to home; not the full app sidebar |
 | App routes | App shell (sidebar/top bar as designed); not the marketing mega-footer |
 
@@ -182,7 +182,7 @@ When UX copy is written:
 
 ## Performance UX (perceived)
 
-Even before the Astro split:
+Even before public pages are static HTML (Phase 3, #178):
 
 - Marketing pages should not feel like a blank screen for seconds if avoidable (skeletons, prioritized content).
 - The study session UI should optimize **interaction responsiveness** (grading, flip, next card) over marketing flourish.
@@ -221,7 +221,7 @@ Reject PRs / designs that:
 | --- | --- |
 | 1 | Enforce `/` + post-login rules inside the single React app |
 | 2 | Locale switcher / settings copy; keep flows identical across `en` / `es-419` |
-| 3 | Preserve the same URLs and behaviors across Astro + React proxy split |
+| 3 | Preserve the same URLs and behaviors when public pages become static HTML. English URLs don't move when language folders arrive |
 | 4 | Mobile: familiar IA (dashboard, review); web remains canonical for marketing |
 
 ---

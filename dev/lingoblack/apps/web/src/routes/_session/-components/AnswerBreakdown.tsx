@@ -19,14 +19,15 @@ type AnswerBreakdownProps = {
   answerLanguage: string
   /** How a typed answer compared, shown first. Absent when revealed without typing. */
   verdict?: ReactNode
-  /** Shown after the meaning and example, still inside the answer: the mnemonic (#50). */
-  children?: ReactNode
   /**
    * A word being met (#241) shows all of this at once, with no reveal, so
    * nothing takes focus: the prompt keeps it, as on any new card.
    */
   meeting?: boolean
 }
+
+/** Past this many characters, the meaning steps down a size on a wide screen, where it shares a row with the example (#291). */
+const LONG_MEANING_CHARS = 20
 
 /** Room below the answer's top edge that must be on screen, so the meaning shows. */
 const MEANING_ROOM_PX = 160
@@ -60,7 +61,6 @@ export function AnswerBreakdown({
   learningLanguage,
   answerLanguage,
   verdict,
-  children,
   meeting = false,
 }: AnswerBreakdownProps): JSX.Element {
   return (
@@ -83,7 +83,11 @@ export function AnswerBreakdown({
           </h2>
           <p
             lang={answerLanguage}
-            className="font-heading text-3xl font-bold tracking-tight wrap-break-word text-primary"
+            className={cn(
+              "font-heading text-3xl font-bold tracking-tight wrap-break-word text-primary",
+              (card.answers[0]?.length ?? 0) > LONG_MEANING_CHARS &&
+                "@5xl:text-2xl"
+            )}
           >
             {card.answers[0]}
           </p>
@@ -104,7 +108,6 @@ export function AnswerBreakdown({
           </p>
         </div>
       </div>
-      {children}
     </section>
   )
 }

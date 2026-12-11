@@ -1,18 +1,23 @@
-import type { JSX, ReactNode } from "react"
+import { useRef, type JSX, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { Check } from "lucide-react"
-import { buttonVariants } from "@workspace/ui/components/button"
+import { Check, Clock, PartyPopper } from "lucide-react"
+import { isCourseFinished } from "@workspace/core/study/course-progress"
+import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
-import { useFormatters } from "@/lib/formatters"
+import { addDays, localDateKey } from "@/lib/dates"
+import { useFormatters, type Formatters } from "@/lib/formatters"
 import { learnMoreLink } from "@/lib/study-links"
+import { opensAgainMessage, type ReviewLimit } from "@/lib/review-limit"
 import type { DashboardCourse } from "./dashboard-metrics"
 import {
   courseTotal,
   startedCount,
   type KeepGoing,
+  type NextCourse,
   type TodayState,
 } from "./dashboard-model"
 import { LanguageBadge } from "@/components/language-badge"
+import { useNextCourseDismissed } from "./next-course-dismissal"
 
 const messages = {
   review: {
@@ -62,6 +67,32 @@ const messages = {
     },
     findAnother: "Find another course",
   },
+  // Every word started (#179). Reviewing a finished course is a fine place to be.
+  finished: {
+    heading: "You finished this course!",
+    nextReview: {
+      today: "Your next review is today at {time}.",
+      tomorrow: "Your next review is tomorrow at {time}.",
+      later: "Your next review is on {date}.",
+    },
+    // An invitation, never a push: the learner may stay right here.
+    moreOf: "Ready for more {language}?",
+    tryNext: "Try {course} next.",
+    seeNext: "See the next course",
+    seeNextLabel: "See the next course, {course}",
+    findMore: "Find more {language} courses",
+    notNow: "Not now",
+    notNowLabel: "Not now, hide this suggestion",
+  },
+  // The API's daily review limit (#231). Most learners never see either.
+  limit: {
+    close: {
+      one: "{count} answer left for today.",
+      other: "{count} answers left for today.",
+    },
+    heading: "That's all for today",
+    detail: "You reached today's review limit.",
+  },
   empty: {
     heading: "Pick your first course",
     detail: "Courses are word lists with memory tricks from other learners.",
@@ -70,6 +101,11 @@ const messages = {
   progress: {
     one: "{started} of {count} word started",
     other: "{started} of {count} words started",
+  },
+  // A finished course counts learned words instead: every word is started.
+  learned: {
+    one: "{learned} of {count} word learned",
+    other: "{learned} of {count} words learned",
   },
 } as const
 
@@ -136,12 +172,16 @@ function BigCount({
   )
 }
 
-/** One fill for the words started. The sentence carries the numbers, so the bar is hidden from screen readers. */
+/**
+ * One fill for the words started, or learned once all are started. The
+ * sentence carries the numbers, so the bar is hidden from screen readers.
+ */
 function CourseProgress({ course }: { course: DashboardCourse }): JSX.Element {
   const { plural } = useFormatters()
   const total = courseTotal(course)
-  const started = startedCount(course)
-  const share = total > 0 ? (started / total) * 100 : 0
+  const finished = isCourseFinished(course)
+  const filled = finished ? course.masteredCount : startedCount(course)
+  const share = total > 0 ? (filled / total) * 100 : 0
 
   return (
     <div className="flex max-w-120 flex-col gap-2">
@@ -155,7 +195,9 @@ function CourseProgress({ course }: { course: DashboardCourse }): JSX.Element {
         />
       </div>
       <p className="text-base text-hero-muted-foreground tabular-nums">
-        {plural(total, messages.progress, { started })}
+        {finished
+          ? plural(total, messages.learned, { learned: course.masteredCount })
+          : plural(total, messages.progress, { started: filled })}
       </p>
     </div>
   )
@@ -205,6 +247,13 @@ function ReviewContent({
           </Link>
         ) : null}
       </div>
+      {/* Under the button, so Start review keeps its place on a small phone. */}
+      {isCourseFinished(course) ? (
+        <p className="flex max-w-120 items-center gap-2 text-lg font-semibold">
+          <Check aria-hidden="true" className="size-5 shrink-0" />
+          {messages.finished.heading}
+        </p>
+      ) : null}
     </>
   )
 }
@@ -315,6 +364,207 @@ function DoneContent({
   )
 }
 
+/** "Your next review is tomorrow at 7:02 AM.", where the learner is. */
+function nextReviewMessage(
+  at: Date,
+  now: Date,
+  { clock, day, format }: Pick<Formatters, "clock" | "day" | "format">
+): string {
+  const { nextReview } = messages.finished
+  const key = localDateKey(at)
+  if (key <= localDateKey(now)) {
+    return format(nextReview.today, { time: clock(at) })
+  }
+  if (key === localDateKey(addDays(now, 1))) {
+    return format(nextReview.tomorrow, { time: clock(at) })
+  }
+  return format(nextReview.later, { date: day(at) })
+}
+
+/**
+ * Every word started and nothing to review: a quiet celebration, when the
+ * next review comes, and where more of the same language waits (#179).
+ */
+function FinishedContent({
+  course,
+  keepGoing,
+  next,
+  now,
+}: {
+  course: DashboardCourse
+  keepGoing: KeepGoing | null
+  next: NextCourse
+  now: Date
+}): JSX.Element {
+  const formatters = useFormatters()
+  const { plural, format, languageName } = formatters
+  const trickyCount = keepGoing?.trickyCount ?? 0
+  // Set aside for good, in this browser. The celebration stays.
+  const [dismissed, dismiss] = useNextCourseDismissed(course.courseId)
+  const invite = !dismissed
+  // Where focus goes when the button that had it disappears.
+  const headlineRef = useRef<HTMLParagraphElement>(null)
+
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        {/* Decoration: on a phone, the room goes to the way on. */}
+        <span
+          aria-hidden="true"
+          className="hidden size-12 place-items-center rounded-full bg-hero-chip @min-[520px]:grid"
+        >
+          <PartyPopper className="size-7" strokeWidth={2.25} />
+        </span>
+        <div className={textBlockClass}>
+          <p
+            ref={headlineRef}
+            tabIndex={-1}
+            className={cn(headlineClass, "outline-none")}
+          >
+            {messages.finished.heading}
+          </p>
+          {course.nextReviewAt === null ? null : (
+            <p className={mutedClass}>
+              {nextReviewMessage(
+                new Date(course.nextReviewAt),
+                now,
+                formatters
+              )}
+            </p>
+          )}
+        </div>
+      </div>
+      {invite || trickyCount > 0 ? (
+        <div className="flex flex-col gap-3">
+          {!invite || next.kind === "catalog" ? null : (
+            <div className={textBlockClass}>
+              <p className="font-semibold">
+                {format(messages.finished.moreOf, {
+                  language: languageName(course.learningLanguage),
+                })}
+              </p>
+              {next.kind === "course" ? (
+                <p className="text-base text-pretty text-hero-muted-foreground">
+                  {format(messages.finished.tryNext, {
+                    course: next.course.title,
+                  })}
+                </p>
+              ) : null}
+            </div>
+          )}
+          <div className={actionsClass}>
+            {invite ? <NextCourseLink next={next} /> : null}
+            {trickyCount > 0 ? (
+              <Link
+                to="/study/$courseId"
+                params={{ courseId: course.courseId }}
+                search={{ mode: "practice" }}
+                className={quietButtonClass}
+              >
+                {plural(trickyCount, messages.done.practice)}
+              </Link>
+            ) : null}
+            {invite ? (
+              <Button
+                variant="ghost"
+                size="touch-lg"
+                aria-label={messages.finished.notNowLabel}
+                onClick={() => {
+                  dismiss()
+                  headlineRef.current?.focus()
+                }}
+                className="font-semibold text-hero-foreground hover:bg-hero-chip-hover hover:text-hero-foreground dark:hover:bg-hero-chip-hover"
+              >
+                {messages.finished.notNow}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+/** The way to the next course: its overview, where adding it is one tap. */
+function NextCourseLink({ next }: { next: NextCourse }): JSX.Element {
+  const { format, languageName } = useFormatters()
+
+  switch (next.kind) {
+    case "course":
+      return (
+        <Link
+          to="/courses/$courseId"
+          params={{ courseId: next.course.courseId }}
+          aria-label={format(messages.finished.seeNextLabel, {
+            course: next.course.title,
+          })}
+          className={quietButtonClass}
+        >
+          {messages.finished.seeNext}
+        </Link>
+      )
+    case "language":
+      return (
+        <Link
+          to="/courses"
+          search={{ language: next.language }}
+          className={quietButtonClass}
+        >
+          {format(messages.finished.findMore, {
+            language: languageName(next.language),
+          })}
+        </Link>
+      )
+    case "catalog":
+      return (
+        <Link to="/courses" className={quietButtonClass}>
+          {messages.done.findAnother}
+        </Link>
+      )
+  }
+}
+
+/** At the daily review limit: no button, because there is nothing to start until it resets. */
+function RestContent({
+  opensAt,
+  now,
+}: {
+  opensAt: Date | null
+  now: Date
+}): JSX.Element {
+  const { clock, format } = useFormatters()
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span
+        aria-hidden="true"
+        className="grid size-12 place-items-center rounded-full bg-hero-chip"
+      >
+        <Clock className="size-7" strokeWidth={2.5} />
+      </span>
+      <div className={textBlockClass}>
+        <p className={headlineClass}>{messages.limit.heading}</p>
+        <p className={mutedClass}>{messages.limit.detail}</p>
+        <p className={mutedClass}>
+          {opensAgainMessage(opensAt, now, { clock, format })}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** Shown only near the daily limit, so it stays quiet until it matters. */
+function LimitNote({ remaining }: { remaining: number }): JSX.Element {
+  const { plural } = useFormatters()
+
+  return (
+    <p className="flex max-w-120 items-center gap-2 text-base text-hero-muted-foreground tabular-nums">
+      <Clock aria-hidden="true" className="size-4 shrink-0" />
+      {plural(remaining, messages.limit.close)}
+    </p>
+  )
+}
+
 function EmptyContent(): JSX.Element {
   return (
     <>
@@ -348,37 +598,68 @@ function HeroFrame({ children }: { children: ReactNode }): JSX.Element {
 }
 
 /** The one thing to do today: the focus course, its count and its button. */
-export function StudyHero({ state }: { state: TodayState }): JSX.Element {
+export function StudyHero({
+  state,
+  limit,
+  next,
+  now,
+}: {
+  state: TodayState
+  /** The day's review budget (#231). */
+  limit: ReviewLimit
+  /** Where a finished course invites the learner next (#179). */
+  next: NextCourse
+  now: Date
+}): JSX.Element {
+  if (state.status === "no-courses") {
+    return (
+      <HeroFrame>
+        <EmptyContent />
+      </HeroFrame>
+    )
+  }
+  return (
+    <HeroFrame>
+      <CourseHeading course={state.course} />
+      {limit.status === "reached" ? (
+        <RestContent opensAt={limit.opensAt} now={now} />
+      ) : (
+        <>
+          <TodayContent state={state} next={next} now={now} />
+          {limit.status === "close" ? (
+            <LimitNote remaining={limit.remaining} />
+          ) : null}
+        </>
+      )}
+      <CourseProgress course={state.course} />
+    </HeroFrame>
+  )
+}
+
+function TodayContent({
+  state,
+  next,
+  now,
+}: {
+  state: Exclude<TodayState, { status: "no-courses" }>
+  next: NextCourse
+  now: Date
+}): JSX.Element {
   switch (state.status) {
-    case "no-courses":
-      return (
-        <HeroFrame>
-          <EmptyContent />
-        </HeroFrame>
-      )
     case "review":
-      return (
-        <HeroFrame>
-          <CourseHeading course={state.course} />
-          <ReviewContent state={state} />
-          <CourseProgress course={state.course} />
-        </HeroFrame>
-      )
+      return <ReviewContent state={state} />
     case "learn":
-      return (
-        <HeroFrame>
-          <CourseHeading course={state.course} />
-          <LearnContent course={state.course} />
-          <CourseProgress course={state.course} />
-        </HeroFrame>
-      )
+      return <LearnContent course={state.course} />
     case "caught-up":
-      return (
-        <HeroFrame>
-          <CourseHeading course={state.course} />
-          <DoneContent course={state.course} keepGoing={state.keepGoing} />
-          <CourseProgress course={state.course} />
-        </HeroFrame>
+      return isCourseFinished(state.course) ? (
+        <FinishedContent
+          course={state.course}
+          keepGoing={state.keepGoing}
+          next={next}
+          now={now}
+        />
+      ) : (
+        <DoneContent course={state.course} keepGoing={state.keepGoing} />
       )
   }
 }

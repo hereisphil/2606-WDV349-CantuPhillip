@@ -20,7 +20,7 @@ How LingoBlack gets found by the people it is built for: serious adult language 
 | Search engines | Google, the Bing family (Bing, Yahoo, DuckDuckGo, Ecosia, Copilot), and Brave. Not Yandex, Baidu or Naver |
 | Measuring | Google Search Console and Bing Webmaster Tools for search, PostHog (#211) for what visitors do next |
 | Cost | 0 USD. Every tool in this plan is free at LingoBlack's size |
-| Rendering | Not decided here. #178 decides how public pages are rendered. This plan says what the pages must contain |
+| Rendering | Decided in #178 (2026-12-11), not built yet: in Phase 3 every public page becomes a static HTML file, built from the React app through TanStack Start. This plan says what the pages must contain |
 
 ---
 
@@ -315,7 +315,7 @@ Half of these are SEO and half are honesty, and they are the same job. Google's 
 
 ### Later: a public page per word
 
-Every card already has a term, a meaning, a pronunciation, an example sentence and a mnemonic story, 258 of them today, licensed CC BY 4.0. A public page per word ("How to remember *bonjour*") would be content no competitor has. It waits on #178 (these pages must arrive as real HTML) and on a quality bar: only words with a full story and example get a page, because both Google and Bing treat mass-produced thin pages as abuse.
+Every card already has a term, a meaning, a pronunciation, an example sentence and a mnemonic story, 258 of them today, licensed CC BY 4.0. A public page per word ("How to remember *bonjour*") would be content no competitor has. It waits on Phase 3 (these pages must arrive as real HTML, #178) and on a quality bar: only words with a full story and example get a page, because both Google and Bing treat mass-produced thin pages as abuse.
 
 ---
 
@@ -350,7 +350,7 @@ Worldwide, Google is at 91.05% and Bing at 4.8%. In Mexico, Bing is at 10.66%, w
 
 None of this needs a special file. Google says it doesn't use `llms.txt`, and a 2026 Ahrefs study of 137,210 domains found about 97% of `llms.txt` files were never requested. LingoBlack won't ship one.
 
-What these engines do need is the same thing Bing needs: **the content in the HTML, without running JavaScript.** That is #178.
+What these engines do need is the same thing Bing needs: **the content in the HTML, without running JavaScript.** That is Phase 3, decided in #178.
 
 Being named, cited and described correctly in those answers has its own plan: [aeo.md](./aeo.md) (#214).
 
@@ -358,7 +358,7 @@ Being named, cited and described correctly in those answers has its own plan: [a
 
 - **Reddit.** The audience's own search engine. Reddit reported over 75 million people a week using its search (Q3 2025), and its threads fill Google's "Discussions and forums" block. The plan is to take part as a learner, answer questions about mnemonics and spaced repetition, and say plainly that I build LingoBlack when it comes up. Each subreddit's self-promotion rule gets read in its sidebar first. r/languagelearning, the largest, is reported to allow a creator's own content less than once a month.
 - **Listings.** AlternativeTo is the first DuckDuckGo result for "memrise alternative". Getting LingoBlack listed there as an alternative to Memrise and Anki puts it on a page that already ranks.
-- **Both point at `lingoblack.com`.** The old `memli.thereisphil.workers.dev` redirects there, path and all, for 30 days after the move (#215), so no link is earned for it.
+- **Both point at `lingoblack.com`.** The old `memli.thereisphil.workers.dev` redirected there until it was deleted on 2026-12-10 (#215, #223), so no link should name it.
 
 ---
 
@@ -387,16 +387,17 @@ The gate Worker (`dev/lingoblack/src/index.ts`) already sits in front of every r
 - **Serve `/sitemap.xml`**, built from the list of published courses.
 - **Add `X-Robots-Tag: noindex`** to `/api/*` answers.
 
-This is a small step on purpose. It doesn't render page content, so it doesn't decide #178. If #178 lands first and public pages arrive as real HTML, the same table feeds that renderer and this step is dropped.
+This is a small step on purpose. It doesn't render page content. If Phase 3 (#178) lands first and public pages arrive as static HTML, the same table feeds that build and this step is dropped.
 
-Costs to check when building: a page request the Worker handles counts toward the Workers Free allowance (100,000 requests a day, to confirm), where a plain static asset request does not. Each course page also costs one API call, which can be cached at the edge.
+Costs to check when building: a page request the Worker handles counts toward the Workers Free allowance (100,000 requests a day), where a plain static asset request does not. Each course page also costs one API call, which can be cached at the edge.
 
-### Stage 3: content in the first response (waits on #178)
+### Stage 3: content in the first response (Phase 3, decided in #178)
 
-Not planned here. #178 decides whether public pages are static, server-rendered, or prerendered, and with which tool. When it does:
+Not planned here. #178 decided (2026-12-11) that every public page becomes a static HTML file, built from the React app through TanStack Start ([architecture.md](./architecture.md), "What gets server-rendered"). When that is built:
 
 - Bing, the AI crawlers and every link preview can read the page, not only its tags.
-- The new pages (`/alternatives/*`, `/blog/*`) should be built on whatever #178 picks. Writing them can start now. They can ship client-rendered if #178 is far off, and Google will still read them.
+- The new pages (`/alternatives/*`, `/blog/*`) are built in `apps/web` like every other public page. Writing them can start now. They can ship client-rendered if Phase 3 is far off, and Google will still read them.
+- When a second language arrives, each page's language links (`hreflang`, with an `x-default`) and the sitemap come from this plan's metadata table.
 - The public word pages become possible.
 
 ### Stage 4: tell the search engines (needs the owner, and best after the domain)
@@ -443,7 +444,7 @@ Monthly, with the analytics review. Compare the keyword list against the real qu
 
 ## Limits and dependencies
 
-- **#178 (rendering).** Until public pages arrive as HTML, only Google reads LingoBlack's content. Stage 2 gets the metadata out, not the page.
+- **Phase 3 (rendering, decided in #178).** Until public pages arrive as HTML, only Google reads LingoBlack's content. Stage 2 gets the metadata out, not the page.
 - **The domain (#175).** `lingoblack.com` is the address to promote, once the move in #215 is live.
 - **The brand.** Decided on 2026-11-28: LingoBlack (#215). Google answers "lingoblack" with "Did you mean" today and lists unrelated products, so the brand search is not ours yet ([rebranding/research.md](./rebranding/research.md)). The rename ships before Stage 4's off-site work.
 - **Invite-only sign-up (#191).** Search visitors can browse but not join. During the beta, the goal of SEO is to be indexed and to learn which keywords work, not sign-ups. #193 (study a course's first words before signing up) would give a search visitor something to do.

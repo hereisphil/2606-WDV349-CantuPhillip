@@ -36,6 +36,11 @@ export const courseSummarySchema = courseSchema.extend({
   trickyCount: count,
   /** UTC ISO 8601, or `null` when the course has never been studied. */
   lastReviewedAt: z.iso.datetime().nullable(),
+  /**
+   * UTC ISO 8601: when the next word not due yet comes due, or `null` when
+   * none is waiting. A finished course says when its next review comes (#179).
+   */
+  nextReviewAt: z.iso.datetime().nullable(),
 })
 
 export type CourseSummary = z.infer<typeof courseSummarySchema>

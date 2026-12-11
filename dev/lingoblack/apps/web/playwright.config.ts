@@ -29,6 +29,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // Media stays quiet on the machine running the tests; e2e/api.ts silences speech.
+    launchOptions: { args: ["--mute-audio"] },
   },
   projects: [
     {

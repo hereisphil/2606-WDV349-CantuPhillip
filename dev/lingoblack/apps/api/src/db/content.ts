@@ -1,4 +1,8 @@
-import type { SampleWord } from "@workspace/schemas/api/catalog"
+import {
+  sampleStorySchema,
+  type SampleStory,
+  type SampleWord,
+} from "@workspace/schemas/api/catalog"
 import { cardSchema, type Card } from "@workspace/schemas/content/card"
 import type { Course } from "@workspace/schemas/content/course"
 import {
@@ -129,6 +133,8 @@ export type PublishedCourse = Course & {
   source: string
   license: string
   attribution: string | null
+  /** The course this one comes after, in the same language (#179). */
+  follows: string | null
 }
 
 /**
@@ -152,6 +158,7 @@ function publishedFromRow(row: CourseRow): PublishedCourse | null {
     source,
     license,
     attribution: row.attribution,
+    follows: row.follows,
   }
 }
 
@@ -261,6 +268,22 @@ export async function firstWords(
       phonetic,
     }
   })
+}
+
+/** A card's most upvoted story, as text, or `null` when it has none. */
+export async function topStory(
+  db: Database,
+  cardId: string
+): Promise<SampleStory | null> {
+  const [row] = await db
+    .select({ contentLocale: mnemonics.contentLocale, story: mnemonics.story })
+    .from(mnemonics)
+    .where(eq(mnemonics.cardId, cardId))
+    // The order a card lists its mnemonics in (`cardsById`).
+    .orderBy(desc(mnemonics.upvotes), asc(mnemonics.id))
+    .limit(1)
+  if (row === undefined) return null
+  return checked(sampleStorySchema, { cardId, ...row }, `story for ${cardId}`)
 }
 
 /**

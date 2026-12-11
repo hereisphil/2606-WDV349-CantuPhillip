@@ -10,6 +10,11 @@ const markSizes = {
     row: "gap-2.5 text-2xl sm:text-3xl",
     diamond: "size-9 sm:size-11",
   },
+  // The auth pages' hero side: a band on a phone, a panel from 64 rem (#293).
+  panel: {
+    row: "gap-2 text-lg lg:gap-2.5 lg:text-2xl",
+    diamond: "size-7 lg:size-9",
+  },
 } as const
 
 /** The black diamond: an expert ski run's sign, cut like a stone (docs/rebranding/decision.md). */
@@ -42,21 +47,32 @@ function BlackDiamond({ className }: { className?: string }): JSX.Element {
 
 export function BrandMark({
   size = "default",
+  surface = "page",
   wordClassName,
 }: {
   size?: keyof typeof markSizes
+  /** `hero`: on the black hero, where the stone is lit as in the dark theme. */
+  surface?: "page" | "hero"
   wordClassName?: string
 }): JSX.Element {
   const mark = markSizes[size]
+  const onHero = surface === "hero"
 
   return (
-    <span className={cn("inline-flex items-center", mark.row)}>
+    <span
+      className={cn(
+        "inline-flex items-center",
+        mark.row,
+        onHero && "mark-on-hero"
+      )}
+    >
       <BlackDiamond className={mark.diamond} />
       {/* A product name: never translated (translate="no" also tells browser translators). */}
       <span
         translate="no"
         className={cn(
-          "font-medium tracking-tight text-foreground-strong",
+          "font-medium tracking-tight",
+          onHero ? "text-hero-foreground" : "text-foreground-strong",
           wordClassName
         )}
       >
