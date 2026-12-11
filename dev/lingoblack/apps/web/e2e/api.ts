@@ -528,6 +528,21 @@ async function stubApi(
   })
 }
 
+/**
+ * Speech stays in the browser: on macOS, Chromium hands it to the system's voice,
+ * which `--mute-audio` can't reach. Specs that listen replace it with their own.
+ */
+function silenceSpeech(): void {
+  if (!("speechSynthesis" in window)) return
+  window.speechSynthesis.speak = (utterance) => {
+    // A tick late, as a real voice starts, so loading states still show.
+    window.setTimeout(() => {
+      utterance.dispatchEvent(new Event("start"))
+      utterance.dispatchEvent(new Event("end"))
+    }, 0)
+  }
+}
+
 export const test = base.extend<{
   /** What the API stand-in answers. Change it with `test.use({ api })`. */
   api: ApiStub
@@ -577,6 +592,7 @@ export const test = base.extend<{
     },
     provide
   ) => {
+    await page.addInitScript(silenceSpeech)
     await stubApi(
       page,
       api,

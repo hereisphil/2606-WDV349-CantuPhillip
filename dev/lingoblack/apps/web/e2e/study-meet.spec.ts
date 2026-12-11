@@ -79,6 +79,8 @@ test.describe("meeting new words", () => {
 
   test("Enter held down moves on one word, not more", async ({ page }) => {
     await page.goto(study, { waitUntil: "networkidle" })
+    // The session waits up to a second for voices, after the network is idle.
+    await expect(card(page, "New word 1 of 5")).toBeVisible()
     await page.keyboard.down("Enter")
     await expect(card(page, "New word 2 of 5")).toBeVisible()
     // The keys that repeat while Enter is held must not skip the word.
