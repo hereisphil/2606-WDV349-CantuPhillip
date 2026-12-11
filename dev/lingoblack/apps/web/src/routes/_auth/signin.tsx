@@ -2,9 +2,10 @@ import type { JSX, ReactNode } from "react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
-import { signInSchema } from "@workspace/schemas/auth/sign-in"
+import { signInSchema, type SignInInput } from "@workspace/schemas/auth/sign-in"
 import { Button } from "@workspace/ui/components/button"
-import { signIn } from "@/lib/auth"
+import { signIn, type AuthResult } from "@/lib/auth"
+import { confirmedPath, rememberAddress } from "@/lib/confirm-email"
 import {
   courseIdOf,
   HOME_PATH,
@@ -55,6 +56,7 @@ const messages = {
   title: "Welcome!",
   email: "Email address",
   password: "Password",
+  forgotPassword: "Forgot password?",
   submit: "Sign in",
   submitting: "Signing in…",
   noAccount: `New to ${BRAND.name}?`,
@@ -109,10 +111,19 @@ function SignInForm({
     import.meta.env.PREVIEWS && preview !== undefined
       ? signInPreviews[preview]
       : undefined
+  // An email not confirmed yet: the API sent a new link, so say where (#175).
+  const send = async (fields: SignInInput): Promise<AuthResult> => {
+    const result = await signIn(fields, confirmedPath(redirect))
+    if (!result.ok && result.code === "EMAIL_NOT_VERIFIED") {
+      rememberAddress(fields.email)
+      await navigate({ to: "/check-inbox", search: { redirect } })
+    }
+    return result
+  }
   const { state, dispatch, submit, busy, fieldErrors } = useAuthForm(
     reducer,
     emptyForm,
-    seeded === undefined ? signIn : neverAnswers,
+    seeded === undefined ? send : neverAnswers,
     async () => {
       await startSession(queryClient)
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
@@ -152,6 +163,13 @@ function SignInForm({
           errors={fieldErrors.password}
           disabled={busy}
         />
+        <Link
+          to="/forgot-password"
+          search={{ redirect }}
+          className={`${authLinkClass} -mt-2 self-end text-base`}
+        >
+          {messages.forgotPassword}
+        </Link>
 
         <FormRefusal state={state} />
 
