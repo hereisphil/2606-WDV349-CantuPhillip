@@ -184,12 +184,43 @@ A learner on a desktop can put the study session in full screen, so tabs, bookma
 
 - **One click or one key.** **Focus** sits in the session header next to Sound, and **F** does the same from anywhere but the answer field. Browsers allow full screen only from a click or a key press, so it never starts on its own.
 - **The whole page goes full screen**, not the session's root element. Menus and dialogs render in `body`, which a smaller full-screen element would hide, and the page keeps its own scrolling and sticky header. In the session route the page is the session.
-- **The header keeps what studying needs:** Exit, the title and progress, Sound and **Leave focus**. Feedback and Theme step aside until focus mode ends.
+- **The header keeps what studying needs:** Exit, the title and progress, Pause, Sound and **Leave focus**. Feedback and Theme step aside until focus mode ends.
 - **Every way out returns to the same session, with nothing lost:** Leave focus, F, Esc, or the browser's own controls. The header follows `document.fullscreenElement`, not a flag of its own.
 - **Esc:** in focus mode the first Esc leaves focus mode and a second exits the session. Some browsers end full screen on Esc themselves and still send the key, so an Esc that arrives with the browser's own exit is not counted twice.
 - **It lasts the session:** the summary, the daily limit screen, "Study these words again" and "Learn 5 more" stay in full screen. Leaving the session, by Exit, Back to dashboard or the browser's back button, leaves full screen.
 - **Only where it works.** The control is hidden where `document.fullscreenEnabled` is false, such as iPhone Safari. Below 640 px it is hidden until focus mode is on: a phone's top row has no room for it beside Feedback and Theme, and the feature is for a desktop screen.
 - **Not remembered (decided 2026-12-11).** Each session starts normally. A remembered choice could only go full screen on the learner's next click, such as Start review, which turns a click meant for something else into a full screen they didn't ask for this time. Focus mode works because the learner chooses it, so it stays one click away instead. Revisit if learners ask for it.
+
+### Pause (#134)
+
+Any session can pause, so a break never costs a card and never shows the card to someone else.
+
+- **Pause** sits in the session header, first of the controls, and **P** does the same from anywhere but the answer field. On a phone it is an icon, as Sound is. It stays in focus mode.
+- **Paused, the card is hidden.** It stays mounted under a strong blur and `inert`: unseen, out of the accessibility tree and out of the focus order. A half-typed answer and the mnemonic the learner picked are still there when it comes back. A panel over it says the card is hidden and the clock is stopped, and offers **Resume**, which has focus.
+- **Nothing can be answered while paused.** The dock steps aside, and the session reducer ignores every event but `RESUME`.
+- **Resume** (the panel, the header or P) brings back the card exactly as it was and puts focus back where the learner was on it, usually the answer field.
+- **The clock stops.** Paused time is left out of the response time, like a hidden tab's, so a pause never makes an answer look slow and never moves the timing nudge.
+- **Never a punishment.** In an everyday session a pause costs nothing and the copy says so: "Take all the time you need." Everyday stays nudge-only: nothing is timed out, and leaving the tab only stops the clock.
+- Only with a card on screen: not on the summary, an empty session or the daily limit screen.
+
+### Speed Review (#134)
+
+An opt-in review against the clock, for a learner who wants the pressure. Everyday review is unchanged.
+
+- **The way in** is **Try a speed review** under Start review on the dashboard's review hero. It opens the same review with `speed=true` in the address. Review and practice sessions take it; a learn session ignores it, since new words need their time.
+- **Each card has a countdown** above it: a bar and the seconds left, red from 3 seconds. The time is core's `speedReviewMs`: 5 s plus 0.4 s a letter of the answer for a typed card, 4 s plus 0.15 s a letter for a flip card, 2 s more for a listening card, in whole seconds and at most 20 s.
+- **Time's up** turns the card over with its answer, as a reveal does, under a "Time's up!" verdict. Missed is the only choice: one **Continue**, and the word comes back later in the session. The review's time is the card's whole time.
+- **An answer in time** stops the countdown, and the usual choices and timing nudge follow.
+- **Leaving the tab pauses it.** A countdown that froze in a hidden tab would leave the card waiting beside a dictionary, so the session pauses and hides the card instead, and the panel says why. Coming back doesn't resume on its own: the learner does, and the countdown goes on with what was left.
+- **Accessibility.** The seconds are a `timer`, read when a screen reader reaches them and never announced over the card. The time limit is opt-in, so a learner who needs more time keeps everyday review, and Pause stops the clock in either (WCAG 2.2.1).
+
+### Classroom mode (#134)
+
+A Learning Setting, off by default, for a class where the answers are a tab away.
+
+- **On, leaving the window pauses the session**, as if the learner pressed Pause: switching tabs, or the browser window losing focus to another app. The card is hidden until they resume, and the panel says Classroom mode paused it.
+- It applies to every session, everyday included. It changes nothing else: no countdown, no lost cards.
+- Saved with the other Learning Settings (`classroomMode`, #249), so it follows the learner to any device.
 
 ---
 
