@@ -36,19 +36,61 @@ async function resultOf(call: Promise<ClientAnswer>): Promise<AuthResult> {
   }
 }
 
-/** `POST /api/auth/sign-in/email`. Sets the session cookie on success. */
-export function signIn(fields: SignInInput): Promise<AuthResult> {
-  return resultOf(client.signIn.email(fields))
+/**
+ * `POST /api/auth/sign-in/email`. Sets the session cookie on success. An unconfirmed
+ * email answers `EMAIL_NOT_VERIFIED` and gets a link to `confirmedPath` (#175).
+ */
+export function signIn(
+  fields: SignInInput,
+  confirmedPath: string
+): Promise<AuthResult> {
+  return resultOf(
+    client.signIn.email({ ...fields, callbackURL: confirmedPath })
+  )
 }
 
 /**
- * `POST /api/auth/sign-up/email`. Creates the learner and signs them in. The
- * form's own strings: the API refuses Terms other than `TERMS_VERSION`.
+ * `POST /api/auth/sign-up/email`. With account emails on, no session yet: the
+ * emailed link ends at `confirmedPath` (#175). Terms must be `TERMS_VERSION`.
  */
 export function signUp(
-  fields: Readonly<Record<keyof SignUpInput, string>>
+  fields: Readonly<Record<keyof SignUpInput, string>>,
+  confirmedPath: string
 ): Promise<AuthResult> {
-  return resultOf(client.signUp.email(fields))
+  return resultOf(
+    client.signUp.email({ ...fields, callbackURL: confirmedPath })
+  )
+}
+
+/**
+ * `POST /api/auth/send-verification-email`: a new confirmation link. The API
+ * answers the same whether or not the email has an account (#175).
+ */
+export function resendConfirmation(
+  email: string,
+  confirmedPath: string
+): Promise<AuthResult> {
+  return resultOf(
+    client.sendVerificationEmail({ email, callbackURL: confirmedPath })
+  )
+}
+
+/**
+ * `POST /api/auth/request-password-reset`. The emailed link opens
+ * `/reset-password` with its token. The same answer for any email (#175).
+ */
+export function requestPasswordReset(email: string): Promise<AuthResult> {
+  return resultOf(
+    client.requestPasswordReset({ email, redirectTo: "/reset-password" })
+  )
+}
+
+/** `POST /api/auth/reset-password`. Signs out every device; then sign in again. */
+export function resetPassword(
+  token: string,
+  newPassword: string
+): Promise<AuthResult> {
+  return resultOf(client.resetPassword({ token, newPassword }))
 }
 
 /** `POST /api/auth/sign-out`. Deletes the session on the server and clears the cookie. */

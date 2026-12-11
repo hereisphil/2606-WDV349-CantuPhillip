@@ -313,6 +313,12 @@ const authPaths = [
   ...signInPreviewNames.map(
     (name) => `/signin?${authRedirect}&preview=${name}`
   ),
+  // Confirming an email and resetting a password (#175).
+  `/check-inbox?${authRedirect}`,
+  `/forgot-password?${authRedirect}`,
+  "/reset-password?token=e2e-token",
+  "/reset-password?error=INVALID_TOKEN",
+  `/email-confirmed?${authRedirect}&error=TOKEN_EXPIRED`,
 ]
 
 test.describe("auth pseudo-localization", () => {
@@ -328,7 +334,8 @@ test.describe("auth pseudo-localization", () => {
         test(`${mode} ${width}x${height} ${path}`, async ({ page }) => {
           await page.setViewportSize({ width, height })
           await page.goto(`${path}&pseudo=${mode}`, { waitUntil: "load" })
-          await expect(page.locator("main form")).toBeVisible()
+          // Every auth page has its heading; not all have a form (#175).
+          await expect(page.locator("main h1")).toBeVisible()
 
           const pageWidth = await page.evaluate(
             () => document.documentElement.scrollWidth

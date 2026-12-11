@@ -157,6 +157,10 @@ export type ApiStub = {
   signInRefusal?: AuthRefusal
   /** Refuses `POST /api/auth/sign-up/email` the way Better Auth does. */
   signUpRefusal?: AuthRefusal
+  /** Account emails on (#175): sign-up opens no session; the emailed link does. */
+  accountEmails?: boolean
+  /** Refuses `POST /api/auth/reset-password` the way Better Auth does (#175). */
+  resetRefusal?: AuthRefusal
   /** Refuses `POST /api/auth/update-user`, the profile page's rename (#244). */
   renameRefusal?: AuthRefusal
   /** Refuses `POST /api/auth/change-password` (#244). */
@@ -440,9 +444,31 @@ async function stubApi(
   })
   await page.route(path(/^\/api\/auth\/sign-up\/email$/), (route) => {
     if (stub.signUpRefusal) return route.fulfill(refusal(stub.signUpRefusal))
+    // The same body for a new and a registered email, and no session yet.
+    if (stub.accountEmails) return route.fulfill({ json: { status: true } })
     signedInNow = true
     return route.fulfill(signedIn)
   })
+  // Better Auth answers these the same whatever the email (#175).
+  await page.route(path(/^\/api\/auth\/request-password-reset$/), (route) =>
+    route.fulfill({
+      json: {
+        status: true,
+        message:
+          "If this email exists in our system, check your email for the reset link",
+      },
+    })
+  )
+  await page.route(path(/^\/api\/auth\/send-verification-email$/), (route) =>
+    route.fulfill({ json: { status: true } })
+  )
+  await page.route(path(/^\/api\/auth\/reset-password$/), (route) =>
+    route.fulfill(
+      stub.resetRefusal
+        ? refusal(stub.resetRefusal)
+        : { json: { status: true } }
+    )
+  )
   // A rename changes the name the session answers, as the real API does.
   await page.route(path(/^\/api\/auth\/update-user$/), (route) => {
     const body = route.request().postDataJSON() as { name?: string }

@@ -48,7 +48,7 @@ Pageviews are captured automatically on every route change. Everything else is a
 | `$pageview` | A route loads or changes | The path, with the query string scrubbed (see Privacy rules) |
 | `cta_clicked` | A visitor clicks a marketing call to action | `location` (`hero`, `nav`, `course`) |
 | `invite_link_opened` | A visitor lands with an invite link | None. Never the code |
-| `signup_completed` | Sign-up succeeds | `course_id` |
+| `signup_completed` | Sign-up succeeds. Where account emails are on, when the learner first confirms their email instead, since sign-up answers the same for a registered email (#175) | `course_id` |
 | `course_added` | A signed-in learner adds a course from the catalog | `course_id` |
 | `session_started` | The first card of a study session shows | `course_id` |
 | `session_completed` | The session summary shows | `course_id`, `cards_reviewed` |

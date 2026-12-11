@@ -32,6 +32,11 @@ export const apiEnvSchema = z.object({
     ),
   /** The origin learners see, with no path: sign-in trusts only this origin. */
   BETTER_AUTH_URL: z.url().refine(isSecureOrLocal),
+  /**
+   * `on`: sign-up needs a confirmed email, and passwords can be reset (#175).
+   * Off unless set, since Workers Free mails only the owner's verified addresses.
+   */
+  ACCOUNT_EMAILS: z.enum(["on", "off"]).default("off"),
 })
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>

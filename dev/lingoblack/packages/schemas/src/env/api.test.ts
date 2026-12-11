@@ -34,7 +34,16 @@ describe("apiEnvSchema", () => {
       { BETTER_AUTH_URL: "http://lingoblack.example" },
     ],
     ["something that is not a URL", { BETTER_AUTH_URL: "lingoblack.example" }],
+    ["account emails that are neither on nor off", { ACCOUNT_EMAILS: "yes" }],
   ])("refuses %s", (_label, change) => {
     expect(apiEnvSchema.safeParse({ ...valid, ...change }).success).toBe(false)
+  })
+
+  // Workers Free mails only the owner's verified addresses (#175).
+  it("keeps account emails off unless an environment turns them on", () => {
+    expect(apiEnvSchema.parse(valid).ACCOUNT_EMAILS).toBe("off")
+    expect(
+      apiEnvSchema.parse({ ...valid, ACCOUNT_EMAILS: "on" }).ACCOUNT_EMAILS
+    ).toBe("on")
   })
 })
