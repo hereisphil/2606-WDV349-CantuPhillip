@@ -20,6 +20,10 @@ Use it for the following:
 
 - Marketing, SEO and Analytics Plan, with the status update (#211 to #215): **[the PDF](./marketing-plan/CantuPhillip-Marketing-SEO-Analytics-Plan.pdf)**. Its source is [`marketing-plan/MarketingSEOAnalyticsPlan.html`](./marketing-plan/MarketingSEOAnalyticsPlan.html), and `marketing-plan/build.sh` renders it with headless Chrome. Unlike the documents above, it is written under the new name, LingoBlack.
 
+## Week 6
+
+- Final Launch, the launch announcement: **[the PDF](./launch-announcement/CantuPhillip-LingoBlack-Launch-Announcement.pdf)**, three pages: the email to the beta waitlist, a Reddit post for r/languagelearning and a press release, for a beta launch on Monday, December 14, 2026. Its source is [`launch-announcement/LaunchAnnouncement.html`](./launch-announcement/LaunchAnnouncement.html), and `launch-announcement/build.sh` renders it with headless Chrome. Finishing analytics and SEO is held back from this launch on purpose, as agreed with the instructor.
+
 ### Weekly
 
 - Maintain a weekly changelog file: **[changelog.md](./changelog.md)**
