@@ -30,7 +30,7 @@ import { Hono } from "hono"
 
 import { database, type Database } from "../db/client"
 import {
-  cardCountByCourse,
+  addedCardCounts,
   cardMeaningsInOrder,
   cardsById,
   findPublishedCourse,
@@ -91,7 +91,7 @@ courseRoutes.get(
 
     const [courses, cardCounts, progress, dailyFor] = await Promise.all([
       listAddedCourses(db, userId),
-      cardCountByCourse(db),
+      addedCardCounts(db, userId),
       progressByCourse(db, userId),
       dailyNewWords(db, userId, now, timeZone),
     ])

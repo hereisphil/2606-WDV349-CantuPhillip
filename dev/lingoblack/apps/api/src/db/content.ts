@@ -221,13 +221,43 @@ export async function findStudyableCourse(
   return row === undefined ? null : courseFromRow(row.course)
 }
 
-/** How many cards each course has, by course id. A course with none is absent. */
-export async function cardCountByCourse(
+/** Cards per published course, for the catalog. Never counts a draft (#178). */
+export async function publishedCardCounts(
   db: Database
 ): Promise<Map<string, number>> {
   const rows = await db
     .select({ courseId: cards.courseId, total: count() })
     .from(cards)
+    // A subquery, not a join: with a join SQLite read every card's index entry,
+    // drafts' included. This reads the published courses' only.
+    .where(
+      inArray(
+        cards.courseId,
+        db
+          .select({ id: courses.id })
+          .from(courses)
+          .where(isNotNull(courses.publishedAt))
+      )
+    )
+    .groupBy(cards.courseId)
+  return new Map(rows.map((row) => [row.courseId, row.total]))
+}
+
+/** Cards per course this learner added, for the dashboard, drafts they kept included. */
+export async function addedCardCounts(
+  db: Database,
+  userId: string
+): Promise<Map<string, number>> {
+  const rows = await db
+    .select({ courseId: cards.courseId, total: count() })
+    .from(cards)
+    .innerJoin(
+      enrollments,
+      and(
+        eq(enrollments.courseId, cards.courseId),
+        eq(enrollments.userId, userId)
+      )
+    )
     .groupBy(cards.courseId)
   return new Map(rows.map((row) => [row.courseId, row.total]))
 }

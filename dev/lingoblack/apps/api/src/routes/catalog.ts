@@ -9,10 +9,10 @@ import { Hono } from "hono"
 import { database } from "../db/client"
 import {
   cardCount,
-  cardCountByCourse,
   findPublishedCourse,
   firstWords,
   listPublishedCourses,
+  publishedCardCounts,
   topStory,
   type PublishedCourse,
 } from "../db/content"
@@ -70,7 +70,7 @@ catalogRoutes.get("/", async (c) => {
   const learner = optionalViewerId(c)
   const [courses, wordCounts, added] = await Promise.all([
     listPublishedCourses(db),
-    cardCountByCourse(db),
+    publishedCardCounts(db),
     // A visitor has no dashboard, so nothing is added.
     learner === null ? new Set<string>() : addedCourseIds(db, learner),
   ])
