@@ -18,7 +18,11 @@ type BackLinkProps = { children: ReactNode } & (
 export function BackLink(props: BackLinkProps): JSX.Element {
   const content = (
     <>
-      <ChevronLeft aria-hidden="true" className="size-5 shrink-0" />
+      {/* It points back toward the start, so it turns in right-to-left text. */}
+      <ChevronLeft
+        aria-hidden="true"
+        className="size-5 shrink-0 rtl:rotate-180"
+      />
       {props.children}
     </>
   )

@@ -261,7 +261,7 @@ test.describe("sign up", () => {
   })
 
   test("names the course that comes next", async ({ page }) => {
-    await expect(page.locator("main [data-slot=card]")).toContainText(
+    await expect(page.getByRole("complementary")).toContainText(
       "Next, you'll learn your first words in Spanish Core 1000."
     )
   })

@@ -28,7 +28,7 @@ import {
   safeReturnPath,
   startSession,
 } from "@/lib/session"
-import { AuthCard, authLinkClass } from "./-components/AuthCard"
+import { AuthFrame, authLinkClass } from "./-components/AuthFrame"
 import { AuthPreviewSwitcher } from "./-components/AuthPreviewSwitcher"
 import { ConsentField } from "./-components/ConsentField"
 import {
@@ -102,8 +102,6 @@ async function requireCourse(
 
 const messages = {
   title: "Create your account",
-  description: "Learn words with pictures and stories.",
-  nextCourse: "Next, you'll learn your first words in {course}.",
   name: "Display name",
   nameHint: "Shown next to the memory tips you share.",
   email: "Email address",
@@ -179,31 +177,41 @@ function SignUp(): JSX.Element {
   const { preview } = Route.useSearch()
   if (import.meta.env.PREVIEWS && preview !== undefined) {
     return (
-      <div className="flex w-full max-w-md flex-col items-center">
-        <AuthPreviewSwitcher
-          previews={signUpPreviews}
-          names={signUpPreviewNames}
-          current={preview}
-          renderLink={(name, props) => (
-            <Link
-              from={Route.fullPath}
-              to="."
-              search={(search) => ({ ...search, preview: name })}
-              {...props}
-            />
-          )}
-        />
-        <SignUpForm key={preview} preview={preview} />
-      </div>
+      <SignUpForm
+        key={preview}
+        preview={preview}
+        switcher={
+          <AuthPreviewSwitcher
+            previews={signUpPreviews}
+            names={signUpPreviewNames}
+            current={preview}
+            renderLink={(name, props) => (
+              <Link
+                from={Route.fullPath}
+                to="."
+                search={(search) => ({ ...search, preview: name })}
+                {...props}
+              />
+            )}
+          />
+        }
+      />
     )
   }
   return <SignUpForm />
 }
 
-function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
+function SignUpForm({
+  preview,
+  switcher,
+}: {
+  preview?: SignUpPreviewName
+  /** The `?preview=` switcher, over the form. Development only. */
+  switcher?: ReactNode
+}): JSX.Element {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { rich, format } = useFormatters()
+  const { rich } = useFormatters()
   const { redirect, invite } = Route.useSearch()
   // The course sign-up leads to (#198), cached by the guard in `beforeLoad`.
   const courseId = courseIdOf(redirect)
@@ -240,14 +248,11 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
   )
 
   return (
-    <AuthCard
+    <AuthFrame
       title={messages.title}
-      description={
-        course === undefined
-          ? messages.description
-          : format(messages.nextCourse, { course: course.title })
-      }
+      hero={{ page: "signUp", course }}
       returnTo={redirect}
+      preview={switcher}
     >
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
         <FormField
@@ -321,9 +326,11 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
 
         <FormRefusal state={state} />
 
+        {/* The page's one main action: amber, at the main button's size. */}
         <Button
           type="submit"
-          size="touch"
+          variant="cta"
+          size="touch-xl"
           className="mt-2 w-full"
           disabled={busy}
         >
@@ -332,7 +339,7 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
       </form>
 
       {/* Links inside a sentence stay inline: only the page switch is a target. */}
-      <p className="mt-4 text-center text-base text-muted-foreground">
+      <p className="mt-5 text-center text-base text-muted-foreground">
         {rich(messages.privacy, richTags)}
       </p>
 
@@ -342,6 +349,6 @@ function SignUpForm({ preview }: { preview?: SignUpPreviewName }): JSX.Element {
           {messages.signIn}
         </Link>
       </p>
-    </AuthCard>
+    </AuthFrame>
   )
 }
