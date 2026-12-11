@@ -358,7 +358,7 @@ Being named, cited and described correctly in those answers has its own plan: [a
 
 - **Reddit.** The audience's own search engine. Reddit reported over 75 million people a week using its search (Q3 2025), and its threads fill Google's "Discussions and forums" block. The plan is to take part as a learner, answer questions about mnemonics and spaced repetition, and say plainly that I build LingoBlack when it comes up. Each subreddit's self-promotion rule gets read in its sidebar first. r/languagelearning, the largest, is reported to allow a creator's own content less than once a month.
 - **Listings.** AlternativeTo is the first DuckDuckGo result for "memrise alternative". Getting LingoBlack listed there as an alternative to Memrise and Anki puts it on a page that already ranks.
-- **Both point at `lingoblack.com`.** The old `memli.thereisphil.workers.dev` redirects there, path and all, for 30 days after the move (#215), so no link is earned for it.
+- **Both point at `lingoblack.com`.** The old `memli.thereisphil.workers.dev` redirected there until it was deleted on 2026-12-10 (#215, #223), so no link should name it.
 
 ---
 

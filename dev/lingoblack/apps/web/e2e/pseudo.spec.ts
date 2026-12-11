@@ -22,6 +22,8 @@ const study = "/study/spanish-core-1000?mode=learn"
 const studyPaths = [
   study,
   `${study}&preview=long-revealed`,
+  // Four outcome choices: one row on a wide screen, with the question beside them (#291).
+  `${study}&preview=revealed`,
   `${study}&preview=mnemonic-image`,
   `${study}&preview=meet`,
   `${study}&preview=meet-last`,
@@ -38,12 +40,22 @@ const studyPaths = [
   `${study}&preview=complete-learn-more`,
 ]
 
+/** The session's two-column sizes (#291): the smallest it promises, and focus mode's full screen (#290). */
+const studySizes = [
+  ...sizes,
+  { width: 1280, height: 800, fold: true },
+  { width: 1920, height: 1080, fold: true },
+] as const
+
+/** From here the session is two columns, and its main action must be on the first screen. */
+const WIDE_PX = 1280
+
 test.describe("study session pseudo-localization", () => {
   test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
 
   for (const mode of modes) {
     for (const path of studyPaths) {
-      for (const { width, height } of sizes) {
+      for (const { width, height } of studySizes) {
         test(`${mode} ${width}x${height} ${path}`, async ({ page }) => {
           await page.setViewportSize({ width, height })
           await page.goto(`${path}&pseudo=${mode}`, {
@@ -57,6 +69,22 @@ test.describe("study session pseudo-localization", () => {
           expect(pageWidth, "the page scrolls sideways").toBeLessThanOrEqual(
             width
           )
+
+          if (width < WIDE_PX) return
+          // Dev builds' preview switcher sits above the session; a learner never sees it.
+          await page.locator("[data-dev-only]").evaluateAll((elements) => {
+            for (const element of elements) element.remove()
+          })
+          // The dock holds the next step when there is one. Otherwise it is the session's last button: Reveal, Flip, or the summary's.
+          const dock = page.locator("main ~ [role=group]")
+          const action =
+            (await dock.count()) > 0
+              ? dock
+              : page.locator("main").getByRole("button").last()
+          await expect(
+            action,
+            "main action off the first screen"
+          ).toBeInViewport({ ratio: 1 })
         })
       }
     }

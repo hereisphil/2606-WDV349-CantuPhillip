@@ -7,8 +7,8 @@ import { studyPreviewNames } from "../src/routes/_session/-components/study-prev
 import { DASHBOARD, openFeedback, SESSION } from "./feedback"
 
 /**
- * Design floors lint can't see (.cursor/rules/ui-design.mdc), measured on
- * every `?preview=` state at desktop width and 375 px.
+ * Design floors lint can't see (.cursor/rules/ui-design.mdc), measured on every `?preview=` state at desktop width
+ * (1280 px, where the study session has two columns, #291) and 375 px.
  */
 const study = "/study/spanish-core-1000?mode=learn"
 const paths = [
@@ -27,6 +27,16 @@ const paths = [
   "/profile",
   "/settings",
 ]
+
+/** Study states with two columns on a wide screen (#291). */
+const wideStudyPreviews = [
+  "meet",
+  "revealed",
+  "wrong",
+  "long-revealed",
+  "mnemonic-image",
+  "mnemonic-none",
+] as const
 
 const MIN_TEXT_PX = 14
 const MIN_TARGET_PX = 44
@@ -169,6 +179,20 @@ test.describe("design floors", () => {
       .click()
     await expectFloors(page)
   })
+
+  // The two-column session at focus mode's full screen (#290, #291): a word met, revealed, missed, and without a mnemonic.
+  for (const name of wideStudyPreviews) {
+    test(`${study}&preview=${name} at 1920x1080`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "A desktop size.")
+      await page.setViewportSize({ width: 1920, height: 1080 })
+      await page.goto(`${study}&preview=${name}`, { waitUntil: "load" })
+      await expect(page.locator("main")).toBeVisible()
+      await expectFloors(page)
+    })
+  }
 
   // A dialog is no route of its own (#243).
   for (const path of [DASHBOARD, SESSION]) {
