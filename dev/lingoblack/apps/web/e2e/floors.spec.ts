@@ -52,6 +52,7 @@ const wideStudyPreviews = [
   "long-revealed",
   "mnemonic-image",
   "mnemonic-none",
+  "focus-mode",
 ] as const
 
 const MIN_TEXT_PX = 14
