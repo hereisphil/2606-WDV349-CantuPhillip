@@ -223,7 +223,7 @@ Each step is its own issue, opened from #178 on 2026-12-11.
 1. **The trial (#299).** Convert `apps/web` to TanStack Start with every page still client-rendered. It passes when the browser tests are green, one public page builds to static HTML under the current Content Security Policy, and that page ships less JavaScript than today. If it fails, this phase goes back to Astro.
 2. **Static landing and legal pages (#300),** with titles and descriptions from the SEO table ([seo.md](./seo.md)).
 3. **Static catalog and course pages (#301),** a rebuild at the end of a course import, and the gate's session-cookie check for `/courses*`.
-4. **The Worker only where it is needed (#302):** security headers from a `_headers` file, and `run_worker_first` narrowed to the paths that need it. Today every file of a page load counts against the free plan's 100,000 requests a day, about 2,000 page loads. This step does not wait on the trial.
+4. **The Worker only where it is needed (#302). Built on 2026-12-11, ahead of the trial:** security headers from a `_headers` file, and `run_worker_first` narrowed so the static folders skip the Worker. A visitor's home page went from 49 Worker requests to 2 against the free plan's 100,000 a day. Pages still run the Worker until steps 2 and 3 make them static files.
 5. **Language folders (#303),** language links and a sitemap, together with the Phase 2 message library.
 6. **The catalog word count fix,** a task on #178 itself.
 
@@ -241,7 +241,7 @@ Each step is its own issue, opened from #178 on 2026-12-11.
 - [ ] A course overview opens as real HTML from a shared link, signed out
 - [ ] A public page shows its content with JavaScript off, and ships less JavaScript than the 187 KB (gzipped) the home page needed on 2026-12-10
 - [ ] The Content Security Policy still allows no inline script except by hash
-- [ ] The Worker no longer runs for every file
+- [x] The Worker no longer runs for every file (#302)
 - [ ] Each language has its own folder, with complete language links and a sitemap
 - [ ] Logged-in users can still open `/` and reach marketing content
 - [ ] Deploy docs updated for the prerender step

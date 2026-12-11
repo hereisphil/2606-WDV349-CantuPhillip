@@ -152,7 +152,7 @@ Every page a visitor can open without signing in arrives as real HTML. From the 
 | 4. Where the boundary sits | The app owns `/signin` and `/signup`: client-rendered, kept out of search results, no language folder. **Start learning** needs no handoff, since it is a link inside one app |
 | 5. Shared look | One app, so one set of tokens, one logo, one theme control and the same `packages/ui`. The theme script moves from `index.html` into the root route, and the test that checks its hash moves with it |
 | 6. Languages | See "Language URLs" below |
-| 7. Caching and security | Pages are static files. The API stays `no-store` for anything with a session. A visitor's first view of the catalog no longer calls the API, since the data is in the page, which removes most of the rate limiter's D1 write per request. The Worker stops running for every file: `run_worker_first` names only the paths that need it, and a `_headers` file puts the security headers on static files. Workers Cache stays off the gate Worker, because with it on every request is billed, static files included |
+| 7. Caching and security | Pages are static files. The API stays `no-store` for anything with a session. A visitor's first view of the catalog no longer calls the API, since the data is in the page, which removes most of the rate limiter's D1 write per request. The Worker stops running for every file: `run_worker_first` names only the paths that need it, and a `_headers` file puts the security headers on static files. Built in #302 for the static folders, ahead of the rest: pages still run the Worker until they are static files. Workers Cache stays off the gate Worker, because with it on every request is billed, static files included |
 | 8. Cost of two frontends | None. One build, one test suite, one deploy and the same staging gate. The build gains a prerender step and needs the catalog API reachable while it runs |
 
 ### Language URLs
@@ -185,7 +185,7 @@ If it fails, the plan is Astro for the public pages, as before.
 ### Not verified when this was decided
 
 - Whether a static TanStack Start page can run under a policy with no inline scripts. Start has nonce support for pages rendered per request; a static file has no request. The trial settles this first.
-- Whether a `_headers` file applies to a file the Worker fetches itself through its assets binding.
+- Whether a `_headers` file applies to a file the Worker fetches itself through its assets binding. **Answered in #302 (2026-12-11): it does, in the local Workers runtime,** and to the app's fallback page too. Not yet confirmed on Cloudflare's network ([security.md](./security.md), "Security headers on every answer").
 - Whether Workers Cache hits count against the free plan's 100,000 requests a day.
 
 This section decides how, not when. The conditions under "When the work is justified" above, and `.cursor/rules/architecture-guardrails.mdc`, still decide when. The build order and its issues (#299 to #303) are Phase 3 in [roadmap.md](./roadmap.md).
