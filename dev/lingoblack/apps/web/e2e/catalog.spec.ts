@@ -258,16 +258,18 @@ test.describe("signing up and in", () => {
       "/courses/spanish-core-1000",
     ],
   ] as const) {
-    test(`${path} has a way back just above its card`, async ({ page }) => {
+    test(`${path} has a way back just above its heading`, async ({ page }) => {
       await page.goto(path, { waitUntil: "networkidle" })
       const home = page.locator("main").getByRole("link", { name })
 
       await expect(home).toHaveAttribute("href", href)
       const link = await home.boundingBox()
-      const card = await page.locator("main [data-slot=card]").boundingBox()
-      expect(link?.x).toBe(card?.x)
+      const heading = await page
+        .getByRole("heading", { level: 1 })
+        .boundingBox()
+      expect(link?.x).toBe(heading?.x)
       expect((link?.y ?? 0) + (link?.height ?? 0)).toBeLessThanOrEqual(
-        card?.y ?? 0
+        heading?.y ?? 0
       )
     })
   }
