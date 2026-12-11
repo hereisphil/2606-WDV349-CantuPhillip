@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { evaluateAnswer } from "./evaluate"
-import { normalizeAnswer, stripAccents } from "./normalize"
+import { normalizeAnswer, removeAccents, stripAccents } from "./normalize"
 
 describe("normalizeAnswer", () => {
   it("ignores case, extra spaces and punctuation", () => {
@@ -16,6 +16,18 @@ describe("normalizeAnswer", () => {
 describe("stripAccents", () => {
   it("removes accents and keeps the base letters", () => {
     expect(stripAccents("año ça über été")).toBe("ano ca uber ete")
+  })
+
+  it("spells out œ, æ and ß, which have no accent to remove", () => {
+    expect(stripAccents("œuf sœur Œil")).toBe("oeuf soeur OEil")
+    expect(stripAccents("Æsop ægis")).toBe("AEsop aegis")
+    expect(stripAccents("straße STRAẞE")).toBe("strasse STRASSE")
+  })
+})
+
+describe("removeAccents", () => {
+  it("keeps œ, æ and ß as single letters", () => {
+    expect(removeAccents("sœur straße été")).toBe("sœur straße ete")
   })
 })
 
@@ -38,6 +50,55 @@ describe("evaluateAnswer", () => {
     expect(evaluateAnswer("¿Qué tal?", "que tal")).toMatchObject({
       verdict: "near",
       reason: "accent",
+    })
+  })
+
+  it("is near, as a missing accent, when œ is typed as oe (#288)", () => {
+    expect(evaluateAnswer("œuf", "oeuf")).toEqual({
+      verdict: "near",
+      matched: "œuf",
+      reason: "accent",
+      typos: 0,
+    })
+    expect(evaluateAnswer("sœur", "soeur")).toMatchObject({
+      verdict: "near",
+      matched: "sœur",
+      reason: "accent",
+    })
+    expect(evaluateAnswer("œil", "oeil")).toMatchObject({
+      verdict: "near",
+      matched: "œil",
+      reason: "accent",
+    })
+    expect(evaluateAnswer("œuf", "OEUF")).toMatchObject({
+      verdict: "near",
+      reason: "accent",
+    })
+    expect(evaluateAnswer("Straße", "strasse")).toMatchObject({
+      verdict: "near",
+      reason: "accent",
+    })
+  })
+
+  it("is exact when œ is typed as œ, in either case", () => {
+    expect(evaluateAnswer("œuf", "œuf")).toEqual({
+      verdict: "exact",
+      matched: "œuf",
+    })
+    expect(evaluateAnswer("œuf", "ŒUF").verdict).toBe("exact")
+    expect(evaluateAnswer("sœur", "sœur").verdict).toBe("exact")
+  })
+
+  it("counts œ as one letter when it decides how many typos to forgive", () => {
+    // œuf and œil are 3 letters, so no typos, though compared as "oeuf" and "oeil"
+    expect(evaluateAnswer("œuf", "oeuv")).toEqual({ verdict: "wrong" })
+    expect(evaluateAnswer("œil", "oel")).toEqual({ verdict: "wrong" })
+    // sœur is 4 letters: 1 typo on top of the spelled-out œ
+    expect(evaluateAnswer("sœur", "soeut")).toEqual({
+      verdict: "near",
+      matched: "sœur",
+      reason: "typo",
+      typos: 1,
     })
   })
 

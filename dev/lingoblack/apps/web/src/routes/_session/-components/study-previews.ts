@@ -295,6 +295,19 @@ const fenetre: PreviewCard = {
   example: { text: "Ouvre la fenêtre.", translation: "Open the window." },
 }
 
+const oeuf: PreviewCard = {
+  cardId: "preview-oeuf",
+  term: "œuf",
+  partOfSpeech: "noun",
+  gender: "masculine",
+  answers: ["egg"],
+  phonetic: "/œf/",
+  example: {
+    text: "Je voudrais deux œufs.",
+    translation: "I'd like two eggs.",
+  },
+}
+
 const french = { learning: "fr", answer: "en" } as const
 
 function submit(answer: string): SessionEvent[] {
@@ -540,6 +553,13 @@ export const studyPreviews = {
     group: "exercise",
     description: "A French word, with the French accent bar",
     cards: () => [fenetre],
+    languages: french,
+    exercises: ["term-typed"],
+  },
+  "production-ligature": {
+    group: "exercise",
+    description: "œuf, ready to type: oeuf counts like a missing accent",
+    cards: () => [oeuf],
     languages: french,
     exercises: ["term-typed"],
   },

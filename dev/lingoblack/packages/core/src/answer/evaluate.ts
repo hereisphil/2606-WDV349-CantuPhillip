@@ -1,5 +1,5 @@
 import { damerauLevenshtein } from "./edit-distance"
-import { normalizeAnswer, stripAccents } from "./normalize"
+import { normalizeAnswer, removeAccents, stripAccents } from "./normalize"
 
 /**
  * How a typed answer compares with the expected one; `matched` is the closest
@@ -80,14 +80,16 @@ function compare(answer: string, typed: string): Evaluation {
   if (typos === 0) {
     return { verdict: "near", matched: answer, reason: "accent", typos }
   }
-  if (typos <= allowedTypos(plainTarget)) {
+  if (typos <= allowedTypos(target)) {
     return { verdict: "near", matched: answer, reason: "typo", typos }
   }
   return { verdict: "wrong" }
 }
 
+/** Counts letters as written, so œil stays 3 letters with no typos, though compared as "oeil". */
 function allowedTypos(target: string): number {
-  return Math.min(MAX_TYPOS, Math.floor(Array.from(target).length * TYPO_RATIO))
+  const letters = Array.from(removeAccents(target)).length
+  return Math.min(MAX_TYPOS, Math.floor(letters * TYPO_RATIO))
 }
 
 function rank(evaluation: Evaluation): number {

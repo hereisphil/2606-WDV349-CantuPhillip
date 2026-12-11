@@ -55,7 +55,7 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 `evaluateAnswer(expected, typed, options?)` compares a typed answer with one or more accepted answers:
 
 - **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
-- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact.
+- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact. œ, æ and ß, which Unicode never splits into a letter and an accent, count as spelled out (#288): `oeuf` for `œuf`, `aegis` for `ægis`, `strasse` for `Straße`, since most keyboards have no key for them and writers of French and German use the spelled-out form when they can't type them. They still count as one letter when the typos forgiven are decided: `œuf` is 3 letters, so none.
 - **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). None are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more.
 - **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
