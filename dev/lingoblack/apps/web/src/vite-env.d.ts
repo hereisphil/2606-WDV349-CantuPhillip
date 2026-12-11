@@ -6,5 +6,10 @@ interface ImportMetaEnv {
   /** Floating developer tools show (`vite.config.ts`). */
   readonly DEV_TOOLS?: boolean
   /** Published courses, their words and the words with a story, counted at build time (`course-stats.ts`). */
-  readonly COURSE_STATS: { courses: number; words: number; stories: number }
+  readonly COURSE_STATS: {
+    courses: number
+    words: number
+    stories: number
+    byCourse: Record<string, { words: number; stories: number }>
+  }
 }

@@ -7,8 +7,8 @@ import type { CaptureResult, PostHog } from "posthog-js"
 
 import { scrubCapturedUrl } from "@/lib/scrub-url"
 
-/** Where a marketing CTA was clicked. The plan also names `footer`, which nothing sends yet. */
-type CtaLocation = "hero" | "nav" | "course"
+/** Where a marketing CTA was clicked. `closing` is the homepage's last band (#292). The plan also names `footer`, which nothing sends yet. */
+type CtaLocation = "hero" | "nav" | "course" | "closing"
 
 /**
  * Named events LingoBlack sends. Pageviews are `$pageview` from PostHog's

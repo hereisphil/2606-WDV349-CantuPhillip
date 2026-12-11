@@ -6,10 +6,12 @@ export type CourseStats = {
   courses: number
   words: number
   stories: number
+  /** The same counts for each published course, by its id. */
+  byCourse: Record<string, { words: number; stories: number }>
 }
 
 type CourseFile = {
-  course: { published: boolean }
+  course: { courseId: string; published: boolean }
   cards: readonly { mnemonics?: readonly unknown[] }[]
 }
 
@@ -25,11 +27,19 @@ export function courseStats(
         ) as CourseFile
     )
     .filter((file) => file.course.published)
+  const storied = (cards: CourseFile["cards"]): number =>
+    cards.filter((card) => (card.mnemonics?.length ?? 0) > 0).length
   const cards = published.flatMap((file) => file.cards)
   return {
     courses: published.length,
     words: cards.length,
-    stories: cards.filter((card) => (card.mnemonics?.length ?? 0) > 0).length,
+    stories: storied(cards),
+    byCourse: Object.fromEntries(
+      published.map((file) => [
+        file.course.courseId,
+        { words: file.cards.length, stories: storied(file.cards) },
+      ])
+    ),
   }
 }
 
