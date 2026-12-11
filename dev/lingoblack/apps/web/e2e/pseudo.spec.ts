@@ -42,6 +42,8 @@ const studyPaths = [
   `${study}&preview=picture-flipped`,
   // The summary's Learn 5 more, with its line under the buttons (#258).
   `${study}&preview=complete-learn-more`,
+  // Focus mode's header (#290): Sound and Leave focus, with a long title beside them.
+  `${study}&preview=focus-mode`,
 ]
 
 /** The session's two-column sizes (#291): the smallest it promises, and focus mode's full screen (#290). */

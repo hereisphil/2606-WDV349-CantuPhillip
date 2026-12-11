@@ -49,6 +49,8 @@ export type SessionInputs = {
   reviews: "sent" | "kept" | "failed" | "limit-reached" | "limit-open"
   /** What the header shows, given what the session derives. */
   view: (derived: SessionView) => SessionView
+  /** Focus mode (#290): follow the browser's full screen, or show its header without it. */
+  focus: "browser" | "shown"
 }
 
 /** A real session: the API's cards with their saved progress. A learn session meets its new words before it tests them (#241). */
@@ -73,5 +75,6 @@ export function loadedInputs({
     newLeft,
     reviews: "sent",
     view: (derived) => derived,
+    focus: "browser",
   }
 }

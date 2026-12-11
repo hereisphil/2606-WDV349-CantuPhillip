@@ -57,6 +57,8 @@ type StudyPreview = {
   limitReached?: "closed" | "open"
   /** Shows the page for a session that couldn't load, instead of the session. */
   loadFailed?: true
+  /** Shows focus mode's header (#290) without going full screen, which only a click or key press can start. */
+  focus?: true
 }
 
 /** A fixture card, with the other words of its meaning the API would send (#247). */
@@ -69,6 +71,7 @@ export const studyPreviewGroups = {
   answer: "Answer",
   exercise: "Exercise",
   mnemonic: "Mnemonic",
+  focus: "Focus mode",
   errors: "Errors",
 } as const
 
@@ -618,6 +621,23 @@ export const studyPreviews = {
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
   },
+  // Focus mode (#290): the header keeps progress, Sound and Leave focus. Its button does nothing here.
+  "focus-mode": {
+    group: "focus",
+    description:
+      "Focus mode's header, meeting a word: progress, Sound and Leave focus",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    focus: true,
+  },
+  "focus-mode-complete": {
+    group: "focus",
+    description: "The summary stays in focus mode",
+    cards: (cards) => cards,
+    events: (cards) => finish(cards, cards.length),
+    focus: true,
+  },
   "save-failed": {
     group: "errors",
     description:
@@ -737,5 +757,6 @@ export function previewInputs(
             ? "limit-open"
             : "kept",
     view: preview.view ?? real.view,
+    focus: preview.focus === true ? "shown" : real.focus,
   }
 }

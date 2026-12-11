@@ -62,6 +62,7 @@ import {
   type SessionInputs,
 } from "./-components/session-inputs"
 import { SessionSummary } from "./-components/SessionSummary"
+import { useFocusMode, type FocusMode } from "./-components/use-focus-mode"
 import type { SessionStudyCard } from "./-components/study-cards"
 import {
   PREVIEW_LIMIT_OPENS_AT,
@@ -358,6 +359,16 @@ function SessionWorkspace({
       setSoundOn((on) => !on)
     },
   }
+  const browserFocus = useFocusMode()
+  // A preview shows focus mode's header; its button does nothing, like a preview's retry.
+  const focus: FocusMode =
+    import.meta.env.PREVIEWS && inputs.focus === "shown"
+      ? { available: true, on: true, toggle: () => {} }
+      : {
+          ...browserFocus,
+          // Nothing to study, nothing to focus on. Once on, the way out stays.
+          available: browserFocus.available && (total > 0 || browserFocus.on),
+        }
   // A card that asks for the word (#247) is answered in the learning language.
   const typedLanguage =
     session.status !== "complete" &&
@@ -409,6 +420,7 @@ function SessionWorkspace({
             session.status === "complete" ? null : session.queue[0].cardId,
         }}
         sound={sound}
+        focus={focus}
       />
       {/* A container, so the session widens with the room it has, focus mode's full screen included (#290). */}
       <main className="@container flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16 lg:py-8">
