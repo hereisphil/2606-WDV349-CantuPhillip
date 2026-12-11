@@ -10,6 +10,7 @@ import {
 import {
   loadedInputs,
   type LoadedSession,
+  type SessionGrading,
   type SessionInputs,
   type SessionView,
 } from "./session-inputs"
@@ -59,6 +60,8 @@ type StudyPreview = {
   loadFailed?: true
   /** Shows focus mode's header (#290) without going full screen, which only a click or key press can start. */
   focus?: true
+  /** Grades as if the learner had chosen this (#133), over their own settings. */
+  grading?: Partial<SessionGrading>
 }
 
 /** A fixture card, with the other words of its meaning the API would send (#247). */
@@ -69,6 +72,7 @@ export const studyPreviewGroups = {
   meet: "Meet",
   card: "Card",
   answer: "Answer",
+  grading: "Grading",
   exercise: "Exercise",
   mnemonic: "Mnemonic",
   focus: "Focus mode",
@@ -497,6 +501,57 @@ export const studyPreviews = {
     cards: (cards) => cards,
     events: () => submit("banana"),
   },
+  // Grading modes (#133): the same answers in another mode, and FSRS's own names.
+  "simple-revealed": {
+    group: "grading",
+    description: "Simple grading after a reveal: Missed it or Got it",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }],
+    grading: { mode: "simple" },
+  },
+  "simple-correct": {
+    group: "grading",
+    description: "Simple grading after an exact answer: one button",
+    cards: (cards) => cards,
+    events: (cards) => submit(cards[0]?.answers[0] ?? ""),
+    grading: { mode: "simple" },
+  },
+  "simple-typo": {
+    group: "grading",
+    description: "Simple grading after a typo: the learner says which",
+    cards: () => [casa],
+    languages: spanish,
+    events: () => submit("hous"),
+    grading: { mode: "simple" },
+  },
+  "detailed-correct": {
+    group: "grading",
+    description: "Detailed grading after an exact answer: all four",
+    cards: (cards) => cards,
+    events: (cards) => submit(cards[0]?.answers[0] ?? ""),
+    grading: { mode: "full" },
+  },
+  "detailed-wrong": {
+    group: "grading",
+    description: "Detailed grading after a wrong answer: still all four",
+    cards: (cards) => cards,
+    events: () => submit("banana"),
+    grading: { mode: "full" },
+  },
+  "fsrs-names": {
+    group: "grading",
+    description: "Detailed grading with FSRS names: Again, Hard, Good, Easy",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }],
+    grading: { mode: "full", showFsrsNames: true },
+  },
+  "exam-retention": {
+    group: "grading",
+    description: "The 95% review goal: due times come sooner",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }],
+    grading: { desiredRetention: 0.95 },
+  },
   "long-revealed": {
     group: "answer",
     description: "Long text after a typed answer",
@@ -730,10 +785,11 @@ const keepOrder = (): number => 1 - Number.EPSILON
 /** A session's inputs with the preview's swapped in. Its reviews are made up, so none is ever sent. */
 export function previewInputs(
   name: StudyPreviewName,
-  loaded: LoadedSession
+  loaded: LoadedSession,
+  grading: SessionGrading
 ): SessionInputs {
   const preview: StudyPreview = studyPreviews[name]
-  const real = loadedInputs(loaded)
+  const real = loadedInputs(loaded, { ...grading, ...preview.grading })
   const learningLanguage = preview.languages?.learning ?? real.learningLanguage
   return {
     start: () => {
@@ -778,5 +834,6 @@ export function previewInputs(
             : "kept",
     view: preview.view ?? real.view,
     focus: preview.focus === true ? "shown" : real.focus,
+    grading: real.grading,
   }
 }

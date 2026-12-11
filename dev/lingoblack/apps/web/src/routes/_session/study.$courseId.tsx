@@ -14,7 +14,7 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
-import { canMarkKnown } from "@workspace/core/srs/outcome"
+import { canMarkKnown, type Grading } from "@workspace/core/srs/outcome"
 import {
   extraNewCards,
   type StudyMode,
@@ -57,8 +57,10 @@ import { canPronounce } from "./-components/pronunciation"
 import { RevealButton } from "./-components/RevealButton"
 import { SessionHeader } from "./-components/SessionHeader"
 import {
+  gradingOf,
   loadedInputs,
   type LoadedSession,
+  type SessionGrading,
   type SessionInputs,
 } from "./-components/session-inputs"
 import { SessionSummary } from "./-components/SessionSummary"
@@ -152,24 +154,29 @@ export const Route = createFileRoute("/_session/study/$courseId")({
           await import("./-components/study-fixture")
         const session = spanishLearnSession()
         const { autoPlay } = DEFAULT_LEARNER_SETTINGS
+        const grading = gradingOf(DEFAULT_LEARNER_SETTINGS)
         return deps.mode === "learn"
-          ? { ...session, autoPlay }
-          : { ...session, mode: deps.mode, cards: [], autoPlay }
+          ? { ...session, autoPlay, grading }
+          : { ...session, mode: deps.mode, cards: [], autoPlay, grading }
       }
     }
     try {
-      const [session, autoPlay] = await Promise.all([
+      const [session, settings] = await Promise.all([
         context.queryClient.fetchQuery(
           studySessionQuery({ courseId: params.courseId, ...deps })
         ),
-        // Read before the first card shows, so a learner who turned it off never hears it (#249).
-        context.queryClient.ensureQueryData(settingsQuery).then(
-          (settings) => settings.autoPlay,
-          () => DEFAULT_LEARNER_SETTINGS.autoPlay
-        ),
+        // Read before the first card shows, so a learner who turned auto-play off never hears it (#249),
+        // and the first answer is graded their way (#133).
+        context.queryClient
+          .ensureQueryData(settingsQuery)
+          .catch(() => DEFAULT_LEARNER_SETTINGS),
         voices,
       ])
-      return { ...session, autoPlay }
+      return {
+        ...session,
+        autoPlay: settings.autoPlay,
+        grading: gradingOf(settings),
+      }
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
         throw notFound()
@@ -183,7 +190,7 @@ export const Route = createFileRoute("/_session/study/$courseId")({
 })
 
 function StudySession(): JSX.Element {
-  const { course, cards, newLeft, autoPlay } = Route.useLoaderData()
+  const { course, cards, newLeft, autoPlay, grading } = Route.useLoaderData()
   const { mode, extra, preview } = Route.useSearch()
 
   if (
@@ -217,6 +224,7 @@ function StudySession(): JSX.Element {
       mode={mode}
       preview={preview}
       autoPlay={autoPlay}
+      grading={grading}
     />
   )
 }
@@ -225,16 +233,19 @@ type SessionWorkspaceProps = LoadedSession & {
   preview: StudyPreviewName | undefined
   /** The learner's auto-play setting (#249): where this session's sound starts. */
   autoPlay: boolean
+  /** The learner's grading settings (#133), fixed for the session. */
+  grading: SessionGrading
 }
 
 /** Where a session's inputs come from: the loader's data, or a dev preview's. Past it, the session reads them alike. */
 function sessionInputs(
   loaded: LoadedSession,
-  preview: StudyPreviewName | undefined
+  preview: StudyPreviewName | undefined,
+  grading: SessionGrading
 ): SessionInputs {
   return import.meta.env.PREVIEWS && preview !== undefined
-    ? previewInputs(preview, loaded)
-    : loadedInputs(loaded)
+    ? previewInputs(preview, loaded, grading)
+    : loadedInputs(loaded, grading)
 }
 
 type Shown = {
@@ -270,10 +281,16 @@ const NO_REVIEWS: readonly SessionReview[] = []
 function SessionWorkspace({
   preview,
   autoPlay,
+  grading,
   ...loaded
 }: SessionWorkspaceProps): JSX.Element {
   const { course, mode } = loaded
-  const inputs = sessionInputs(loaded, preview)
+  const inputs = sessionInputs(loaded, preview, grading)
+  // What the reducer schedules and checks with. The names are only the dock's.
+  const scheduling: Grading = {
+    mode: inputs.grading.mode,
+    desiredRetention: inputs.grading.desiredRetention,
+  }
   const { learningLanguage, answerLanguage } = inputs
   const [{ session, showing }, dispatch] = useReducer(
     shownReducer,
@@ -565,6 +582,7 @@ function SessionWorkspace({
                     type: "KNOW",
                     elapsedMs: think.elapsedMs(),
                     now: new Date(),
+                    grading: scheduling,
                   })
                 }
               : undefined
@@ -583,8 +601,14 @@ function SessionWorkspace({
           }
           elapsedMs={session.elapsedMs}
           progress={session.queue[0].progress}
+          grading={inputs.grading}
           onResolve={(outcome) => {
-            moveOn({ type: "RESOLVE", outcome, now: new Date() })
+            moveOn({
+              type: "RESOLVE",
+              outcome,
+              now: new Date(),
+              grading: scheduling,
+            })
           }}
         />
       ) : null}

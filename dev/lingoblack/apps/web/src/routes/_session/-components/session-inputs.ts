@@ -1,9 +1,11 @@
+import type { Grading } from "@workspace/core/srs/outcome"
 import type { StudyMode } from "@workspace/core/study/course-progress"
 import {
   startLearnSession,
   startSession,
   type SessionState,
 } from "@workspace/core/study/session-reducer"
+import type { LearnerSettings } from "@workspace/schemas/api/settings"
 import type { Course } from "@workspace/schemas/content/course"
 import {
   withExercises,
@@ -20,6 +22,21 @@ export type LoadedSession = {
   /** Never-studied words the session leaves out. Only `learn` has any. */
   newLeft: number
   mode: StudyMode
+}
+
+/** How this session grades (#133): the learner's mode and retention, and the buttons' names. */
+export type SessionGrading = Grading & {
+  /** The outcome buttons read Again, Hard, Good and Easy. */
+  readonly showFsrsNames: boolean
+}
+
+/** The grading part of a learner's settings. Read once, as the session loads. */
+export function gradingOf(settings: LearnerSettings): SessionGrading {
+  return {
+    mode: settings.gradingMode,
+    desiredRetention: settings.desiredRetention,
+    showFsrsNames: settings.showFsrsNames,
+  }
 }
 
 /** What the session header shows of the session. */
@@ -51,15 +68,14 @@ export type SessionInputs = {
   view: (derived: SessionView) => SessionView
   /** Focus mode (#290): follow the browser's full screen, or show its header without it. */
   focus: "browser" | "shown"
+  grading: SessionGrading
 }
 
 /** A real session: the API's cards with their saved progress. A learn session meets its new words before it tests them (#241). */
-export function loadedInputs({
-  course,
-  cards,
-  newLeft,
-  mode,
-}: LoadedSession): SessionInputs {
+export function loadedInputs(
+  { course, cards, newLeft, mode }: LoadedSession,
+  grading: SessionGrading
+): SessionInputs {
   return {
     start: () => {
       const picked = withExercises(cards, {
@@ -76,5 +92,6 @@ export function loadedInputs({
     reviews: "sent",
     view: (derived) => derived,
     focus: "browser",
+    grading,
   }
 }

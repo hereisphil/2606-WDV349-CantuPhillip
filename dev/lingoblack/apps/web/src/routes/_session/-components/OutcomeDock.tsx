@@ -4,12 +4,14 @@ import {
   outcomeChoices,
   previewOutcomeDue,
   type AnswerOutcome,
+  type GradingMode,
 } from "@workspace/core/srs/outcome"
 import type { CardProgress } from "@workspace/core/srs/progress"
 import { defaultOutcome, type Attempt } from "@workspace/core/study/timing"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
+import type { SessionGrading } from "./session-inputs"
 import { SessionDock } from "./SessionDock"
 import { ShortcutHint } from "./ShortcutHint"
 import { useShortcutKeys } from "./use-shortcut-keys"
@@ -54,6 +56,21 @@ const messages = {
   wrong: {
     missed: "Continue",
   },
+  // Detailed grading (#133): every answer gets all four, so one plain set for each.
+  detailedQuestion: "How well did you know it?",
+  detailed: {
+    missed: "Missed it",
+    tough: "Hard to recall",
+    got_it: "Got it",
+    easy: "Easy",
+  },
+  // Only for a learner who asked for them in Learning Settings (#133).
+  fsrsNames: {
+    missed: "Again",
+    tough: "Hard",
+    got_it: "Good",
+    easy: "Easy",
+  },
 } as const satisfies Record<string, string | OutcomeLabels>
 
 type DockCopy = {
@@ -66,7 +83,33 @@ type DockCopy = {
   labels: OutcomeLabels
 }
 
-function copyOf(evaluation: Evaluation | null): DockCopy {
+function copyOf(evaluation: Evaluation | null, mode: GradingMode): DockCopy {
+  switch (mode) {
+    case "assistive":
+      return assistiveCopy(evaluation)
+    case "simple":
+      return simpleCopy(evaluation)
+    case "full":
+      return {
+        label: messages.detailedQuestion,
+        showLabel: true,
+        hint: null,
+        labels: messages.detailed,
+      }
+  }
+}
+
+/** Simple grading's pass and fail (#133). A near answer's two say which it was, as in assistive. */
+function simpleCopy(evaluation: Evaluation | null): DockCopy {
+  const copy = assistiveCopy(evaluation)
+  if (evaluation?.verdict !== "near") return copy
+  return {
+    ...copy,
+    labels: { missed: copy.labels.tough, got_it: copy.labels.got_it },
+  }
+}
+
+function assistiveCopy(evaluation: Evaluation | null): DockCopy {
   if (evaluation === null) {
     // No verdict above, so the question is what makes the choices make sense. A flip asks it too.
     return {
@@ -113,6 +156,8 @@ type OutcomeDockProps = {
   elapsedMs: number | null
   /** The card's progress before this review. */
   progress: CardProgress
+  /** The learner's grading settings (#133): which choices, their names and their due times. */
+  grading: SessionGrading
   /** Settles the card: the session moves to the next one, or completes. */
   onResolve: (outcome: AnswerOutcome) => void
 }
@@ -125,6 +170,7 @@ export function OutcomeDock({
   attempt,
   elapsedMs,
   progress,
+  grading,
   onResolve,
 }: OutcomeDockProps): JSX.Element {
   const labelId = useId()
@@ -134,11 +180,14 @@ export function OutcomeDock({
   const [openedAt] = useState(() => new Date())
   // `null` for a reveal or a flip: nothing was typed to check.
   const evaluation = attempt.kind === "typed" ? attempt.evaluation : null
-  const { label, showLabel, hint, labels } = copyOf(evaluation)
+  const { mode, desiredRetention, showFsrsNames } = grading
+  const copy = copyOf(evaluation, mode)
+  const { label, showLabel, hint } = copy
+  const labels = showFsrsNames ? messages.fsrsNames : copy.labels
   // Worst to best, the way a scale reads from the start. Keys 1 to 4 follow it.
-  const choices = outcomeChoices(evaluation)
+  const choices = outcomeChoices(evaluation, mode)
   // Enter's choice: the amber button.
-  const primary = defaultOutcome(attempt, elapsedMs, progress)
+  const primary = defaultOutcome(attempt, elapsedMs, progress, mode)
   const pick = (outcome: AnswerOutcome) => (): void => {
     onResolve(outcome)
   }
@@ -154,7 +203,7 @@ export function OutcomeDock({
     if (hint !== null) {
       return null
     }
-    const due = previewOutcomeDue(progress, openedAt)
+    const due = previewOutcomeDue(progress, openedAt, { desiredRetention })
     const back = (outcome: AnswerOutcome): string =>
       format(messages.due, {
         time: relativeTime(new Date(due[outcome]), openedAt),
@@ -165,7 +214,7 @@ export function OutcomeDock({
       got_it: back("got_it"),
       easy: back("easy"),
     }
-  }, [hint, progress, openedAt, format, relativeTime])
+  }, [hint, progress, openedAt, desiredRetention, format, relativeTime])
 
   return (
     <SessionDock
