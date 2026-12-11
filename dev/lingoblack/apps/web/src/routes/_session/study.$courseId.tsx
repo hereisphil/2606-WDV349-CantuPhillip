@@ -53,7 +53,7 @@ import { FlipButton } from "./-components/FlipButton"
 import { MeetDock } from "./-components/MeetDock"
 import { MnemonicFrame } from "./-components/MnemonicFrame"
 import { OutcomeDock } from "./-components/OutcomeDock"
-import { canPronounce } from "./-components/pronunciation"
+import { canPronounce } from "@/lib/pronunciation"
 import { RevealButton } from "./-components/RevealButton"
 import { SessionHeader } from "./-components/SessionHeader"
 import {
