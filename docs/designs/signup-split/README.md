@@ -1,6 +1,6 @@
 # Sign-up redesign: mockups (#293)
 
-**Status:** approved by Phil on 2026-12-11, as proposed: every open question takes the recommended answer (listed at the end).
+**Status:** approved by Phil on 2026-12-11, as proposed: every open question takes the recommended answer (listed at the end). **Built** on 2026-12-11 on branch `293-web-auth-signup_redesign`. Two changes from the pictures: the footer's links under the form are 44 px tall and its line is 16 px, to meet the floors; and from 64 rem to 80 rem the panel's side padding is 2 rem, not 3, so it isn't cramped at 1024 px.
 
 **Issue:** [#293](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/293). **Related:** #107 (Google sign-in and passkeys), #175 (email verification and password reset).
 
