@@ -12,8 +12,9 @@ describe("updateLearnerSettingsRequestSchema", () => {
       updateLearnerSettingsRequestSchema.parse({
         newWordsPerDay: n,
         autoPlay: false,
+        classroomMode: false,
       })
-    ).toEqual({ newWordsPerDay: n, autoPlay: false })
+    ).toEqual({ newWordsPerDay: n, autoPlay: false, classroomMode: false })
   })
 
   it.each([0, 1, 7, 12, 25, 100, -5, 10.5, "10", null])(
@@ -23,6 +24,7 @@ describe("updateLearnerSettingsRequestSchema", () => {
         updateLearnerSettingsRequestSchema.safeParse({
           newWordsPerDay,
           autoPlay: true,
+          classroomMode: false,
         }).success
       ).toBe(false)
     }
@@ -33,9 +35,23 @@ describe("updateLearnerSettingsRequestSchema", () => {
       updateLearnerSettingsRequestSchema.safeParse({
         newWordsPerDay: 10,
         autoPlay,
+        classroomMode: false,
       }).success
     ).toBe(false)
   })
+
+  it.each(["true", 1, null, undefined])(
+    "refuses classroomMode %s (#134)",
+    (classroomMode) => {
+      expect(
+        updateLearnerSettingsRequestSchema.safeParse({
+          newWordsPerDay: 10,
+          autoPlay: true,
+          classroomMode,
+        }).success
+      ).toBe(false)
+    }
+  )
 
   it("refuses a body with only one setting", () => {
     expect(
@@ -55,10 +71,11 @@ describe("updateLearnerSettingsRequestSchema", () => {
 })
 
 describe("DEFAULT_LEARNER_SETTINGS", () => {
-  it("is 10 new words a day with words playing on their own", () => {
+  it("is 10 new words a day with words playing on their own, Classroom mode off", () => {
     expect(learnerSettingsSchema.parse(DEFAULT_LEARNER_SETTINGS)).toEqual({
       newWordsPerDay: 10,
       autoPlay: true,
+      classroomMode: false,
     })
   })
 })

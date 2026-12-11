@@ -336,14 +336,15 @@ For staging, use `lingoblack-staging --env staging`. For your local database, `l
 ### `GET` and `PUT /api/settings`
 
 ```json
-{ "newWordsPerDay": 15, "autoPlay": false }
+{ "newWordsPerDay": 15, "autoPlay": false, "classroomMode": true }
 ```
 
-The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true }` for a learner who never saved any. `PUT` takes both, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
+The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true, "classroomMode": false }` for a learner who never saved any. `PUT` takes all three, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
 
 - **`newWordsPerDay`** is 5, 10, 15 or 20 (`NEW_WORDS_PER_DAY_CHOICES`). `GET /api/courses` and a `learn` session use it for the daily limit, so the dashboard and the next session follow at once.
 - **`autoPlay`** is `true` or `false`: whether each word plays on its own when its card comes up (#239). The play button works either way.
-- **Signed in only**, and the learner is the session's. A body with another number, only one setting, or any other key answers `INVALID_REQUEST` and saves nothing.
+- **`classroomMode`** is `true` or `false`: whether leaving the window pauses a session and hides its card (#134). Migration 0022 added it, off for every learner.
+- **Signed in only**, and the learner is the session's. A body with another number, a setting missing, or any other key answers `INVALID_REQUEST` and saves nothing. A page still open from before Classroom mode sends two settings, so its save is refused rather than turning Classroom mode off.
 - `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
 
 ### `/api/auth/*`: sign-in (#108)
@@ -515,7 +516,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
 | `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days |
-| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20) and auto-play (#249). No row means the defaults. Gone with the learner |
+| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20), auto-play (#249) and Classroom mode (#134). No row means the defaults. Gone with the learner |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
