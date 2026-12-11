@@ -459,7 +459,8 @@ function SessionWorkspace({
               <div className="flex min-w-0 flex-col gap-6 @5xl:gap-4">
                 <CardPrompt
                   ref={promptRef}
-                  className="@5xl:flex-1"
+                  // Beside its answer the card fills what its column has to spare, and no more: a verdict still fits at 1280 x 800.
+                  className={cn(sideBySide && "@5xl:min-h-0 @5xl:flex-1")}
                   card={session.queue[0]}
                   mode={mode}
                   learningLanguage={learningLanguage}
