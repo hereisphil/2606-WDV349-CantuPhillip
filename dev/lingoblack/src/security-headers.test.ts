@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import indexHtml from "../apps/web/index.html?raw"
+import headersFile from "../apps/web/public/_headers?raw"
 import {
   CONTENT_SECURITY_POLICY,
+  SECURITY_HEADERS,
+  staticHeadersFile,
   THEME_SCRIPT_HASH,
   withSecurityHeaders,
 } from "./security-headers"
@@ -87,5 +90,34 @@ describe("withSecurityHeaders", () => {
       "max-age=31536000; includeSubDomains"
     )
     expect(await secured.text()).toBe("not here")
+  })
+})
+
+// Cloudflare reads apps/web/public/_headers for the files it serves without
+// running the gate (#302). Its limits are from the Workers static assets docs.
+describe("the _headers file for static files", () => {
+  const lines = headersFile.split("\n")
+  const rules = lines.filter((line) => /^[/h]/.test(line))
+
+  it("is exactly what the gate's headers write: run `bun run headers:write`", () => {
+    expect(headersFile).toBe(staticHeadersFile())
+  })
+
+  it("puts every security header on every path", () => {
+    expect(rules).toEqual(["/*"])
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(lines, name).toContain(`  ${name}: ${value}`)
+    }
+  })
+
+  it("stays inside Cloudflare's limits: 100 rules, 2,000 characters a line", () => {
+    expect(rules.length).toBeLessThanOrEqual(100)
+    for (const line of lines) {
+      expect(line.length, line.slice(0, 40)).toBeLessThanOrEqual(2000)
+    }
+  })
+
+  it("sets no cache lifetime, which a missing file would inherit", () => {
+    expect(headersFile).not.toMatch(/cache-control/i)
   })
 })
