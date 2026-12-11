@@ -260,6 +260,17 @@ test.describe("sign up", () => {
     expect(sent).toBe(false)
   })
 
+  test("its logo leads home, while the back link leads to the course", async ({
+    page,
+  }) => {
+    await expect(
+      page.getByRole("complementary").getByRole("link", { name: "LingoBlack" })
+    ).toHaveAttribute("href", "/")
+    await expect(
+      page.locator("main").getByRole("link", { name: "Spanish Core 1000" })
+    ).toHaveAttribute("href", "/courses/spanish-core-1000")
+  })
+
   test("names the course that comes next", async ({ page }) => {
     await expect(page.getByRole("complementary")).toContainText(
       "Next, you'll learn your first words in Spanish Core 1000."

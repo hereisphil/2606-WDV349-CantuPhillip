@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from "react"
+import { Link } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { BookOpen, Repeat, Timer, type LucideIcon } from "lucide-react"
 import type {
@@ -146,9 +147,10 @@ function AuthHero(props: AuthHeroContent): JSX.Element {
 
   return (
     <aside className="flex flex-col gap-3 rounded-b-2xl border-b border-hero-border bg-hero px-5 pt-4 pb-5 text-hero-foreground [--ring:var(--hero-ring)] lg:sticky lg:top-4 lg:m-4 lg:me-0 lg:min-h-[calc(100dvh-2rem)] lg:gap-8 lg:self-start lg:rounded-2xl lg:border lg:px-8 lg:py-10 lg:shadow-(--hero-shadow) xl:px-12">
-      <div className="flex">
+      {/* Home, always: the back link may lead to a course instead (#293). */}
+      <Link to="/" className="flex min-h-11 items-center self-start">
         <BrandMark surface="hero" size="panel" />
-      </div>
+      </Link>
 
       <div className="flex max-w-120 flex-col gap-7 lg:my-auto">
         <div className="flex flex-col gap-3.5">
