@@ -207,6 +207,43 @@ test.describe("production card", () => {
     await expect(answerField(page)).toHaveAttribute("lang", "fr")
   })
 
+  test("oeuf for œuf counts as the word, with the œ shown (#288)", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-ligature`, {
+      waitUntil: "networkidle",
+    })
+    await answerField(page).fill("oeuf")
+    await page.keyboard.press("Enter")
+    const answer = page.getByRole("region", { name: "Answer" })
+    await expect(answer).toContainText("Almost! Check the accents.")
+    await expect(answer).not.toContainText("Not quite")
+    await expect(
+      page
+        .locator("section", { has: page.locator("#session-mode") })
+        .getByText("œuf", { exact: true })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: /Yes, just the accents/ })
+    ).toBeVisible()
+  })
+
+  test("œ from the accent bar is a plain correct answer", async ({ page }) => {
+    await page.goto(`${study}&preview=production-ligature`, {
+      waitUntil: "networkidle",
+    })
+    await page
+      .getByRole("group", { name: "Accented letters" })
+      .getByRole("button", { name: "o e ligature" })
+      .click()
+    await page.keyboard.type("uf")
+    await expect(answerField(page)).toHaveValue("œuf")
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("region", { name: "Answer" })).toContainText(
+      "Correct!"
+    )
+  })
+
   test("a card asked its meaning has no accent bar", async ({ page }) => {
     await page.goto(`${study}&preview=typo`, { waitUntil: "networkidle" })
     await expect(page.getByRole("region", { name: "Answer" })).toBeVisible()
