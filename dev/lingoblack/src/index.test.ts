@@ -4,6 +4,24 @@ import wranglerConfig from "../wrangler.jsonc?raw"
 import gate from "./index"
 import { SECURITY_HEADERS } from "./security-headers"
 
+/** wrangler.jsonc as an object. Full-line comments only, so dropping them leaves plain JSON. */
+function wrangler(): {
+  assets: { run_worker_first: string[] }
+  env: { staging: { assets: { run_worker_first: unknown } } }
+} {
+  return JSON.parse(wranglerConfig.replace(/^\s*\/\/.*$/gm, "")) as ReturnType<
+    typeof wrangler
+  >
+}
+
+/** Every file in apps/web/public, as a path from that folder. `_headers` is never served. */
+function publicFiles(): string[] {
+  const prefix = "../apps/web/public/"
+  return Object.keys(import.meta.glob("../apps/web/public/**/*"))
+    .map((path) => path.slice(prefix.length))
+    .filter((file) => file !== "_headers")
+}
+
 const USER = "beta"
 const PASS = "a-long-random-staging-password"
 
@@ -284,14 +302,41 @@ describe("the security headers", () => {
     expectSecured(res)
   })
 
-  it("reach production's pages and files: its Worker runs for every path", () => {
-    // Full-line comments only, so dropping them leaves plain JSON.
-    const config = JSON.parse(wranglerConfig.replace(/^\s*\/\/.*$/gm, "")) as {
-      assets: { run_worker_first: unknown }
-      env: { staging: { assets: { run_worker_first: unknown } } }
-    }
+  it("reach staging's pages and files: its Worker runs for every path", () => {
+    expect(wrangler().env.staging.assets.run_worker_first).toBe(true)
+  })
+})
 
-    expect(config.assets.run_worker_first).toBe(true)
-    expect(config.env.staging.assets.run_worker_first).toBe(true)
+// Production skips the gate for the static folders (#302). Their files get
+// the headers from apps/web/public/_headers: see security-headers.test.ts.
+describe("which paths run the gate in production", () => {
+  const patterns = wrangler().assets.run_worker_first
+
+  it("runs it for every page and /api/*, and skips the static folders", () => {
+    expect(patterns).toEqual([
+      "/*",
+      "!/assets/*",
+      "!/meaning-pictures/*",
+      "!/mnemonics/*",
+      "!/og/*",
+      "!/favicon.ico",
+      "!/icon.svg",
+      "!/apple-touch-icon.png",
+    ])
+  })
+
+  it("skips it for every file in apps/web/public, so none costs a Worker request", () => {
+    // Vite's build writes its own files to /assets/, which is on the list.
+    const skipped = new Set(patterns.filter((pattern) => pattern !== "/*"))
+    const files = publicFiles()
+    expect(files).toContain("favicon.ico")
+    const unlisted = files
+      .map((file) => {
+        const [first, ...rest] = file.split("/")
+        return rest.length > 0 ? `!/${first}/*` : `!/${first}`
+      })
+      .filter((pattern) => !skipped.has(pattern))
+
+    expect([...new Set(unlisted)]).toEqual([])
   })
 })

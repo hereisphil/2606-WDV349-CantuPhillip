@@ -22,6 +22,7 @@ const spanish: CatalogCourseDetail = {
     "Everyday Spanish words you will hear first, each with a story to help it stick.",
   wordCount: 1000,
   added: false,
+  follows: null,
   publishedAt: "2026-11-17T12:26:40.000Z",
   source: "Written for LingoBlack",
   license: "All rights reserved",
@@ -65,6 +66,18 @@ const spanish: CatalogCourseDetail = {
       phonetic: "/ke ˈtal/",
     },
   ],
+  firstStory: {
+    cardId: "es-gato",
+    contentLocale: "en",
+    story: [
+      { kind: "plain", text: "A cat in a giant sombrero crashes a fancy " },
+      { kind: "keyword", text: "gala" },
+      // U+2011, a non-breaking hyphen, keeps "Gala‑cat" on one line.
+      { kind: "plain", text: ". Gala\u2011cat, " },
+      { kind: "term", text: "gato" },
+      { kind: "plain", text: "!" },
+    ],
+  },
 }
 
 const added = { ...spanish, added: true }
@@ -138,6 +151,18 @@ function buildPreviews(): Record<OverviewPreviewName, OverviewPreview> {
             phonetic: "/ɛntˈʃʊldɪɡʊŋ/",
           },
         ],
+        firstStory: {
+          cardId: "de-1",
+          contentLocale: "en",
+          story: [
+            {
+              kind: "plain",
+              text: "A steamship sails down the Danube while a brass band plays on the deck, and the captain shouts the company's whole name: ",
+            },
+            { kind: "term", text: "Donaudampfschifffahrtsgesellschaft" },
+            { kind: "plain", text: "!" },
+          ],
+        },
       },
       viewer: { signedIn: false },
     },

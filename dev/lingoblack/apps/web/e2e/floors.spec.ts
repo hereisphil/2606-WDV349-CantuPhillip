@@ -1,14 +1,18 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "./api"
 import { previewNames } from "../src/routes/_app/-components/dashboard-previews"
+import {
+  signInPreviewNames,
+  signUpPreviewNames,
+} from "../src/routes/_auth/-components/auth-previews"
 import { catalogPreviewNames } from "../src/routes/_catalog/-components/catalog-previews"
 import { overviewPreviewNames } from "../src/routes/_catalog/-components/overview-previews"
 import { studyPreviewNames } from "../src/routes/_session/-components/study-previews"
 import { DASHBOARD, openFeedback, SESSION } from "./feedback"
 
 /**
- * Design floors lint can't see (.cursor/rules/ui-design.mdc), measured on
- * every `?preview=` state at desktop width and 375 px.
+ * Design floors lint can't see (.cursor/rules/ui-design.mdc), measured on every `?preview=` state at desktop width
+ * (1280 px, where the study session has two columns, #291) and 375 px.
  */
 const study = "/study/spanish-core-1000?mode=learn"
 const paths = [
@@ -27,6 +31,28 @@ const paths = [
   "/profile",
   "/settings",
 ]
+
+/** Sign-up and sign-in since their design pass (#293), as a visitor sees them. */
+const signUp = `/signup?redirect=${encodeURIComponent(study)}`
+const signIn = `/signin?redirect=${encodeURIComponent(study)}`
+const authPaths = [
+  signUp,
+  ...signUpPreviewNames.map((name) => `${signUp}&preview=${name}`),
+  // No course: the hero side's general version.
+  "/signup?preview=invite-invalid",
+  signIn,
+  ...signInPreviewNames.map((name) => `${signIn}&preview=${name}`),
+]
+
+/** Study states with two columns on a wide screen (#291). */
+const wideStudyPreviews = [
+  "meet",
+  "revealed",
+  "wrong",
+  "long-revealed",
+  "mnemonic-image",
+  "mnemonic-none",
+] as const
 
 const MIN_TEXT_PX = 14
 const MIN_TARGET_PX = 44
@@ -113,7 +139,9 @@ async function measure(page: Page): Promise<Findings> {
         if (!isShown(control) || control.closest("p") !== null) {
           continue
         }
-        const height = control.getBoundingClientRect().height
+        // A box inside its label is as tall as the label: the whole row is the target (ConsentField).
+        const target = control.closest("label") ?? control
+        const height = target.getBoundingClientRect().height
         if (height < minTarget - 0.5) {
           const name =
             control.textContent.trim() ||
@@ -170,6 +198,20 @@ test.describe("design floors", () => {
     await expectFloors(page)
   })
 
+  // The two-column session at focus mode's full screen (#290, #291): a word met, revealed, missed, and without a mnemonic.
+  for (const name of wideStudyPreviews) {
+    test(`${study}&preview=${name} at 1920x1080`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, "A desktop size.")
+      await page.setViewportSize({ width: 1920, height: 1080 })
+      await page.goto(`${study}&preview=${name}`, { waitUntil: "load" })
+      await expect(page.locator("main")).toBeVisible()
+      await expectFloors(page)
+    })
+  }
+
   // A dialog is no route of its own (#243).
   for (const path of [DASHBOARD, SESSION]) {
     test(`${path} with Send feedback open`, async ({ page }) => {
@@ -178,5 +220,41 @@ test.describe("design floors", () => {
       await dialog.getByText("Okay", { exact: true }).click()
       await expectFloors(page)
     })
+  }
+})
+
+test.describe("design floors, signed out", () => {
+  test.use({ api: { signedOut: true } })
+
+  for (const path of authPaths) {
+    test(path, async ({ page }) => {
+      await page.goto(path, { waitUntil: "load" })
+      await expect(page.locator("main form")).toBeVisible()
+      await expectFloors(page)
+    })
+  }
+
+  // The two-column frame keeps the main button on the first screen (#293). On a phone the
+  // sign-up form is longer than a screen: ui-design.mdc, "Layout", has the exception.
+  for (const { width, height } of [
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 },
+  ]) {
+    for (const [path, button] of [
+      [signUp, "Create account"],
+      [signIn, "Sign in"],
+    ] as const) {
+      test(`${path}: ${button} on the first screen at ${width}x${height}`, async ({
+        page,
+        isMobile,
+      }) => {
+        test.skip(isMobile, "A desktop size.")
+        await page.setViewportSize({ width, height })
+        await page.goto(path, { waitUntil: "load" })
+        await expect(
+          page.getByRole("button", { name: button, exact: true })
+        ).toBeInViewport({ ratio: 1 })
+      })
+    }
   }
 })

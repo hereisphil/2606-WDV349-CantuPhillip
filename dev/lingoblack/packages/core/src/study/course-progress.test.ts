@@ -6,6 +6,7 @@ import {
   MASTERED_STABILITY_DAYS,
   TRICKY_LAPSES,
   extraNewCards,
+  isCourseFinished,
   isMastered,
   isSeen,
   isTricky,
@@ -89,6 +90,7 @@ describe("summarizeCourseProgress", () => {
       unseenCount: 5,
       trickyCount: 0,
       lastReviewedAt: null,
+      nextReviewAt: null,
     })
   })
 
@@ -140,12 +142,53 @@ describe("summarizeCourseProgress", () => {
     )
   })
 
+  it("says when the next word not due yet comes due", () => {
+    const progress = [
+      settled("a", { due: later(1).toISOString() }),
+      settled("b", { due: later(5).toISOString() }),
+      settled("c", { due: later(3).toISOString() }),
+    ]
+
+    expect(summarizeCourseProgress(3, progress, start).nextReviewAt).toBe(
+      later(1).toISOString()
+    )
+    // "a" is due by then, so it waits in dueCount and "c" comes next.
+    expect(summarizeCourseProgress(3, progress, later(2))).toMatchObject({
+      dueCount: 1,
+      nextReviewAt: later(3).toISOString(),
+    })
+    expect(summarizeCourseProgress(3, progress, later(5)).nextReviewAt).toBe(
+      null
+    )
+  })
+
   it("ignores saved progress for a card that was never reviewed", () => {
     expect(summarizeCourseProgress(2, [fresh("a")], start)).toMatchObject({
       dueCount: 0,
       learningCount: 0,
       unseenCount: 2,
     })
+  })
+})
+
+describe("isCourseFinished", () => {
+  const counts = { masteredCount: 0, learningCount: 0, unseenCount: 0 }
+
+  it("is finished once every word is started, before every word is learned", () => {
+    expect(isCourseFinished({ ...counts, learningCount: 3 })).toBe(true)
+    expect(
+      isCourseFinished({ ...counts, masteredCount: 2, learningCount: 1 })
+    ).toBe(true)
+  })
+
+  it("is not finished while a word is still unseen", () => {
+    expect(
+      isCourseFinished({ ...counts, masteredCount: 9, unseenCount: 1 })
+    ).toBe(false)
+  })
+
+  it("is not finished when the course has no words", () => {
+    expect(isCourseFinished(counts)).toBe(false)
   })
 })
 

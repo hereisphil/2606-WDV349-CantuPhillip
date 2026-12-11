@@ -109,8 +109,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
 export default {
   // Every answer, the 401s and the 503 included, carries the security
-  // headers (#168). Production runs this for every path, not only /api/*
-  // (run_worker_first in wrangler.jsonc), so its pages do too.
+  // headers (#168). Production runs this for every page and for /api/*, and
+  // skips it for the static folders (run_worker_first in wrangler.jsonc, #302):
+  // those files get the same headers from apps/web/public/_headers.
   async fetch(request: Request, env: Env): Promise<Response> {
     return withSecurityHeaders(await handle(request, env))
   },

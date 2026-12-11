@@ -35,6 +35,8 @@ export type Formatters = {
   calendarDate: (isoDate: string) => string
   /** The day a moment fell on where the viewer is: "November 20, 2026". */
   day: (moment: Date) => string
+  /** A moment's time of day where the viewer is: "3:42 PM", or "15:42". */
+  clock: (moment: Date) => string
   format: (template: string, values?: MessageValues) => string
   plural: (
     count: number,
@@ -154,6 +156,9 @@ function createFormatters(locale: string): Formatters {
   const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long" })
   const day = (moment: Date): string => dayFormat.format(moment)
 
+  const clockFormat = new Intl.DateTimeFormat(locale, { timeStyle: "short" })
+  const clock = (moment: Date): string => clockFormat.format(moment)
+
   const format = (template: string, values: MessageValues = {}): string => {
     const formatted = Object.fromEntries(
       Object.entries(values).map(([key, value]) => [
@@ -214,6 +219,7 @@ function createFormatters(locale: string): Formatters {
     firstDayOfWeek,
     calendarDate,
     day,
+    clock,
     format,
     plural,
     rich,

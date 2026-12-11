@@ -32,7 +32,7 @@ This document is the **hub**. It sequences work and points at deeper docs. It do
 | i18n | English UI; no i18n framework yet |
 | DX inspectors | TanStack Router Devtools in web; Reactotron deferred |
 
-This is intentional. The route groups already encode the eventual marketing/app boundary without paying the cost of two frontends yet.
+This is intentional. The route groups already encode the public/app boundary. Since #178 the plan is to keep one frontend: the public pages become static HTML built from the same app (Phase 3).
 
 ---
 
@@ -58,7 +58,7 @@ These are non-negotiable unless an ADR explicitly overturns them. Details live i
 Phase 0  Brand & docs hygiene          (ongoing; LingoBlack rename in #215)
 Phase 1  Core web product + Hono API   ← primary focus now / next
 Phase 2  i18n foundations + es-419     (prepare during Phase 1; expand after chrome stabilizes)
-Phase 3  Marketing / app deployable split (Astro marketing + React app, same domain)
+Phase 3  Public pages as static HTML  (one React app through TanStack Start, same domain; #178)
 Phase 4  Mobile (Expo / React Native)
 Phase 5  DX hardening (Reactotron with mobile, etc.)
 ```
@@ -144,7 +144,7 @@ Even before an i18n library:
 
 ### Explicitly out of scope for Phase 1
 
-- Astro marketing app
+- Static HTML for public pages (Phase 3)
 - `app.{brand}.com`
 - React Native app shell
 - Reactotron
@@ -192,49 +192,59 @@ Deep dive: [i18n.md](./i18n.md).
 
 ---
 
-## Phase 3 — Marketing (Astro) + App (React), same domain
+## Phase 3 — Public pages as static HTML (one React app, same domain)
 
-**Goal:** Improve marketing performance and SEO **without** changing the consumer URL mental model.
+**Goal:** Every page a visitor can open without signing in arrives as real HTML, in each language, **without** changing the consumer URL mental model and without a second frontend.
+
+**Decided in #178 (2026-12-11).** `apps/web` moves to TanStack Start and builds every public page to a static file. Until then this phase planned a second app in Astro; Astro is now the fallback. The decision, its reasons and what would change it are in [architecture.md](./architecture.md), "What gets server-rendered". The research is [R15-Notes.md](../../../docs/research/R15-Notes.md).
 
 ### Target UX (unchanged from Phase 1)
 
-- `{brand}.com/` → marketing (Astro), always available
-- `{brand}.com/dashboard` (and other app paths) → React app
+- `{brand}.com/` → marketing, always available, as static HTML
+- `{brand}.com/dashboard` (and other app paths) → the client-rendered app
 - Optional soft “welcome back” on `/` with **Open app** CTA — never a hard lock-in redirect that makes marketing unreachable
-- Auth routes either stay on the app deployable or are carefully shared — document the choice in [architecture.md](./architecture.md) at implementation time
-- The public course catalog (`/courses`, `/courses/$courseId`, #174) is reachable signed out, and still shows a signed-in learner which courses they added
-
-### Research first (#178)
-
-The owner's working position (2026-11-18) is that every public page should be server-rendered or static: landing, pricing, about, blog, privacy, terms, the course catalog and each course overview. Everything from the sign-in page on (sign-in, sign-up, dashboard, study sessions, settings) stays the dynamic web app.
-
-That widens this phase. The catalog pages are public but built from the database, so "prerender the marketing pages" does not cover them. Before any of this is built, #178 researches and decides what is static, what is rendered per request, which tool does it, and how one course page serves both a visitor and a signed-in learner. The questions are listed in [architecture.md](./architecture.md), "What gets server-rendered".
+- `/signin` and `/signup` belong to the app: client-rendered, with no language folder
+- The public course catalog (`/courses`, `/courses/$courseId`, #174) is static HTML for a visitor. A signed-in learner still gets it inside the app, with the courses they added
+- English stays at the root. Each other language gets a folder (`/es/pricing`), and nobody is redirected by their browser's language
 
 ### Target engineering
 
 | Deployable | Role | User-facing host |
 | --- | --- | --- |
-| `apps/marketing` (Astro) | Landing, pricing, blog, about, legal. The course catalog and course overviews too, if #178 decides so | `{brand}.com` (mostly `/`, `/pricing`, …) |
-| `apps/web` (React / TanStack) | Authenticated product | `{brand}.com/dashboard`, `/learn`, … |
+| `apps/web` (React / TanStack Start) | Landing, pricing, blog, about, legal, the course catalog and course overviews as static files. Sign-in, the dashboard, study sessions and settings client-rendered | `{brand}.com` |
 | `apps/api` (Hono) | Shared backend | `api.{brand}.com` |
 
-Edge/reverse-proxy routing keeps **one site** in the browser’s address bar. Subdomains are **not** required for marketing vs app.
+The gate Worker stays in front of every path, so there is **one site** in the browser’s address bar and one deployable behind it. Nothing is rendered per request on the free plan.
+
+### Build order
+
+Each step is its own issue, opened from #178 on 2026-12-11.
+
+1. **The trial (#299).** Convert `apps/web` to TanStack Start with every page still client-rendered. It passes when the browser tests are green, one public page builds to static HTML under the current Content Security Policy, and that page ships less JavaScript than today. If it fails, this phase goes back to Astro.
+2. **Static landing and legal pages (#300),** with titles and descriptions from the SEO table ([seo.md](./seo.md)).
+3. **Static catalog and course pages (#301),** a rebuild at the end of a course import, and the gate's session-cookie check for `/courses*`.
+4. **The Worker only where it is needed (#302). Built on 2026-12-11, ahead of the trial:** security headers from a `_headers` file, and `run_worker_first` narrowed so the static folders skip the Worker. A visitor's home page went from 49 Worker requests to 2 against the free plan's 100,000 a day. Pages still run the Worker until steps 2 and 3 make them static files.
+5. **Language folders (#303),** language links and a sitemap, together with the Phase 2 message library.
+6. **The catalog word count fix,** a task on #178 itself.
 
 ### Why wait until after Phase 1
 
-- Splitting earlier doubles frontend surface area before the product loop exists.
-- SEO/perf gains matter most when marketing content and traffic exist.
-- Route groups in today’s `apps/web` already mirror the future split.
+- Converting the app's build before the product loop exists is risk with no learner to benefit.
+- SEO and speed gains matter most when marketing content and traffic exist. The beta is invite-only, and real HTML is what makes a site findable.
+- Route groups in today’s `apps/web` already mirror the public/app boundary.
 
 ### Exit criteria
 
-- [ ] The rendering research (#178) is done and its decision is written in [architecture.md](./architecture.md)
-- [ ] Marketing HTML is prerendered/SSG for key pages
+- [x] The rendering research (#178) is done and its decision is written in [architecture.md](./architecture.md)
+- [ ] The trial has passed, or the phase has gone back to Astro
+- [ ] Marketing and legal pages are static HTML
 - [ ] A course overview opens as real HTML from a shared link, signed out
-- [ ] App JS is not required to first-paint the homepage
-- [ ] Same-domain navigation feels seamless (shared brand tokens, no jarring theme break)
+- [ ] A public page shows its content with JavaScript off, and ships less JavaScript than the 187 KB (gzipped) the home page needed on 2026-12-10
+- [ ] The Content Security Policy still allows no inline script except by hash
+- [x] The Worker no longer runs for every file (#302)
+- [ ] Each language has its own folder, with complete language links and a sitemap
 - [ ] Logged-in users can still open `/` and reach marketing content
-- [ ] Deploy/routing docs updated for the proxy split
+- [ ] Deploy docs updated for the prerender step
 
 Deep dive: [architecture.md](./architecture.md), [product-ux.md](./product-ux.md).
 
@@ -284,8 +294,7 @@ Deep dive: [dx-tooling.md](./dx-tooling.md).
 ```text
 dev/lingoblack/   # becomes dev/lingoblack/ in #215, Stage 4
   apps/
-    marketing/     # Phase 3 — Astro
-    web/           # React product (exists today; sheds marketing routes in Phase 3)
+    web/           # React app (exists today; builds public pages to static HTML in Phase 3, #178)
     api/           # Phase 1 — Hono
     mobile/        # Phase 4 — Expo / RN
   packages/
@@ -309,11 +318,12 @@ Today `apps/web` and `apps/api` exist among the apps; that is expected.
 | Marketing vs app URLs | Same hostname, path-based | `app.{brand}.com` for humans | Non-technical users should not manage subdomains |
 | API hostname | `api.{brand}.com` OK | Forcing everything same-origin forever | API subdomain is invisible to learners; fine for CORS/cookies design |
 | Homepage when logged in | `/` remains marketing (or soft welcome + CTA) | Hard redirect `/` → dashboard always | Avoid Vercel-style “can’t see marketing without logout” |
-| Marketing tech (future) | Astro SSG/SSR | Keep heavy SPA forever for marketing | Perf + SEO for acquisition pages |
+| Public page rendering | Static HTML built from the one React app, through TanStack Start. Nothing rendered per request on the free plan (#178, 2026-12-11) | A second app in Astro (the plan until then, now the fallback), React rendering wired by hand, HTML from the API, keeping a heavy SPA forever for marketing | A course page is read by a visitor and used by a learner, so two apps would draw it twice in every language. One app keeps the i18n lint rule, the formatters and the pseudo-locale checks on public pages, and has no seam at sign-up. It starts with a trial. Detail: [architecture.md](./architecture.md), [R15](../../../docs/research/R15-Notes.md) |
 | Course catalog access | Public: anyone can browse courses and read an overview (#174) | Catalog only after sign-in | A visitor should see what they can learn before making an account. Adding and studying still need a session |
 | Way into sign-up | Only from a course: `/signup` without one goes to the catalog welcome, and sign-up adds the course (#198, 2026-11-22) | Sign-up from anywhere, then pick a course on the dashboard | A new learner should land in a session, never on an empty dashboard |
-| Which pages are server-rendered | Open: research in #178. Owner's position is every public page, catalog included | Deciding now, mid-beta | The catalog is public and data-driven, which the Phase 3 plan did not cover |
-| When to split frontends | After core learning loop | Split immediately | Focus and shipping risk |
+| Which pages are static | Every public page, the catalog and course overviews included. The web app starts at sign-in and stays client-rendered (#178, 2026-12-11) | Marketing pages only; rendering the catalog per request | A shared course link should show the course. Server rendering typically needs 10 to 20 ms of CPU where the free plan allows 10, and a static file is free. The catalog is rebuilt when a course is imported |
+| Language URLs | A folder per language on the same host, English at the root: `/es/pricing`. No redirect by browser language (#178, 2026-12-11) | A subdomain per language, switching by cookie or `Accept-Language` | Google asks for one URL per language and against automatic redirects, and folders keep the one-hostname rule |
+| Number of web frontends | One (#178, 2026-12-11). A folder moves to another builder only on the triggers in [architecture.md](./architecture.md) | Splitting marketing into its own app, at once or after the core learning loop | Focus and shipping risk, and the public pages share too much with the app |
 | Mobile | React Native (Expo) | Separate native rewrite / delay forever | Share TS domain; phones are core for language habits |
 | First non-English UI | `es-419` | Many regional `es-*` at once | LATAM reach without combinatorial explosion |
 | Reactotron | Dev-only; lean toward RN timing | Always-on in production | Zero user impact; DX only |
@@ -335,7 +345,7 @@ Execution tracking should use:
 - **Epic issues** ≈ one per major theme (architecture split, API, i18n, mobile, Reactotron)
 - **Child issues** ≈ only when work is near-term
 
-Do **not** open dozens of Astro/RN tickets during Phase 1. Link epics back to this file when GitHub tracking is created.
+Do **not** open dozens of Phase 3 or RN tickets during Phase 1. Link epics back to this file when GitHub tracking is created.
 
 ---
 

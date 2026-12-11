@@ -71,7 +71,24 @@ async function expectNoViolations(page: Page): Promise<void> {
   ).toEqual([])
 }
 
+/** Study states with two columns on a wide screen (#291). The desktop project's 1280 px already has them; this is full screen. */
+const wide = ["meet", "revealed", "wrong", "mnemonic-image", "mnemonic-none"]
+
 test.describe("study session axe (WCAG 2.2 AA)", () => {
+  test.describe("full screen, 1920 x 1080", () => {
+    test.skip(({ isMobile }) => isMobile, "A desktop size.")
+
+    for (const theme of themes) {
+      for (const name of wide) {
+        test(`${theme} ${name}`, async ({ page }) => {
+          await page.setViewportSize({ width: 1920, height: 1080 })
+          await openSession(page, `${base}&preview=${name}`, theme)
+          await expectNoViolations(page)
+        })
+      }
+    }
+  })
+
   test.describe("desktop", () => {
     test.skip(
       ({ isMobile }) => isMobile,

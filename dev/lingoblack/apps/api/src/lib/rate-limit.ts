@@ -1,3 +1,4 @@
+import type { RateLimitName } from "@workspace/schemas/api/error"
 import { eq, sql } from "drizzle-orm"
 import type { Context, MiddlewareHandler } from "hono"
 
@@ -53,6 +54,31 @@ export async function consume(
   return { allowed: false, retryAfter: Math.max(1, retryAfter) }
 }
 
+/** What is left of a limit, and when it is whole again (`null`: nothing spent). */
+export type Standing = { remaining: number; resetsAt: number | null }
+
+/** Reads `key`'s count without spending any of it. */
+export async function standing(
+  db: Database,
+  key: string,
+  { windowSeconds, max }: Limit,
+  now: number
+): Promise<Standing> {
+  const { count, windowStart } = requestCounts
+  const [row] = await db
+    .select({ count, windowStart })
+    .from(requestCounts)
+    .where(eq(requestCounts.key, key))
+  const windowMs = windowSeconds * 1000
+  if (row === undefined || now - row.windowStart >= windowMs) {
+    return { remaining: max, resetsAt: null }
+  }
+  return {
+    remaining: Math.max(0, max - row.count),
+    resetsAt: row.windowStart + windowMs,
+  }
+}
+
 export function learnerKey(route: string, userId: string): string {
   return `lingoblack|${route}|learner:${userId}`
 }
@@ -86,10 +112,14 @@ function addressKey(c: Context<AppEnv>, route: string): string {
   return `lingoblack|${route}|address:${network}`
 }
 
-/** `429 RATE_LIMITED` with `Retry-After`, or `null` when every limit allowed it. */
+/**
+ * `429 RATE_LIMITED` with `Retry-After`, or `null` when every limit allowed it.
+ * `limit` names the refusing limit for a client that treats it apart.
+ */
 export function refusal(
   c: Context<AppEnv>,
-  decisions: readonly Decision[]
+  decisions: readonly Decision[],
+  limit?: RateLimitName
 ): Response | null {
   const waits = decisions.flatMap((decision) =>
     decision.allowed ? [] : [decision.retryAfter]
@@ -97,7 +127,7 @@ export function refusal(
   if (waits.length === 0) return null
 
   c.header("Retry-After", String(Math.max(...waits)))
-  return errorResponse(c, "RATE_LIMITED")
+  return errorResponse(c, "RATE_LIMITED", limit === undefined ? {} : { limit })
 }
 
 /**

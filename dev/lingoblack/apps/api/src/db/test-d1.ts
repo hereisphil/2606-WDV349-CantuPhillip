@@ -224,7 +224,7 @@ export async function addCourse(
 export async function publishCourse(
   db: Database,
   courseId: string,
-  details: { title?: string; attribution?: string } = {}
+  details: { title?: string; attribution?: string; follows?: string } = {}
 ): Promise<void> {
   await db
     .update(courses)
@@ -235,6 +235,7 @@ export async function publishCourse(
       source: "Written for LingoBlack",
       license: "CC BY-SA 4.0",
       attribution: details.attribution ?? null,
+      follows: details.follows ?? null,
     })
     .where(eq(courses.id, courseId))
 }

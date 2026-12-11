@@ -1,6 +1,9 @@
 /**
- * The security headers every LingoBlack answer carries (#168). One place, so a
- * new route or a second frontend gets them by passing through the gate.
+ * The security headers every LingoBlack answer carries (#168). One place for
+ * both ways an answer leaves: the gate sets them on everything it sends
+ * (`withSecurityHeaders`), and Cloudflare sets them on the files it serves
+ * without running the gate, from `apps/web/public/_headers` (#302). That file
+ * is written from this one: `staticHeadersFile` below.
  */
 
 /**
@@ -63,4 +66,30 @@ export function withSecurityHeaders(response: Response): Response {
     secured.headers.set(name, value)
   }
   return secured
+}
+
+/**
+ * The text of `apps/web/public/_headers`: the same headers, for every file
+ * Cloudflare serves without running the gate (#302). Production skips the gate
+ * for the static folders (`run_worker_first` in wrangler.jsonc), so this file
+ * is the only thing that puts the headers on a script, a font or a picture.
+ *
+ * Change a header above and that file must change too: run
+ * `bun run headers:write`. `security-headers.test.ts` fails until it matches.
+ *
+ * No `Cache-Control` rule, on purpose. A rule for `/assets/*` also lands on
+ * the answer for a file that isn't there, so a browser that asked during a
+ * deploy would keep "not found" for as long as the rule says
+ * (docs/security.md, "Security headers").
+ */
+export function staticHeadersFile(): string {
+  const lines = [
+    "# Written by `bun run headers:write` from src/security-headers.ts.",
+    "# Do not edit by hand: src/security-headers.test.ts compares the two.",
+    "/*",
+    ...Object.entries(SECURITY_HEADERS).map(
+      ([name, value]) => `  ${name}: ${value}`
+    ),
+  ]
+  return `${lines.join("\n")}\n`
 }

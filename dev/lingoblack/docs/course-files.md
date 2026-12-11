@@ -31,6 +31,7 @@ Always `"lingoblack-course/1"`. A later version of the format gets a new value, 
 | `source` | Who wrote the words, or the dataset they came from: `Written for LingoBlack`, `Tatoeba Project, tatoeba.org` |
 | `license` | The license, as learners see it: `CC BY 4.0`, `CC BY-SA 4.0`, `All rights reserved` |
 | `attribution` | The credit line the license asks for. Leave it out when the license asks none |
+| `follows` | Optional: the `courseId` this course comes after, in the same `learningLanguage`: `spanish-starter`. Once a learner finishes that course, the dashboard suggests this one (#179). It may name a course imported later, but never the course itself |
 
 `description`, `source` and `license` are always required, even for a draft, so every course says what it teaches and where its words came from before anyone can publish it.
 

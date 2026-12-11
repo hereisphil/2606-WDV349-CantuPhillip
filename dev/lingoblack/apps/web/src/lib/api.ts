@@ -1,4 +1,8 @@
-import { apiErrorSchema, type ApiErrorCode } from "@workspace/schemas/api/error"
+import {
+  apiErrorSchema,
+  type ApiErrorCode,
+  type RateLimitName,
+} from "@workspace/schemas/api/error"
 
 /**
  * Talks to `apps/api` on relative `/api/...` paths, which Vite proxies in dev.
@@ -19,13 +23,35 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode | ClientErrorCode
   /** The HTTP status, or `null` when no answer came back. */
   readonly status: number | null
+  /** When `Retry-After` says to try again, in ms since 1970. `null` without one. */
+  readonly retryAt: number | null
+  /** Which limit refused a `RATE_LIMITED` request, when the API names it. */
+  readonly limit: RateLimitName | null
 
-  constructor(code: ApiErrorCode | ClientErrorCode, status: number | null) {
+  constructor(
+    code: ApiErrorCode | ClientErrorCode,
+    status: number | null,
+    {
+      retryAt = null,
+      limit = null,
+    }: { retryAt?: number | null; limit?: RateLimitName | null } = {}
+  ) {
     super(code)
     this.name = "ApiError"
     this.code = code
     this.status = status
+    this.retryAt = retryAt
+    this.limit = limit
   }
+}
+
+/** `Retry-After` in seconds, as the API sends it, as a time. */
+function retryAtOf(res: Response): number | null {
+  const header = res.headers.get("Retry-After")
+  const seconds = header === null || header === "" ? Number.NaN : Number(header)
+  return Number.isFinite(seconds) && seconds >= 0
+    ? Date.now() + seconds * 1000
+    : null
 }
 
 /**
@@ -58,7 +84,11 @@ export async function apiRequest<T>(
     const error = apiErrorSchema.safeParse(body)
     throw new ApiError(
       error.success ? error.data.error.code : "INTERNAL_ERROR",
-      res.status
+      res.status,
+      {
+        retryAt: retryAtOf(res),
+        limit: error.success ? (error.data.error.limit ?? null) : null,
+      }
     )
   }
   // Staging once answered /api/* with index.html and a 200 (#165).

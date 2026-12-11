@@ -1,3 +1,4 @@
+import type { CatalogCourse } from "@workspace/schemas/api/catalog"
 import { addDays, localDateKey } from "@/lib/dates"
 import type {
   DailyStudy,
@@ -10,13 +11,24 @@ export type DashboardPreview = {
   metrics: DashboardMetrics
   /** Shows the page for a dashboard that couldn't load, instead of the numbers. */
   loadFailed?: true
+  /** What `GET /api/catalog` lists, for a finished course's next one (#179). */
+  catalog?: CatalogCourse[]
 }
 
 // Relative to page load so "2 hours ago" stays true whenever the prototype is opened.
 const seededAt = Date.now()
 
+/** A reset nine hours after page load, as a learner at the daily review limit sees it (#231). */
+function resetsLater(): string {
+  return new Date(seededAt + 9 * 60 * 60 * 1000).toISOString()
+}
+
 export function hoursAgo(hours: number): string {
   return new Date(seededAt - hours * 60 * 60 * 1000).toISOString()
+}
+
+function hoursFromNow(hours: number): string {
+  return hoursAgo(-hours)
 }
 
 function recentDays(
@@ -30,6 +42,54 @@ function recentDays(
     cardsStudied,
     cleared: clearedDaysAgo.includes(lastIndex - index),
   }))
+}
+
+/** Every word in the learner's only course started: no new words left (#179). */
+function finishedCourse(
+  counts: Partial<DashboardCourse> = {}
+): DashboardCourse {
+  return course("spanish-core-1000", "Spanish Core 1000", "es", {
+    newAvailable: 0,
+    masteredCount: 640,
+    learningCount: 360,
+    unseenCount: 0,
+    lastReviewedAt: hoursAgo(1),
+    ...counts,
+  })
+}
+
+function listed(
+  courseId: string,
+  title: string,
+  learningLanguage: string,
+  details: Partial<CatalogCourse> = {}
+): CatalogCourse {
+  return {
+    courseId,
+    title,
+    learningLanguage,
+    answerLanguage: "en",
+    description: "Everyday words you will hear first, each with a story.",
+    wordCount: 400,
+    added: false,
+    follows: null,
+    ...details,
+  }
+}
+
+/** A catalog where one Spanish course follows the finished one. */
+function buildCatalog(): CatalogCourse[] {
+  return [
+    listed("french-travel-phrases", "French Travel Phrases", "fr"),
+    listed("spanish-at-the-table", "Spanish at the Table", "es", {
+      follows: "spanish-core-1000",
+    }),
+    listed("spanish-core-1000", "Spanish Core 1000", "es", {
+      wordCount: 1000,
+      added: true,
+    }),
+    listed("spanish-for-travelers", "Spanish for Travelers", "es"),
+  ]
 }
 
 /** What every snapshot starts from, and the e2e API stand-in too (`e2e/api.ts`). */
@@ -47,6 +107,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 800,
         trickyCount: 4,
         lastReviewedAt: hoursAgo(2),
+        nextReviewAt: hoursFromNow(5),
       },
       {
         courseId: "japanese-kana",
@@ -59,6 +120,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 34,
         trickyCount: 3,
         lastReviewedAt: hoursAgo(26),
+        nextReviewAt: hoursFromNow(5),
       },
       {
         courseId: "french-travel-phrases",
@@ -71,6 +133,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 200,
         trickyCount: 0,
         lastReviewedAt: hoursAgo(72),
+        nextReviewAt: hoursFromNow(5),
       },
       {
         courseId: "portuguese-essentials",
@@ -83,6 +146,7 @@ function buildBase(): DashboardMetrics {
         unseenCount: 80,
         trickyCount: 0,
         lastReviewedAt: hoursAgo(24 * 14),
+        nextReviewAt: hoursFromNow(5),
       },
     ],
     dailyGoal: {
@@ -94,6 +158,7 @@ function buildBase(): DashboardMetrics {
       retentionPercent: 84,
       newCardsThisMonth: 142,
     },
+    reviewBudget: { remaining: 1_000, resetsAt: null },
   }
 }
 
@@ -127,6 +192,7 @@ function course(
     unseenCount: 140,
     trickyCount: 0,
     lastReviewedAt: hoursAgo(48),
+    nextReviewAt: hoursFromNow(20),
     ...counts,
   }
 }
@@ -202,12 +268,17 @@ export const previewNames = [
   "learn",
   "caught-up",
   "finished",
+  "finished-review",
+  "finished-no-next",
+  "finished-in-list",
   "goal-met",
   "one-course",
   "many-courses",
   "same-language",
   "long-titles",
   "large-numbers",
+  "limit-close",
+  "limit-reached",
   "load-error",
 ] as const
 
@@ -243,16 +314,53 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
     finished: {
       metrics: {
         ...base,
+        courses: [finishedCourse()],
+        dailyGoal: withToday(18),
+      },
+      catalog: buildCatalog(),
+    },
+    "finished-review": {
+      metrics: {
+        ...base,
         courses: [
-          course("spanish-core-1000", "Spanish Core 1000", "es", {
+          finishedCourse({ dueCount: 24, lastReviewedAt: hoursAgo(20) }),
+        ],
+      },
+    },
+    // Nothing else in Spanish yet, as at launch: every course is the way on.
+    "finished-no-next": {
+      metrics: {
+        ...base,
+        courses: [finishedCourse({ trickyCount: 3 })],
+        dailyGoal: withToday(18),
+      },
+      catalog: buildCatalog().filter(
+        (listing) =>
+          listing.learningLanguage !== "es" ||
+          listing.courseId === "spanish-core-1000"
+      ),
+    },
+    // The next course added: the finished one moves into "Your other courses".
+    "finished-in-list": {
+      metrics: {
+        ...base,
+        courses: [
+          finishedCourse({ dueCount: 6 }),
+          course("spanish-at-the-table", "Spanish at the Table", "es", {
+            dueCount: 9,
+            masteredCount: 0,
+            learningCount: 30,
+            unseenCount: 370,
+            lastReviewedAt: hoursAgo(3),
+          }),
+          course("spanish-for-travelers", "Spanish for Travelers", "es", {
             newAvailable: 0,
-            masteredCount: 640,
-            learningCount: 360,
+            masteredCount: 120,
+            learningCount: 80,
             unseenCount: 0,
-            lastReviewedAt: hoursAgo(1),
+            lastReviewedAt: hoursAgo(30),
           }),
         ],
-        dailyGoal: withToday(18),
       },
     },
     "goal-met": {
@@ -326,6 +434,18 @@ function buildPreviews(): Record<PreviewName, DashboardPreview> {
         },
         progressTrends: { ...base.progressTrends, newCardsThisMonth: 24318 },
         daysOfStudy: 1000,
+      },
+    },
+    "limit-close": {
+      metrics: {
+        ...base,
+        reviewBudget: { remaining: 37, resetsAt: resetsLater() },
+      },
+    },
+    "limit-reached": {
+      metrics: {
+        ...base,
+        reviewBudget: { remaining: 0, resetsAt: resetsLater() },
       },
     },
     "load-error": { metrics: base, loadFailed: true },

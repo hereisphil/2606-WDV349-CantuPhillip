@@ -1,4 +1,4 @@
-import type { JSX } from "react"
+import type { JSX, ReactNode } from "react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { createFormReducer } from "@workspace/core/form/form-reducer"
@@ -12,7 +12,7 @@ import {
   safeReturnPath,
   startSession,
 } from "@/lib/session"
-import { AuthCard, authLinkClass } from "./-components/AuthCard"
+import { AuthFrame, authLinkClass } from "./-components/AuthFrame"
 import { AuthPreviewSwitcher } from "./-components/AuthPreviewSwitcher"
 import {
   neverAnswers,
@@ -53,7 +53,6 @@ export const Route = createFileRoute("/_auth/signin")({
 
 const messages = {
   title: "Welcome!",
-  description: "Master your vocabulary with visual memory.",
   email: "Email address",
   password: "Password",
   submit: "Sign in",
@@ -71,28 +70,38 @@ function SignIn(): JSX.Element {
   const { preview } = Route.useSearch()
   if (import.meta.env.PREVIEWS && preview !== undefined) {
     return (
-      <div className="flex w-full max-w-md flex-col items-center">
-        <AuthPreviewSwitcher
-          previews={signInPreviews}
-          names={signInPreviewNames}
-          current={preview}
-          renderLink={(name, props) => (
-            <Link
-              from={Route.fullPath}
-              to="."
-              search={(search) => ({ ...search, preview: name })}
-              {...props}
-            />
-          )}
-        />
-        <SignInForm key={preview} preview={preview} />
-      </div>
+      <SignInForm
+        key={preview}
+        preview={preview}
+        switcher={
+          <AuthPreviewSwitcher
+            previews={signInPreviews}
+            names={signInPreviewNames}
+            current={preview}
+            renderLink={(name, props) => (
+              <Link
+                from={Route.fullPath}
+                to="."
+                search={(search) => ({ ...search, preview: name })}
+                {...props}
+              />
+            )}
+          />
+        }
+      />
     )
   }
   return <SignInForm />
 }
 
-function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
+function SignInForm({
+  preview,
+  switcher,
+}: {
+  preview?: SignInPreviewName
+  /** The `?preview=` switcher, over the form. Development only. */
+  switcher?: ReactNode
+}): JSX.Element {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { redirect } = Route.useSearch()
@@ -112,10 +121,11 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
   )
 
   return (
-    <AuthCard
+    <AuthFrame
       title={messages.title}
-      description={messages.description}
+      hero={{ page: "signIn" }}
       returnTo={redirect}
+      preview={switcher}
     >
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
         <FormField
@@ -145,9 +155,11 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
 
         <FormRefusal state={state} />
 
+        {/* The page's one main action: amber, at the main button's size. */}
         <Button
           type="submit"
-          size="touch"
+          variant="cta"
+          size="touch-xl"
           className="mt-2 w-full"
           disabled={busy}
         >
@@ -173,6 +185,6 @@ function SignInForm({ preview }: { preview?: SignInPreviewName }): JSX.Element {
           </Link>
         )}
       </p>
-    </AuthCard>
+    </AuthFrame>
   )
 }

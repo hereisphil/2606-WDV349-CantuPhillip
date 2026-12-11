@@ -34,6 +34,11 @@ export const courseFileCourseSchema = z.strictObject({
   license: text(100),
   /** The credit line the license asks for. Leave it out when it asks none. */
   attribution: text(500).optional(),
+  /**
+   * The `courseId` this course comes after, in the same language. The
+   * dashboard suggests this one once that one is finished (#179).
+   */
+  follows: courseSchema.shape.courseId.optional(),
 })
 
 /** A starter mnemonic: no author or votes, which belong to learners. */
@@ -72,7 +77,14 @@ export const courseFileSchema = z
     course: courseFileCourseSchema,
     cards: z.array(courseFileCardSchema).min(1).max(MAX_COURSE_WORDS),
   })
-  .superRefine(({ cards }, ctx) => {
+  .superRefine(({ course, cards }, ctx) => {
+    if (course.follows === course.courseId) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A course can't follow itself",
+        path: ["course", "follows"],
+      })
+    }
     // Ids are primary keys: two words or two stories can't share one.
     for (const index of duplicates(cards.map((card) => card.cardId))) {
       ctx.addIssue({

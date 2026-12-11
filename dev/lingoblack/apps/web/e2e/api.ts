@@ -52,6 +52,7 @@ export function history(): StudyHistoryData {
     daysOfStudy,
     retentionPercent: progressTrends.retentionPercent,
     newWordsThisMonth: progressTrends.newCardsThisMonth,
+    reviewBudget: { remaining: 1_000, resetsAt: null },
   }
 }
 
@@ -123,6 +124,20 @@ export type ApiStub = {
   moreWords?: number
   /** Answers `POST /api/reviews` with a server error. */
   reviewsFail?: boolean
+  /**
+   * Saves this many reviews, then refuses the rest with the daily limit's
+   * `429 RATE_LIMITED`, as `apps/api` does past `REVIEW_BUDGET` (#231).
+   */
+  reviewLimitAfter?: number
+  /** The daily limit's `Retry-After`, in seconds. Past it, `reviewLimitAfter` saves again. Nine hours by default. */
+  reviewLimitResetsAfter?: number
+  /** Refuses the first `POST /api/reviews` with the minute's `429`, `Retry-After: 1`, then saves (#231). */
+  reviewsBusyOnce?: boolean
+  /**
+   * The day's reviews are used up until this many ms after the page opens;
+   * then `GET /api/history` answers a whole budget, as `apps/api` does (#231).
+   */
+  limitResetsIn?: number
   /** Answers `POST /api/feedback` with a server error. */
   feedbackFail?: boolean
   /** What `GET /api/settings` answers before any save. The defaults otherwise (#249). */
@@ -243,6 +258,11 @@ async function stubApi(
   // Words with a saved review, for `moreWords`.
   const learned = new Set<string>()
   let current = learner
+  // For `reviewLimitAfter` and `reviewsBusyOnce`.
+  let savedCount = 0
+  let busyOnce = false
+  // When the daily limit resets, once a review is refused.
+  let limitResetsAt: number | null = null
 
   // Saving changes what the next GET answers, as the real API does.
   let settings: LearnerSettings = {
@@ -347,9 +367,21 @@ async function stubApi(
       },
     })
   })
-  await page.route(path(/^\/api\/history$/), (route) =>
-    route.fulfill({ json: { ...history(), ...stub.history } })
-  )
+  const resetsAt =
+    stub.limitResetsIn === undefined ? null : Date.now() + stub.limitResetsIn
+  await page.route(path(/^\/api\/history$/), (route) => {
+    const reached = resetsAt !== null && Date.now() < resetsAt
+    const reviewBudget = reached
+      ? { remaining: 0, resetsAt: new Date(resetsAt).toISOString() }
+      : undefined
+    return route.fulfill({
+      json: {
+        ...history(),
+        ...stub.history,
+        ...(reviewBudget && { reviewBudget }),
+      },
+    })
+  })
   await page.route(path(/^\/api\/courses\/[^/]+\/study$/), (route) => {
     const url = new URL(route.request().url())
     if (url.pathname !== "/api/courses/spanish-core-1000/study") {
@@ -440,6 +472,28 @@ async function stubApi(
     }
     reviews.push(...body.reviews)
     learnerIds.push(body.learnerId)
+    if (stub.reviewsBusyOnce === true && !busyOnce) {
+      busyOnce = true
+      return route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "1" },
+        json: { error: { code: "RATE_LIMITED" } },
+      })
+    }
+    if (
+      stub.reviewLimitAfter !== undefined &&
+      savedCount + body.reviews.length > stub.reviewLimitAfter &&
+      (limitResetsAt === null || Date.now() < limitResetsAt)
+    ) {
+      const retryAfter = stub.reviewLimitResetsAfter ?? 9 * 60 * 60
+      limitResetsAt ??= Date.now() + retryAfter * 1000
+      return route.fulfill({
+        status: 429,
+        headers: { "Retry-After": String(retryAfter) },
+        json: { error: { code: "RATE_LIMITED", limit: "daily_reviews" } },
+      })
+    }
+    savedCount += body.reviews.length
     if (!stub.reviewsFail) {
       for (const review of body.reviews) learned.add(review.cardId)
     }
@@ -472,6 +526,21 @@ async function stubApi(
         : { status: 201, json: { id: crypto.randomUUID() } }
     )
   })
+}
+
+/**
+ * Speech stays in the browser: on macOS, Chromium hands it to the system's voice,
+ * which `--mute-audio` can't reach. Specs that listen replace it with their own.
+ */
+function silenceSpeech(): void {
+  if (!("speechSynthesis" in window)) return
+  window.speechSynthesis.speak = (utterance) => {
+    // A tick late, as a real voice starts, so loading states still show.
+    window.setTimeout(() => {
+      utterance.dispatchEvent(new Event("start"))
+      utterance.dispatchEvent(new Event("end"))
+    }, 0)
+  }
 }
 
 export const test = base.extend<{
@@ -523,6 +592,7 @@ export const test = base.extend<{
     },
     provide
   ) => {
+    await page.addInitScript(silenceSpeech)
     await stubApi(
       page,
       api,

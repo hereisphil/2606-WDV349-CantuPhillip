@@ -2,7 +2,7 @@
 
 **Related:** [README.md](./README.md) · [decision.md](./decision.md) · [research.md](./research.md) · [architecture.md](../architecture.md) · [security.md](../security.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [i18n.md](../i18n.md) · issue #215 · issue #175
 
-**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 5 are done, apart from Klopo's art and the 30-day cleanup: LingoBlack has been live on https://lingoblack.com since 2026-11-29. Stage 6 is under way. The tasks are in #215.
+**Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 5 are done, apart from Klopo's art: LingoBlack has been live on https://lingoblack.com since 2026-11-29, and the old Workers and databases were deleted on 2026-12-10 (#223). Stage 6 is under way. The tasks are in #215.
 
 How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/lingoblack/`, which this plan renames to `dev/lingoblack/` in Stage 4.
 
@@ -185,7 +185,7 @@ Reached 2026-11-28, in seven commits on the #215 branch. What `git grep -i memli
 | Sentences about the rename itself: this folder, the docs index, the roadmap, `course-files.md` | History |
 | `docs/` at the repository root | The dated course record (see "What does not change") |
 
-Stage 5's config then renamed the first two rows. What it adds instead is on purpose: `src/old-address/`, which has to deploy as the old `memli` Workers, and the cutover steps below, which name the old databases they copy from. Both go after 30 days.
+Stage 5's config then renamed the first two rows. What it added instead was on purpose: `src/old-address/`, which had to deploy as the old `memli` Workers, and the cutover steps below, which name the old databases they copy from. `src/old-address/` was removed with the old Workers on 2026-12-10 (#223); the steps stay as the record.
 
 A scheduled dependency update pull request touches paths under the app folder. Merge or close it before this stage, and expect the next one to be clean.
 
@@ -193,7 +193,7 @@ A scheduled dependency update pull request touches paths under the app folder. M
 
 Staging goes first and proves every step, the database move included.
 
-**Done 2026-11-29: steps 1 to 17.** Step 18 is the owner's, and step 19 comes after 2026-12-29.
+**Done 2026-11-29: steps 1 to 17.** Step 18 is the owner's. **Step 19 done 2026-12-10** (#223), earlier than the 30 days: the app was never promoted and the owner was the only learner on the old addresses, so no rollback was needed.
 
 | What | Result |
 | --- | --- |
@@ -268,8 +268,9 @@ Steps 4 to 7 were done on 2026-11-28: 19 users, 12 accounts, 274 cards, 26 mnemo
 **After 30 days**
 
 19. Delete the four old Workers (`memli`, `memli-staging`, `memli-api-staging`, `memli-api-production`), the two old databases, and `src/old-address/`. Until then the old API Workers' nightly crons clean only the old databases, which is harmless.
+    - **Done 2026-12-10 (#223).** The owner deleted the Workers and databases. The account's Worker list (read through the API that day) holds only `lingoblack`, `lingoblack-staging`, `lingoblack-api-staging`, `lingoblack-api-production` and an unrelated project; `mnemno` and `mnemno-staging` are gone too, and D1 holds only the two `lingoblack-*` databases besides that project's. `src/old-address/` and its `knip.json` entry were removed. The old `workers.dev` addresses no longer answer.
 
-Exit: `https://lingoblack.com` serves production from `lingoblack-production`, staging is on its new address and database, and both old addresses redirect.
+Exit: `https://lingoblack.com` serves production from `lingoblack-production`, and staging is on its new address and database. The old addresses redirected until step 19 removed them.
 
 ### Stage 6: off the site
 
@@ -318,7 +319,7 @@ If the dashboard does offer a rename that keeps a Worker's secrets, Stage 5 gets
 | 1, 3, 4 | Revert the pull request. Nothing outside the repository changed |
 | 2 | The old `BrandMark` is one revert away |
 | 5, before the redirect | The old Workers are still running on the old address with their secrets. Point the workflows back and redeploy |
-| 5, after the redirect | Redeploy the old gate Worker's real code from the last commit before Stage 5's config (`ca1dac7`). This is why the old Workers stay for 30 days |
+| 5, after the redirect | Redeploy the old gate Worker's real code from the last commit before Stage 5's config (`ca1dac7`). This is why the old Workers stayed until step 19 (2026-12-10). Since then there is no way back to the old Workers or databases |
 | 5, the database move | The old databases are untouched until deleted. Point the binding back at them and redeploy. Anything written to the new database since the move is lost, so decide within the first hour, while the only writes are the verification account's |
 
 ---
