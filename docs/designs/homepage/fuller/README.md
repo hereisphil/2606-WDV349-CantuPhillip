@@ -1,6 +1,6 @@
 # Homepage redesign, fuller version: mockups (#292)
 
-**Status:** approved by Phil on 2026-12-11, to be built whole in #292. The answers are under each question at the end.
+**Status:** approved by Phil on 2026-12-11 and built in #292, on branch `292-marketing-ui-homepage_redesign`. The answers are under each question at the end. "Built", at the end, says where the code differs from these pictures.
 
 **Builds on:** [the approved mockups](../README.md). The hero and the demo card are the ones approved there, with one addition: a status pill above the mark.
 
@@ -99,3 +99,14 @@ The page alternates its grounds as Hgraph's does: the light page, a white band f
    **Answer:** as drawn.
 6. **Which version to build.** (a) This one, whole; (b) the approved version first, then these sections in a second pass. I recommend (b): the hero, the demo, the motion and sign out stay this issue's tasks, and the sections below the hero are mostly copy that goes through #212 and #214 anyway.
    **Answer:** (a), build this version now, whole, with a commit for each step.
+
+## Built
+
+Built on 2026-12-11. The page follows these pictures, with four differences:
+
+- **The closing band has one link.** The pictures had "See every course" beside the amber button, but both opened `/courses`. It has the hero's hint instead: "See every course first. No account needed." A signed-in learner reads "Your next word is waiting." and "Go to your dashboard".
+- **The numbers are counted when the site is built,** from `apps/api/courses/*.json` (`apps/web/course-stats.ts`). The stats strip and the quote's caption stay true as stories are written.
+- **The keyboard panel shows only with a mouse or trackpad** (`pointer: fine`). A phone has no keys to press.
+- **The homepage's footer is links alone.** The closing band is its call to action. On other pages the footer's button says "Start learning free".
+
+The checks that hold it there: `floors.spec.ts`, `pseudo.spec.ts` and `marketing.a11y.spec.ts` walk every step of the demo, and `marketing-hero.spec.ts` checks that the largest paint is the headline, which never fades in.
