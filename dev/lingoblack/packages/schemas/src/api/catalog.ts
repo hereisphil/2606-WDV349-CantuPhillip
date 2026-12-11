@@ -3,6 +3,7 @@ import { z } from "zod"
 import { cardSchema } from "../content/card"
 import { courseSchema } from "../content/course"
 import { idSchema } from "../content/id"
+import { mnemonicSchema } from "../content/mnemonic"
 
 /** How many words `GET /api/catalog/:courseId` shows as a sample. */
 export const SAMPLE_WORD_COUNT = 5
@@ -53,6 +54,16 @@ export const sampleWordSchema = cardSchema.pick({
 export type SampleWord = z.infer<typeof sampleWordSchema>
 
 /**
+ * A sample word's story as text, without its author, votes or picture. Sign-up
+ * shows the first word's beside the form (#293).
+ */
+export const sampleStorySchema = mnemonicSchema
+  .pick({ contentLocale: true, story: true })
+  .extend({ cardId: idSchema })
+
+export type SampleStory = z.infer<typeof sampleStorySchema>
+
+/**
  * `GET /api/catalog/:courseId`: one published course's overview, with where
  * its words came from and the first few of them.
  */
@@ -67,6 +78,8 @@ export const catalogCourseDetailSchema = catalogCourseSchema.extend({
   attribution: z.string().min(1).nullable(),
   /** The course's first words, in the order a learner meets them. */
   sampleWords: z.array(sampleWordSchema).max(SAMPLE_WORD_COUNT),
+  /** The first sample word's most upvoted story, or `null` while it has none. */
+  firstStory: sampleStorySchema.nullable(),
 })
 
 export type CatalogCourseDetail = z.infer<typeof catalogCourseDetailSchema>
