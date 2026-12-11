@@ -123,3 +123,11 @@ Who Memli is for (learners first, developers and employers second), why the plan
 **Due:** Not assigned. Extra research, Nov 28, 2026
 
 What Answer Engine Optimization adds to the SEO plan (other engines' crawlers, what the rest of the web says, and answers that can be wrong), a vendor's 63-line checklist cut down to what survives at $0, the 20 questions I'll ask five AI assistants by hand each month, and why Cloudflare's new Search for Agents is on the free plan but still waits for a domain. The personal research is what an AI agent gets from Memli today: ten crawlers, one empty page, and the three kinds of bot that follow different rules.
+
+---
+
+## [R15 — Rendering: Real HTML for Every Public Page, in Every Language](R15-Notes.md)
+
+**Due:** Not assigned. Extra research, Dec 11, 2026
+
+The research for #178: which pages arrive as real HTML and what builds them, decided as if LingoBlack were popular worldwide in several languages. Four tools compared on Cloudflare Workers, the six rules a multilingual site has to follow, and why I'm staying in React through TanStack Start with static pages instead of adding an Astro app, with Astro as the named fallback. The personal research is checking Gemini's architecture advice line by line: seven claims, all seven correct, and still not the right plan.
