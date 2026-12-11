@@ -1,6 +1,6 @@
 import type { Evaluation } from "../answer/evaluate"
 import { normalizeAnswer } from "../answer/normalize"
-import type { AnswerOutcome } from "../srs/outcome"
+import type { AnswerOutcome, GradingMode } from "../srs/outcome"
 import type { CardProgress } from "../srs/progress"
 
 // Timing only suggests an outcome; the learner confirms, so a break never
@@ -85,10 +85,22 @@ export type Attempt =
     }
 
 /**
- * The outcome Enter confirms, or `null` on a near miss, where only the learner knows. The timing nudge, else "got it"
- * when correct or flipped (never "easy"), else "missed" when wrong or revealed, so the word comes back this session.
+ * The outcome Enter confirms, or `null` on a near miss: the timing nudge, else got it or missed, never "easy".
+ * In `simple` mode a nudge to "tough" or "easy" is "got it" (#133). Rules: packages/core/README.md.
  */
 export function defaultOutcome(
+  attempt: Attempt,
+  elapsedMs: number | null,
+  progress: CardProgress,
+  mode: GradingMode = "assistive"
+): AnswerOutcome | null {
+  const outcome = assistiveDefault(attempt, elapsedMs, progress)
+  return mode === "simple" && (outcome === "tough" || outcome === "easy")
+    ? "got_it"
+    : outcome
+}
+
+function assistiveDefault(
   attempt: Attempt,
   elapsedMs: number | null,
   progress: CardProgress

@@ -163,6 +163,24 @@ describe("defaultOutcome", () => {
     expect(defaultOutcome(typed(exact), 1_000, newCard)).toBe("got_it")
   })
 
+  it("is got it in simple mode wherever the nudge says tough or easy (#133)", () => {
+    const flip = { kind: "flip", answer: "gato" } as const
+    expect(defaultOutcome(typed(exact), 1_000, seenCard, "simple")).toBe(
+      "got_it"
+    )
+    expect(defaultOutcome(typed(near), 7_000, seenCard, "simple")).toBe(
+      "got_it"
+    )
+    expect(defaultOutcome(flip, 7_000, seenCard, "simple")).toBe("got_it")
+    expect(defaultOutcome(flip, 13_000, seenCard, "simple")).toBe("missed")
+    expect(defaultOutcome(typed(near), 4_000, seenCard, "simple")).toBeNull()
+  })
+
+  it("nudges in full mode exactly as in assistive", () => {
+    expect(defaultOutcome(typed(exact), 1_000, seenCard, "full")).toBe("easy")
+    expect(defaultOutcome(typed(wrong), 1_000, seenCard, "full")).toBe("missed")
+  })
+
   it("is got it for a flip, moved down by a slow one", () => {
     const flip = { kind: "flip", answer: "gato" } as const
     expect(defaultOutcome(flip, null, seenCard)).toBe("got_it")

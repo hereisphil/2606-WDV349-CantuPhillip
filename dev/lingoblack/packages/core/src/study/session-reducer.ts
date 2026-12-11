@@ -2,8 +2,10 @@ import { evaluateAnswer, type Evaluation } from "../answer/evaluate"
 import {
   applyOutcome,
   canMarkKnown,
+  DEFAULT_GRADING,
   outcomeChoices,
   type AnswerOutcome,
+  type Grading,
   type OutcomeLog,
   type ReviewOutcome,
 } from "../srs/outcome"
@@ -112,15 +114,19 @@ export type SessionEvent =
       readonly type: "KNOW"
       readonly elapsedMs: number | null
       readonly now: Date
+      /** The learner's grading settings (#133); `DEFAULT_GRADING` if unset. */
+      readonly grading?: Grading
     }
   /**
-   * Ignored unless the outcome is in `outcomeChoices`. `missed` requeues the
-   * card at the back until it is no longer missed.
+   * Ignored unless the outcome is in `outcomeChoices` for the grading mode.
+   * `missed` requeues the card at the back until it is no longer missed.
    */
   | {
       readonly type: "RESOLVE"
       readonly outcome: AnswerOutcome
       readonly now: Date
+      /** The learner's grading settings (#133); `DEFAULT_GRADING` if unset. */
+      readonly grading?: Grading
     }
   /** Study the same cards again. */
   | { readonly type: "RESTART" }
@@ -260,7 +266,7 @@ function know<T extends SessionCard>(
   event: Extract<SessionEvent, { type: "KNOW" }>
 ): SessionState<T> {
   return canMarkKnown(state.queue[0].progress)
-    ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
+    ? settle(state, "known", cappedOrNull(event.elapsedMs), event)
     : state
 }
 
@@ -268,8 +274,11 @@ function resolve<T extends SessionCard>(
   state: Extract<SessionState<T>, { status: "answered" }>,
   event: Extract<SessionEvent, { type: "RESOLVE" }>
 ): SessionState<T> {
-  if (!outcomeChoices(state.evaluation).includes(event.outcome)) return state
-  return settle(state, event.outcome, state.elapsedMs, event.now)
+  const { mode } = event.grading ?? DEFAULT_GRADING
+  if (!outcomeChoices(state.evaluation, mode).includes(event.outcome)) {
+    return state
+  }
+  return settle(state, event.outcome, state.elapsedMs, event)
 }
 
 /**
@@ -280,10 +289,12 @@ function settle<T extends SessionCard>(
   state: Extract<SessionState<T>, { queue: unknown }>,
   outcome: ReviewOutcome,
   durationMs: number | null,
-  now: Date
+  { now, grading = DEFAULT_GRADING }: { now: Date; grading?: Grading }
 ): SessionState<T> {
   const [current, ...rest] = state.queue
-  const { progress, log } = applyOutcome(current.progress, outcome, now)
+  const { progress, log } = applyOutcome(current.progress, outcome, now, {
+    desiredRetention: grading.desiredRetention,
+  })
   const card: T = { ...current, progress }
   const reviews = [
     ...state.reviews,

@@ -36,7 +36,7 @@ The session reducer runs the whole loop for a queue of cards.
 | --- | --- |
 | `@workspace/core/answer/evaluate` | `evaluateAnswer` and the `Evaluation` type |
 | `@workspace/core/answer/same-meaning` | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar) |
-| `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
+| `@workspace/core/srs/outcome` | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
 | `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `Attempt`, `MAX_INFORMATIVE_MS` |
 | `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials` |
@@ -78,18 +78,24 @@ Outcomes are stable codes; `apps/web` maps them to localized labels.
 | `easy` | 4 | "Easy" |
 | `known` | 4 | "I already know it" (a new word, from the prompt) |
 
-`outcomeChoices(evaluation)` lists what the learner may pick, worst to best:
+`outcomeChoices(evaluation, mode)` lists what the learner may pick, worst to best. The mode is the learner's grading setting (#133), `GradingMode`; `assistive` if not given.
 
-| Answer | Choices |
-| --- | --- |
-| exact | `got_it`, `easy` |
-| near | `tough` (struggle), `got_it` (typo) |
-| wrong | `missed` |
-| revealed without typing (`null`) | all four |
+| Answer | `assistive` (default) | `simple` | `full` |
+| --- | --- | --- | --- |
+| exact | `got_it`, `easy` | `got_it` | all four |
+| near | `tough` (struggle), `got_it` (typo) | `missed`, `got_it` | all four |
+| wrong | `missed` | `missed` | all four |
+| revealed or flipped (`null`) | all four | `missed`, `got_it` | all four |
+
+- **`assistive`** lets the answer narrow the choices: the learner never confirms what the Evaluator already settled.
+- **`simple`** is pass or fail. FSRS schedules well from Again and Good alone, so nothing is lost but the extra buttons. A near answer is still the learner's call, as missed or got it.
+- **`full`** always offers all four, even after a wrong answer. It is for learners who want to grade every card themselves.
+
+`Grading` is a mode with a desired retention, as a session uses them; `DEFAULT_GRADING` is `assistive` at 0.9.
 
 `known` is never one of these choices: it comes from the prompt, before any answer, and only for a word the learner has never reviewed (`canMarkKnown(progress)`). It schedules like `easy`, about 54 days out, so a word the learner knows comes back once as a check. It is logged as its own outcome, so history can tell "knew it on sight" from "typed it easily" (#158). The dock's four are typed `AnswerOutcome`; `ReviewOutcome` adds `known`.
 
-`applyOutcome(progress, outcome, now)` returns `{ progress, log }`; the log includes the outcome. `previewOutcomeDue(progress, now)` gives the next due date for each outcome, for hints like "see this again in 5 days".
+`applyOutcome(progress, outcome, now, { desiredRetention })` returns `{ progress, log }`; the log includes the outcome. `previewOutcomeDue(progress, now, { desiredRetention })` gives the next due date for each outcome, for hints like "see this again in 5 days". Both schedule at 0.9 when no desired retention is given.
 
 ### FSRS scheduling — `srs/progress`
 
@@ -110,6 +116,8 @@ Outcomes are stable codes; `apps/web` maps them to localized labels.
 
 The scheduler is ts-fsrs v6's **FSRS-7** preset with 90% desired retention, built synchronously so a reducer never awaits. A test checks it schedules exactly like `DefaultScheduler()`. Other details:
 
+- **Desired retention** is the learner's choice (#133): the chance of remembering a word when it comes due. `applyRating` and `previewDue` take `{ desiredRetention }`, and `schedulerFor(r)` builds one scheduler per value, from 0.7 to 0.99. FSRS-7 is steep here: a third "got it" in a row is due in about 481 days at 0.85, 100 at 0.9 and 10 at 0.95. The API schedules with the learner's saved value, so the web app's due hints and the saved schedule agree.
+
 - **Fuzz is on**: intervals of 2.5+ days shift slightly so cards learned together don't come due together. It's seeded by card ID and review count, so the same review always gives the same result.
 - **Clock skew**: a review dated before the card's last review is treated as happening at the last one. The API should still stamp reviews with the server's time (#112).
 - **Review logs** record the card *before* the review, for undo and future parameter training.
@@ -121,7 +129,7 @@ The scheduler is ts-fsrs v6's **FSRS-7** preset with 90% desired retention, buil
 - `suggestOutcome({ evaluation, elapsedMs, progress })` returns an outcome to pre-highlight, or `null`. A quick exact answer suggests `easy` (never on a first review); a quick near answer suggests `got_it`, a slow one `tough`. "Quick" is 2 s plus 0.3 s per character. Timing never lowers a grade on its own.
 
 - `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the default, `got_it`, stands. There is no visible countdown: that is Speed Review (#134).
-- `defaultOutcome(attempt, elapsedMs, progress)` is the outcome Enter confirms. The timing nudge when there is one, else `got_it` for a right answer or a flip (never `easy`) and `missed` for a wrong answer or a reveal. `null` on a near answer with no nudge: only the learner knows which it was.
+- `defaultOutcome(attempt, elapsedMs, progress, mode)` is the outcome Enter confirms. The timing nudge when there is one, else `got_it` for a right answer or a flip (never `easy`) and `missed` for a wrong answer or a reveal. `null` on a near answer with no nudge: only the learner knows which it was. In `simple` mode a nudge to `tough` or `easy` becomes `got_it`, the only pass it offers.
 
 Measuring the time and pausing it while the tab is hidden are app concerns.
 
@@ -175,7 +183,7 @@ prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ pro
 - Cards are generic: core needs `progress`, `exercise`, `term` and `answers`; apps add the mnemonic, audio and so on.
 - `SUBMIT` evaluates the typed answer against `exerciseAnswers(card)`; `REVEAL` skips evaluation. `FLIP` does the same for a flip card. All three cap `elapsedMs`.
 - `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
-- `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
+- `RESOLVE` and `KNOW` take the learner's `grading`, `DEFAULT_GRADING` if left out. `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow in its mode. A `missed` card goes to the back of the queue until it is no longer missed.
 - `reviews` keeps every review (including each miss) with its `durationMs` and `exercise`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
 - Any other `status × event` pair leaves the state unchanged; the tests cover every pair.
