@@ -4,7 +4,10 @@ import { Check, ChevronDown, Clock } from "lucide-react"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { cn } from "@workspace/ui/lib/utils"
-import { extraNewCards } from "@workspace/core/study/course-progress"
+import {
+  extraNewCards,
+  isCourseFinished,
+} from "@workspace/core/study/course-progress"
 import { useFormatters } from "@/lib/formatters"
 import { learnMoreLink } from "@/lib/study-links"
 import type { DashboardCourse } from "./dashboard-metrics"
@@ -26,6 +29,12 @@ const messages = {
     other: "{count} new words",
   },
   allDone: "All done",
+  // Every word started (#179): only reviews are left, which stay as they were.
+  finished: "Finished",
+  finishedToReview: {
+    one: "Finished, {count} word to review",
+    other: "Finished, {count} words to review",
+  },
   // Verbs: the action, not a noun.
   review: "Review",
   reviewLabel: {
@@ -59,14 +68,30 @@ const actionMessages = {
   learn: { text: messages.learn, label: messages.learnLabel },
 } as const
 
-function RowStatus({ action }: { action: CourseAction | null }): JSX.Element {
+function RowStatus({
+  action,
+  finished,
+}: {
+  action: CourseAction | null
+  finished: boolean
+}): JSX.Element {
   const { plural } = useFormatters()
 
   if (action === null) {
     return (
       <p className="flex items-center gap-1.5 text-base font-semibold text-foreground">
         <Check aria-hidden="true" className="size-4 text-success" />
-        {messages.allDone}
+        {finished ? messages.finished : messages.allDone}
+      </p>
+    )
+  }
+
+  // A finished course has no new words, so its only action is review.
+  if (finished) {
+    return (
+      <p className="flex items-center gap-1.5 text-base text-foreground tabular-nums">
+        <Check aria-hidden="true" className="size-4 shrink-0 text-success" />
+        {plural(action.count, messages.finishedToReview)}
       </p>
     )
   }
@@ -122,7 +147,7 @@ function CourseRow({
         <p className="text-base font-semibold text-pretty wrap-break-word text-foreground-strong">
           {course.title}
         </p>
-        <RowStatus action={action} />
+        <RowStatus action={action} finished={isCourseFinished(course)} />
       </div>
       {/* The count stays in the status line so every row reads the same way; the button's name repeats it. */}
       {action === null ? (

@@ -22,6 +22,7 @@ const spanish: CatalogCourseDetail = {
     "Everyday Spanish words you will hear first, each with a story to help it stick.",
   wordCount: 1000,
   added: false,
+  follows: null,
   publishedAt: "2026-11-17T12:26:40.000Z",
   source: "Written for LingoBlack",
   license: "All rights reserved",

@@ -207,7 +207,7 @@ test.describe("the dashboard leads to the catalog", () => {
     ).toHaveAttribute("href", "/courses")
   })
 
-  test("with everything done, Find another course opens the same language", async ({
+  test("with a course finished, the hero opens the next one in its language", async ({
     page,
   }) => {
     await page.goto("/dashboard?preview=finished", {
@@ -215,8 +215,10 @@ test.describe("the dashboard leads to the catalog", () => {
     })
 
     await expect(
-      page.locator("main").getByRole("link", { name: "Find another course" })
-    ).toHaveAttribute("href", "/courses?language=es")
+      page.locator("main").getByRole("link", {
+        name: "See the next course, Spanish at the Table",
+      })
+    ).toHaveAttribute("href", "/courses/spanish-at-the-table")
   })
 
   test("the list of other courses ends with Browse courses", async ({

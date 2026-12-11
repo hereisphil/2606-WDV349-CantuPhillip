@@ -60,6 +60,24 @@ export type CourseProgressSummary = {
   readonly trickyCount: number
   /** The latest review in the course; `null` if it has never been studied. */
   readonly lastReviewedAt: string | null
+  /** When the next word not due yet comes due, UTC ISO; `null` when none is waiting. */
+  readonly nextReviewAt: string | null
+}
+
+/**
+ * Every word started: no new words are left, only reviews (#179). Comes weeks
+ * before every word is learned (mastered), which the dashboard counts toward it.
+ */
+export function isCourseFinished(
+  summary: Pick<
+    CourseProgressSummary,
+    "masteredCount" | "learningCount" | "unseenCount"
+  >
+): boolean {
+  return (
+    summary.unseenCount === 0 &&
+    summary.masteredCount + summary.learningCount > 0
+  )
 }
 
 /** How many new words a day, and how many the learner has already met today. */
@@ -102,14 +120,25 @@ export function summarizeCourseProgress(
     }
   }
 
+  const due = seen.filter((card) => isDue(card, now))
+  let nextReview: number | null = null
+  for (const card of seen) {
+    const at = Date.parse(card.due)
+    if (!isDue(card, now) && (nextReview === null || at < nextReview)) {
+      nextReview = at
+    }
+  }
+
   return {
-    dueCount: seen.filter((card) => isDue(card, now)).length,
+    dueCount: due.length,
     newAvailable: newWordsLeftToday(unseenCount, daily),
     masteredCount,
     learningCount: seen.length - masteredCount,
     unseenCount,
     trickyCount: seen.filter(isTricky).length,
     lastReviewedAt,
+    nextReviewAt:
+      nextReview === null ? null : new Date(nextReview).toISOString(),
   }
 }
 

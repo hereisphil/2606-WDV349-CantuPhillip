@@ -54,6 +54,30 @@ describe("courseFileSchema", () => {
     ).toEqual([])
   })
 
+  it("lets a course name the course it follows, or none", () => {
+    expect(example.course.follows).toBe("spanish-starter")
+    expect(problems(withChange((file) => delete file.course.follows))).toEqual(
+      []
+    )
+  })
+
+  it("refuses a course that follows itself or a malformed id", () => {
+    expect(
+      problems(
+        withChange((file) => {
+          file.course.follows = file.course.courseId
+        })
+      )
+    ).toEqual(["course.follows"])
+    expect(
+      problems(
+        withChange((file) => {
+          file.course.follows = "Spanish Starter"
+        })
+      )
+    ).toEqual(["course.follows"])
+  })
+
   it("refuses an unknown key, so a misspelled one never vanishes", () => {
     expect(
       problems(

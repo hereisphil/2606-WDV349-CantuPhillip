@@ -17,6 +17,11 @@ export const catalogCourseSchema = courseSchema.extend({
   wordCount: z.int().nonnegative(),
   /** Whether the course is on the viewer's dashboard. */
   added: z.boolean(),
+  /**
+   * The course this one comes after, in the same language, or `null`. The
+   * dashboard suggests this one once that one is finished (#179).
+   */
+  follows: idSchema.nullable(),
 })
 
 export type CatalogCourse = z.infer<typeof catalogCourseSchema>

@@ -129,6 +129,8 @@ export type PublishedCourse = Course & {
   source: string
   license: string
   attribution: string | null
+  /** The course this one comes after, in the same language (#179). */
+  follows: string | null
 }
 
 /**
@@ -152,6 +154,7 @@ function publishedFromRow(row: CourseRow): PublishedCourse | null {
     source,
     license,
     attribution: row.attribution,
+    follows: row.follows,
   }
 }
 

@@ -118,6 +118,7 @@ describe("GET /api/courses", () => {
         unseenCount: 3,
         trickyCount: 0,
         lastReviewedAt: null,
+        nextReviewAt: null,
       },
     ])
   })
@@ -147,6 +148,8 @@ describe("GET /api/courses", () => {
       learningCount: 2,
       unseenCount: 2,
       lastReviewedAt: fresh.lastReview,
+      // The word reviewed just now is the next to come due.
+      nextReviewAt: new Date(fresh.due).toISOString(),
     })
     expect(french).toMatchObject({
       courseId: "french",

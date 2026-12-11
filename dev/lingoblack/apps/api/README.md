@@ -94,7 +94,7 @@ Every answer carries `Cache-Control: no-store`. The data is one learner's and ch
 
 ### `GET /api/courses`
 
-What the dashboard shows: each course the viewer added (#174), plus seven numbers for the viewer. A course they removed is left off, though its progress stays. A new learner has added nothing, so the list starts empty.
+What the dashboard shows: each course the viewer added (#174), plus seven numbers for the viewer and when its next review comes. A course they removed is left off, though its progress stays. A new learner has added nothing, so the list starts empty.
 
 ```json
 {
@@ -110,7 +110,8 @@ What the dashboard shows: each course the viewer added (#174), plus seven number
       "learningCount": 1,
       "unseenCount": 4,
       "trickyCount": 0,
-      "lastReviewedAt": "2026-11-15T03:25:51.774Z"
+      "lastReviewedAt": "2026-11-15T03:25:51.774Z",
+      "nextReviewAt": "2026-11-16T03:25:51.774Z"
     }
   ]
 }
@@ -169,13 +170,16 @@ The published courses anyone can browse (#174), by title. Drafts (`published_at`
       "answerLanguage": "en",
       "description": "Everyday Spanish words you will hear first, each with a story to help it stick.",
       "wordCount": 5,
-      "added": true
+      "added": true,
+      "follows": null
     }
   ]
 }
 ```
 
 `added` says whether the course is on the viewer's dashboard, from `enrollments`. A visitor has no dashboard, so it is `false` for every course.
+
+`follows` is the `courseId` this course comes after in the same language, from the course file, or `null`. Once a learner finishes that course, the dashboard suggests this one (#179).
 
 Anyone can call these two routes, so they are limited per address: 300 requests a minute (`CATALOG_LIMIT` in `src/routes/catalog.ts`), refused with `429 RATE_LIMITED` and `Retry-After`.
 
@@ -192,6 +196,7 @@ The course overview: everything in the list, plus where the words came from and 
   "description": "Everyday Spanish words you will hear first, each with a story to help it stick.",
   "wordCount": 5,
   "added": true,
+  "follows": null,
   "publishedAt": "2026-11-17T12:26:40.000Z",
   "source": "Written for LingoBlack",
   "license": "All rights reserved",

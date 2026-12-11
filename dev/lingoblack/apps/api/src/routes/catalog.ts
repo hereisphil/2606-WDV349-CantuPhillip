@@ -43,8 +43,14 @@ function listed(
   wordCount: number,
   added: boolean
 ): CatalogResponse["courses"][number] {
-  const { courseId, title, learningLanguage, answerLanguage, description } =
-    course
+  const {
+    courseId,
+    title,
+    learningLanguage,
+    answerLanguage,
+    description,
+    follows,
+  } = course
   return {
     courseId,
     title,
@@ -53,6 +59,7 @@ function listed(
     description,
     wordCount,
     added,
+    follows,
   }
 }
 
