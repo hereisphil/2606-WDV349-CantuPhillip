@@ -654,4 +654,28 @@ test.describe("signing out", () => {
     await page.goto("/dashboard", { waitUntil: "networkidle" })
     await expect(page).toHaveURL(/\/signin\?redirect=%2Fdashboard/)
   })
+
+  test("from the homepage's header, stays on the homepage signed out (#292)", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "networkidle" })
+    const signOut = page.waitForRequest("**/api/auth/sign-out")
+
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /^Account menu, Ana/ })
+      .filter({ visible: true })
+      .click()
+    await page.getByRole("menuitem", { name: "Sign out" }).click()
+
+    expect((await signOut).method()).toBe("POST")
+    await expect(page).toHaveURL(/\/$/)
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "Sign in" }).first()
+    ).toBeVisible()
+    // The hero's button becomes a visitor's again.
+    await expect(
+      page.getByRole("link", { name: "Pick your first course" }).first()
+    ).toBeVisible()
+  })
 })

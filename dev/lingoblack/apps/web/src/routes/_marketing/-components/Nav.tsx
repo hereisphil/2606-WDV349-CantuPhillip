@@ -1,7 +1,8 @@
 import type { JSX } from "react"
 import { useState, useEffect, useRef } from "react"
 import { Link, useRouterState } from "@tanstack/react-router"
-import { LayoutDashboard, UserIcon } from "lucide-react"
+import { LayoutDashboard, LogOut, UserIcon } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
@@ -31,13 +32,15 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
 import { useWindowScrolled } from "@/components/use-window-scrolled"
 import { track } from "@/lib/analytics"
+import { signOut } from "@/lib/auth"
+import { endSession } from "@/lib/session"
 import type { Viewer } from "@/lib/queries"
 
 const navItemClass =
-  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  "inline-flex min-h-11 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const mobileNavItemClass =
-  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  "inline-flex min-h-11 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const NavLinks = ({
   className,
@@ -56,6 +59,9 @@ const NavLinks = ({
   ))
 }
 
+/** 44 px rows, so the menu meets the touch floor on a phone. */
+const menuItemClass = "min-h-11 text-base"
+
 function ViewerMenu({
   viewer,
   onNavigate,
@@ -63,6 +69,14 @@ function ViewerMenu({
   viewer: Viewer
   onNavigate?: () => void
 }): JSX.Element {
+  const queryClient = useQueryClient()
+  // A public page needs no learner, so the visitor stays where they are (#292).
+  const handleSignOut = async (): Promise<void> => {
+    const result = await signOut()
+    if (!result.ok) return
+    onNavigate?.()
+    endSession(queryClient)
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -90,16 +104,30 @@ function ViewerMenu({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem
+            className={menuItemClass}
             render={<Link to="/dashboard" onClick={() => onNavigate?.()} />}
           >
             <LayoutDashboard aria-hidden="true" />
             Dashboard
           </DropdownMenuItem>
           <DropdownMenuItem
+            className={menuItemClass}
             render={<Link to="/profile" onClick={() => onNavigate?.()} />}
           >
             <UserIcon aria-hidden="true" />
-            View Profile
+            View profile
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            className={menuItemClass}
+            onClick={() => {
+              void handleSignOut()
+            }}
+          >
+            <LogOut aria-hidden="true" />
+            Sign out
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
