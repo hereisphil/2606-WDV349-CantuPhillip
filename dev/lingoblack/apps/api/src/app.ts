@@ -3,6 +3,7 @@ import { Hono } from "hono"
 
 import type { AppEnv } from "./env"
 import { auth } from "./lib/auth"
+import { withBackground } from "./lib/background"
 import { handleError, handleNotFound } from "./lib/errors"
 import { requireSameOrigin } from "./lib/same-origin"
 import { catalogRoutes } from "./routes/catalog"
@@ -38,7 +39,15 @@ app.get("/health", (c) => {
 })
 
 // Better Auth owns everything under /api/auth: sign-up, sign-in, sign out.
-app.on(["GET", "POST"], "/auth/*", (c) => auth(c.env).handler(c.req.raw))
+// Emails go out after the answer, on the request's `waitUntil` (#175).
+app.on(["GET", "POST"], "/auth/*", (c) =>
+  withBackground(
+    (task) => {
+      c.executionCtx.waitUntil(task)
+    },
+    () => auth(c.env).handler(c.req.raw)
+  )
+)
 
 app.route("/catalog", catalogRoutes)
 app.route("/courses", courseRoutes)

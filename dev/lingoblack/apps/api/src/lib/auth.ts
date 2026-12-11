@@ -16,7 +16,11 @@ import {
 import { parseApiEnv } from "@workspace/schemas/env/api"
 import type { BetterAuthOptions } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { APIError, createAuthMiddleware } from "better-auth/api"
+import {
+  APIError,
+  createAuthMiddleware,
+  createEmailVerificationToken,
+} from "better-auth/api"
 // `minimal` leaves out Kysely, which the Drizzle adapter never uses.
 import { betterAuth } from "better-auth/minimal"
 import { haveIBeenPwned } from "better-auth/plugins/haveibeenpwned"
@@ -29,6 +33,8 @@ import {
   users,
   verifications,
 } from "../db/schema"
+import type { AccountEmail } from "../email/send"
+import { sendLater } from "../email/send"
 import { CLIENT_ADDRESS_HEADER } from "../env"
 import {
   bodyInviteHash,
@@ -69,8 +75,35 @@ const UNUSED_AUTH_PATHS = [
   "/verify-password",
 ]
 
+// Only on where `ACCOUNT_EMAILS` is: each one sends an email or reads its link (#175).
+const EMAIL_AUTH_PATHS = new Set([
+  "/request-password-reset",
+  "/reset-password",
+  "/send-verification-email",
+  "/verify-email",
+])
+
 // `disabledPaths` matches whole paths, so routes with a parameter are refused in `hooks.before`.
-const UNUSED_AUTH_ROUTES = new Set(["/callback/:id", "/reset-password/:token"])
+const UNUSED_AUTH_ROUTES = new Set(["/callback/:id"])
+
+/** The reset email's link opens this, which reads `/reset-password` from the API. */
+const RESET_ROUTE = "/reset-password/:token"
+
+// Per address, like sign-up's. Per inbox, `INBOX_LIMIT` drops the extra emails.
+const EMAIL_REQUEST_LIMIT = { window: 60, max: 3 }
+
+/** Better Auth's own answer to a reset request, whoever the email belongs to. */
+const RESET_ANSWER = {
+  status: true,
+  message:
+    "If this email exists in our system, check your email for the reset link",
+}
+
+/** How long a confirmation or reset link works: Better Auth's default, said out loud. */
+const LINK_SECONDS = 60 * 60
+
+/** Where a confirmation link lands when sign-up didn't say (the web's `/email-confirmed`). */
+const CONFIRMED_PATH = "/email-confirmed"
 
 // New accounts from one address: room for a household, not for a script.
 const SIGN_UP_LIMIT = { window: 60, max: 5 }
@@ -81,7 +114,7 @@ function bodyField(body: unknown, field: string): unknown {
     : undefined
 }
 
-// `/reset-password` is off until #175 and stays here, so its rule holds the day it ships.
+// `/reset-password` too (#175): a reset password meets the same rules as sign-up's.
 const NEW_PASSWORD_FIELD: Partial<Record<string, string>> = {
   "/sign-up/email": "password",
   "/change-password": "newPassword",
@@ -171,6 +204,12 @@ function nameRefusal(name: unknown): APIError | null {
   return refusal("NAME_REQUIRED", "Enter a name")
 }
 
+/** A learner's app language, for their emails. */
+function localeOf(user: object): string | undefined {
+  const { uiLocale } = user as { uiLocale?: unknown }
+  return typeof uiLocale === "string" ? uiLocale : undefined
+}
+
 /**
  * `/update-user` changes the name and nothing else (#244). The picture and the
  * email wait for features that need them (#107, #175).
@@ -190,10 +229,31 @@ function checkRename(body: unknown): void {
  * must stay on, is the sign-in checklist in docs/security.md.
  */
 function authOptions(env: Env): BetterAuthOptions {
-  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = parseApiEnv(env)
+  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL, ACCOUNT_EMAILS } =
+    parseApiEnv(env)
   const db = database(env.DB)
   // The invite each sign-up request claimed, so a failed one can give it back.
   const claims = new WeakMap<Request, { hash: string; claimedAt: Date }>()
+  const emails = ACCOUNT_EMAILS === "on"
+  const mail = (email: AccountEmail): void => {
+    sendLater(env.EMAIL, db, email)
+  }
+
+  /** A fresh confirmation link, for someone signing up again before they confirmed. */
+  const confirmationUrl = async (user: {
+    id: string
+    email: string
+  }): Promise<string> => {
+    const token = await createEmailVerificationToken(
+      BETTER_AUTH_SECRET,
+      user.email,
+      undefined,
+      LINK_SECONDS,
+      { userId: user.id }
+    )
+    const callbackURL = encodeURIComponent(CONFIRMED_PATH)
+    return `${BETTER_AUTH_URL}/api/auth/verify-email?token=${token}&callbackURL=${callbackURL}`
+  }
 
   return {
     appName: BRAND.name,
@@ -205,7 +265,9 @@ function authOptions(env: Env): BetterAuthOptions {
       return isTrustedOrigin(origin, BETTER_AUTH_URL) ? [origin] : []
     },
     secret: BETTER_AUTH_SECRET,
-    disabledPaths: UNUSED_AUTH_PATHS,
+    disabledPaths: emails
+      ? UNUSED_AUTH_PATHS.filter((path) => !EMAIL_AUTH_PATHS.has(path))
+      : UNUSED_AUTH_PATHS,
     database: drizzleAdapter(db, {
       provider: "sqlite",
       usePlural: true,
@@ -215,7 +277,59 @@ function authOptions(env: Env): BetterAuthOptions {
       enabled: true,
       minPasswordLength: PASSWORD_MIN_LENGTH,
       maxPasswordLength: PASSWORD_MAX_LENGTH,
+      // No session until the email is confirmed. Sign-up then answers the
+      // same for a new and a registered email (docs/security.md, #175).
+      requireEmailVerification: emails,
+      // Whoever knew the old password is signed out everywhere.
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: LINK_SECONDS,
+      ...(emails && {
+        sendResetPassword: async ({ user, url }) => {
+          // Klopo has no password and must never get one (security audit, 2026-11-20).
+          if (isReservedEmail(user.email)) return
+          mail({ kind: "reset", to: user.email, url, locale: localeOf(user) })
+        },
+        // The real owner hears about it. Not confirmed yet? A new link instead.
+        onExistingUserSignUp: async ({ user }) => {
+          mail(
+            user.emailVerified
+              ? {
+                  kind: "existingAccount",
+                  to: user.email,
+                  url: `${BETTER_AUTH_URL}/forgot-password`,
+                  locale: localeOf(user),
+                }
+              : {
+                  kind: "verify",
+                  to: user.email,
+                  url: await confirmationUrl(user),
+                  locale: localeOf(user),
+                }
+          )
+        },
+      }),
     },
+    ...(emails && {
+      emailVerification: {
+        sendOnSignUp: true,
+        // An account made before emails were on confirms at its next sign-in.
+        sendOnSignIn: true,
+        autoSignInAfterVerification: true,
+        expiresIn: LINK_SECONDS,
+        sendVerificationEmail: async ({ user, url }) => {
+          mail({ kind: "verify", to: user.email, url, locale: localeOf(user) })
+        },
+        // Runs once: an address already confirmed never gets here again.
+        afterEmailVerification: async (user) => {
+          mail({
+            kind: "welcome",
+            to: user.email,
+            url: `${BETTER_AUTH_URL}/dashboard`,
+            locale: localeOf(user),
+          })
+        },
+      },
+    }),
     user: {
       additionalFields: {
         // The app's language for this learner. Never set from a sign-up body.
@@ -276,6 +390,7 @@ function authOptions(env: Env): BetterAuthOptions {
       // no name passing for LingoBlack's, a capital, lowercase and symbol, an invite.
       before: createAuthMiddleware(async (ctx) => {
         if (UNUSED_AUTH_ROUTES.has(ctx.path)) throw new APIError("NOT_FOUND")
+        if (ctx.path === RESET_ROUTE && !emails) throw new APIError("NOT_FOUND")
         if (ctx.path === "/sign-up/email" && !acceptsTerms(ctx.body)) {
           throw refusal(
             "TERMS_NOT_ACCEPTED",
@@ -295,13 +410,25 @@ function authOptions(env: Env): BetterAuthOptions {
             "Use an email address that can get mail"
           )
         }
+        // Klopo's address gets no reset token: the answer anyone else would get.
+        if (
+          ctx.path === "/request-password-reset" &&
+          typeof email === "string" &&
+          isReservedEmail(email)
+        ) {
+          return ctx.json(RESET_ANSWER)
+        }
+        // Refused here, never by the user hook: with emails on, Better Auth
+        // turns that refusal into the same answer as a new account.
         const name = bodyField(ctx.body, "name")
         if (
           ctx.path === "/sign-up/email" &&
           typeof name === "string" &&
-          isReservedDisplayName(name)
+          savableName(name) === null
         ) {
-          throw nameReserved()
+          throw tidyDisplayName(name) === ""
+            ? refusal("NAME_REQUIRED", "Enter a name")
+            : nameReserved()
         }
         if (ctx.path === "/update-user") checkRename(ctx.body)
         const password = newPassword(ctx.path, ctx.body)
@@ -336,6 +463,21 @@ function authOptions(env: Env): BetterAuthOptions {
         if (claim && ctx.context.returned instanceof APIError) {
           await releaseInvite(db, claim.hash, claim.claimedAt)
         }
+        if (
+          !emails ||
+          ctx.path !== "/sign-up/email" ||
+          ctx.context.returned instanceof APIError
+        ) {
+          return undefined
+        }
+        // A registered email: Better Auth made no account, so nothing claimed
+        // the invite. Claim it now, or a code still open afterwards would tell.
+        if (!claim) {
+          const hash = await bodyInviteHash(ctx.body)
+          if (hash !== null) await claimInvite(db, hash, new Date())
+        }
+        // One body for both, with nothing from the request or the account in it.
+        return ctx.json({ status: true })
       }),
     },
     rateLimit: {
@@ -345,7 +487,11 @@ function authOptions(env: Env): BetterAuthOptions {
       // Memory is not shared across Worker instances, so the counts go in D1.
       storage: "database",
       // Sign-in keeps Better Auth's own rule: 3 tries in 10 seconds.
-      customRules: { "/sign-up/email": SIGN_UP_LIMIT },
+      customRules: {
+        "/sign-up/email": SIGN_UP_LIMIT,
+        "/send-verification-email": EMAIL_REQUEST_LIMIT,
+        "/request-password-reset": EMAIL_REQUEST_LIMIT,
+      },
     },
     advanced: {
       // Cloudflare sets this header itself. Any client can send the default,
