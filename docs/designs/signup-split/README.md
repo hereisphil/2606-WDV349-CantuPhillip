@@ -1,6 +1,6 @@
 # Sign-up redesign: mockups (#293)
 
-**Status:** waiting for Phil's approval. No app code changed.
+**Status:** approved by Phil on 2026-12-11, as proposed: every open question takes the recommended answer (listed at the end).
 
 **Issue:** [#293](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/293). **Related:** #107 (Google sign-in and passkeys), #175 (email verification and password reset).
 
@@ -85,10 +85,18 @@ The form's parts don't change, so each refusal and field error shows where it do
 - **The back link's chevron doesn't flip in right to left.** In the RTL picture it points away from the start. It is `BackLink`'s, not this page's, and it is a one-class fix (`rtl:rotate-180`, as the marketing hero's arrow).
 - **The keyword in the story** uses the dark theme's highlight (amber text on a faint amber fill), since the hero is black in both themes.
 
-## Open questions
+## Open questions, answered 2026-12-11
+
+Phil approved the mockups as proposed, so each question takes its recommendation.
+
 
 1. **The first word's story.** `GET /api/catalog/:courseId` sends sample words without stories ("the word and its meanings, no story"). The pictures use hola's first mnemonic from `apps/api/courses/spanish-starter.json`. Options: (a) the overview adds the first sample word's first story, as text only; (b) the hero side shows the word and its meaning, no story. I recommend (a): the story is what LingoBlack does differently, and the course overview page could show it later too. If a course's first word has no story yet, the card shows only the word and meaning.
+   **Answer:** (a), the overview sends the first word's first story.
 2. **"Create account" on a phone** lands at y 848 to 904 at 375 × 812, 92 px below the first screen (today it is at y 903). `ui-design.mdc` says the main action is on the first screen at 375 px. With five fields and two hints, it can't be without cutting fields. Options: (a) accept it for sign-up, as the issue says ("the form still starts on the first screen"), and note the exception in `ui-design.mdc`; (b) a sticky "Create account" bar at the bottom. I recommend (a): the visitor has to scroll through the fields to fill them in anyway, and a sticky bar would cover the field being typed in once the phone's keyboard is open.
+   **Answer:** (a), with the exception written into `ui-design.mdc`.
 3. **Sign-in in the same frame.** I recommend yes, so the two pages match and the switch between them doesn't jump. Its hero side shows the general lead and reasons, since a returning learner may already have the course. [Sign-in, 1440 × 900](./signin-1440x900.png). Its heading, "Welcome!", sits next to "Welcome back. Your words are waiting." on the hero side, so one of them should change: I'd make the hero's lead "Your words are waiting." Sign-in's form is short, so it is centered top to bottom.
+   **Answer:** the same frame, and the hero's lead is "Your words are waiting."
 4. **Amber in the lead.** The course title is amber, the only color on the black panel, and so is the button. It isn't a second button, but it is a second amber thing. I'd keep it: it ties the course to "Create account". The alternative is the title in white, bold.
+   **Answer:** amber.
 5. **The no-course state is rare.** `requireCourse` sends a visitor without a course to the catalog's welcome, so the general version shows only in previews, or when the catalog fails for a reason other than "not found". Keep it simple, as pictured.
+   **Answer:** as pictured.
