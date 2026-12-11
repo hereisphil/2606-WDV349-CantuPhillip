@@ -2,7 +2,7 @@
 
 **Related:** [roadmap.md](../roadmap.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [architecture.md](../architecture.md) · issue #215 · issue #175
 
-**Status:** decided 2026-11-28, and the domain was bought the same day. **Live since 2026-11-29:** https://lingoblack.com serves production, staging moved to its new address, and both old `memli` addresses redirect (#215). Left: telling the beta learners, the off-site work in Stage 6, Klopo's art, and deleting the old Workers and databases after 2026-12-29.
+**Status:** decided 2026-11-28, and the domain was bought the same day. **Live since 2026-11-29:** https://lingoblack.com serves production, staging moved to its new address, and the old `memli` Workers and databases were deleted on 2026-12-10 (#223). Left: telling the beta learners, the off-site work in Stage 6, and Klopo's art.
 
 The product's name changes from Memli to **LingoBlack**. Its mascot is **Klopodo**, "Klopo" for short, a blacksmith. This folder holds the research behind that choice, the decision itself, and the plan to carry it through the app, the code, Cloudflare and the docs.
 
