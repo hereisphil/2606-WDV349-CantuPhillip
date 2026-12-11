@@ -1,6 +1,6 @@
 # Wide study session: mockups (#291)
 
-**Status:** approved by Phil on 2026-12-10, with two changes: the meet dock stays centered, and the word card's move on reveal is animated. The answers to the open questions are at the end. The pictures show the layout as first proposed.
+**Status:** approved by Phil on 2026-12-10, with two changes: the meet dock stays centered, and the word card's move on reveal is animated. The answers to the open questions are at the end. The pictures show the layout as first proposed. **Built** on 2026-12-10 on branch `223-291-web-memli_cleanup_wide_study`. One change from the pictures: beside its answer the word card has no minimum height, so a typed answer's verdict still fits at 1280 × 800.
 
 **Issue:** [#291](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/291). **Related:** #290 (focus mode).
 
