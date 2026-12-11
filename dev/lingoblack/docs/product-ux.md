@@ -178,6 +178,19 @@ When UX copy is written:
 - **I already know it** sits on the meet card. It settles the word as known and skips both the teaching and the practice for it.
 - Review and practice sessions don't meet anything. Those words were taught already.
 
+### Focus mode (#290)
+
+A learner on a desktop can put the study session in full screen, so tabs, bookmarks and other windows are out of sight.
+
+- **One click or one key.** **Focus** sits in the session header next to Sound, and **F** does the same from anywhere but the answer field. Browsers allow full screen only from a click or a key press, so it never starts on its own.
+- **The whole page goes full screen**, not the session's root element. Menus and dialogs render in `body`, which a smaller full-screen element would hide, and the page keeps its own scrolling and sticky header. In the session route the page is the session.
+- **The header keeps what studying needs:** Exit, the title and progress, Sound and **Leave focus**. Feedback and Theme step aside until focus mode ends.
+- **Every way out returns to the same session, with nothing lost:** Leave focus, F, Esc, or the browser's own controls. The header follows `document.fullscreenElement`, not a flag of its own.
+- **Esc:** in focus mode the first Esc leaves focus mode and a second exits the session. Some browsers end full screen on Esc themselves and still send the key, so an Esc that arrives with the browser's own exit is not counted twice.
+- **It lasts the session:** the summary, the daily limit screen, "Study these words again" and "Learn 5 more" stay in full screen. Leaving the session, by Exit, Back to dashboard or the browser's back button, leaves full screen.
+- **Only where it works.** The control is hidden where `document.fullscreenEnabled` is false, such as iPhone Safari. Below 640 px it is hidden until focus mode is on: a phone's top row has no room for it beside Feedback and Theme, and the feature is for a desktop screen.
+- **Not remembered (decided 2026-12-11).** Each session starts normally. A remembered choice could only go full screen on the learner's next click, such as Start review, which turns a click meant for something else into a full screen they didn't ask for this time. Focus mode works because the learner chooses it, so it stays one click away instead. Revisit if learners ask for it.
+
 ---
 
 ## Performance UX (perceived)
