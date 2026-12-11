@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_marketing/privacy")({
  */
 const messages = {
   title: "Privacy Policy",
-  updated: "2026-12-03",
+  updated: "2026-12-11",
   intro: [
     `This page explains what ${BRAND.name} stores about you, why, and how long.`,
     `We collect only what ${BRAND.name} needs to work. We never sell your data.`,
@@ -27,7 +27,7 @@ const messages = {
         {
           list: [
             "The name you choose. Other learners see it under mnemonics you share.",
-            "Your email address",
+            "Your email address, and whether you confirmed it",
             "Your password, only as a scrambled hash. We never see the password itself.",
             `The language you use ${BRAND.name} in`,
             "When you used your invite code. The code itself is stored only as a hash.",
@@ -49,7 +49,12 @@ const messages = {
         "We also store the page you were on, and the face you picked, if any.",
         "In a study session, we also store the course and the word on screen.",
         "<strong>Signing in.</strong> Each browser you sign in on gets a session. It holds a cookie, your IP address and your browser’s name.",
-        "<strong>Stopping abuse.</strong> Some actions count requests per IP address, to stop attacks. They are sign-up, sign-in, saving reviews, sending feedback, and adding or browsing courses. Browsing is public, so this includes visitors without an account.",
+        "<strong>Emails.</strong> We email you only about your account.",
+        "That is, links to confirm your email or reset your password.",
+        "You also get one welcome email. We never send marketing emails.",
+        "If someone tries to sign up with your email, we tell you.",
+        "<strong>Stopping abuse.</strong> Some actions count requests per IP address, to stop attacks. They are sign-up, sign-in, password resets, saving reviews, sending feedback, and adding or browsing courses. Browsing is public, so this includes visitors without an account.",
+        "We also count the emails each address gets. We keep only a scrambled hash of the address.",
         "<strong>Visits.</strong> We count visits to understand how people find and use the site. We do this without analytics cookies, and without knowing who you are.",
         "<strong>On your device.</strong> Your browser remembers your light or dark theme. It stays on your device.",
         "An invite link’s code is kept in this browser tab. It is removed when you sign up or close the tab.",
@@ -92,6 +97,7 @@ const messages = {
       title: "Who else sees it",
       body: [
         `<strong>Cloudflare</strong> hosts ${BRAND.name}’s servers and database. It handles your data only to run ${BRAND.name} for us.`,
+        "Cloudflare also sends our account emails, through Cloudflare Email Service.",
         "<strong>Have I Been Pwned</strong> checks new passwords against known data breaches. We send only the first five characters of a hash of it. The service never learns your password or your email.",
         "<strong>PostHog</strong> (European Union) receives the page you visit, the referrer, and the device type. It does not receive your name, email, or answers you type. Requests go through our own servers first, so your sign-in cookie never reaches PostHog.",
         "<strong>Other learners</strong> see your name and the mnemonics you share. They never see your email, your study history or your feedback.",
@@ -106,6 +112,7 @@ const messages = {
           list: [
             "Your account and learning data: until you delete your account",
             "A session: until you sign out, or 7 days after your last visit. We delete it within a day after that.",
+            "A link to confirm your email or reset your password: 1 hour. We delete it within a day after that.",
             "Feedback you send: 30 days, or until you delete your account",
             "Request counts with your IP address: deleted within 2 days of your last request",
             "Visit counts in PostHog: up to 1 year",
