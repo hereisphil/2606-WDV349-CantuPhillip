@@ -34,7 +34,20 @@ type MnemonicFrameProps = {
   answerLanguage: string
   /** While meeting a word (#241), the story the learner moves to is the one shown first from then on. */
   remembersChoice?: boolean
+  /** Extra classes for the frame, such as its entrance after a reveal. */
+  className?: string
 }
+
+const FRAME_CLASS =
+  "flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+/**
+ * Picture beside the story from sm up. In the wide session's end column (#291) the picture
+ * goes on top, as tall as the screen allows at 4:3, never cropped, and the story under it.
+ */
+const BODY_CLASS =
+  "grid gap-4 sm:grid-cols-2 sm:items-center sm:gap-6 @5xl:grid-cols-1 @5xl:gap-5"
+const PICTURE_CLASS =
+  "mx-auto max-w-xs sm:max-w-none @5xl:h-[min(24rem,40svh)] @5xl:w-auto @5xl:max-w-full"
 
 /**
  * Mnemonic Caption Overlay Frame (#50, `05 - Study session answer page.png`): opens on the learner's choice (#241), else
@@ -45,6 +58,7 @@ export function MnemonicFrame({
   learningLanguage,
   answerLanguage,
   remembersChoice = false,
+  className,
 }: MnemonicFrameProps): JSX.Element {
   const headingId = useId()
   const { format, plural, rich, languageName } = useFormatters()
@@ -62,16 +76,16 @@ export function MnemonicFrame({
     return (
       <section
         aria-labelledby={headingId}
-        className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+        className={cn(FRAME_CLASS, className)}
       >
         <FrameHeading id={headingId} />
-        <div className="grid gap-4 sm:grid-cols-2 sm:items-center sm:gap-6">
+        <div className={BODY_CLASS}>
           <MnemonicImage
             image={undefined}
             term={card.term}
             learningLanguage={learningLanguage}
             imageLanguage={answerLanguage}
-            className="mx-auto max-w-xs sm:max-w-none"
+            className={PICTURE_CLASS}
           />
           <Text className="text-lg leading-8 text-muted-foreground">
             {messages.storyComingSoon}
@@ -114,10 +128,7 @@ export function MnemonicFrame({
         )
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
-    >
+    <section aria-labelledby={headingId} className={cn(FRAME_CLASS, className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <FrameHeading id={headingId} />
         {total > 1 ? (
@@ -129,7 +140,7 @@ export function MnemonicFrame({
           />
         ) : null}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-center sm:gap-6">
+      <div className={BODY_CLASS}>
         <MnemonicImage
           // Keyed so a new picture starts loading from scratch.
           key={mnemonic.mnemonicId}
@@ -137,7 +148,7 @@ export function MnemonicFrame({
           term={card.term}
           learningLanguage={learningLanguage}
           imageLanguage={contentLocale}
-          className="mx-auto max-w-xs sm:max-w-none"
+          className={PICTURE_CLASS}
         />
         {/* Announces the new story after an arrow press; nothing is read on first render. */}
         <figure

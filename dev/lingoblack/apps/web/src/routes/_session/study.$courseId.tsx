@@ -73,6 +73,7 @@ import {
 import { StudyPreviewSwitcher } from "./-components/StudyPreviewSwitcher"
 import { useActiveTime } from "./-components/use-active-time"
 import { useSaveReviews } from "./-components/use-save-reviews"
+import { useSlideOnReveal } from "./-components/use-slide-on-reveal"
 import { useThinkTime } from "./-components/use-think-time"
 import { voicesReady } from "./-components/voices"
 
@@ -325,6 +326,11 @@ function SessionWorkspace({
 
   // The prompt card on screen, so focus can move to the next word.
   const promptRef = useRef<HTMLElement>(null)
+  // On a wide screen the revealed card moves from one centered column to the start of two (#291).
+  const beforeReveal = useSlideOnReveal(
+    promptRef,
+    session.status === "answered"
+  )
   const moveOn = (event: SessionEvent): void => {
     // flushSync renders the next card now so focus can move to it. Otherwise focus
     // is lost with the pressed button and keyboard users restart from the page top.
@@ -385,6 +391,12 @@ function SessionWorkspace({
     })
   }, [course.courseId, session])
 
+  // A word being met, or a card turned over, shows its mnemonic beside it on a wide screen. A prompt never does: it would give the answer away.
+  const sideBySide =
+    total > 0 &&
+    limitReached === null &&
+    (session.status === "meet" || session.status === "answered")
+
   return (
     <>
       <SessionHeader
@@ -398,8 +410,14 @@ function SessionWorkspace({
         }}
         sound={sound}
       />
-      <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
-        <div className="flex w-full max-w-xl flex-col gap-6">
+      {/* A container, so the session widens with the room it has, focus mode's full screen included (#290). */}
+      <main className="@container flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16 lg:py-8">
+        <div
+          className={cn(
+            "flex w-full max-w-xl flex-col gap-6 @5xl:my-auto",
+            sideBySide && "@5xl:max-w-6xl"
+          )}
+        >
           {import.meta.env.PREVIEWS && preview !== undefined ? (
             <StudyPreviewSwitcher
               courseId={course.courseId}
@@ -430,71 +448,93 @@ function SessionWorkspace({
               learnMore={learnMore}
             />
           ) : (
-            <>
-              <CardPrompt
-                ref={promptRef}
-                card={session.queue[0]}
-                mode={mode}
-                learningLanguage={learningLanguage}
-                answerLanguage={answerLanguage}
-                phase={phaseOf(session)}
-                showing={showing}
-                soundOn={soundOn}
-                onPlay={think.onPlay}
-              />
-              {session.status !== "prompt" ? (
-                <AnswerBreakdown
+            // Two columns from 64rem: the word, its meaning and example, then the mnemonic. DOM order is reading order.
+            <div
+              className={cn(
+                "flex flex-col gap-4",
+                sideBySide &&
+                  "@5xl:grid @5xl:grid-cols-2 @5xl:items-stretch @5xl:gap-6"
+              )}
+            >
+              <div className="flex min-w-0 flex-col gap-6 @5xl:gap-4">
+                <CardPrompt
+                  ref={promptRef}
+                  className="@5xl:flex-1"
                   card={session.queue[0]}
+                  mode={mode}
                   learningLanguage={learningLanguage}
                   answerLanguage={answerLanguage}
-                  meeting={session.status === "meet"}
-                  verdict={
-                    session.status === "answered" &&
-                    session.evaluation !== null &&
-                    session.answer !== null ? (
-                      <AnswerVerdict
-                        evaluation={session.evaluation}
-                        answer={session.answer}
-                        answerLanguage={typedLanguage}
-                      />
-                    ) : null
-                  }
-                >
-                  <MnemonicFrame
-                    // Keyed so each word opens on its own first mnemonic.
-                    key={showing}
+                  phase={phaseOf(session)}
+                  showing={showing}
+                  soundOn={soundOn}
+                  onPlay={think.onPlay}
+                />
+                {session.status !== "prompt" ? (
+                  <AnswerBreakdown
                     card={session.queue[0]}
                     learningLanguage={learningLanguage}
                     answerLanguage={answerLanguage}
-                    remembersChoice={session.status === "meet"}
+                    meeting={session.status === "meet"}
+                    verdict={
+                      session.status === "answered" &&
+                      session.evaluation !== null &&
+                      session.answer !== null ? (
+                        <AnswerVerdict
+                          evaluation={session.evaluation}
+                          answer={session.answer}
+                          answerLanguage={typedLanguage}
+                        />
+                      ) : null
+                    }
                   />
-                </AnswerBreakdown>
-              ) : exerciseKind(session.queue[0].exercise) === "flip" ? (
-                <FlipButton
-                  onFlip={() => {
-                    dispatch({ type: "FLIP", elapsedMs: think.elapsedMs() })
-                  }}
+                ) : exerciseKind(session.queue[0].exercise) === "flip" ? (
+                  <FlipButton
+                    onFlip={() => {
+                      beforeReveal()
+                      dispatch({ type: "FLIP", elapsedMs: think.elapsedMs() })
+                    }}
+                  />
+                ) : (
+                  <>
+                    <AnswerForm
+                      answerLanguage={typedLanguage}
+                      onSubmit={(answer) => {
+                        beforeReveal()
+                        dispatch({
+                          type: "SUBMIT",
+                          answer,
+                          elapsedMs: think.elapsedMs(),
+                        })
+                      }}
+                    />
+                    <RevealButton
+                      onReveal={() => {
+                        beforeReveal()
+                        dispatch({
+                          type: "REVEAL",
+                          elapsedMs: think.elapsedMs(),
+                        })
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+              {sideBySide ? (
+                <MnemonicFrame
+                  // Keyed so each word opens on its own first mnemonic.
+                  key={showing}
+                  card={session.queue[0]}
+                  learningLanguage={learningLanguage}
+                  answerLanguage={answerLanguage}
+                  remembersChoice={session.status === "meet"}
+                  className={
+                    session.status === "meet"
+                      ? undefined
+                      : "animate-in duration-300 fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+                  }
                 />
-              ) : (
-                <>
-                  <AnswerForm
-                    answerLanguage={typedLanguage}
-                    onSubmit={(answer) => {
-                      dispatch({
-                        type: "SUBMIT",
-                        answer,
-                        elapsedMs: think.elapsedMs(),
-                      })
-                    }}
-                  />
-                  <RevealButton
-                    onReveal={() => {
-                      dispatch({ type: "REVEAL", elapsedMs: think.elapsedMs() })
-                    }}
-                  />
-                </>
-              )}
-            </>
+              ) : null}
+            </div>
           )}
         </div>
       </main>
