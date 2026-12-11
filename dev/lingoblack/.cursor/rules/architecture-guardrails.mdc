@@ -18,7 +18,7 @@ Full detail: `docs/architecture.md`, `docs/roadmap.md`, `docs/mobile.md`, `docs/
 Decided, not built yet. Detail: `docs/architecture.md`, "What gets server-rendered".
 
 - **The decision:** every public page (marketing, legal, the course catalog, course overviews) becomes a static HTML file built from `apps/web` through TanStack Start. From sign-in on, the web app stays client-rendered.
-- **Until Phase 3 is being worked on, keep public pages client-rendered in `apps/web`.** Do not add TanStack Start, prerendering or SSR on the side or inside an unrelated PR. Phase 3 starts when its conditions hold (`docs/architecture.md`, "When the work is justified"), and its first issue is the trial.
+- **Until Phase 3 is being worked on, keep public pages client-rendered in `apps/web`.** Do not add TanStack Start, prerendering or SSR on the side or inside an unrelated PR. Phase 3 starts when its conditions hold (`docs/architecture.md`, "When the work is justified"), and its first issue is the trial (#299).
 - **When that work happens:**
   - Build pages to static files. Do not render per request on the Workers free plan.
   - Use TanStack Start. Do not wire rendering by hand from the router's `ssr/server` functions.

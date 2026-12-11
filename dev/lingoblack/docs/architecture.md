@@ -168,7 +168,7 @@ Every page a visitor can open without signing in arrives as real HTML. From the 
 
 ### It starts with a trial
 
-Converting the live app is the risk, so the first build issue is a trial with a way out. Convert `apps/web` to TanStack Start with every page still client-rendered. It passes when:
+Converting the live app is the risk, so the first build issue is a trial with a way out (#299). Convert `apps/web` to TanStack Start with every page still client-rendered. It passes when:
 
 - the browser tests are green,
 - one public page builds to static HTML and runs under the current Content Security Policy, with no `'unsafe-inline'`, and
@@ -188,7 +188,7 @@ If it fails, the plan is Astro for the public pages, as before.
 - Whether a `_headers` file applies to a file the Worker fetches itself through its assets binding.
 - Whether Workers Cache hits count against the free plan's 100,000 requests a day.
 
-This section decides how, not when. The conditions under "When the work is justified" above, and `.cursor/rules/architecture-guardrails.mdc`, still decide when. The build order is Phase 3 in [roadmap.md](./roadmap.md).
+This section decides how, not when. The conditions under "When the work is justified" above, and `.cursor/rules/architecture-guardrails.mdc`, still decide when. The build order and its issues (#299 to #303) are Phase 3 in [roadmap.md](./roadmap.md).
 
 ---
 
