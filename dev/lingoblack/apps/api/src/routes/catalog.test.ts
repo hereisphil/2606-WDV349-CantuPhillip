@@ -214,6 +214,50 @@ describe("GET /api/catalog/:courseId", () => {
     ])
   })
 
+  it("sends the first word's most upvoted story, as text", async () => {
+    await addCourse(api.db, "spanish", 2)
+    await publishCourse(api.db, "spanish")
+    await addMnemonic(api.db, { id: "mn-low", cardId: "spanish-1", upvotes: 1 })
+    await addMnemonic(api.db, {
+      id: "mn-top",
+      cardId: "spanish-1",
+      upvotes: 9,
+      picture: true,
+    })
+    // Only the first word's story: the second word's is not sent.
+    await addMnemonic(api.db, { id: "mn-2", cardId: "spanish-2", upvotes: 50 })
+
+    const res = await api.request("/api/catalog/spanish", {}, VISITOR)
+    const body = (await res.json()) as { firstStory: unknown }
+
+    // No author, votes or picture: only what sign-up shows.
+    expect(body.firstStory).toEqual({
+      cardId: "spanish-1",
+      contentLocale: "en",
+      story: [
+        { kind: "plain", text: "A " },
+        { kind: "keyword", text: "pal" },
+        { kind: "plain", text: " says a " },
+        { kind: "term", text: "palabra" },
+      ],
+    })
+  })
+
+  it("sends no story while the first word has none", async () => {
+    await addCourse(api.db, "spanish", 2)
+    await publishCourse(api.db, "spanish")
+    await addMnemonic(api.db, { id: "mn-2", cardId: "spanish-2", upvotes: 5 })
+
+    expect((await getOverview("spanish")).firstStory).toBeNull()
+  })
+
+  it("sends no story for a course with no words", async () => {
+    await addCourse(api.db, "empty", 0)
+    await publishCourse(api.db, "empty")
+
+    expect((await getOverview("empty")).firstStory).toBeNull()
+  })
+
   it("says when the viewer has added the course, and when the license asks no credit", async () => {
     await addCourse(api.db, "spanish", 1)
     await publishCourse(api.db, "spanish")

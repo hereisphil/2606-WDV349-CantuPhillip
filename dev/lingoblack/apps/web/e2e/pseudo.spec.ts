@@ -1,5 +1,9 @@
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import { dashboardPreviews } from "../src/routes/_app/-components/dashboard-previews"
+import {
+  signInPreviewNames,
+  signUpPreviewNames,
+} from "../src/routes/_auth/-components/auth-previews"
 import { expect, test } from "./api"
 
 /**
@@ -292,6 +296,46 @@ test.describe("settings pseudo-localization", () => {
           width
         )
       })
+    }
+  }
+})
+
+// Sign-up and sign-in (#293): the hero side and the form, as a visitor sees them, in every state.
+const authRedirect = `redirect=${encodeURIComponent(study)}`
+const authPaths = [
+  `/signup?${authRedirect}`,
+  ...signUpPreviewNames.map(
+    (name) => `/signup?${authRedirect}&preview=${name}`
+  ),
+  `/signin?${authRedirect}`,
+  ...signInPreviewNames.map(
+    (name) => `/signin?${authRedirect}&preview=${name}`
+  ),
+]
+
+test.describe("auth pseudo-localization", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({ api: { signedOut: true } })
+
+  for (const mode of modes) {
+    for (const path of authPaths) {
+      for (const { width, height } of [
+        ...sizes,
+        { width: 1024, height: 768, fold: true },
+      ]) {
+        test(`${mode} ${width}x${height} ${path}`, async ({ page }) => {
+          await page.setViewportSize({ width, height })
+          await page.goto(`${path}&pseudo=${mode}`, { waitUntil: "load" })
+          await expect(page.locator("main form")).toBeVisible()
+
+          const pageWidth = await page.evaluate(
+            () => document.documentElement.scrollWidth
+          )
+          expect(pageWidth, "the page scrolls sideways").toBeLessThanOrEqual(
+            width
+          )
+        })
+      }
     }
   }
 })
