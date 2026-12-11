@@ -35,6 +35,7 @@ import {
 } from "../db/schema"
 import type { AccountEmail } from "../email/send"
 import { sendLater } from "../email/send"
+import { noteForRequest, requestNote } from "./background"
 import { CLIENT_ADDRESS_HEADER } from "../env"
 import {
   bodyInviteHash,
@@ -104,6 +105,9 @@ const LINK_SECONDS = 60 * 60
 
 /** Where a confirmation link lands when sign-up didn't say (the web's `/email-confirmed`). */
 const CONFIRMED_PATH = "/email-confirmed"
+
+/** The sign-up's `callbackURL`, kept for the link `onExistingUserSignUp` makes. */
+const SIGN_UP_CALLBACK = "sign-up-callback"
 
 // New accounts from one address: room for a household, not for a script.
 const SIGN_UP_LIMIT = { window: 60, max: 5 }
@@ -251,7 +255,10 @@ function authOptions(env: Env): BetterAuthOptions {
       LINK_SECONDS,
       { userId: user.id }
     )
-    const callbackURL = encodeURIComponent(CONFIRMED_PATH)
+    // Better Auth's origin check vetted it before this hook could run.
+    const callbackURL = encodeURIComponent(
+      requestNote(SIGN_UP_CALLBACK) ?? CONFIRMED_PATH
+    )
     return `${BETTER_AUTH_URL}/api/auth/verify-email?token=${token}&callbackURL=${callbackURL}`
   }
 
@@ -429,6 +436,10 @@ function authOptions(env: Env): BetterAuthOptions {
           throw tidyDisplayName(name) === ""
             ? refusal("NAME_REQUIRED", "Enter a name")
             : nameReserved()
+        }
+        const callbackURL = bodyField(ctx.body, "callbackURL")
+        if (ctx.path === "/sign-up/email" && typeof callbackURL === "string") {
+          noteForRequest(SIGN_UP_CALLBACK, callbackURL)
         }
         if (ctx.path === "/update-user") checkRename(ctx.body)
         const password = newPassword(ctx.path, ctx.body)

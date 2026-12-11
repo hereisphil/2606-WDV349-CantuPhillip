@@ -64,12 +64,11 @@ async function deliver(
   db: Database,
   email: AccountEmail
 ): Promise<void> {
-  const budget = await consume(
-    db,
-    await inboxKey(email.to),
-    INBOX_LIMIT,
-    Date.now()
-  )
+  // The welcome email goes once per account, so only the others count.
+  const counted = email.kind !== "welcome"
+  const budget = counted
+    ? await consume(db, await inboxKey(email.to), INBOX_LIMIT, Date.now())
+    : { allowed: true }
   if (!budget.allowed) {
     console.warn("account email dropped", {
       kind: email.kind,

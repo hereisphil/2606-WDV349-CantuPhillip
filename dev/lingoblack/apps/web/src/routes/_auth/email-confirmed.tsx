@@ -9,7 +9,8 @@ import { FormRefusal } from "@/components/form-refusal"
 import { resendConfirmation } from "@/lib/auth"
 import { confirmedPath } from "@/lib/confirm-email"
 import { addFirstCourse } from "@/lib/first-course"
-import { sessionQuery } from "@/lib/queries"
+import { track } from "@/lib/analytics"
+import { coursesQuery, sessionQuery } from "@/lib/queries"
 import {
   courseIdOf,
   HOME_PATH,
@@ -40,8 +41,18 @@ export const Route = createFileRoute("/_auth/email-confirmed")({
     await startSession(context.queryClient)
     const viewer = context.queryClient.getQueryData(sessionQuery.queryKey)
     if ((viewer ?? null) === null) return
-    const courseId = courseIdOf(search.redirect)
-    if (courseId !== null) await addFirstCourse(courseId)
+    // No courses yet means a first confirmation, not the link opened again.
+    const courses = await context.queryClient
+      .fetchQuery(coursesQuery)
+      .catch(() => null)
+    if (courses?.length === 0) {
+      const courseId = courseIdOf(search.redirect)
+      track({
+        name: "signup_completed",
+        properties: { course_id: courseId ?? "" },
+      })
+      if (courseId !== null) await addFirstCourse(courseId)
+    }
     throw redirect({ href: search.redirect ?? HOME_PATH, replace: true })
   },
   component: EmailConfirmed,

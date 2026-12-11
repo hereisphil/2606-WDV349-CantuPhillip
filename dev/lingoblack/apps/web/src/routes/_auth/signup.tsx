@@ -226,12 +226,9 @@ function SignUpForm({
       : neverAnswers,
     async () => {
       forgetInvite()
-      track({
-        name: "signup_completed",
-        properties: { course_id: courseId ?? "" },
-      })
       await startSession(queryClient)
-      // No session where account emails are on: the emailed link opens one (#175).
+      // No session where account emails are on: the emailed link opens one, and
+      // /email-confirmed counts the sign-up, as only a confirmed one is real (#175).
       if ((queryClient.getQueryData(sessionQuery.queryKey) ?? null) === null) {
         await navigate({
           to: "/check-inbox",
@@ -240,6 +237,10 @@ function SignUpForm({
         })
         return
       }
+      track({
+        name: "signup_completed",
+        properties: { course_id: courseId ?? "" },
+      })
       // On the dashboard now, so a tab closed before any answer still finds it (#198).
       if (courseId !== null) await addFirstCourse(courseId)
       await navigate({ href: redirect ?? HOME_PATH, replace: true })

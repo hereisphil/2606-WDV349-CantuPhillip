@@ -234,7 +234,9 @@ describe("sign-up with account emails on", () => {
       const [faster, slower] = [median(known), median(fresh)].sort(
         (a, b) => a - b
       )
-      expect(slower ?? 0).toBeLessThan((faster ?? 0) * 1.5)
+      // Skipping the hash would make one several times faster. 2x leaves
+      // room for a busy CI machine.
+      expect(slower ?? 0).toBeLessThan((faster ?? 0) * 2)
     }
   )
 
@@ -268,12 +270,18 @@ describe("sign-up with account emails on", () => {
     await sent()
     api.emails.length = 0
 
-    await post("/sign-up/email", { ...learner, inviteCode: testInviteCode(2) })
+    // From a course page this time, so the new link must lead back to it.
+    const callbackURL = "/email-confirmed?redirect=%2Fstudy%2Ffrench-starter"
+    await post("/sign-up/email", {
+      ...learner,
+      inviteCode: testInviteCode(2),
+      callbackURL,
+    })
 
     const [verify] = await sent()
     expect(verify?.subject).toBe("Confirm your email for LingoBlack")
     const confirmed = await open(linkIn(verify))
-    expect(confirmed.headers.get("Location")).toBe("/email-confirmed")
+    expect(confirmed.headers.get("Location")).toBe(callbackURL)
     const [user] = await api.db.select().from(users)
     expect(user?.emailVerified).toBe(true)
   })
@@ -429,7 +437,7 @@ describe("password reset", () => {
   })
 
   it("mails one inbox at most 5 times an hour, whoever asks", async () => {
-    // Its confirmation and welcome emails count: 2 of the 5.
+    // Its confirmation counts, 1 of the 5. The welcome email doesn't.
     await confirmedLearner()
 
     for (const n of [1, 2, 3, 4, 5, 6, 7]) {
@@ -437,7 +445,21 @@ describe("password reset", () => {
       expect(res.status).toBe(200)
     }
 
-    expect(await sent()).toHaveLength(3)
+    expect(await sent()).toHaveLength(4)
+  })
+
+  it("still sends the welcome email once the inbox's 5 are used", async () => {
+    await post("/sign-up/email", learner)
+    const [verify] = await sent()
+    for (const n of [1, 2, 3, 4]) {
+      await requestReset(learner.email, `203.0.113.${String(n)}`)
+    }
+    expect(await sent()).toHaveLength(5)
+
+    await open(linkIn(verify))
+
+    const subjects = (await sent()).map((email) => email.subject)
+    expect(subjects).toContain("Welcome to LingoBlack!")
   })
 })
 

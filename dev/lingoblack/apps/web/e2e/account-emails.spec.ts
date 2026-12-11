@@ -17,6 +17,34 @@ async function fillSignUp(page: Page): Promise<void> {
   await page.getByRole("checkbox", { name: /13 or older/ }).check()
 }
 
+/** The API confirmed the email and set the session before the page opened. */
+async function signedInByLink(page: Page): Promise<void> {
+  await page.route("**/api/auth/get-session", (route) =>
+    route.fulfill({
+      json: {
+        session: {
+          id: "s",
+          userId: "usr_e2e",
+          token: "t",
+          expiresAt: "2100-01-01T00:00:00.000Z",
+          createdAt: "2026-12-11T00:00:00.000Z",
+          updatedAt: "2026-12-11T00:00:00.000Z",
+        },
+        user: {
+          id: "usr_e2e",
+          name: "Ana",
+          email: "ana@example.com",
+          emailVerified: true,
+          image: null,
+          uiLocale: "en",
+          createdAt: "2026-12-11T00:00:00.000Z",
+          updatedAt: "2026-12-11T00:00:00.000Z",
+        },
+      },
+    })
+  )
+}
+
 test.describe("confirming an email", () => {
   test("sign-up asks the learner to check their inbox, naming the address", async ({
     page,
@@ -74,45 +102,46 @@ test.describe("confirming an email", () => {
     await expect(page.getByText("ana@example.com")).toBeVisible()
   })
 
-  test("a confirmed link with a session goes straight to the course", async ({
-    page,
-  }) => {
-    // The API confirmed the email and set the session before this page opened.
-    await page.route("**/api/auth/get-session", (route) =>
-      route.fulfill({
-        json: {
-          session: {
-            id: "s",
-            userId: "usr_e2e",
-            token: "t",
-            expiresAt: "2100-01-01T00:00:00.000Z",
-            createdAt: "2026-12-11T00:00:00.000Z",
-            updatedAt: "2026-12-11T00:00:00.000Z",
-          },
-          user: {
-            id: "usr_e2e",
-            name: "Ana",
-            email: "ana@example.com",
-            emailVerified: true,
-            image: null,
-            uiLocale: "en",
-            createdAt: "2026-12-11T00:00:00.000Z",
-            updatedAt: "2026-12-11T00:00:00.000Z",
-          },
-        },
+  test.describe("with a session", () => {
+    test.describe("a brand-new learner", () => {
+      test.use({
+        api: { signedOut: true, accountEmails: true, newLearner: true },
       })
-    )
-    const added = page.waitForRequest(
-      (request) =>
-        request.url().endsWith("/api/courses/spanish-core-1000/enrollment") &&
-        request.method() === "PUT"
-    )
-    await page.goto(
-      `/email-confirmed?redirect=${encodeURIComponent(COURSE_PATH)}`
-    )
 
-    await added
-    await expect(page).toHaveURL(inCourse)
+      test("goes straight to the course, and adds it", async ({ page }) => {
+        await signedInByLink(page)
+        const added = page.waitForRequest(
+          (request) =>
+            request
+              .url()
+              .endsWith("/api/courses/spanish-core-1000/enrollment") &&
+            request.method() === "PUT"
+        )
+        await page.goto(
+          `/email-confirmed?redirect=${encodeURIComponent(COURSE_PATH)}`
+        )
+
+        await added
+        await expect(page).toHaveURL(inCourse)
+      })
+    })
+
+    test("opening the link again goes on without adding the course twice", async ({
+      page,
+    }) => {
+      await signedInByLink(page)
+      const enrollments: string[] = []
+      page.on("request", (request) => {
+        if (/\/api\/courses\/[^/]+\/enrollment$/.test(request.url()))
+          enrollments.push(request.url())
+      })
+      await page.goto(
+        `/email-confirmed?redirect=${encodeURIComponent(COURSE_PATH)}`
+      )
+
+      await expect(page).toHaveURL(inCourse)
+      expect(enrollments).toEqual([])
+    })
   })
 
   test("a confirmed link in a browser with no session asks to sign in", async ({
