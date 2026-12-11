@@ -1,6 +1,6 @@
 # Wide study session: mockups (#291)
 
-**Status:** waiting for Phil's approval. Nothing in the app has changed yet.
+**Status:** approved by Phil on 2026-12-10, with two changes: the meet dock stays centered, and the word card's move on reveal is animated. The answers to the open questions are at the end. The pictures show the layout as first proposed.
 
 **Issue:** [#291](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/291). **Related:** #290 (focus mode).
 
@@ -49,7 +49,7 @@ Focus mode is simulated: Feedback and Theme are gone from the header and a "Leav
 - **The mnemonic's picture keeps its 4:3 shape** and is as tall as `min(24rem, 40svh)`, centered in the column. It shrinks on short screens instead of being cropped. Story and byline sit under it.
 - **Spare height goes above and below the grid,** not all under it, so on a tall screen the session sits in the middle between header and dock.
 - **The outcome dock is one row:** "Did you know it?" at the start, then the four choices, each a quarter of the row. Today they are two by two. Its height drops from 219 px to about 100 px.
-- **The meet dock** keeps "I already know it" and Next together at the end, under the mnemonic. Next is 20 rem wide.
+- **The meet dock** stays centered, as today (approved change: the pictures show it at the end).
 - **Long text steps down a size** in the two-column state: a term over 24 characters at 2.5 rem, a meaning over 20 characters at 1.5 rem.
 - **Right to left:** the columns flip with logical properties, and DOM order stays word first, then mnemonic. [`?pseudo=rtl`, 1440 × 900](./meet-rtl-1440x900.png).
 
@@ -74,9 +74,13 @@ A prompt before the reveal never shows the mnemonic: it would give the answer aw
 - **Nothing scrolls sideways** at any size above, in English, `long` or `rtl`.
 - **The main action is always on the first screen:** the dock is sticky, so Next or the outcome buttons never leave the screen.
 
-## Open questions for Phil
+## Open questions, answered 2026-12-10
 
 1. **The word card moves on reveal.** Before the reveal the card is centered in one column; after it, it moves to the start column. The alternative keeps it in the start column from the start, with an empty end column until the reveal. I recommend the move: the prompt is one task and reads best centered, the reveal already animates, and a shift right after a click doesn't count as layout shift.
+   **Answer:** keep the move, and animate it: the card slides to its new place. Phil judges it once it's built.
 2. **1920 × 1080:** the grid stays 72 rem wide, so the session sits centered with wide margins. A wider cap (80 rem) and a bigger word on full-screen sizes is possible. I'd keep 72 rem: the story's lines are already about 60 characters long.
+   **Answer:** 72 rem.
 3. **A long phrase at 1280 × 800** still scrolls 108 px after a reveal ([screenshot](./long-revealed-1280x800.png)): the phrase, the verdict and a four-line meaning don't fit in 596 px. Today the same card scrolls 631 px. The dock stays in place, so the outcome buttons stay on screen. I'd accept it for phrases.
+   **Answer:** accepted.
 4. **The outcome dock with long labels:** if a translation ever needs it, "Did you know it?" moves above the row and the four buttons stay in one row. Two by two stays for screens under 64 rem.
+   **Answer:** agreed.
