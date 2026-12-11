@@ -282,8 +282,10 @@ test.describe("settings pseudo-localization", () => {
       test(`${mode} ${width}x${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height })
         await page.goto(`/settings?pseudo=${mode}`, { waitUntil: "load" })
-        // The longest copy: auto-play off adds a line, and both cards say Saved.
-        await page.locator("input[role=switch]").focus()
+        // The longest copy: auto-play off adds a line, and its card says Saved.
+        await page
+          .locator("section[aria-labelledby=auto-play-heading] [role=switch]")
+          .focus()
         await page.keyboard.press("Space")
         await expect(
           page.locator(
