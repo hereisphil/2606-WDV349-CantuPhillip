@@ -6,10 +6,7 @@ import type { Card } from "@workspace/schemas/content/card"
  * Card shapes for a study session. They come from `@workspace/schemas`, the
  * contract `GET /api/courses/:courseId/study` answers with (#112).
  */
-export type {
-  Mnemonic,
-  MnemonicStoryPart,
-} from "@workspace/schemas/content/mnemonic"
+export type { Mnemonic } from "@workspace/schemas/content/mnemonic"
 
 /** A picture of what a word means, never its mnemonic's picture (#137, #248). */
 export type { MeaningImage } from "@workspace/schemas/content/card"

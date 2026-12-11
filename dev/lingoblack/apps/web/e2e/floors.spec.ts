@@ -9,6 +9,7 @@ import { catalogPreviewNames } from "../src/routes/_catalog/-components/catalog-
 import { overviewPreviewNames } from "../src/routes/_catalog/-components/overview-previews"
 import { studyPreviewNames } from "../src/routes/_session/-components/study-previews"
 import { DASHBOARD, openFeedback, SESSION } from "./feedback"
+import { demoSteps, openAccountMenu, openHomeAt } from "./home"
 
 /**
  * Design floors lint can't see (.cursor/rules/ui-design.mdc), measured on every `?preview=` state at desktop width
@@ -257,4 +258,24 @@ test.describe("design floors, signed out", () => {
       })
     }
   }
+})
+
+test.describe("design floors, homepage (#292)", () => {
+  test.describe("visitor", () => {
+    test.use({ api: { signedOut: true } })
+
+    // Each step of the demo card, since the steps not shown are measured as hidden.
+    for (const step of demoSteps) {
+      test(`/ with the demo at ${step}`, async ({ page }) => {
+        await openHomeAt(page, step)
+        await expectFloors(page)
+      })
+    }
+  })
+
+  test("/ signed in, with the account menu open", async ({ page }) => {
+    await openHomeAt(page, "meet")
+    await openAccountMenu(page)
+    await expectFloors(page)
+  })
 })

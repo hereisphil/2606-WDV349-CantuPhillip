@@ -33,7 +33,7 @@ const keys: readonly { action: string; key: string }[] = [
 export function AnywhereBand(): JSX.Element {
   return (
     <section aria-labelledby="anywhere-title" className="px-3 sm:px-4 lg:px-6">
-      <div className="mx-auto grid max-w-6xl scroll-reveal gap-10 rounded-2xl border border-hero-border bg-hero px-6 py-12 text-hero-foreground sm:px-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:px-14 lg:py-16">
+      <div className="mx-auto grid max-w-6xl scroll-reveal grid-cols-[minmax(0,1fr)] gap-10 rounded-2xl border border-hero-border bg-hero px-6 py-12 text-hero-foreground sm:px-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:px-14 lg:py-16">
         <div>
           <SectionHeading
             id="anywhere-title"
@@ -69,7 +69,7 @@ export function AnywhereBand(): JSX.Element {
                 <dd>
                   <kbd
                     dir="ltr"
-                    className="inline-flex min-h-8 items-center rounded-md border border-hero-border bg-hero px-2.5 font-sans text-sm font-semibold whitespace-nowrap"
+                    className="inline-flex min-h-8 items-center rounded-md border border-hero-border bg-hero px-2.5 py-1 text-center font-sans text-sm font-semibold"
                   >
                     {key}
                   </kbd>

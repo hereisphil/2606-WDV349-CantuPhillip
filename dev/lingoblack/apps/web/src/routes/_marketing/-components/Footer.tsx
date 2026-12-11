@@ -11,7 +11,7 @@ export function Footer(): JSX.Element {
     select: (state) => state.location.pathname === "/",
   })
   return (
-    <footer className="bg-brand-charcoal text-brand-surface">
+    <footer className="bg-hero text-hero-foreground [--ring:var(--hero-ring)]">
       <div
         className={cn(
           "mx-auto max-w-6xl px-6",
@@ -23,7 +23,7 @@ export function Footer(): JSX.Element {
             <h2 className="text-3xl font-semibold text-balance sm:text-4xl">
               Ready to stop forgetting?
             </h2>
-            <p className="mt-4 max-w-md text-lg text-pretty text-brand-surface/75">
+            <p className="mt-4 max-w-md text-lg text-pretty text-hero-muted-foreground">
               Join other language learners optimizing their brains and learning
               with {BRAND.name}.
             </p>

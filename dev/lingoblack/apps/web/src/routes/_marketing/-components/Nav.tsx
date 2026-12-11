@@ -285,7 +285,7 @@ export function Nav(): JSX.Element {
       <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
         <Link
           to="/"
-          className="flex"
+          className="flex min-h-11 items-center"
           onClick={(event) => scrollWindowToTop(event)}
         >
           <BrandMark />
@@ -344,7 +344,7 @@ export function Nav(): JSX.Element {
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-touch"
             // Named like the app's own phone menu; the glyph alone says nothing to a screen reader.
             aria-label="Navigation menu"
             aria-expanded={mobileOpen}

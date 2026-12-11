@@ -114,13 +114,14 @@ test.describe("finding the catalog", () => {
     })
 
     test("the footer links to Courses, twice", async ({ page }) => {
-      await page.goto("/", { waitUntil: "networkidle" })
+      // The homepage's footer is links alone (#292), so another page.
+      await page.goto("/about", { waitUntil: "networkidle" })
       const footer = page.getByRole("contentinfo")
 
       await expect(
         footer.getByRole("link", { name: "Courses", exact: true })
       ).toHaveAttribute("href", "/courses")
-      await footer.getByRole("link", { name: "Start Learning Free" }).click()
+      await footer.getByRole("link", { name: "Start learning free" }).click()
 
       await expect(page).toHaveURL(/\/courses$/)
     })
@@ -238,14 +239,14 @@ test.describe("the dashboard leads to the catalog", () => {
 test.describe("signing up and in", () => {
   test.use({ api: { signedOut: true } })
 
-  test("the footer's Start Learning Free opens the catalog, where sign-up starts", async ({
+  test("the footer's Start learning free opens the catalog, where sign-up starts", async ({
     page,
   }) => {
-    await page.goto("/", { waitUntil: "networkidle" })
+    await page.goto("/about", { waitUntil: "networkidle" })
 
     // Every sign-up starts from a course (#198).
     await expect(
-      page.getByRole("link", { name: "Start Learning Free" })
+      page.getByRole("link", { name: "Start learning free" })
     ).toHaveAttribute("href", "/courses")
   })
 

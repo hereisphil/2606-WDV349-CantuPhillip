@@ -5,6 +5,7 @@ import {
   signUpPreviewNames,
 } from "../src/routes/_auth/-components/auth-previews"
 import { expect, test } from "./api"
+import { demoSteps, openHomeAt } from "./home"
 
 /**
  * With long, CJK and RTL text, nothing scrolls sideways and the dashboard's
@@ -336,6 +337,29 @@ test.describe("auth pseudo-localization", () => {
           )
         })
       }
+    }
+  }
+})
+
+test.describe("homepage pseudo-localization (#292)", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({ api: { signedOut: true } })
+
+  for (const mode of modes) {
+    for (const { width, height } of sizes) {
+      test(`${mode} ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        for (const step of demoSteps) {
+          await openHomeAt(page, step, `?pseudo=${mode}`)
+          const pageWidth = await page.evaluate(
+            () => document.documentElement.scrollWidth
+          )
+          expect(
+            pageWidth,
+            `the demo at ${step} scrolls sideways`
+          ).toBeLessThanOrEqual(width)
+        }
+      })
     }
   }
 })

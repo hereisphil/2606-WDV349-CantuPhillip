@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react"
 import { HomeSection, SectionHeading } from "./HomeSection"
 
 /** Each answer is true today. Pricing after the beta isn't decided, so it names no price or date (Phil, 2026-12-11). */
-export const faqMessages = {
+const faqMessages = {
   eyebrow: "Questions",
   title: "Questions, answered",
   items: [
