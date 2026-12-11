@@ -1,5 +1,5 @@
 import type { JSX } from "react"
-import { CircleAlert, CircleCheck, CircleX } from "lucide-react"
+import { CircleAlert, CircleCheck, CircleX, TimerOff } from "lucide-react"
 import type { Evaluation } from "@workspace/core/answer/evaluate"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
@@ -13,6 +13,9 @@ const messages = {
   wrong: "Not quite",
   // One template so translators can move the answer within the sentence.
   youAnswered: "You answered <answer>{answer}</answer>",
+  // Speed Review (#134): the card ran out of time, so its answer shows. The dock says it comes back.
+  timeUp: "Time's up!",
+  timeUpDetail: "Here's the answer.",
 } as const
 
 // Solid container tints, not alpha tints whose contrast shifts with what's behind them.
@@ -102,6 +105,25 @@ export function AnswerVerdict({
             { answer }
           )}
         </p>
+      </div>
+    </div>
+  )
+}
+
+/** Speed Review's countdown ran out (#134): missed, with its own icon and words, so it never reads as a wrong answer. */
+export function TimeUpVerdict(): JSX.Element {
+  const { box, text } = tones.wrong
+  return (
+    <div
+      className={cn("flex items-start gap-3 rounded-xl border px-5 py-4", box)}
+    >
+      <TimerOff
+        aria-hidden="true"
+        className={cn("mt-0.5 size-5 shrink-0", text)}
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className={cn("font-semibold", text)}>{messages.timeUp}</p>
+        <p className={cn("text-sm", text)}>{messages.timeUpDetail}</p>
       </div>
     </div>
   )

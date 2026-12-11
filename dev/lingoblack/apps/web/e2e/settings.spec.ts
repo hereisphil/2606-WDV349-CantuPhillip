@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "./api"
 
-// Learning Settings (#249): new words a day and auto-play, saved on change.
+// Learning Settings (#249): new words a day, auto-play and Classroom mode (#134), saved on change.
 // Runs at desktop width and 375 px.
 
 async function openSettings(page: Page): Promise<void> {
@@ -22,10 +22,13 @@ function choose(page: Page, newWords: string): Promise<void> {
 const autoPlay = (page: Page): Locator =>
   page.getByRole("switch", { name: "Play words automatically" })
 
+const classroomMode = (page: Page): Locator =>
+  page.getByRole("switch", { name: "Classroom mode" })
+
 /** One card's quiet "Saved", or why it failed. */
 const status = (
   page: Page,
-  card: "New words a day" | "Play words automatically"
+  card: "New words a day" | "Play words automatically" | "Classroom mode"
 ): Locator => page.getByRole("region", { name: card }).getByRole("status")
 
 test.describe("Learning Settings", () => {
@@ -40,6 +43,7 @@ test.describe("Learning Settings", () => {
     await expect(page).toHaveURL(/\/settings$/)
     await expect(page.getByRole("radio", { name: "10" })).toBeChecked()
     await expect(autoPlay(page)).toBeChecked()
+    await expect(classroomMode(page)).not.toBeChecked()
   })
 
   test("saves new words a day on change, with a quiet Saved", async ({
@@ -51,7 +55,9 @@ test.describe("Learning Settings", () => {
 
     await expect(page.getByRole("radio", { name: "15" })).toBeChecked()
     await expect(status(page, "New words a day")).toHaveText("Saved")
-    expect(sentSettings).toEqual([{ newWordsPerDay: 15, autoPlay: true }])
+    expect(sentSettings).toEqual([
+      { newWordsPerDay: 15, autoPlay: true, classroomMode: false },
+    ])
   })
 
   test("saves auto-play on change, keeping new words a day", async ({
@@ -67,8 +73,30 @@ test.describe("Learning Settings", () => {
     await expect(autoPlay(page)).not.toBeChecked()
     await expect(status(page, "Play words automatically")).toHaveText("Saved")
     expect(sentSettings).toEqual([
-      { newWordsPerDay: 5, autoPlay: true },
-      { newWordsPerDay: 5, autoPlay: false },
+      { newWordsPerDay: 5, autoPlay: true, classroomMode: false },
+      { newWordsPerDay: 5, autoPlay: false, classroomMode: false },
+    ])
+  })
+
+  test("saves Classroom mode on change, with what it does (#134)", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    const card = page.getByRole("region", { name: "Classroom mode" })
+    await expect(card).toContainText("You can always pause a session yourself")
+
+    await classroomMode(page).focus()
+    await page.keyboard.press("Space")
+
+    await expect(classroomMode(page)).toBeChecked()
+    await expect(status(page, "Classroom mode")).toHaveText("Saved")
+    await expect(card).toContainText(
+      "Your session pauses and hides the card whenever you leave this window."
+    )
+    await expect(card).not.toContainText("You can always pause")
+    expect(sentSettings).toEqual([
+      { newWordsPerDay: 10, autoPlay: true, classroomMode: true },
     ])
   })
 

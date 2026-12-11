@@ -20,6 +20,8 @@ export type LoadedSession = {
   /** Never-studied words the session leaves out. Only `learn` has any. */
   newLeft: number
   mode: StudyMode
+  /** Speed Review (#134): each card has a countdown. */
+  speed: boolean
 }
 
 /** What the session header shows of the session. */
@@ -51,6 +53,8 @@ export type SessionInputs = {
   view: (derived: SessionView) => SessionView
   /** Focus mode (#290): follow the browser's full screen, or show its header without it. */
   focus: "browser" | "shown"
+  /** Speed Review (#134): each card has a countdown, and running out turns it over as missed. */
+  speed: boolean
 }
 
 /** A real session: the API's cards with their saved progress. A learn session meets its new words before it tests them (#241). */
@@ -59,6 +63,7 @@ export function loadedInputs({
   cards,
   newLeft,
   mode,
+  speed,
 }: LoadedSession): SessionInputs {
   return {
     start: () => {
@@ -76,5 +81,6 @@ export function loadedInputs({
     reviews: "sent",
     view: (derived) => derived,
     focus: "browser",
+    speed,
   }
 }

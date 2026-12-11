@@ -5,6 +5,8 @@ type ThinkTime = {
   onPlay: () => void
   /** Raw `elapsedMs` for SUBMIT, REVEAL, FLIP and KNOW, which core caps (`capElapsedMs`). `null` before the first effect. */
   elapsedMs: () => number | null
+  /** Since the card came up, played or not: Speed Review's countdown (#134), which has to be the same for every card. */
+  sinceShownMs: () => number | null
 }
 
 /**
@@ -36,6 +38,10 @@ export function useThinkTime(
       const playedAt =
         played.current?.showing === showing ? played.current.at : null
       return now === null ? null : now - (playedAt ?? shownMs.current)
+    },
+    sinceShownMs: () => {
+      const now = activeMs()
+      return now === null ? null : now - shownMs.current
     },
   }
 }
