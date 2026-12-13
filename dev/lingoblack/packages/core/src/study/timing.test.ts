@@ -167,6 +167,24 @@ describe("defaultOutcome", () => {
     expect(defaultOutcome(typed(exact), 1_000, newCard)).toBe("got_it")
   })
 
+  it("is got it in simple mode wherever the nudge says tough or easy (#133)", () => {
+    const flip = { kind: "flip", answer: "gato" } as const
+    expect(defaultOutcome(typed(exact), 1_000, seenCard, "simple")).toBe(
+      "got_it"
+    )
+    expect(defaultOutcome(typed(near), 7_000, seenCard, "simple")).toBe(
+      "got_it"
+    )
+    expect(defaultOutcome(flip, 7_000, seenCard, "simple")).toBe("got_it")
+    expect(defaultOutcome(flip, 13_000, seenCard, "simple")).toBe("missed")
+    expect(defaultOutcome(typed(near), 4_000, seenCard, "simple")).toBeNull()
+  })
+
+  it("nudges in full mode exactly as in assistive", () => {
+    expect(defaultOutcome(typed(exact), 1_000, seenCard, "full")).toBe("easy")
+    expect(defaultOutcome(typed(wrong), 1_000, seenCard, "full")).toBe("missed")
+  })
+
   it("is got it for a flip, moved down by a slow one", () => {
     const flip = { kind: "flip", answer: "gato" } as const
     expect(defaultOutcome(flip, null, seenCard)).toBe("got_it")
@@ -226,5 +244,21 @@ describe("Speed Review (#134)", () => {
     ])
     expect(attemptChoices({ kind: "typed", evaluation: null })).toHaveLength(4)
     expect(attemptChoices({ kind: "flip", answer: "gato" })).toHaveLength(4)
+  })
+
+  it("follows the grading mode, but a time-up is missed in every mode (#133)", () => {
+    for (const mode of ["assistive", "simple", "full"] as const) {
+      expect(attemptChoices({ kind: "time_up" }, mode)).toEqual(["missed"])
+      expect(defaultOutcome({ kind: "time_up" }, 7_000, seenCard, mode)).toBe(
+        "missed"
+      )
+    }
+    expect(attemptChoices({ kind: "flip", answer: "gato" }, "simple")).toEqual([
+      "missed",
+      "got_it",
+    ])
+    expect(
+      attemptChoices({ kind: "typed", evaluation: exact }, "full")
+    ).toHaveLength(4)
   })
 })

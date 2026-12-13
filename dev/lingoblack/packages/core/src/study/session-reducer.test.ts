@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { Grading } from "../srs/outcome"
 import { createProgress } from "../srs/progress"
 import type { Exercise } from "./exercise"
 import {
@@ -47,14 +48,14 @@ const flip = (elapsedMs: number | null = 4_000): SessionEvent => ({
   type: "FLIP",
   elapsedMs,
 })
-const know = (elapsedMs: number | null = 1_500): SessionEvent => ({
-  type: "KNOW",
-  elapsedMs,
-  now,
-})
+const know = (
+  elapsedMs: number | null = 1_500,
+  grading?: Grading
+): SessionEvent => ({ type: "KNOW", elapsedMs, now, grading })
 const resolve = (
-  outcome: "missed" | "tough" | "got_it" | "easy"
-): SessionEvent => ({ type: "RESOLVE", outcome, now })
+  outcome: "missed" | "tough" | "got_it" | "easy",
+  grading?: Grading
+): SessionEvent => ({ type: "RESOLVE", outcome, now, grading })
 const restart: SessionEvent = { type: "RESTART" }
 const next: SessionEvent = { type: "NEXT" }
 const pause: SessionEvent = { type: "PAUSE" }
@@ -380,6 +381,35 @@ describe("answered", () => {
 
     const exact = run(prompt, submit("gato"))
     expect(sessionReducer(exact, resolve("missed"))).toBe(exact)
+  })
+
+  it("RESOLVE follows the grading mode it is given (#133)", () => {
+    const simple = { mode: "simple", desiredRetention: 0.9 } as const
+    const full = { mode: "full", desiredRetention: 0.9 } as const
+    const exact = run(prompt, submit("gato"))
+    const wrong = run(prompt, submit("perro"))
+    const revealed = run(prompt, reveal)
+
+    expect(sessionReducer(revealed, resolve("tough", simple))).toBe(revealed)
+    expect(sessionReducer(exact, resolve("easy", simple))).toBe(exact)
+    expect(sessionReducer(wrong, resolve("got_it", full)).status).toBe("prompt")
+  })
+
+  it("RESOLVE and KNOW schedule with the desired retention they are given", () => {
+    const grading = { mode: "assistive", desiredRetention: 0.95 } as const
+    const dueOf = (state: SessionState<TestCard>): string | undefined =>
+      state.status === "paused" ? undefined : state.finished[0]?.progress.due
+    const strict = run(prompt, submit("gato"), resolve("got_it", grading))
+    const relaxed = run(prompt, submit("gato"), resolve("got_it"))
+    expect(Date.parse(dueOf(strict) ?? "")).toBeLessThan(
+      Date.parse(dueOf(relaxed) ?? "")
+    )
+
+    const knownStrict = run(prompt, know(1_500, grading))
+    const known = run(prompt, know())
+    expect(Date.parse(dueOf(knownStrict) ?? "")).toBeLessThan(
+      Date.parse(dueOf(known) ?? "")
+    )
   })
 
   it("RESOLVE accepts any outcome after a reveal", () => {

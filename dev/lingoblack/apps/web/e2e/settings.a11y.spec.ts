@@ -35,15 +35,29 @@ async function expectNoViolations(page: Page): Promise<void> {
   ).toEqual([])
 }
 
-/** Both cards changed: a new number checked, auto-play off, both saying Saved. Classroom mode is untouched. */
-async function changeBoth(page: Page): Promise<void> {
+/** Every card changed, every switch flipped, and each card saying Saved. */
+async function changeAll(page: Page): Promise<void> {
   await page
     .getByRole("group", { name: "New words a day" })
     .getByText("20", { exact: true })
     .click()
-  await page.getByRole("switch", { name: "Play words automatically" }).focus()
+  for (const name of ["Play words automatically", "Classroom mode"]) {
+    await page.getByRole("switch", { name }).focus()
+    await page.keyboard.press("Space")
+  }
+  await page
+    .getByRole("group", { name: "How you grade words" })
+    .getByText("Detailed", { exact: true })
+    .click()
+  await page
+    .getByRole("switch", { name: "Use classic flashcard button names" })
+    .focus()
   await page.keyboard.press("Space")
-  await expect(page.getByRole("status")).toHaveText(["Saved", "Saved", ""])
+  await page
+    .getByRole("group", { name: "Review goal" })
+    .getByText("Exam prep", { exact: true })
+    .click()
+  await expect(page.getByRole("status")).toHaveText(Array(5).fill("Saved"))
 }
 
 test.describe("settings axe (WCAG 2.2 AA)", () => {
@@ -53,9 +67,11 @@ test.describe("settings axe (WCAG 2.2 AA)", () => {
       await expectNoViolations(page)
     })
 
-    test(`${theme} /settings after changing both`, async ({ page }) => {
+    test(`${theme} /settings after changing every setting`, async ({
+      page,
+    }) => {
       await openSettings(page, theme)
-      await changeBoth(page)
+      await changeAll(page)
       await expectNoViolations(page)
     })
   }

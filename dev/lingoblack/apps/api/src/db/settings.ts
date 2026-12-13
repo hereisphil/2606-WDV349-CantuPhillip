@@ -18,6 +18,9 @@ export async function readSettings(
       newWordsPerDay: learnerSettings.newWordsPerDay,
       autoPlay: learnerSettings.autoPlay,
       classroomMode: learnerSettings.classroomMode,
+      gradingMode: learnerSettings.gradingMode,
+      desiredRetention: learnerSettings.desiredRetention,
+      showFsrsNames: learnerSettings.showFsrsNames,
     })
     .from(learnerSettings)
     .where(eq(learnerSettings.userId, userId))

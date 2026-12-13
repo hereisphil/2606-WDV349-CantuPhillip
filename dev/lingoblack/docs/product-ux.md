@@ -191,6 +191,17 @@ A learner on a desktop can put the study session in full screen, so tabs, bookma
 - **Only where it works.** The control is hidden where `document.fullscreenEnabled` is false, such as iPhone Safari. Below 640 px it is hidden until focus mode is on: a phone's top row has no room for it beside Feedback and Theme, and the feature is for a desktop screen.
 - **Not remembered (decided 2026-12-11).** Each session starts normally. A remembered choice could only go full screen on the learner's next click, such as Start review, which turns a click meant for something else into a full screen they didn't ask for this time. Focus mode works because the learner chooses it, so it stays one click away instead. Revisit if learners ask for it.
 
+### Grading settings (#133)
+
+Most learners never see FSRS. Learners who want a say in it, such as polyglots, teachers or Anki users, choose how they grade and how much they review, in **Learning Settings**. The defaults are what every learner had before.
+
+- **How you grade words:** **Guided** (default, `assistive`): the answer settles most of it, and the learner picks only what the app can't tell, such as typo or struggle. **Simple** (`simple`): missed it or got it, every time; a correct answer has one button, a wrong one "Continue". **Detailed** (`full`): all four outcomes after every word, even a wrong answer, labeled "Missed it", "Hard to recall", "Got it" and "Easy". The table of choices per answer is in `packages/core/README.md`.
+- **FSRS names stay hidden unless asked for.** "Use classic flashcard button names" swaps every outcome label for Again, Hard, Good and Easy, in any mode. Nothing else in the app says those words. The label never says FSRS: most learners don't know the name, and "classic" plus the four words in its hint is enough for those who do.
+- **Review goal:** **Casual** (85%), **Balanced** (90%, default) or **Exam prep** (95%), shown as "Remember about 90%": FSRS's desired retention, in words remembered when they come back. FSRS-7 is steep here: Exam prep can bring a new word back within hours where Balanced waits days, so each choice says what it costs in reviews.
+- **Fixed for a session.** A session reads the settings as it loads. The API schedules every saved answer at the goal saved then, so a new goal applies from the next answer, and words already scheduled keep their dates until their next review.
+- **Per learner, not per course (yet).** The issue allowed a per-course setting. It waits until a learner or a classroom asks: one goal for everything is simpler to explain.
+- **Speed Review's time-up** (#134) offers only missed it, in every mode: the time ran out, so there is nothing to grade.
+
 ### Pause (#134)
 
 Any session can pause, so a break never costs a card and never shows the card to someone else.

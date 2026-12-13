@@ -40,7 +40,7 @@ const messages = {
             "For each word, how well you know it and its next review",
             "A log of every review: the word, how it went, when, and how long you took",
             "Which quarter hours you studied in, to count your days of study",
-            "Your learning settings: new words a day, whether words play on their own, and Classroom mode",
+            "Your learning settings: new words a day, whether words play on their own, Classroom mode and how you grade words",
           ],
         },
         "We do not store the answers you type.",

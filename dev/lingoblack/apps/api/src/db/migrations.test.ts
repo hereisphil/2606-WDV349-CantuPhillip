@@ -802,6 +802,35 @@ describe("learner_settings (#249)", () => {
     )
   })
 
+  it("defaults to assistive grading at 90% retention, without FSRS names (#133)", () => {
+    db.exec(settings(10))
+
+    expect(
+      db
+        .prepare(
+          "SELECT grading_mode, desired_retention, show_fsrs_names FROM learner_settings"
+        )
+        .get()
+    ).toEqual({
+      grading_mode: "assistive",
+      desired_retention: 0.9,
+      show_fsrs_names: 0,
+    })
+  })
+
+  it.each([
+    ["grading_mode", "'anki'", /learner_settings_grading_mode_check/],
+    ["desired_retention", "0.8", /learner_settings_desired_retention_check/],
+    ["desired_retention", "90", /learner_settings_desired_retention_check/],
+    ["show_fsrs_names", "2", /learner_settings_show_fsrs_names_check/],
+  ])("refuses %s %s", (column, value, check) => {
+    expect(() =>
+      db.exec(
+        `INSERT INTO learner_settings (user_id, ${column}) VALUES ('usr_prototype_01', ${value})`
+      )
+    ).toThrow(check)
+  })
+
   it("goes with the learner", () => {
     db.exec(settings(20, 0))
     db.exec("DELETE FROM users")
@@ -848,6 +877,38 @@ describe("learner_settings (#249)", () => {
         auto_play: 0,
         updated_at: 1794600000000,
         classroom_mode: 0,
+      },
+    ])
+  })
+
+  it("adds the grading defaults to settings saved before them, keeping them (#133)", () => {
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0023_grading_settings"))
+    const old = new DatabaseSync(":memory:")
+    old.exec("PRAGMA foreign_keys = ON")
+    const run = (list: typeof all): void => {
+      for (const m of list)
+        for (const statement of m.statements) old.exec(statement)
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
+      INSERT INTO learner_settings (user_id, new_words_per_day, auto_play, classroom_mode, updated_at)
+        VALUES ('usr_prototype_01', 15, 0, 1, 1794600000000);
+    `)
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM learner_settings").all()).toEqual([
+      {
+        user_id: "usr_prototype_01",
+        new_words_per_day: 15,
+        auto_play: 0,
+        classroom_mode: 1,
+        updated_at: 1794600000000,
+        grading_mode: "assistive",
+        desired_retention: 0.9,
+        show_fsrs_names: 0,
       },
     ])
   })

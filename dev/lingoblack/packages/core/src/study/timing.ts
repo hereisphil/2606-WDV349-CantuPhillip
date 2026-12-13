@@ -1,6 +1,10 @@
 import type { Evaluation } from "../answer/evaluate"
 import { normalizeAnswer } from "../answer/normalize"
-import { outcomeChoices, type AnswerOutcome } from "../srs/outcome"
+import {
+  outcomeChoices,
+  type AnswerOutcome,
+  type GradingMode,
+} from "../srs/outcome"
 import type { CardProgress } from "../srs/progress"
 import { exerciseAnswers, exerciseKind, type ExerciseCard } from "./exercise"
 
@@ -89,23 +93,38 @@ export type Attempt =
 /** A card whose time ran out wasn't answered in time: it is missed, and comes back this session. */
 export const TIME_UP_CHOICES: readonly AnswerOutcome[] = ["missed"]
 
-/** The outcomes the learner may pick, worst to best. */
-export function attemptChoices(attempt: Attempt): readonly AnswerOutcome[] {
+/** The outcomes the learner may pick, worst to best, in the learner's grading mode (#133). */
+export function attemptChoices(
+  attempt: Attempt,
+  mode: GradingMode = "assistive"
+): readonly AnswerOutcome[] {
   switch (attempt.kind) {
     case "typed":
-      return outcomeChoices(attempt.evaluation)
+      return outcomeChoices(attempt.evaluation, mode)
     case "flip":
-      return outcomeChoices(null)
+      return outcomeChoices(null, mode)
     case "time_up":
       return TIME_UP_CHOICES
   }
 }
 
 /**
- * The outcome Enter confirms, or `null` on a near miss, where only the learner knows. The timing nudge, else "got it"
- * when correct or flipped (never "easy"), else "missed" when wrong or revealed, so the word comes back this session.
+ * The outcome Enter confirms, or `null` on a near miss: the timing nudge, else got it or missed, never "easy".
+ * In `simple` mode a nudge to "tough" or "easy" is "got it" (#133). Rules: packages/core/README.md.
  */
 export function defaultOutcome(
+  attempt: Attempt,
+  elapsedMs: number | null,
+  progress: CardProgress,
+  mode: GradingMode = "assistive"
+): AnswerOutcome | null {
+  const outcome = assistiveDefault(attempt, elapsedMs, progress)
+  return mode === "simple" && (outcome === "tough" || outcome === "easy")
+    ? "got_it"
+    : outcome
+}
+
+function assistiveDefault(
   attempt: Attempt,
   elapsedMs: number | null,
   progress: CardProgress
