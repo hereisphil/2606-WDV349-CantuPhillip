@@ -73,7 +73,7 @@ The shared `react` config turns the rule **on everywhere** so new route groups a
 | Zone | Why exempt | Revisit |
 | --- | --- | --- |
 | `packages/ui/**` | shadcn / Base UI primitives manage their own internal open/focus state | Never (library code) |
-| `apps/web/src/routes/_marketing/**` | Presentational toggles only (`Nav.tsx` `mobileOpen`), no lifecycle | If marketing grows interactive flows |
+| `apps/web/src/routes/_marketing/**` | Presentational state only; `Nav.tsx`'s phone menu uses `menuReducer` from `packages/core` (#123) | If marketing grows interactive flows |
 
 `apps/web/src/routes/_app/**` and `apps/web/src/components/**` are **not** exempt. That is where the product lives.
 
@@ -196,7 +196,7 @@ The decision applies **going forward**. Existing components are not refactored f
 
 | File | Today | Decision |
 | --- | --- | --- |
-| `routes/_marketing/-components/Nav.tsx` | one `useState` (`mobileOpen`) + two `useEffect`s | **Keep.** Single toggle is the allowed `useState` case; the effects are DOM sync (focus trap, scroll lock), not state sync. |
+| `routes/_marketing/-components/Nav.tsx` | `useReducer(menuReducer)` (`closed` / `open` / `closing`) + two `useEffect`s | **Changed in #123.** The menu fades out before it leaves the page, so it has a lifecycle: a reducer, not a toggle. The panel's `transitionend` sends `FADED_OUT` from a handler. The effects are DOM sync (focus trap, scroll lock), not state sync. |
 | `components/theme-provider.tsx` | one `useState` (the learner's choice) + `useSyncExternalStore` (the device's light or dark setting) + two `useEffect`s (apply the class to `<html>`, follow other tabs) | **Keep.** The device setting lives outside React, so `useSyncExternalStore` reads it instead of a second `useState` kept in sync by an effect. The resolved theme is derived, not stored. (#151) |
 | `routes/_auth/signin.tsx` | `useAuthForm` over `createFormReducer` from `@workspace/core/form/form-reducer` | **Migrated at #108.** See below. |
 

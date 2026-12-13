@@ -1,8 +1,13 @@
-import type { JSX } from "react"
-import { useState, useEffect, useRef } from "react"
+import type { JSX, TransitionEvent } from "react"
+import { useEffect, useEffectEvent, useReducer, useRef } from "react"
 import { Link, useRouterState } from "@tanstack/react-router"
 import { LayoutDashboard, LogOut, UserIcon } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
+import {
+  menuReducer,
+  startMenu,
+  type MenuEvent,
+} from "@workspace/core/menu/menu-reducer"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
@@ -200,8 +205,10 @@ function CoursesCta({
 
 export function Nav(): JSX.Element {
   const viewer = useOptionalViewer()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [menu, dispatch] = useReducer(menuReducer, startMenu)
+  const mobileOpen = menu.status === "open"
   const headerRef = useRef<HTMLElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
@@ -217,12 +224,33 @@ export function Nav(): JSX.Element {
   // One amber button per screen: the catalog, the hero and the closing band have their own.
   const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
 
+  // The panel leaves when its fade ends (#123). With nothing to fade (reduced
+  // motion, or the panel hidden from lg up) no transition ends, so it leaves now.
+  const send = (event: MenuEvent): void => {
+    dispatch(event)
+    const panel = panelRef.current
+    const fades =
+      panel !== null &&
+      panel.getClientRects().length > 0 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (!fades) dispatch({ type: "FADED_OUT" })
+  }
+  const closeMenu = (): void => send({ type: "CLOSE" })
+
+  const handlePanelTransitionEnd = (event: TransitionEvent): void => {
+    // A link's hover color ends a transition too, and it bubbles up here.
+    if (event.target !== event.currentTarget) return
+    if (event.propertyName === "opacity") dispatch({ type: "FADED_OUT" })
+  }
+
+  const onEscape = useEffectEvent(closeMenu)
+
   useEffect(() => {
     if (!mobileOpen) return
 
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === "Escape") {
-        setMobileOpen(false)
+        onEscape()
         return
       }
 
@@ -252,8 +280,10 @@ export function Nav(): JSX.Element {
     return () => document.removeEventListener("keydown", handleKeyDown)
   }, [mobileOpen])
 
+  // Locked until the panel has gone, so the page doesn't scroll under the fade.
+  const menuShown = menu.status !== "closed"
   useEffect(() => {
-    if (mobileOpen) {
+    if (menuShown) {
       const originalStyle = window.getComputedStyle(document.body).overflow
       document.body.style.overflow = "hidden"
 
@@ -266,7 +296,7 @@ export function Nav(): JSX.Element {
         document.body.style.paddingRight = ""
       }
     }
-  }, [mobileOpen])
+  }, [menuShown])
 
   return (
     <header
@@ -274,10 +304,8 @@ export function Nav(): JSX.Element {
       // The page keeps focused elements clear of this sticky bar (globals.css).
       data-sticky-header=""
       className={cn(
-        "sticky top-0 z-50 w-full",
-        mobileOpen
-          ? "h-screen overflow-y-auto overscroll-none bg-background"
-          : "bg-background/65 backdrop-blur-sm"
+        "sticky top-0 z-50 w-full backdrop-blur-sm transition-colors duration-300 motion-reduce:transition-none",
+        mobileOpen ? "bg-background" : "bg-background/65"
       )}
     >
       {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174).
@@ -321,7 +349,7 @@ export function Nav(): JSX.Element {
           )}
           onClick={(event) => {
             scrollWindowToTop(event)
-            setMobileOpen(false)
+            closeMenu()
           }}
         >
           {/* At the top, under 400 px, the word would push "Sign in" onto two lines. */}
@@ -337,10 +365,7 @@ export function Nav(): JSX.Element {
         <div className="flex items-center gap-1">
           {/* Back at the top, or from the open menu (#251). */}
           {phoneAtTop ? <ThemeMenu placement="topBar" /> : null}
-          <AccountSlot
-            viewer={viewer}
-            onNavigate={() => setMobileOpen(false)}
-          />
+          <AccountSlot viewer={viewer} onNavigate={closeMenu} />
           <Button
             type="button"
             variant="ghost"
@@ -349,27 +374,33 @@ export function Nav(): JSX.Element {
             aria-label="Navigation menu"
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
-            onClick={() => setMobileOpen((open) => !open)}
+            onClick={() => send({ type: "TOGGLE" })}
           >
             <MenuGlyph open={mobileOpen} />
           </Button>
         </div>
       </div>
 
-      {mobileOpen ? (
+      {/* Like hbase.apache.org: a full-width panel under the bar that fades in
+          and out (#123). It stays through the fade-out, out of reach. */}
+      {menuShown ? (
         <nav
           id="mobile-nav"
-          className="flex flex-col gap-1 px-6 py-4 lg:hidden"
+          ref={panelRef}
+          inert={!mobileOpen}
+          onTransitionEnd={handlePanelTransitionEnd}
+          className={cn(
+            "absolute inset-x-0 top-full flex h-[calc(100dvh-100%)] flex-col gap-1 overflow-y-auto overscroll-contain bg-background px-6 py-4 transition-opacity duration-300 ease-out motion-reduce:transition-none lg:hidden starting:opacity-0",
+            !mobileOpen && "opacity-0"
+          )}
         >
-          <NavLinks
-            className={mobileNavItemClass}
-            onNavigate={() => setMobileOpen(false)}
-          />
-          {/* The open menu covers the hero, so its button is the only amber one. */}
+          <NavLinks className={mobileNavItemClass} onNavigate={closeMenu} />
+          {/* The open menu covers the hero, so its button is the only amber one.
+              No shadow transition: in Safari its bottom edge blinked as the menu faded. */}
           {showCoursesCta ? (
             <CoursesCta
-              className="mt-4 w-full"
-              onNavigate={() => setMobileOpen(false)}
+              className="mt-4 w-full transition-[color,background-color,border-color,translate]"
+              onNavigate={closeMenu}
             />
           ) : null}
         </nav>

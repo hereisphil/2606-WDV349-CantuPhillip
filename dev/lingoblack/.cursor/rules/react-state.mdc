@@ -52,7 +52,7 @@ const [session, dispatch] = useReducer(sessionReducer, cards, startSession)
 
 ## 3. Current code (do not refactor for ideology)
 
-- `routes/_marketing/-components/Nav.tsx` — `mobileOpen` is a single toggle. **Correct as `useState`.** The `useEffect`s are DOM sync (focus trap, scroll lock), not state sync.
+- `routes/_marketing/-components/Nav.tsx` — the phone menu is `menuReducer` from `@workspace/core/menu/menu-reducer` (`closed` / `open` / `closing`, #123): it stays on the page while it fades out, so it is no longer one toggle. The fade's own `transitionend` ends `closing`, from a handler, not an effect. The `useEffect`s are DOM sync (focus trap, scroll lock), not state sync.
 - `components/theme-provider.tsx` — one `useState` for the learner's choice; the device setting comes from `useSyncExternalStore`, and the resolved theme is derived. Do not add a second `useState` for it.
 - `routes/_session/-components/use-save-reviews.ts` — an outbox that drains `session.reviews` to `POST /api/reviews`. **Reviewed for #146; kept as an effect.** It isn't the flag pattern in §4. Revisit if a transition needs its own side effect.
 - `routes/_auth/*` — forms use `useAuthForm`, a thin wrapper over `createFormReducer` in `@workspace/core/form/form-reducer` (#108). The request starts in the submit handler, which asks the pure reducer what the submit does. Copy this for the next form; do not add `useState` per field.
