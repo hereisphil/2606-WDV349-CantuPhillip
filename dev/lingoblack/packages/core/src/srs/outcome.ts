@@ -5,7 +5,9 @@ import {
   type CardProgress,
   type FsrsRating,
   type ReviewLog,
+  type ScheduleOptions,
 } from "./progress"
+import { DEFAULT_DESIRED_RETENTION } from "./scheduler"
 
 /**
  * How a card went after an answer or a reveal: what the learner picks in the
@@ -38,6 +40,25 @@ const ALL_OUTCOMES = [
   "easy",
 ] as const satisfies readonly AnswerOutcome[]
 
+/**
+ * How a learner grades a card (#133). `assistive` lets the answer narrow the
+ * choices; `simple` is missed or got it; `full` always offers all four.
+ */
+export const GRADING_MODES = ["assistive", "simple", "full"] as const
+
+export type GradingMode = (typeof GRADING_MODES)[number]
+
+/** A learner's grading settings, as a study session uses them. */
+export type Grading = {
+  readonly mode: GradingMode
+  readonly desiredRetention: number
+}
+
+export const DEFAULT_GRADING = {
+  mode: "assistive",
+  desiredRetention: DEFAULT_DESIRED_RETENTION,
+} as const satisfies Grading
+
 export type OutcomeLog = ReviewLog & { readonly outcome: ReviewOutcome }
 
 export type OutcomeReview = {
@@ -47,9 +68,24 @@ export type OutcomeReview = {
 
 /**
  * The outcomes a learner may pick, worst to best. `null` means revealed
- * without typing. On a near answer the learner says typo or struggle.
+ * without typing. Rules for each mode: packages/core/README.md.
  */
 export function outcomeChoices(
+  evaluation: Evaluation | null,
+  mode: GradingMode = "assistive"
+): readonly AnswerOutcome[] {
+  switch (mode) {
+    case "assistive":
+      return assistiveChoices(evaluation)
+    case "simple":
+      return simpleChoices(evaluation)
+    case "full":
+      return ALL_OUTCOMES
+  }
+}
+
+/** On a near answer the learner says typo or struggle. */
+function assistiveChoices(
   evaluation: Evaluation | null
 ): readonly AnswerOutcome[] {
   if (evaluation === null) return ALL_OUTCOMES
@@ -63,16 +99,33 @@ export function outcomeChoices(
   }
 }
 
+/** Pass or fail: a correct answer is got it, a near one is the learner's call. */
+function simpleChoices(
+  evaluation: Evaluation | null
+): readonly AnswerOutcome[] {
+  switch (evaluation?.verdict) {
+    case "exact":
+      return ["got_it"]
+    case "wrong":
+      return ["missed"]
+    case "near":
+    case undefined:
+      return ["missed", "got_it"]
+  }
+}
+
 /** Schedule a card from how it went. The log records the outcome too. */
 export function applyOutcome(
   progress: CardProgress,
   outcome: ReviewOutcome,
-  now: Date
+  now: Date,
+  options: ScheduleOptions = {}
 ): OutcomeReview {
   const { progress: next, log } = applyRating(
     progress,
     RATING_FOR_OUTCOME[outcome],
-    now
+    now,
+    options
   )
   return { progress: next, log: { ...log, outcome } }
 }
@@ -91,9 +144,10 @@ export function canMarkKnown(progress: CardProgress): boolean {
  */
 export function previewOutcomeDue(
   progress: CardProgress,
-  now: Date
+  now: Date,
+  options: ScheduleOptions = {}
 ): Record<AnswerOutcome, string> {
-  const due = previewDue(progress, now)
+  const due = previewDue(progress, now, options)
   return {
     missed: due[RATING_FOR_OUTCOME.missed],
     tough: due[RATING_FOR_OUTCOME.tough],

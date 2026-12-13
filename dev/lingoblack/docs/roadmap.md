@@ -225,7 +225,7 @@ Each step is its own issue, opened from #178 on 2026-12-11.
 3. **Static catalog and course pages (#301),** a rebuild at the end of a course import, and the gate's session-cookie check for `/courses*`.
 4. **The Worker only where it is needed (#302). Built on 2026-12-11, ahead of the trial:** security headers from a `_headers` file, and `run_worker_first` narrowed so the static folders skip the Worker. A visitor's home page went from 49 Worker requests to 2 against the free plan's 100,000 a day. Pages still run the Worker until steps 2 and 3 make them static files.
 5. **Language folders (#303),** language links and a sitemap, together with the Phase 2 message library.
-6. **The catalog word count fix,** a task on #178 itself.
+6. **The catalog word count fix,** a task on #178 itself. Done on 2026-12-11: the catalog counts only published courses' cards, and the dashboard only the learner's own courses.
 
 ### Why wait until after Phase 1
 

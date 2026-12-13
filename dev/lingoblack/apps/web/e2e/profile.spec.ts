@@ -19,10 +19,10 @@ async function openProfile(page: Page): Promise<void> {
 }
 
 test.describe("the account menu", () => {
-  test("View Profile opens the profile page", async ({ page }) => {
+  test("View profile opens the profile page", async ({ page }) => {
     await page.goto("/dashboard", { waitUntil: "networkidle" })
     await accountMenu(page).click()
-    await page.getByRole("menuitem", { name: "View Profile" }).click()
+    await page.getByRole("menuitem", { name: "View profile" }).click()
 
     await expect(page).toHaveURL(/\/profile$/)
     await expect(
@@ -35,7 +35,7 @@ test.describe("the account menu", () => {
   }) => {
     await page.goto("/", { waitUntil: "networkidle" })
     await accountMenu(page).click()
-    await page.getByRole("menuitem", { name: "View Profile" }).click()
+    await page.getByRole("menuitem", { name: "View profile" }).click()
 
     await expect(page).toHaveURL(/\/profile$/)
   })

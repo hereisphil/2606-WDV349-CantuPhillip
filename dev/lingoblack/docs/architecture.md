@@ -185,7 +185,7 @@ If it fails, the plan is Astro for the public pages, as before.
 ### Not verified when this was decided
 
 - Whether a static TanStack Start page can run under a policy with no inline scripts. Start has nonce support for pages rendered per request; a static file has no request. The trial settles this first.
-- Whether a `_headers` file applies to a file the Worker fetches itself through its assets binding. **Answered in #302 (2026-12-11): it does, in the local Workers runtime,** and to the app's fallback page too. Not yet confirmed on Cloudflare's network ([security.md](./security.md), "Security headers on every answer").
+- Whether a `_headers` file applies to a file the Worker fetches itself through its assets binding. **Answered in #302 (2026-12-11): it does,** and to the app's fallback page too. Found in the local Workers runtime and confirmed on production the same day ([security.md](./security.md), "Security headers on every answer").
 - Whether Workers Cache hits count against the free plan's 100,000 requests a day.
 
 This section decides how, not when. The conditions under "When the work is justified" above, and `.cursor/rules/architecture-guardrails.mdc`, still decide when. The build order and its issues (#299 to #303) are Phase 3 in [roadmap.md](./roadmap.md).

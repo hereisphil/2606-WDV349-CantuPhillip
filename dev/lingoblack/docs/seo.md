@@ -281,6 +281,8 @@ Google says a small, well-linked site may not need a sitemap, but that one helps
 
 ### The landing page
 
+> **Update 2026-12-11 (#292):** the homepage redesign replaced most of what this table rewrites. The H1 is kept. The subhead is now "Short stories make new words stick. Each word comes back right before you would forget it." It doesn't name keywords 1 and 2, so Stage 1 should fold "mnemonics" and "spaced repetition" back in, in the subhead or the How it works lede. "The Mnemonic Magic" and the three feature cards are gone. In their place: a stats strip, How it works, four ways to practice, a memory story, Learn and Review, a band on studying anywhere, six questions and a closing band. None of the untrue claims below are left. The section headings are listed in #212. `FAQPage` stays skipped, as the Structured data table says.
+
 | Now | Proposed | Why |
 | --- | --- | --- |
 | `<title>LingoBlack</title>` | The home title above | The title is the strongest on-page signal, and today it has no keywords |

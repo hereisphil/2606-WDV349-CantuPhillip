@@ -63,7 +63,7 @@ Products that steal the homepage after login train users to fight their tools (â
 ### Sign-in / sign-up entry
 
 - **Every account starts from a course** (decided 2026-11-22, #198). The only way into `/signup` is a course's **Start learning**, so a new learner always lands in a session, never on an empty dashboard. This holds while sign-up is invite-only (#191).
-- The home hero's one main action is the amber **Pick your first course**, to `/courses`, with "See every course first. No account needed." under it. A signed-in learner's reads **Go to your dashboard**, to `/dashboard`, with no hint (#238). It is the same button, not a redirect: `/` stays the marketing page for everyone. Until the session answers, the button holds its place unseen, so the page doesn't jump when it settles. The marketing header has an amber **Browse courses** for visitors (from 1280 px, and at the end of the phone menu), hidden while the hero's button is on screen so a screen never shows two. The footer's **Start Learning Free** opens `/courses` too. **Sign in** goes to `/signin`.
+- The home hero's one main action is the amber **Pick your first course**, to `/courses`, with "See every course first. No account needed." under it. A signed-in learner's reads **Go to your dashboard**, to `/dashboard`, with no hint (#238). It is the same button, not a redirect: `/` stays the marketing page for everyone. Until the session answers, the button holds its place unseen, so the page doesn't jump when it settles. The page ends on a black closing band with the same button (#292). The marketing header has an amber **Browse courses** for visitors (from 1280 px, and at the end of the phone menu), hidden while the hero's or the closing band's button is on screen, so a screen never shows two. On other marketing pages the footer's **Start learning free** opens `/courses` too; the homepage's footer is links alone. **Sign in** goes to `/signin`, and a signed-in learner can sign out from the header's account menu without leaving the page (#292).
 - `/signin`'s **Create an account** opens `/courses?welcome=true`. When sign-in's `redirect` is a course's study path, the visitor already picked one, so it goes to `/signup` with that path instead.
 - `/courses?welcome=true` greets a visitor with the three steps (pick a course, make your account, learn your first words) above the usual list, and says whether an invite code is saved for the form or that one is needed. A signed-in learner with the param sees the normal catalog.
 - `/signup` opens only when its `redirect` names a published course (`requireCourse` in `apps/web/src/routes/_auth/signup.tsx`). Anything else, a typed address or an invite link (`/signup?invite=CODE`) included, goes to `/courses?welcome=true`. The invite code is kept for the tab first, so it fills the field once a course is picked. The card says which course comes next.
@@ -177,6 +177,61 @@ When UX copy is written:
 - **Meeting a word saves nothing.** Its first practice is its first review, so the first FSRS rating comes from real recall, not from reading the answer. Leaving mid-batch loses only the meeting: the words are still new next time.
 - **I already know it** sits on the meet card. It settles the word as known and skips both the teaching and the practice for it.
 - Review and practice sessions don't meet anything. Those words were taught already.
+
+### Focus mode (#290)
+
+A learner on a desktop can put the study session in full screen, so tabs, bookmarks and other windows are out of sight.
+
+- **One click or one key.** **Focus** sits in the session header next to Sound, and **F** does the same from anywhere but the answer field. Browsers allow full screen only from a click or a key press, so it never starts on its own.
+- **The whole page goes full screen**, not the session's root element. Menus and dialogs render in `body`, which a smaller full-screen element would hide, and the page keeps its own scrolling and sticky header. In the session route the page is the session.
+- **The header keeps what studying needs:** Exit, the title and progress, Pause, Sound and **Leave focus**. Feedback and Theme step aside until focus mode ends.
+- **Every way out returns to the same session, with nothing lost:** Leave focus, F, Esc, or the browser's own controls. The header follows `document.fullscreenElement`, not a flag of its own.
+- **Esc:** in focus mode the first Esc leaves focus mode and a second exits the session. Some browsers end full screen on Esc themselves and still send the key, so an Esc that arrives with the browser's own exit is not counted twice.
+- **It lasts the session:** the summary, the daily limit screen, "Study these words again" and "Learn 5 more" stay in full screen. Leaving the session, by Exit, Back to dashboard or the browser's back button, leaves full screen.
+- **Only where it works.** The control is hidden where `document.fullscreenEnabled` is false, such as iPhone Safari. Below 640 px it is hidden until focus mode is on: a phone's top row has no room for it beside Feedback and Theme, and the feature is for a desktop screen.
+- **Not remembered (decided 2026-12-11).** Each session starts normally. A remembered choice could only go full screen on the learner's next click, such as Start review, which turns a click meant for something else into a full screen they didn't ask for this time. Focus mode works because the learner chooses it, so it stays one click away instead. Revisit if learners ask for it.
+
+### Grading settings (#133)
+
+Most learners never see FSRS. Learners who want a say in it, such as polyglots, teachers or Anki users, choose how they grade and how much they review, in **Learning Settings**. The defaults are what every learner had before.
+
+- **How you grade words:** **Guided** (default, `assistive`): the answer settles most of it, and the learner picks only what the app can't tell, such as typo or struggle. **Simple** (`simple`): missed it or got it, every time; a correct answer has one button, a wrong one "Continue". **Detailed** (`full`): all four outcomes after every word, even a wrong answer, labeled "Missed it", "Hard to recall", "Got it" and "Easy". The table of choices per answer is in `packages/core/README.md`.
+- **FSRS names stay hidden unless asked for.** "Use classic flashcard button names" swaps every outcome label for Again, Hard, Good and Easy, in any mode. Nothing else in the app says those words. The label never says FSRS: most learners don't know the name, and "classic" plus the four words in its hint is enough for those who do.
+- **Review goal:** **Casual** (85%), **Balanced** (90%, default) or **Exam prep** (95%), shown as "Remember about 90%": FSRS's desired retention, in words remembered when they come back. FSRS-7 is steep here: Exam prep can bring a new word back within hours where Balanced waits days, so each choice says what it costs in reviews.
+- **Fixed for a session.** A session reads the settings as it loads. The API schedules every saved answer at the goal saved then, so a new goal applies from the next answer, and words already scheduled keep their dates until their next review.
+- **Per learner, not per course (yet).** The issue allowed a per-course setting. It waits until a learner or a classroom asks: one goal for everything is simpler to explain.
+- **Speed Review's time-up** (#134) offers only missed it, in every mode: the time ran out, so there is nothing to grade.
+
+### Pause (#134)
+
+Any session can pause, so a break never costs a card and never shows the card to someone else.
+
+- **Pause** sits in the session header, first of the controls, and **P** does the same from anywhere but the answer field. On a phone it is an icon, as Sound is. It stays in focus mode.
+- **Paused, the card is hidden.** It stays mounted under a strong blur and `inert`: unseen, out of the accessibility tree and out of the focus order. A half-typed answer and the mnemonic the learner picked are still there when it comes back. A panel over it says the card is hidden and the clock is stopped, and offers **Resume**, which has focus.
+- **Nothing can be answered while paused.** The dock steps aside, and the session reducer ignores every event but `RESUME`.
+- **Resume** (the panel, the header or P) brings back the card exactly as it was and puts focus back where the learner was on it, usually the answer field.
+- **The clock stops.** Paused time is left out of the response time, like a hidden tab's, so a pause never makes an answer look slow and never moves the timing nudge.
+- **Never a punishment.** In an everyday session a pause costs nothing and the copy says so: "Take all the time you need." Everyday stays nudge-only: nothing is timed out, and leaving the tab only stops the clock.
+- Only with a card on screen: not on the summary, an empty session or the daily limit screen.
+
+### Speed Review (#134)
+
+An opt-in review against the clock, for a learner who wants the pressure. Everyday review is unchanged.
+
+- **The way in** is **Try a speed review** under Start review on the dashboard's review hero. It opens the same review with `speed=true` in the address. Review and practice sessions take it; a learn session ignores it, since new words need their time.
+- **Each card has a countdown** above it: a bar and the seconds left, red from 3 seconds. The time is core's `speedReviewMs`: 5 s plus 0.4 s a letter of the answer for a typed card, 4 s plus 0.15 s a letter for a flip card, 2 s more for a listening card, in whole seconds and at most 20 s.
+- **Time's up** turns the card over with its answer, as a reveal does, under a "Time's up!" verdict. Missed is the only choice: one **Continue**, and the word comes back later in the session. The review's time is the card's whole time.
+- **An answer in time** stops the countdown, and the usual choices and timing nudge follow.
+- **Leaving the tab pauses it.** A countdown that froze in a hidden tab would leave the card waiting beside a dictionary, so the session pauses and hides the card instead, and the panel says why. Coming back doesn't resume on its own: the learner does, and the countdown goes on with what was left.
+- **Accessibility.** The seconds are a `timer`, read when a screen reader reaches them and never announced over the card. The time limit is opt-in, so a learner who needs more time keeps everyday review, and Pause stops the clock in either (WCAG 2.2.1).
+
+### Classroom mode (#134)
+
+A Learning Setting, off by default, for a class where the answers are a tab away.
+
+- **On, leaving the window pauses the session**, as if the learner pressed Pause: switching tabs, or the browser window losing focus to another app. The card is hidden until they resume, and the panel says Classroom mode paused it.
+- It applies to every session, everyday included. It changes nothing else: no countdown, no lost cards.
+- Saved with the other Learning Settings (`classroomMode`, #249), so it follows the learner to any device.
 
 ---
 

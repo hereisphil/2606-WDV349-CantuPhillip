@@ -1,6 +1,6 @@
 import { useRef, type JSX, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { Check, Clock, PartyPopper } from "lucide-react"
+import { Check, Clock, PartyPopper, Timer } from "lucide-react"
 import { isCourseFinished } from "@workspace/core/study/course-progress"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
@@ -38,6 +38,13 @@ const messages = {
     learnNewLabel: {
       one: "Learn {count} new word in {course}",
       other: "Learn {count} new words in {course}",
+    },
+    // Speed Review (#134): the same words, each against a countdown. Opt in, never the default.
+    speed: "Try a speed review",
+    speedLabel: {
+      one: "Try a speed review, {count} word in {course}, with a countdown on each",
+      other:
+        "Try a speed review, {count} words in {course}, with a countdown on each",
     },
   },
   learn: {
@@ -247,6 +254,18 @@ function ReviewContent({
           </Link>
         ) : null}
       </div>
+      <Link
+        to="/study/$courseId"
+        params={{ courseId: course.courseId }}
+        search={{ mode: "review", speed: true }}
+        aria-label={plural(dueCount, messages.review.speedLabel, {
+          course: course.title,
+        })}
+        className="inline-flex min-h-11 items-center gap-2 self-start text-base font-semibold text-hero-foreground underline decoration-hero-muted-foreground underline-offset-4 hover:decoration-hero-foreground"
+      >
+        <Timer aria-hidden="true" className="size-5 shrink-0" />
+        {messages.review.speed}
+      </Link>
       {/* Under the button, so Start review keeps its place on a small phone. */}
       {isCourseFinished(course) ? (
         <p className="flex max-w-120 items-center gap-2 text-lg font-semibold">

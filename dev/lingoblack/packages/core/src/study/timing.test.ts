@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest"
 import { evaluateAnswer } from "../answer/evaluate"
 import { applyOutcome } from "../srs/outcome"
 import { createProgress } from "../srs/progress"
+import type { Exercise, ExerciseCard } from "./exercise"
 import {
   MAX_INFORMATIVE_MS,
+  MAX_SPEED_REVIEW_MS,
+  attemptChoices,
   capElapsedMs,
   defaultOutcome,
+  speedReviewMs,
   suggestFlipOutcome,
   suggestOutcome,
 } from "./timing"
@@ -163,11 +167,98 @@ describe("defaultOutcome", () => {
     expect(defaultOutcome(typed(exact), 1_000, newCard)).toBe("got_it")
   })
 
+  it("is got it in simple mode wherever the nudge says tough or easy (#133)", () => {
+    const flip = { kind: "flip", answer: "gato" } as const
+    expect(defaultOutcome(typed(exact), 1_000, seenCard, "simple")).toBe(
+      "got_it"
+    )
+    expect(defaultOutcome(typed(near), 7_000, seenCard, "simple")).toBe(
+      "got_it"
+    )
+    expect(defaultOutcome(flip, 7_000, seenCard, "simple")).toBe("got_it")
+    expect(defaultOutcome(flip, 13_000, seenCard, "simple")).toBe("missed")
+    expect(defaultOutcome(typed(near), 4_000, seenCard, "simple")).toBeNull()
+  })
+
+  it("nudges in full mode exactly as in assistive", () => {
+    expect(defaultOutcome(typed(exact), 1_000, seenCard, "full")).toBe("easy")
+    expect(defaultOutcome(typed(wrong), 1_000, seenCard, "full")).toBe("missed")
+  })
+
   it("is got it for a flip, moved down by a slow one", () => {
     const flip = { kind: "flip", answer: "gato" } as const
     expect(defaultOutcome(flip, null, seenCard)).toBe("got_it")
     expect(defaultOutcome(flip, 1_000, seenCard)).toBe("got_it")
     expect(defaultOutcome(flip, 7_000, seenCard)).toBe("tough")
     expect(defaultOutcome(flip, 13_000, seenCard)).toBe("missed")
+  })
+})
+
+describe("Speed Review (#134)", () => {
+  const word = (
+    exercise: Exercise,
+    term: string,
+    answer: string
+  ): ExerciseCard => ({
+    exercise,
+    term,
+    answers: [answer],
+  })
+
+  it("gives a typed card 5 s plus 0.4 s a letter of its answer, in whole seconds", () => {
+    // "gato": 5000 + 4 × 400 = 6600, so 7 s.
+    expect(speedReviewMs(word("meaning-typed", "cat", "gato"))).toBe(7_000)
+    // The word is the answer when the meaning is the prompt (#247).
+    expect(speedReviewMs(word("term-typed", "biblioteca", "library"))).toBe(
+      9_000
+    )
+  })
+
+  it("gives a flip card less, since nothing is typed", () => {
+    // "biblioteca": 4000 + 10 × 150 = 5500, so 6 s.
+    expect(speedReviewMs(word("picture-flip", "biblioteca", "library"))).toBe(
+      6_000
+    )
+  })
+
+  it("gives a listening card time to hear its word", () => {
+    // "cat": 4000 + 3 × 150 + 2000 = 6450, so 7 s.
+    expect(speedReviewMs(word("listening-flip", "gato", "cat"))).toBe(7_000)
+  })
+
+  it("never gives more than 20 s, under the 30 s a time stops meaning anything", () => {
+    const long = word("meaning-typed", "x", "a".repeat(80))
+    expect(speedReviewMs(long)).toBe(MAX_SPEED_REVIEW_MS)
+    expect(MAX_SPEED_REVIEW_MS).toBeLessThan(MAX_INFORMATIVE_MS)
+  })
+
+  it("lets a card whose time ran out be missed, and nothing else", () => {
+    expect(attemptChoices({ kind: "time_up" })).toEqual(["missed"])
+    expect(defaultOutcome({ kind: "time_up" }, 7_000, seenCard)).toBe("missed")
+  })
+
+  it("leaves every other attempt's choices to the Rating Mapper", () => {
+    expect(attemptChoices({ kind: "typed", evaluation: exact })).toEqual([
+      "got_it",
+      "easy",
+    ])
+    expect(attemptChoices({ kind: "typed", evaluation: null })).toHaveLength(4)
+    expect(attemptChoices({ kind: "flip", answer: "gato" })).toHaveLength(4)
+  })
+
+  it("follows the grading mode, but a time-up is missed in every mode (#133)", () => {
+    for (const mode of ["assistive", "simple", "full"] as const) {
+      expect(attemptChoices({ kind: "time_up" }, mode)).toEqual(["missed"])
+      expect(defaultOutcome({ kind: "time_up" }, 7_000, seenCard, mode)).toBe(
+        "missed"
+      )
+    }
+    expect(attemptChoices({ kind: "flip", answer: "gato" }, "simple")).toEqual([
+      "missed",
+      "got_it",
+    ])
+    expect(
+      attemptChoices({ kind: "typed", evaluation: exact }, "full")
+    ).toHaveLength(4)
   })
 })

@@ -1,5 +1,9 @@
 import { applyOutcome } from "@workspace/core/srs/outcome"
-import { createProgress, type CardProgress } from "@workspace/core/srs/progress"
+import {
+  createProgress,
+  type CardProgress,
+  type ScheduleOptions,
+} from "@workspace/core/srs/progress"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
 import { capElapsedMs } from "@workspace/core/study/timing"
 import type { ReviewSubmission } from "@workspace/schemas/srs/review"
@@ -49,7 +53,8 @@ export function reviewTimes(reviewedAt: readonly string[], now: Date): Date[] {
 export function applyReviews(
   saved: readonly CardProgress[],
   reviews: readonly ReviewSubmission[],
-  now: Date
+  now: Date,
+  options: ScheduleOptions = {}
 ): AppliedReviews {
   const progress = new Map(saved.map((card) => [card.cardId, card]))
   const times = reviewTimes(
@@ -61,7 +66,7 @@ export function applyReviews(
     const at = times[index] ?? now
     const before =
       progress.get(review.cardId) ?? createProgress(review.cardId, at)
-    const after = applyOutcome(before, review.outcome, at)
+    const after = applyOutcome(before, review.outcome, at, options)
     progress.set(review.cardId, after.progress)
     return {
       ...after.log,

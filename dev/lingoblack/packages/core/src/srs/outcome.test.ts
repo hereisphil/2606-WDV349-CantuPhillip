@@ -51,6 +51,38 @@ describe("outcomeChoices", () => {
   })
 })
 
+describe("outcomeChoices by grading mode (#133)", () => {
+  const exact = evaluateAnswer("gato", "gato")
+  const near = evaluateAnswer("manzana", "manzanna")
+  const wrong = evaluateAnswer("perro", "gato")
+
+  it("is assistive when no mode is given", () => {
+    for (const evaluation of [exact, near, wrong, null]) {
+      expect(outcomeChoices(evaluation)).toEqual(
+        outcomeChoices(evaluation, "assistive")
+      )
+    }
+  })
+
+  it("simple asks only missed or got it, and nothing the answer settled", () => {
+    expect(outcomeChoices(exact, "simple")).toEqual(["got_it"])
+    expect(outcomeChoices(near, "simple")).toEqual(["missed", "got_it"])
+    expect(outcomeChoices(wrong, "simple")).toEqual(["missed"])
+    expect(outcomeChoices(null, "simple")).toEqual(["missed", "got_it"])
+  })
+
+  it("full always offers all four, worst first", () => {
+    for (const evaluation of [exact, near, wrong, null]) {
+      expect(outcomeChoices(evaluation, "full")).toEqual([
+        "missed",
+        "tough",
+        "got_it",
+        "easy",
+      ])
+    }
+  })
+})
+
 describe("canMarkKnown", () => {
   it("allows a word the learner has never reviewed", () => {
     expect(canMarkKnown(createProgress("card_1", start))).toBe(true)
@@ -102,6 +134,20 @@ describe("applyOutcome", () => {
     expect(days).toBeGreaterThan(30)
   })
 
+  it("schedules further out for a lower desired retention (#133)", () => {
+    const { progress, now } = reviewedCard()
+    const dueIn = (desiredRetention: number): number =>
+      Date.parse(
+        applyOutcome(progress, "got_it", now, { desiredRetention }).progress.due
+      )
+
+    expect(dueIn(0.85)).toBeGreaterThan(dueIn(0.9))
+    expect(dueIn(0.9)).toBeGreaterThan(dueIn(0.95))
+    expect(
+      applyOutcome(progress, "got_it", now, { desiredRetention: 0.9 })
+    ).toEqual(applyOutcome(progress, "got_it", now))
+  })
+
   it("sends a missed card back to relearning", () => {
     const { progress, now } = reviewedCard()
     expect(applyOutcome(progress, "missed", now).progress.state).toBe(
@@ -125,5 +171,16 @@ describe("previewOutcomeDue", () => {
     const order: AnswerOutcome[] = ["missed", "tough", "got_it", "easy"]
     const dates = order.map((outcome) => byOutcome[outcome])
     expect([...dates].sort()).toEqual(dates)
+  })
+
+  it("previews with the desired retention it is given (#133)", () => {
+    const { progress, now } = reviewedCard()
+    const options = { desiredRetention: 0.95 }
+    const due = previewOutcomeDue(progress, now, options)
+
+    expect(due.got_it).toBe(
+      applyOutcome(progress, "got_it", now, options).progress.due
+    )
+    expect(due.got_it).not.toBe(previewOutcomeDue(progress, now).got_it)
   })
 })

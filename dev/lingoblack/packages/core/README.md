@@ -32,21 +32,21 @@ The session reducer runs the whole loop for a queue of cards.
 
 ## Exports
 
-| Import | What it gives you |
-| --- | --- |
-| `@workspace/core/answer/evaluate` | `evaluateAnswer` and the `Evaluation` type |
-| `@workspace/core/answer/same-meaning` | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar) |
-| `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
-| `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
-| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `Attempt`, `MAX_INFORMATIVE_MS` |
-| `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials` |
-| `@workspace/core/random/seeded-random` | `seededRandom`: a repeatable `Math.random` for tests and previews |
-| `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
-| `@workspace/core/study/history` | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
-| `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
-| `@workspace/core/study/summary` | `summarizeSession`: what a finished session adds up to, for the summary screen |
-| `@workspace/core/form/form-reducer` | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate` |
-| `@workspace/core/form/saved-notice-reducer` | `savedNoticeReducer`, `startSavedNotice`: the "saved" notice of a form that is saved again and again (#244) |
+| Import                                      | What it gives you                                                                                                                                                                      |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@workspace/core/answer/evaluate`           | `evaluateAnswer` and the `Evaluation` type                                                                                                                                             |
+| `@workspace/core/answer/same-meaning`       | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar)                                                                                  |
+| `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`                                                                                       |
+| `@workspace/core/srs/progress`              | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue`                                                                                              |
+| `@workspace/core/study/timing`              | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `attemptChoices`, `Attempt`, `speedReviewMs`, `TIME_UP_CHOICES`, `MAX_INFORMATIVE_MS`, `MAX_SPEED_REVIEW_MS` |
+| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials`                                                  |
+| `@workspace/core/random/seeded-random`      | `seededRandom`: a repeatable `Math.random` for tests and previews                                                                                                                      |
+| `@workspace/core/study/course-progress`     | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds                                                       |
+| `@workspace/core/study/history`             | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS`                           |
+| `@workspace/core/study/session-reducer`     | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `PausableState`, `SessionEvent`, `SessionReview`            |
+| `@workspace/core/study/summary`             | `summarizeSession`: what a finished session adds up to, for the summary screen                                                                                                         |
+| `@workspace/core/form/form-reducer`         | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate`                                                                                                  |
+| `@workspace/core/form/saved-notice-reducer` | `savedNoticeReducer`, `startSavedNotice`: the "saved" notice of a form that is saved again and again (#244)                                                                            |
 
 Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rating-level helpers stay exported for `srs/outcome` and tests.
 
@@ -55,7 +55,7 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 `evaluateAnswer(expected, typed, options?)` compares a typed answer with one or more accepted answers:
 
 - **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
-- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact.
+- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact. œ, æ and ß, which Unicode never splits into a letter and an accent, count as spelled out (#288): `oeuf` for `œuf`, `aegis` for `ægis`, `strasse` for `Straße`, since most keyboards have no key for them and writers of French and German use the spelled-out form when they can't type them. They still count as one letter when the typos forgiven are decided: `œuf` is 3 letters, so none.
 - **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). None are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more.
 - **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
@@ -70,71 +70,81 @@ A card that shows the meaning and asks for the word (#247) can have more than on
 
 Outcomes are stable codes; `apps/web` maps them to localized labels.
 
-| Outcome | FSRS rating | Typical label |
-| --- | --- | --- |
-| `missed` | 1 | "Missed it" |
-| `tough` | 2 | "I wasn't sure" |
-| `got_it` | 3 | "Got it" / "Just a typo — I knew it" |
-| `easy` | 4 | "Easy" |
-| `known` | 4 | "I already know it" (a new word, from the prompt) |
+| Outcome  | FSRS rating | Typical label                                     |
+| -------- | ----------- | ------------------------------------------------- |
+| `missed` | 1           | "Missed it"                                       |
+| `tough`  | 2           | "I wasn't sure"                                   |
+| `got_it` | 3           | "Got it" / "Just a typo — I knew it"              |
+| `easy`   | 4           | "Easy"                                            |
+| `known`  | 4           | "I already know it" (a new word, from the prompt) |
 
-`outcomeChoices(evaluation)` lists what the learner may pick, worst to best:
+`outcomeChoices(evaluation, mode)` lists what the learner may pick, worst to best. The mode is the learner's grading setting (#133), `GradingMode`; `assistive` if not given.
 
-| Answer | Choices |
-| --- | --- |
-| exact | `got_it`, `easy` |
-| near | `tough` (struggle), `got_it` (typo) |
-| wrong | `missed` |
-| revealed without typing (`null`) | all four |
+| Answer                       | `assistive` (default)               | `simple`           | `full`   |
+| ---------------------------- | ----------------------------------- | ------------------ | -------- |
+| exact                        | `got_it`, `easy`                    | `got_it`           | all four |
+| near                         | `tough` (struggle), `got_it` (typo) | `missed`, `got_it` | all four |
+| wrong                        | `missed`                            | `missed`           | all four |
+| revealed or flipped (`null`) | all four                            | `missed`, `got_it` | all four |
+
+- **`assistive`** lets the answer narrow the choices: the learner never confirms what the Evaluator already settled.
+- **`simple`** is pass or fail. FSRS schedules well from Again and Good alone, so nothing is lost but the extra buttons. A near answer is still the learner's call, as missed or got it.
+- **`full`** always offers all four, even after a wrong answer. It is for learners who want to grade every card themselves.
+
+`Grading` is a mode with a desired retention, as a session uses them; `DEFAULT_GRADING` is `assistive` at 0.9.
 
 `known` is never one of these choices: it comes from the prompt, before any answer, and only for a word the learner has never reviewed (`canMarkKnown(progress)`). It schedules like `easy`, about 54 days out, so a word the learner knows comes back once as a check. It is logged as its own outcome, so history can tell "knew it on sight" from "typed it easily" (#158). The dock's four are typed `AnswerOutcome`; `ReviewOutcome` adds `known`.
 
-`applyOutcome(progress, outcome, now)` returns `{ progress, log }`; the log includes the outcome. `previewOutcomeDue(progress, now)` gives the next due date for each outcome, for hints like "see this again in 5 days".
+`applyOutcome(progress, outcome, now, { desiredRetention })` returns `{ progress, log }`; the log includes the outcome. `previewOutcomeDue(progress, now, { desiredRetention })` gives the next due date for each outcome, for hints like "see this again in 5 days". Both schedule at 0.9 when no desired retention is given.
 
 ### FSRS scheduling — `srs/progress`
 
 `CardProgress` is plain JSON (UTC ISO timestamps), so the same value works in React state, TanStack Query, HTTP and a D1 row. `@workspace/schemas/srs/progress` validates it at the HTTP boundary. Persist all eleven fields:
 
-| Field | Meaning |
-| --- | --- |
-| `cardId` | The card this progress is for |
-| `state` | `new`, `learning`, `review` or `relearning` |
-| `due` | When it should next be reviewed |
-| `lastReview` | `null` until the first review |
-| `stability` | Days until recall probability falls to 90% |
-| `stabilityFast` | FSRS-7's short-term stability |
-| `difficulty` | 1 (easy) to 10 (hard); 0 before the first review |
+| Field            | Meaning                                          |
+| ---------------- | ------------------------------------------------ |
+| `cardId`         | The card this progress is for                    |
+| `state`          | `new`, `learning`, `review` or `relearning`      |
+| `due`            | When it should next be reviewed                  |
+| `lastReview`     | `null` until the first review                    |
+| `stability`      | Days until recall probability falls to 90%       |
+| `stabilityFast`  | FSRS-7's short-term stability                    |
+| `difficulty`     | 1 (easy) to 10 (hard); 0 before the first review |
 | `reps`, `lapses` | Reviews, and times forgotten after being learned |
-| `learningStep` | Position in the learning or relearning steps |
-| `scheduledDays` | Days between `lastReview` and `due` (fractional) |
+| `learningStep`   | Position in the learning or relearning steps     |
+| `scheduledDays`  | Days between `lastReview` and `due` (fractional) |
 
 The scheduler is ts-fsrs v6's **FSRS-7** preset with 90% desired retention, built synchronously so a reducer never awaits. A test checks it schedules exactly like `DefaultScheduler()`. Other details:
 
+- **Desired retention** is the learner's choice (#133): the chance of remembering a word when it comes due. `applyRating` and `previewDue` take `{ desiredRetention }`, and `schedulerFor(r)` builds one scheduler per value, from 0.7 to 0.99. FSRS-7 is steep here: a third "got it" in a row is due in about 481 days at 0.85, 100 at 0.9 and 10 at 0.95. The API schedules with the learner's saved value, so the web app's due hints and the saved schedule agree.
+
 - **Fuzz is on**: intervals of 2.5+ days shift slightly so cards learned together don't come due together. It's seeded by card ID and review count, so the same review always gives the same result.
 - **Clock skew**: a review dated before the card's last review is treated as happening at the last one. The API should still stamp reviews with the server's time (#112).
-- **Review logs** record the card *before* the review, for undo and future parameter training.
+- **Review logs** record the card _before_ the review, for undo and future parameter training.
 - FSRS-7 is bold with first reviews: a brand-new card rated `got_it` is due in about 4.8 days, `easy` in about 54. See the note in #51.
 
 ### Silent timing — `study/timing`
 
 - `capElapsedMs(ms)` drops broken measurements (negative, `NaN`, infinite) and caps long gaps at 30 s. Store the result as a review's `durationMs`.
 - `suggestOutcome({ evaluation, elapsedMs, progress })` returns an outcome to pre-highlight, or `null`. A quick exact answer suggests `easy` (never on a first review); a quick near answer suggests `got_it`, a slow one `tough`. "Quick" is 2 s plus 0.3 s per character. Timing never lowers a grade on its own.
+- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the default, `got_it`, stands. An everyday session has no visible countdown: that is Speed Review, below.
+- `defaultOutcome(attempt, elapsedMs, progress, mode)` is the outcome Enter confirms. The timing nudge when there is one, else `got_it` for a right answer or a flip (never `easy`) and `missed` for a wrong answer, a reveal or a time-up. `null` on a near answer with no nudge: only the learner knows which it was. In `simple` mode a nudge to `tough` or `easy` becomes `got_it`, the only pass it offers.
+- `attemptChoices(attempt, mode)` is the outcomes the learner may pick: `outcomeChoices(evaluation, mode)` for a typed answer, `outcomeChoices(null, mode)` for a flip, and only `missed` (`TIME_UP_CHOICES`) for a time-up, in any mode.
 
-- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the default, `got_it`, stands. There is no visible countdown: that is Speed Review (#134).
-- `defaultOutcome(attempt, elapsedMs, progress)` is the outcome Enter confirms. The timing nudge when there is one, else `got_it` for a right answer or a flip (never `easy`) and `missed` for a wrong answer or a reveal. `null` on a near answer with no nudge: only the learner knows which it was.
+**Speed Review (#134)** is the opt-in session with a countdown. `speedReviewMs(card)` is a card's time: 5 s plus 0.4 s a letter of `exerciseAnswers(card)[0]` for a typed card, 4 s plus 0.15 s a letter for a flip card, and 2 s more for `listening-flip`, rounded up to whole seconds and never over `MAX_SPEED_REVIEW_MS` (20 s, under the 30 s past which a time says nothing). When it runs out, the app sends `TIME_UP` (below).
 
-Measuring the time and pausing it while the tab is hidden are app concerns.
+Measuring the time, and stopping it while the tab is hidden or the session paused, are app concerns.
 
 ### Exercises: `study/exercise`
 
 A session can test one word in more than one way (#245). Every exercise ends in the same outcomes, Rating Mapper and FSRS, so a word has one memory whichever way it was tested.
 
-| Exercise | Kind | The learner… | Answer (`exerciseAnswers`) |
-| --- | --- | --- | --- |
-| `meaning-typed` | typed | sees the word, types its meaning | `answers` |
-| `listening-flip` | flip | hears the word, thinks of its meaning, flips (#246) | `answers` |
-| `term-typed` | typed | sees the meaning, types the word (#247) | `[term]` |
-| `picture-flip` | flip | sees a picture of the meaning, thinks of the word, flips (#248) | `[term]` |
+| Exercise         | Kind  | The learner…                                                    | Answer (`exerciseAnswers`) |
+| ---------------- | ----- | --------------------------------------------------------------- | -------------------------- |
+| `meaning-typed`  | typed | sees the word, types its meaning                                | `answers`                  |
+| `listening-flip` | flip  | hears the word, thinks of its meaning, flips (#246)             | `answers`                  |
+| `term-typed`     | typed | sees the meaning, types the word (#247)                         | `[term]`                   |
+| `picture-flip`   | flip  | sees a picture of the meaning, thinks of the word, flips (#248) | `[term]`                   |
 
 - **Typed**: `SUBMIT` checks the answer with the Evaluator, or `REVEAL` skips it, as before.
 - **Flip**: `FLIP` turns the card over with nothing to check (`evaluation: null`), so the learner may pick any of the four outcomes. `suggestFlipOutcome` moves the default down after a slow flip.
@@ -161,9 +171,11 @@ meet ──NEXT / KNOW──▶ meet (next new word), or prompt (practice the ba
                       ▲
                       └──── the batch's last word settled, more batches left
 
-prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ prompt (next card)
-   │                                          └──▶ complete ──RESTART──▶ prompt
+prompt ──SUBMIT / REVEAL / FLIP / TIME_UP──▶ answered ──RESOLVE──▶ prompt (next card)
+   │                                                    └──▶ complete ──RESTART──▶ prompt
    └──KNOW (new word only)──▶ prompt (next card) or complete
+
+meet / prompt / answered ──PAUSE──▶ paused ──RESUME──▶ the same state, as it was
 ```
 
 - `startSession(cards)` is a review or practice session: every card is tested, in order.
@@ -175,7 +187,9 @@ prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ pro
 - Cards are generic: core needs `progress`, `exercise`, `term` and `answers`; apps add the mnemonic, audio and so on.
 - `SUBMIT` evaluates the typed answer against `exerciseAnswers(card)`; `REVEAL` skips evaluation. `FLIP` does the same for a flip card. All three cap `elapsedMs`.
 - `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
-- `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
+- `RESOLVE` and `KNOW` take the learner's `grading`, `DEFAULT_GRADING` if left out. `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow in its mode. A `missed` card goes to the back of the queue until it is no longer missed.
+- `TIME_UP` is Speed Review's countdown running out (#134). It turns the card over like `REVEAL` (`answer` and `evaluation` are `null`), with `timeUp: true`, so `RESOLVE` takes only `missed` and the card comes back. It works on a flip card too. Its `elapsedMs` is capped like the others.
+- `PAUSE` (#134) hides the card from `meet`, `prompt` or `answered`: `{ status: "paused", resume }` keeps that state whole, and `RESUME` returns it unchanged, the same object. Paused, every other event is ignored, so nothing can be answered, and `sessionCounts` counts the paused state's words. The app renders `resume` under a blur while paused.
 - `reviews` keeps every review (including each miss) with its `durationMs` and `exercise`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
 - Any other `status × event` pair leaves the state unchanged; the tests cover every pair.
@@ -186,15 +200,19 @@ The state machine behind `/signin` and `/signup` (#108), and any later form that
 
 ```ts
 const reducer = createFormReducer<"email" | "password">(validate)
-const [form, dispatch] = useReducer(reducer, { email: "", password: "" }, startForm)
+const [form, dispatch] = useReducer(
+  reducer,
+  { email: "", password: "" },
+  startForm
+)
 ```
 
-| Status | Means | Leaves on |
-| --- | --- | --- |
-| `idle` | Being filled in. `fieldErrors` holds what the last submit got wrong | `SUBMITTED` |
-| `submitting` | Valid and on its way. The app sends `fields` now | `SUBMIT_SUCCEEDED`, `SUBMIT_FAILED` |
-| `error` | The server refused, with its stable `code` | `FIELD_CHANGED`, `SUBMITTED` |
-| `success` | Done. Nothing changes it | Never |
+| Status       | Means                                                               | Leaves on                           |
+| ------------ | ------------------------------------------------------------------- | ----------------------------------- |
+| `idle`       | Being filled in. `fieldErrors` holds what the last submit got wrong | `SUBMITTED`                         |
+| `submitting` | Valid and on its way. The app sends `fields` now                    | `SUBMIT_SUCCEEDED`, `SUBMIT_FAILED` |
+| `error`      | The server refused, with its stable `code`                          | `FIELD_CHANGED`, `SUBMITTED`        |
+| `success`    | Done. Nothing changes it                                            | Never                               |
 
 - `validate` comes from the app (a Zod schema's verdict, messages by field), so no schema and no copy live in core.
 - `SUBMITTED` validates. An invalid form stays `idle` with every field's errors. Typing in a field clears that field's errors.
@@ -205,23 +223,23 @@ const [form, dispatch] = useReducer(reducer, { email: "", password: "" }, startF
 
 Two questions, one set of rules: where does a learner stand in a course, and which cards does a session hold?
 
-| Word | Rule | Constant |
-| --- | --- | --- |
-| seen | Reviewed at least once (`state` is not `new`) | |
-| due | Seen, and `due` has passed | |
-| mastered | In `review` with stability of 21 days or more | `MASTERED_STABILITY_DAYS` |
-| tricky | Forgotten 3 times or more, and not mastered | `TRICKY_LAPSES` |
+| Word      | Rule                                                                                       | Constant                             |
+| --------- | ------------------------------------------------------------------------------------------ | ------------------------------------ |
+| seen      | Reviewed at least once (`state` is not `new`)                                              |                                      |
+| due       | Seen, and `due` has passed                                                                 |                                      |
+| mastered  | In `review` with stability of 21 days or more                                              | `MASTERED_STABILITY_DAYS`            |
+| tricky    | Forgotten 3 times or more, and not mastered                                                | `TRICKY_LAPSES`                      |
 | new today | Unseen, up to the learner's new words a day (10 unless set) less the words first met today | `dailyLimit`, `DAILY_NEW_CARD_LIMIT` |
 
 `summarizeCourseProgress(cardCount, progress, now, daily)` returns the dashboard's counts: `dueCount`, `newAvailable`, `masteredCount`, `learningCount`, `unseenCount`, `trickyCount`, `lastReviewedAt`, `nextReviewAt` (when the next word not due yet comes due). Mastered, learning and unseen always add up to the course. `isCourseFinished(summary)` is true once every word is started (#179).
 
 `sessionCards(cards, mode, { now, extra, ...daily })` returns one session's cards in study order:
 
-| `mode` | Cards | Order |
-| --- | --- | --- |
-| `review` | Seen and due | Most overdue first |
-| `learn` | Unseen, up to the daily limit plus `extra` | Course order |
-| `practice` | Tricky | Most forgotten first |
+| `mode`     | Cards                                      | Order                |
+| ---------- | ------------------------------------------ | -------------------- |
+| `review`   | Seen and due                               | Most overdue first   |
+| `learn`    | Unseen, up to the daily limit plus `extra` | Course order         |
+| `practice` | Tricky                                     | Most forgotten first |
 
 A test holds the two together: a session always has exactly as many cards as its count says. The three thresholds are product decisions in one place; change the constant and every client follows.
 

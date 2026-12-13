@@ -1,7 +1,12 @@
 import type { Evaluation } from "../answer/evaluate"
 import { normalizeAnswer } from "../answer/normalize"
-import type { AnswerOutcome } from "../srs/outcome"
+import {
+  outcomeChoices,
+  type AnswerOutcome,
+  type GradingMode,
+} from "../srs/outcome"
 import type { CardProgress } from "../srs/progress"
+import { exerciseAnswers, exerciseKind, type ExerciseCard } from "./exercise"
 
 // Timing only suggests an outcome; the learner confirms, so a break never
 // costs a card. Apps measure it, paused while the tab is hidden.
@@ -73,8 +78,8 @@ export function suggestFlipOutcome({
 }
 
 /**
- * What opened the outcome choices: a typed answer the Evaluator checked, a reveal
- * without typing (`evaluation: null`), or a flip card turned over (#245).
+ * What opened the outcome choices: a typed answer the Evaluator checked, a reveal without typing
+ * (`evaluation: null`), a flip card turned over (#245), or Speed Review's countdown running out (#134).
  */
 export type Attempt =
   | { readonly kind: "typed"; readonly evaluation: Evaluation | null }
@@ -83,16 +88,48 @@ export type Attempt =
       /** What the learner had to think of: `exerciseAnswers(card)[0]`. */
       readonly answer: string
     }
+  | { readonly kind: "time_up" }
+
+/** A card whose time ran out wasn't answered in time: it is missed, and comes back this session. */
+export const TIME_UP_CHOICES: readonly AnswerOutcome[] = ["missed"]
+
+/** The outcomes the learner may pick, worst to best, in the learner's grading mode (#133). */
+export function attemptChoices(
+  attempt: Attempt,
+  mode: GradingMode = "assistive"
+): readonly AnswerOutcome[] {
+  switch (attempt.kind) {
+    case "typed":
+      return outcomeChoices(attempt.evaluation, mode)
+    case "flip":
+      return outcomeChoices(null, mode)
+    case "time_up":
+      return TIME_UP_CHOICES
+  }
+}
 
 /**
- * The outcome Enter confirms, or `null` on a near miss, where only the learner knows. The timing nudge, else "got it"
- * when correct or flipped (never "easy"), else "missed" when wrong or revealed, so the word comes back this session.
+ * The outcome Enter confirms, or `null` on a near miss: the timing nudge, else got it or missed, never "easy".
+ * In `simple` mode a nudge to "tough" or "easy" is "got it" (#133). Rules: packages/core/README.md.
  */
 export function defaultOutcome(
   attempt: Attempt,
   elapsedMs: number | null,
+  progress: CardProgress,
+  mode: GradingMode = "assistive"
+): AnswerOutcome | null {
+  const outcome = assistiveDefault(attempt, elapsedMs, progress)
+  return mode === "simple" && (outcome === "tough" || outcome === "easy")
+    ? "got_it"
+    : outcome
+}
+
+function assistiveDefault(
+  attempt: Attempt,
+  elapsedMs: number | null,
   progress: CardProgress
 ): AnswerOutcome | null {
+  if (attempt.kind === "time_up") return "missed"
   if (attempt.kind === "flip") {
     return suggestFlipOutcome({ answer: attempt.answer, elapsedMs }) ?? "got_it"
   }
@@ -108,6 +145,35 @@ export function defaultOutcome(
     case "wrong":
       return "missed"
   }
+}
+
+/** Speed Review never gives a card less than this (#134). */
+const SPEED_BASE_MS = {
+  /** Read the prompt, then type. */
+  typed: 5_000,
+  /** Read or look, then think of it and flip. */
+  flip: 4_000,
+} as const
+/** Typing a letter, or thinking of a longer word. */
+const SPEED_PER_CHARACTER_MS = { typed: 400, flip: 150 } as const
+/** A listening card's word has to play before there is anything to recall. */
+const SPEED_LISTENING_MS = 2_000
+/** Under `MAX_INFORMATIVE_MS`, so a Speed Review time still says something about the card. */
+export const MAX_SPEED_REVIEW_MS = 20_000
+
+/**
+ * How long Speed Review gives a card before it counts as missed (#134), in whole seconds.
+ * Longer answers get more, typing more than flipping, and a listening card time to hear it.
+ */
+export function speedReviewMs(card: ExerciseCard): number {
+  const kind = exerciseKind(card.exercise)
+  const answer = exerciseAnswers(card)[0] ?? ""
+  const characters = Array.from(normalizeAnswer(answer)).length
+  const ms =
+    SPEED_BASE_MS[kind] +
+    SPEED_PER_CHARACTER_MS[kind] * characters +
+    (card.exercise === "listening-flip" ? SPEED_LISTENING_MS : 0)
+  return Math.min(MAX_SPEED_REVIEW_MS, Math.ceil(ms / 1_000) * 1_000)
 }
 
 function quickMs(answer: string): number {

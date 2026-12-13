@@ -7,10 +7,10 @@ import type {
   SampleStory,
   SampleWord,
 } from "@workspace/schemas/api/catalog"
-import type { MnemonicStoryPart } from "@workspace/schemas/content/mnemonic"
 import { BackLink } from "@/components/back-link"
 import { BrandMark } from "@/components/brand-mark"
 import { SiteFooterNav } from "@/components/site-footer-nav"
+import { StoryPart } from "@/components/story-part"
 import { useFormatters } from "@/lib/formatters"
 import { catalogCourseQuery } from "@/lib/queries"
 import { courseIdOf } from "@/lib/session"
@@ -67,32 +67,6 @@ const reasons: readonly { icon: LucideIcon; text: string }[] = [
   { icon: Timer, text: messages.reasonMinutes },
 ]
 
-function StoryPart({
-  part,
-  learningLanguage,
-}: {
-  part: MnemonicStoryPart
-  learningLanguage: string
-}): JSX.Element {
-  switch (part.kind) {
-    case "term":
-      return (
-        <strong lang={learningLanguage} className="font-bold">
-          {part.text}
-        </strong>
-      )
-    case "keyword":
-      // The study screen's highlighter, as the dark theme draws it: the hero is black in both.
-      return (
-        <mark className="rounded-sm bg-cta/20 box-decoration-clone px-1 font-semibold text-cta">
-          {part.text}
-        </mark>
-      )
-    case "plain":
-      return <>{part.text}</>
-  }
-}
-
 /** The course's first word, its meanings, and its story when it has one. */
 function FirstWord({
   word,
@@ -128,6 +102,7 @@ function FirstWord({
               key={index}
               part={part}
               learningLanguage={learningLanguage}
+              surface="hero"
             />
           ))}
         </p>

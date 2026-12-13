@@ -2,8 +2,10 @@ import { evaluateAnswer, type Evaluation } from "../answer/evaluate"
 import {
   applyOutcome,
   canMarkKnown,
+  DEFAULT_GRADING,
   outcomeChoices,
   type AnswerOutcome,
+  type Grading,
   type OutcomeLog,
   type ReviewOutcome,
 } from "../srs/outcome"
@@ -15,7 +17,7 @@ import {
   type Exercise,
   type ExerciseCard,
 } from "./exercise"
-import { capElapsedMs } from "./timing"
+import { capElapsedMs, TIME_UP_CHOICES } from "./timing"
 
 /**
  * New words met before they are practiced. Working memory holds about four
@@ -81,12 +83,31 @@ export type SessionState<T extends SessionCard> =
       /** `null` if revealed or flipped: nothing was typed to check. */
       readonly evaluation: Evaluation | null
       readonly elapsedMs: number | null
+      /**
+       * Speed Review's countdown ran out (#134): nothing was typed or flipped,
+       * and only `missed` resolves the card.
+       */
+      readonly timeUp: boolean
     } & InProgress<T>)
+  /**
+   * The learner stepped away (#134). The card is hidden and nothing can be
+   * answered until `RESUME` brings back the state it paused, as it was.
+   */
+  | {
+      readonly status: "paused"
+      readonly resume: PausableState<T>
+    }
   | {
       readonly status: "complete"
       readonly finished: readonly T[]
       readonly reviews: readonly SessionReview[]
     }
+
+/** Where a session can pause from: a card is on screen. */
+export type PausableState<T extends SessionCard> = Extract<
+  SessionState<T>,
+  { status: "meet" | "prompt" | "answered" }
+>
 
 export type SessionEvent =
   /** The learner typed an answer. `elapsedMs` is raw; the reducer caps it. */
@@ -112,18 +133,31 @@ export type SessionEvent =
       readonly type: "KNOW"
       readonly elapsedMs: number | null
       readonly now: Date
+      /** The learner's grading settings (#133); `DEFAULT_GRADING` if unset. */
+      readonly grading?: Grading
     }
   /**
-   * Ignored unless the outcome is in `outcomeChoices`. `missed` requeues the
-   * card at the back until it is no longer missed.
+   * Ignored unless the outcome is in `outcomeChoices` for the grading mode.
+   * `missed` requeues the card at the back until it is no longer missed.
    */
   | {
       readonly type: "RESOLVE"
       readonly outcome: AnswerOutcome
       readonly now: Date
+      /** The learner's grading settings (#133); `DEFAULT_GRADING` if unset. */
+      readonly grading?: Grading
     }
   /** Study the same cards again. */
   | { readonly type: "RESTART" }
+  /** Hide the card and stop everything until `RESUME` (#134). */
+  | { readonly type: "PAUSE" }
+  /** Bring back the paused card, as it was. */
+  | { readonly type: "RESUME" }
+  /**
+   * Speed Review's countdown ran out on the card on screen (#134). It turns
+   * over like a reveal, and only `missed` resolves it. `elapsedMs` is raw.
+   */
+  | { readonly type: "TIME_UP"; readonly elapsedMs: number | null }
 
 /** The first state for a list of cards, in order. No cards means complete. */
 export function startSession<T extends SessionCard>(
@@ -165,6 +199,7 @@ export function startLearnSession<T extends SessionCard>(
 export function sessionCounts<T extends SessionCard>(
   state: SessionState<T>
 ): { readonly settled: number; readonly total: number } {
+  if (state.status === "paused") return sessionCounts(state.resume)
   const settled = state.finished.length
   if (state.status === "complete") return { settled, total: settled }
   // A word being met is counted in the practice step that follows it.
@@ -186,6 +221,8 @@ export function sessionReducer<T extends SessionCard>(
           return meetNext(state, state.queue.slice(1), state)
         case "KNOW":
           return know(state, event)
+        case "PAUSE":
+          return { status: "paused", resume: state }
         default:
           return state
       }
@@ -213,13 +250,31 @@ export function sessionReducer<T extends SessionCard>(
                 elapsedMs: event.elapsedMs,
               })
             : state
+        case "TIME_UP":
+          return answer(state, {
+            answer: null,
+            evaluation: null,
+            elapsedMs: event.elapsedMs,
+            timeUp: true,
+          })
         case "KNOW":
           return know(state, event)
+        case "PAUSE":
+          return { status: "paused", resume: state }
         default:
           return state
       }
     case "answered":
-      return event.type === "RESOLVE" ? resolve(state, event) : state
+      switch (event.type) {
+        case "RESOLVE":
+          return resolve(state, event)
+        case "PAUSE":
+          return { status: "paused", resume: state }
+        default:
+          return state
+      }
+    case "paused":
+      return event.type === "RESUME" ? state.resume : state
     case "complete":
       return event.type === "RESTART" ? startSession(state.finished) : state
   }
@@ -237,10 +292,12 @@ function answer<T extends SessionCard>(
     answer,
     evaluation,
     elapsedMs,
+    timeUp = false,
   }: {
     answer: string | null
     evaluation: Evaluation | null
     elapsedMs: number | null
+    timeUp?: boolean
   }
 ): SessionState<T> {
   return {
@@ -252,6 +309,7 @@ function answer<T extends SessionCard>(
     answer,
     evaluation,
     elapsedMs: cappedOrNull(elapsedMs),
+    timeUp,
   }
 }
 
@@ -260,7 +318,7 @@ function know<T extends SessionCard>(
   event: Extract<SessionEvent, { type: "KNOW" }>
 ): SessionState<T> {
   return canMarkKnown(state.queue[0].progress)
-    ? settle(state, "known", cappedOrNull(event.elapsedMs), event.now)
+    ? settle(state, "known", cappedOrNull(event.elapsedMs), event)
     : state
 }
 
@@ -268,8 +326,12 @@ function resolve<T extends SessionCard>(
   state: Extract<SessionState<T>, { status: "answered" }>,
   event: Extract<SessionEvent, { type: "RESOLVE" }>
 ): SessionState<T> {
-  if (!outcomeChoices(state.evaluation).includes(event.outcome)) return state
-  return settle(state, event.outcome, state.elapsedMs, event.now)
+  const { mode } = event.grading ?? DEFAULT_GRADING
+  const choices = state.timeUp
+    ? TIME_UP_CHOICES
+    : outcomeChoices(state.evaluation, mode)
+  if (!choices.includes(event.outcome)) return state
+  return settle(state, event.outcome, state.elapsedMs, event)
 }
 
 /**
@@ -280,10 +342,12 @@ function settle<T extends SessionCard>(
   state: Extract<SessionState<T>, { queue: unknown }>,
   outcome: ReviewOutcome,
   durationMs: number | null,
-  now: Date
+  { now, grading = DEFAULT_GRADING }: { now: Date; grading?: Grading }
 ): SessionState<T> {
   const [current, ...rest] = state.queue
-  const { progress, log } = applyOutcome(current.progress, outcome, now)
+  const { progress, log } = applyOutcome(current.progress, outcome, now, {
+    desiredRetention: grading.desiredRetention,
+  })
   const card: T = { ...current, progress }
   const reviews = [
     ...state.reviews,
