@@ -18,6 +18,8 @@ type LibraryRefusalCode =
   | "PASSWORD_TOO_LONG"
   | "PASSWORD_TOO_SHORT"
   | "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
+  | "EMAIL_NOT_VERIFIED"
+  | "INVALID_TOKEN"
 
 /** Every code these forms have copy for. A typo in one fails typecheck. */
 export type RefusalCode =
@@ -49,6 +51,10 @@ const refusals: Partial<Record<RefusalCode, string>> = {
   // One sentence for unknown, used and revoked codes, as the API sends one code.
   INVITE_INVALID:
     "That invite code doesn't work. Check it against your invitation.",
+  // Sign-in sends a new link with this answer, and opens /check-inbox (#175).
+  EMAIL_NOT_VERIFIED: "Confirm your email first. We sent you a new link.",
+  // A reset link that expired, was used, or was never real.
+  INVALID_TOKEN: "That link has expired or doesn't work. Ask for a new one.",
   RATE_LIMITED: "Too many tries. Wait a moment, then try again.",
   NETWORK_ERROR: `We couldn't reach ${BRAND.name}. Check your connection.`,
 }

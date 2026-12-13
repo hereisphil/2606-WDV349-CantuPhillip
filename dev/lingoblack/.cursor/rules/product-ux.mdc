@@ -51,6 +51,15 @@ Finishing a course is the biggest milestone the app has, so the dashboard says s
 - **The learner's choice.** Reviewing a finished course is a fine place to be, never a problem to solve. "Not now" sets the invitation aside for good in this browser (`next-course-dismissal.ts`), and ignoring it changes nothing. Reviews work exactly as before.
 - **The catalog never holds up the dashboard.** It loads only once a course is finished, and until it arrives (or if it fails) the hero links the language's courses.
 
+## Focus mode (#290)
+
+A study session can go full screen on desktop. Detail: `docs/product-ux.md`, "Focus mode".
+
+- **Only from the learner's click or key** (Focus, or F). Never start it on its own, and don't remember it between sessions (decided 2026-12-11).
+- **The whole page goes full screen** (`useFocusMode`, `use-focus-mode.ts`), so menus and dialogs in `body` stay visible.
+- **The header follows the browser** through `fullscreenchange`. In focus mode it keeps Exit, progress, Sound and Leave focus. The first Esc leaves focus mode, a second exits the session.
+- **It ends with the session** (`SessionLayout` in `_session.tsx`), never with the summary or "Learn 5 more".
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.

@@ -57,6 +57,10 @@ type StudyPreview = {
   limitReached?: "closed" | "open"
   /** Shows the page for a session that couldn't load, instead of the session. */
   loadFailed?: true
+  /** Shows focus mode's header (#290) without going full screen, which only a click or key press can start. */
+  focus?: true
+  /** A Speed Review (#134): each card has a countdown, as with `speed=true` in the address. */
+  speed?: true
 }
 
 /** A fixture card, with the other words of its meaning the API would send (#247). */
@@ -69,6 +73,8 @@ export const studyPreviewGroups = {
   answer: "Answer",
   exercise: "Exercise",
   mnemonic: "Mnemonic",
+  focus: "Focus mode",
+  pause: "Pause and Speed Review",
   errors: "Errors",
 } as const
 
@@ -293,6 +299,19 @@ const fenetre: PreviewCard = {
   answers: ["window"],
   phonetic: "/fə.nɛtʁ/",
   example: { text: "Ouvre la fenêtre.", translation: "Open the window." },
+}
+
+const oeuf: PreviewCard = {
+  cardId: "preview-oeuf",
+  term: "œuf",
+  partOfSpeech: "noun",
+  gender: "masculine",
+  answers: ["egg"],
+  phonetic: "/œf/",
+  example: {
+    text: "Je voudrais deux œufs.",
+    translation: "I'd like two eggs.",
+  },
 }
 
 const french = { learning: "fr", answer: "en" } as const
@@ -543,6 +562,13 @@ export const studyPreviews = {
     languages: french,
     exercises: ["term-typed"],
   },
+  "production-ligature": {
+    group: "exercise",
+    description: "œuf, ready to type: oeuf counts like a missing accent",
+    cards: () => [oeuf],
+    languages: french,
+    exercises: ["term-typed"],
+  },
   "production-correct": {
     group: "exercise",
     description: "Typed the word: the card shows and plays it",
@@ -617,6 +643,64 @@ export const studyPreviews = {
     cards: () => [otherLanguage()],
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
+  },
+  // Focus mode (#290): the header keeps progress, Sound and Leave focus. Its button does nothing here.
+  "focus-mode": {
+    group: "focus",
+    description:
+      "Focus mode's header, meeting a word: progress, Sound and Leave focus",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    focus: true,
+  },
+  "focus-mode-complete": {
+    group: "focus",
+    description: "The summary stays in focus mode",
+    cards: (cards) => cards,
+    events: (cards) => finish(cards, cards.length),
+    focus: true,
+  },
+  // Pause and Speed Review (#134). Paused, the card is blurred under the panel; Resume brings it back.
+  paused: {
+    group: "pause",
+    description: "Paused on a card waiting for its answer: hidden, with Resume",
+    cards: (cards) => cards,
+    events: () => [{ type: "PAUSE" }],
+  },
+  "paused-answered": {
+    group: "pause",
+    description: "Paused on a turned-over card: no dock until it resumes",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }, { type: "PAUSE" }],
+  },
+  "paused-meet": {
+    group: "pause",
+    description: "Paused while meeting a new word, beside its mnemonic",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    events: () => [{ type: "PAUSE" }],
+  },
+  "speed-review": {
+    group: "pause",
+    description: "Speed Review: a countdown on every card, and time runs out",
+    cards: (cards) => cards,
+    speed: true,
+  },
+  "speed-time-up": {
+    group: "pause",
+    description: "Speed Review: the time ran out, so the card is missed",
+    cards: (cards) => cards,
+    events: () => [{ type: "TIME_UP", elapsedMs: null }],
+    speed: true,
+  },
+  "speed-paused": {
+    group: "pause",
+    description: "Speed Review, paused: the countdown waits under the panel",
+    cards: (cards) => cards,
+    events: () => [{ type: "PAUSE" }],
+    speed: true,
   },
   "save-failed": {
     group: "errors",
@@ -737,5 +821,7 @@ export function previewInputs(
             ? "limit-open"
             : "kept",
     view: preview.view ?? real.view,
+    focus: preview.focus === true ? "shown" : real.focus,
+    speed: preview.speed === true || real.speed,
   }
 }

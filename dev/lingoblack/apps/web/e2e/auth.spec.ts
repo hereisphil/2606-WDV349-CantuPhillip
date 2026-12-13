@@ -68,6 +68,8 @@ test.describe("sign in", () => {
     expect((await request).postDataJSON()).toEqual({
       email: "ana@example.com",
       password: "Correct-horse-battery",
+      // Where a confirmation link lands, if the email isn't confirmed yet (#175).
+      callbackURL: "/email-confirmed",
     })
   })
 
@@ -164,6 +166,7 @@ test.describe("sign up", () => {
       email: "ana@example.com",
       password: "Correct-horse-battery",
       acceptedTermsVersion: TERMS_VERSION,
+      callbackURL: `/email-confirmed?redirect=${encodeURIComponent(COURSE_PATH)}`,
     })
     await expect(page).toHaveURL(inCourse)
   })

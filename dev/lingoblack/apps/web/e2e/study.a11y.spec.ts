@@ -72,7 +72,14 @@ async function expectNoViolations(page: Page): Promise<void> {
 }
 
 /** Study states with two columns on a wide screen (#291). The desktop project's 1280 px already has them; this is full screen. */
-const wide = ["meet", "revealed", "wrong", "mnemonic-image", "mnemonic-none"]
+const wide = [
+  "meet",
+  "revealed",
+  "wrong",
+  "mnemonic-image",
+  "mnemonic-none",
+  "focus-mode",
+]
 
 test.describe("study session axe (WCAG 2.2 AA)", () => {
   test.describe("full screen, 1920 x 1080", () => {

@@ -57,6 +57,12 @@ const resolve = (
 ): SessionEvent => ({ type: "RESOLVE", outcome, now })
 const restart: SessionEvent = { type: "RESTART" }
 const next: SessionEvent = { type: "NEXT" }
+const pause: SessionEvent = { type: "PAUSE" }
+const resume: SessionEvent = { type: "RESUME" }
+const timeUp = (elapsedMs: number | null = 7_000): SessionEvent => ({
+  type: "TIME_UP",
+  elapsedMs,
+})
 
 function run(
   state: SessionState<TestCard>,
@@ -111,6 +117,7 @@ describe("prompt", () => {
         typos: 1,
       },
       elapsedMs: 2_500,
+      timeUp: false,
     })
   })
 
@@ -132,6 +139,7 @@ describe("prompt", () => {
       answer: null,
       evaluation: null,
       elapsedMs: 2_000,
+      timeUp: false,
     })
   })
 
@@ -192,6 +200,7 @@ describe("prompt", () => {
     ["NEXT", next],
     ["RESOLVE", resolve("got_it")],
     ["RESTART", restart],
+    ["RESUME", resume],
   ])("ignores %s on a typed card", (_, event) => {
     expect(sessionReducer(prompt, event)).toBe(prompt)
   })
@@ -240,6 +249,7 @@ describe("exercises", () => {
       answer: null,
       evaluation: null,
       elapsedMs: 4_000,
+      timeUp: false,
     })
   })
 
@@ -291,6 +301,7 @@ describe("exercises", () => {
     ["NEXT", next],
     ["RESOLVE", resolve("got_it")],
     ["RESTART", restart],
+    ["RESUME", resume],
   ])("ignores %s on a flip card", (_, event) => {
     expect(sessionReducer(flipping, event)).toBe(flipping)
   })
@@ -384,6 +395,8 @@ describe("answered", () => {
     ["KNOW", know()],
     ["NEXT", next],
     ["RESTART", restart],
+    ["RESUME", resume],
+    ["TIME_UP", timeUp()],
   ])("ignores %s", (_, event) => {
     expect(sessionReducer(answered, event)).toBe(answered)
   })
@@ -404,6 +417,9 @@ describe("complete", () => {
     ["KNOW", know()],
     ["NEXT", next],
     ["RESOLVE", resolve("got_it")],
+    ["PAUSE", pause],
+    ["RESUME", resume],
+    ["TIME_UP", timeUp()],
   ])("ignores %s", (_, event) => {
     expect(sessionReducer(complete, event)).toBe(complete)
   })
@@ -419,7 +435,9 @@ const rotate = (): number => 0
 const learn = startLearnSession(words, { random: keep, batchSize: 3 })
 
 function prompts(state: SessionState<TestCard>): string[] {
-  return state.status === "complete" ? [] : state.queue.map((c) => c.prompt)
+  return state.status === "complete" || state.status === "paused"
+    ? []
+    : state.queue.map((c) => c.prompt)
 }
 
 describe("startLearnSession", () => {
@@ -555,8 +573,98 @@ describe("meet", () => {
     ["FLIP", flip()],
     ["RESOLVE", resolve("got_it")],
     ["RESTART", restart],
+    ["RESUME", resume],
+    ["TIME_UP", timeUp()],
   ])("ignores %s", (_, event) => {
     expect(sessionReducer(learn, event)).toBe(learn)
+  })
+})
+
+describe("Speed Review: TIME_UP", () => {
+  it("turns the card over with nothing typed, and caps the time", () => {
+    expect(run(prompt, timeUp(45_000))).toEqual({
+      status: "answered",
+      queue: [cat, dog],
+      finished: [],
+      reviews: [],
+      upcoming: [],
+      answer: null,
+      evaluation: null,
+      elapsedMs: 30_000,
+      timeUp: true,
+    })
+  })
+
+  it("turns a flip card over too", () => {
+    const flipping = startSession([
+      card("card_cat", "cat", "gato", "picture-flip"),
+    ])
+    expect(run(flipping, timeUp())).toMatchObject({
+      status: "answered",
+      timeUp: true,
+    })
+  })
+
+  it("only lets missed resolve it, and the word comes back", () => {
+    const timedOut = run(prompt, timeUp())
+    for (const outcome of ["tough", "got_it", "easy"] as const) {
+      expect(sessionReducer(timedOut, resolve(outcome))).toBe(timedOut)
+    }
+    const after = run(timedOut, resolve("missed"))
+    expect(after).toMatchObject({
+      status: "prompt",
+      queue: [dog, { term: "cat" }],
+      reviews: [
+        { outcome: "missed", durationMs: 7_000, exercise: "meaning-typed" },
+      ],
+    })
+  })
+
+  it("leaves a typed answer's choices as they were", () => {
+    expect(run(prompt, submit("gato"))).toMatchObject({ timeUp: false })
+    expect(run(prompt, reveal)).toMatchObject({ timeUp: false })
+  })
+})
+
+describe("paused", () => {
+  const meeting = startLearnSession(words, { random: keep, batchSize: 3 })
+
+  it.each([
+    ["meet", meeting],
+    ["prompt", prompt],
+    ["answered", answered],
+  ])(
+    "PAUSE hides the card from %s, and RESUME brings that state back as it was",
+    (_, state) => {
+      const paused = run(state, pause)
+      expect(paused).toEqual({ status: "paused", resume: state })
+      expect(sessionReducer(paused, resume)).toBe(state)
+    }
+  )
+
+  it("counts the paused state's words", () => {
+    expect(sessionCounts(run(prompt, pause))).toEqual(sessionCounts(prompt))
+    expect(sessionCounts(run(meeting, pause))).toEqual(sessionCounts(meeting))
+  })
+
+  it("keeps a Speed Review card's time up through a pause", () => {
+    const timedOut = run(prompt, timeUp())
+    expect(run(timedOut, pause, resume)).toBe(timedOut)
+  })
+
+  const paused = run(prompt, pause)
+  it.each([
+    ["SUBMIT", submit("gato")],
+    ["REVEAL", reveal],
+    ["FLIP", flip()],
+    ["KNOW", know()],
+    ["NEXT", next],
+    ["RESOLVE", resolve("got_it")],
+    ["RESTART", restart],
+    ["PAUSE", pause],
+    ["TIME_UP", timeUp()],
+  ])("ignores %s", (_, event) => {
+    expect(sessionReducer(paused, event)).toBe(paused)
   })
 })
 

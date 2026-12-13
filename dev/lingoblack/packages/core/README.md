@@ -38,12 +38,12 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/answer/same-meaning` | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar) |
 | `@workspace/core/srs/outcome` | `ReviewOutcome`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue` |
 | `@workspace/core/srs/progress` | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue` |
-| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `Attempt`, `MAX_INFORMATIVE_MS` |
+| `@workspace/core/study/timing` | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `attemptChoices`, `Attempt`, `speedReviewMs`, `TIME_UP_CHOICES`, `MAX_INFORMATIVE_MS`, `MAX_SPEED_REVIEW_MS` |
 | `@workspace/core/study/exercise` | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials` |
 | `@workspace/core/random/seeded-random` | `seededRandom`: a repeatable `Math.random` for tests and previews |
 | `@workspace/core/study/course-progress` | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds |
 | `@workspace/core/study/history` | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS` |
-| `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `SessionEvent`, `SessionReview` |
+| `@workspace/core/study/session-reducer` | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `PausableState`, `SessionEvent`, `SessionReview` |
 | `@workspace/core/study/summary` | `summarizeSession`: what a finished session adds up to, for the summary screen |
 | `@workspace/core/form/form-reducer` | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate` |
 | `@workspace/core/form/saved-notice-reducer` | `savedNoticeReducer`, `startSavedNotice`: the "saved" notice of a form that is saved again and again (#244) |
@@ -55,7 +55,7 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 `evaluateAnswer(expected, typed, options?)` compares a typed answer with one or more accepted answers:
 
 - **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
-- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact.
+- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact. œ, æ and ß, which Unicode never splits into a letter and an accent, count as spelled out (#288): `oeuf` for `œuf`, `aegis` for `ægis`, `strasse` for `Straße`, since most keyboards have no key for them and writers of French and German use the spelled-out form when they can't type them. They still count as one letter when the typos forgiven are decided: `œuf` is 3 letters, so none.
 - **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). None are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more.
 - **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
@@ -120,10 +120,13 @@ The scheduler is ts-fsrs v6's **FSRS-7** preset with 90% desired retention, buil
 - `capElapsedMs(ms)` drops broken measurements (negative, `NaN`, infinite) and caps long gaps at 30 s. Store the result as a review's `durationMs`.
 - `suggestOutcome({ evaluation, elapsedMs, progress })` returns an outcome to pre-highlight, or `null`. A quick exact answer suggests `easy` (never on a first review); a quick near answer suggests `got_it`, a slow one `tough`. "Quick" is 2 s plus 0.3 s per character. Timing never lowers a grade on its own.
 
-- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the default, `got_it`, stands. There is no visible countdown: that is Speed Review (#134).
-- `defaultOutcome(attempt, elapsedMs, progress)` is the outcome Enter confirms. The timing nudge when there is one, else `got_it` for a right answer or a flip (never `easy`) and `missed` for a wrong answer or a reveal. `null` on a near answer with no nudge: only the learner knows which it was.
+- `suggestFlipOutcome({ answer, elapsedMs })` does the same for a flip card, where nothing was typed. It uses the same "quick" for the answer the learner had to think of. From twice that it suggests `tough` ("I think so"), from four times `missed` ("No, I didn't"). Otherwise it returns `null` and the default, `got_it`, stands. An everyday session has no visible countdown: that is Speed Review, below.
+- `defaultOutcome(attempt, elapsedMs, progress)` is the outcome Enter confirms. The timing nudge when there is one, else `got_it` for a right answer or a flip (never `easy`) and `missed` for a wrong answer, a reveal or a time-up. `null` on a near answer with no nudge: only the learner knows which it was.
+- `attemptChoices(attempt)` is the outcomes the learner may pick: `outcomeChoices` for a typed answer, all four for a flip, and only `missed` (`TIME_UP_CHOICES`) for a time-up.
 
-Measuring the time and pausing it while the tab is hidden are app concerns.
+**Speed Review (#134)** is the opt-in session with a countdown. `speedReviewMs(card)` is a card's time: 5 s plus 0.4 s a letter of `exerciseAnswers(card)[0]` for a typed card, 4 s plus 0.15 s a letter for a flip card, and 2 s more for `listening-flip`, rounded up to whole seconds and never over `MAX_SPEED_REVIEW_MS` (20 s, under the 30 s past which a time says nothing). When it runs out, the app sends `TIME_UP` (below).
+
+Measuring the time, and stopping it while the tab is hidden or the session paused, are app concerns.
 
 ### Exercises: `study/exercise`
 
@@ -161,9 +164,11 @@ meet ──NEXT / KNOW──▶ meet (next new word), or prompt (practice the ba
                       ▲
                       └──── the batch's last word settled, more batches left
 
-prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ prompt (next card)
-   │                                          └──▶ complete ──RESTART──▶ prompt
+prompt ──SUBMIT / REVEAL / FLIP / TIME_UP──▶ answered ──RESOLVE──▶ prompt (next card)
+   │                                                    └──▶ complete ──RESTART──▶ prompt
    └──KNOW (new word only)──▶ prompt (next card) or complete
+
+meet / prompt / answered ──PAUSE──▶ paused ──RESUME──▶ the same state, as it was
 ```
 
 - `startSession(cards)` is a review or practice session: every card is tested, in order.
@@ -176,6 +181,8 @@ prompt ──SUBMIT / REVEAL / FLIP──▶ answered ──RESOLVE──▶ pro
 - `SUBMIT` evaluates the typed answer against `exerciseAnswers(card)`; `REVEAL` skips evaluation. `FLIP` does the same for a flip card. All three cap `elapsedMs`.
 - `KNOW` is "I already know it": it settles the card on screen as `known` with no answer and moves on. It is ignored unless `canMarkKnown` allows the card, so a word already in review, or missed earlier in the session, never takes it.
 - `RESOLVE` ignores outcomes `outcomeChoices` doesn't allow. A `missed` card goes to the back of the queue until it is no longer missed.
+- `TIME_UP` is Speed Review's countdown running out (#134). It turns the card over like `REVEAL` (`answer` and `evaluation` are `null`), with `timeUp: true`, so `RESOLVE` takes only `missed` and the card comes back. It works on a flip card too. Its `elapsedMs` is capped like the others.
+- `PAUSE` (#134) hides the card from `meet`, `prompt` or `answered`: `{ status: "paused", resume }` keeps that state whole, and `RESUME` returns it unchanged, the same object. Paused, every other event is ignored, so nothing can be answered, and `sessionCounts` counts the paused state's words. The app renders `resume` under a blur while paused.
 - `reviews` keeps every review (including each miss) with its `durationMs` and `exercise`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
 - Any other `status × event` pair leaves the state unchanged; the tests cover every pair.

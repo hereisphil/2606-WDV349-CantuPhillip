@@ -1,6 +1,15 @@
 import { useEffect, type JSX } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { MessageSquare, Volume2, VolumeX, X } from "lucide-react"
+import {
+  Maximize,
+  MessageSquare,
+  Minimize,
+  Pause,
+  Play,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
 import {
@@ -9,13 +18,21 @@ import {
 } from "@/components/feedback-dialog"
 import { ThemeMenu } from "@/components/theme-control"
 import { useFormatters } from "@/lib/formatters"
+import { leaveFocusMode, type FocusMode } from "./use-focus-mode"
+import { useShortcutKeys } from "./use-shortcut-keys"
 
 const messages = {
   exit: "Exit",
   feedback: "Feedback",
   // A toggle: its pressed state says on or off, so the name stays the same.
   sound: "Sound",
+  focus: "Focus",
+  leaveFocus: "Leave focus",
+  pause: "Pause",
+  resume: "Resume",
   exitKey: "Esc",
+  focusKey: "F",
+  pauseKey: "P",
   progressLabel: "Session progress",
   progressValue: {
     one: "{completed} of {count} word done",
@@ -36,6 +53,16 @@ type SessionHeaderProps = {
   /** The course and the word on screen, sent with a feedback note (#243). */
   feedbackAbout: FeedbackAbout
   sound: SessionSound
+  focus: FocusMode
+  pause: SessionPause
+}
+
+/** Pausing hides the card and stops the clock until the learner resumes (#134). */
+export type SessionPause = {
+  /** Only with a card on screen: not on the summary, an empty session or the daily limit. */
+  available: boolean
+  on: boolean
+  toggle: () => void
 }
 
 /** Whether words play on their own this session (#269). It starts from the learner's setting (#249) and never saves. */
@@ -46,10 +73,23 @@ type SessionSound = {
   toggle: () => void
 }
 
+/** An Esc this soon after the browser ends full screen on its own is the key that ended it. */
+const ESC_AFTER_FULL_SCREEN_MS = 500
+
 function useExitOnEscape(): void {
   const navigate = useNavigate()
 
   useEffect(() => {
+    // Full screen as of the last fullscreenchange, which can arrive after the key that ended it.
+    let fullScreen = document.fullscreenElement !== null
+    let leftFullScreenAt = -Infinity
+    let leavingOnEscape = false
+    function onFullScreenChange(event: Event): void {
+      fullScreen = document.fullscreenElement !== null
+      if (fullScreen) return
+      if (!leavingOnEscape) leftFullScreenAt = event.timeStamp
+      leavingOnEscape = false
+    }
     function onKeyDown(event: KeyboardEvent): void {
       // Open menus and IME composition handle Escape themselves.
       if (
@@ -59,11 +99,25 @@ function useExitOnEscape(): void {
       ) {
         return
       }
+      // In focus mode the first Esc leaves it, and a second exits the session (#290).
+      if (document.fullscreenElement !== null) {
+        leavingOnEscape = true
+        leaveFocusMode()
+        return
+      }
+      // Some browsers end full screen on Esc themselves and still send the key, before or just after fullscreenchange.
+      if (fullScreen) {
+        leavingOnEscape = true
+        return
+      }
+      if (event.timeStamp - leftFullScreenAt < ESC_AFTER_FULL_SCREEN_MS) return
       void navigate({ to: "/dashboard" })
     }
 
+    document.addEventListener("fullscreenchange", onFullScreenChange)
     window.addEventListener("keydown", onKeyDown)
     return () => {
+      document.removeEventListener("fullscreenchange", onFullScreenChange)
       window.removeEventListener("keydown", onKeyDown)
     }
   }, [navigate])
@@ -75,9 +129,15 @@ export function SessionHeader({
   completed,
   feedbackAbout,
   sound,
+  focus,
+  pause,
 }: SessionHeaderProps): JSX.Element {
   const { plural } = useFormatters()
   useExitOnEscape()
+  useShortcutKeys({
+    ...(focus.available ? { f: focus.toggle, F: focus.toggle } : {}),
+    ...(pause.available ? { p: pause.toggle, P: pause.toggle } : {}),
+  })
 
   const remaining = Math.max(0, total - completed)
   const percent = total > 0 ? (completed / total) * 100 : 0
@@ -92,7 +152,8 @@ export function SessionHeader({
       <div className="grid grid-cols-[auto_auto] items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-4 sm:px-6 md:grid-cols-[1fr_minmax(0,36rem)_1fr] md:justify-normal md:gap-6">
         <Link
           to="/dashboard"
-          aria-keyshortcuts="Escape"
+          // In focus mode Esc leaves focus mode first.
+          aria-keyshortcuts={focus.on ? undefined : "Escape"}
           className={cn(
             buttonVariants({ variant: "ghost", size: "touch" }),
             "col-start-1 row-start-1 shrink-0 justify-self-start px-3"
@@ -101,64 +162,117 @@ export function SessionHeader({
           <X aria-hidden="true" className="size-5" />
           {/* Visually hidden on phones so the control is icon-only, but still names the link. */}
           <span className="sr-only sm:not-sr-only">{messages.exit}</span>
-          <kbd
-            aria-hidden="true"
-            className="hidden rounded border border-border px-1.5 font-sans text-sm font-medium text-muted-foreground group-hover/button:inline group-focus-visible/button:inline"
-          >
-            {messages.exitKey}
-          </kbd>
-        </Link>
-        <div className="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <h1 className="truncate font-heading text-base font-semibold">
-              {title}
-            </h1>
-            <p className="shrink-0 text-sm text-muted-foreground tabular-nums">
-              {plural(remaining, messages.remaining)}
-            </p>
-          </div>
-          {total > 0 ? (
-            <div
-              role="progressbar"
-              aria-label={messages.progressLabel}
-              aria-valuemin={0}
-              aria-valuemax={total}
-              aria-valuenow={completed}
-              aria-valuetext={plural(total, messages.progressValue, {
-                completed,
-              })}
-              className="h-2 overflow-hidden rounded-full bg-muted"
+          {focus.on ? null : (
+            <kbd
+              aria-hidden="true"
+              className="hidden rounded border border-border px-1.5 font-sans text-sm font-medium text-muted-foreground group-hover/button:inline group-focus-visible/button:inline"
             >
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
-                style={{ width: `${percent}%` }}
-              />
+              {messages.exitKey}
+            </kbd>
+          )}
+        </Link>
+        {/* Below 640 px Pause sits here, beside the progress: the top row has no room left at 320 px (#134). */}
+        <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <h1 className="truncate font-heading text-base font-semibold">
+                {title}
+              </h1>
+              <p className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                {plural(remaining, messages.remaining)}
+              </p>
             </div>
+            {total > 0 ? (
+              <div
+                role="progressbar"
+                aria-label={messages.progressLabel}
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={completed}
+                aria-valuetext={plural(total, messages.progressValue, {
+                  completed,
+                })}
+                className="h-2 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+            ) : null}
+          </div>
+          {pause.available ? (
+            <PauseToggle pause={pause} className="sm:hidden" />
           ) : null}
         </div>
         <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 justify-self-end md:col-start-3">
+          {pause.available ? (
+            <PauseToggle pause={pause} className="max-sm:hidden" />
+          ) : null}
           {sound.available ? <SoundToggle sound={sound} /> : null}
-          <FeedbackDialog
-            about={feedbackAbout}
-            trigger={
-              <Button
-                variant="ghost"
-                size="touch"
-                className="max-w-32 gap-1.5 px-2 py-1 text-start text-sm leading-tight font-semibold"
+          {focus.available ? <FocusToggle focus={focus} /> : null}
+          {/* Focus mode keeps only what studying needs: Feedback and Theme step aside. */}
+          {focus.on ? null : (
+            <>
+              <FeedbackDialog
+                about={feedbackAbout}
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="touch"
+                    className="max-w-32 gap-1.5 px-2 py-1 text-start text-sm leading-tight font-semibold"
+                  />
+                }
+                triggerContent={
+                  <>
+                    <MessageSquare aria-hidden="true" />
+                    {messages.feedback}
+                  </>
+                }
               />
-            }
-            triggerContent={
-              <>
-                <MessageSquare aria-hidden="true" />
-                {messages.feedback}
-              </>
-            }
-          />
-          {/* Same "Theme" menu as the app's phone header, so it reads the same everywhere. */}
-          <ThemeMenu placement="topBar" />
+              {/* Same "Theme" menu as the app's phone header, so it reads the same everywhere. */}
+              <ThemeMenu placement="topBar" />
+            </>
+          )}
         </div>
       </div>
     </header>
+  )
+}
+
+/** Pauses the session, or resumes it. Kept in focus mode and on phones: a break is always one tap away. */
+function PauseToggle({
+  pause,
+  className,
+}: {
+  pause: SessionPause
+  /** Which of its two places shows it: beside the progress on a phone, with the other controls from 640 px. */
+  className: string
+}): JSX.Element {
+  const Icon = pause.on ? Play : Pause
+  return (
+    <Button
+      variant="ghost"
+      size="touch"
+      aria-keyshortcuts="P"
+      onClick={pause.toggle}
+      className={cn(
+        "relative max-w-32 min-w-11 shrink-0 gap-1.5 px-3 py-1 text-start text-sm leading-tight font-semibold sm:px-2",
+        className
+      )}
+    >
+      <Icon aria-hidden="true" />
+      {/* Icon only on phones, as Sound is. */}
+      <span className="sr-only sm:not-sr-only">
+        {pause.on ? messages.resume : messages.pause}
+      </span>
+      <kbd
+        aria-hidden="true"
+        className="pointer-events-none absolute top-full left-1/2 mt-1 hidden -translate-x-1/2 rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-sm font-medium text-muted-foreground opacity-0 transition-opacity group-hover/button:opacity-100 group-focus-visible/button:opacity-100 motion-reduce:transition-none pointer-fine:block"
+      >
+        {messages.pauseKey}
+      </kbd>
+    </Button>
   )
 }
 
@@ -176,6 +290,36 @@ function SoundToggle({ sound }: { sound: SessionSound }): JSX.Element {
       <Icon aria-hidden="true" />
       {/* Icon only on phones, as Exit is, so the top row still fits at 375 px. */}
       <span className="sr-only sm:not-sr-only">{messages.sound}</span>
+    </Button>
+  )
+}
+
+/** Puts the session in full screen, or takes it out. Its key shows below it on hover, so nothing beside it moves. */
+function FocusToggle({ focus }: { focus: FocusMode }): JSX.Element {
+  const Icon = focus.on ? Minimize : Maximize
+  return (
+    <Button
+      variant="ghost"
+      size="touch"
+      aria-keyshortcuts={focus.on ? "Escape F" : "F"}
+      onClick={focus.toggle}
+      className={cn(
+        "relative max-w-32 min-w-11 gap-1.5 px-3 py-1 text-start text-sm leading-tight font-semibold sm:px-2",
+        // Focus mode is for a desktop screen: a phone's top row has no room for it beside Feedback and Theme.
+        !focus.on && "max-sm:hidden"
+      )}
+    >
+      <Icon aria-hidden="true" />
+      {/* Icon only on phones, as Sound is. */}
+      <span className="sr-only sm:not-sr-only">
+        {focus.on ? messages.leaveFocus : messages.focus}
+      </span>
+      <kbd
+        aria-hidden="true"
+        className="pointer-events-none absolute top-full left-1/2 mt-1 hidden -translate-x-1/2 rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-sm font-medium text-muted-foreground opacity-0 transition-opacity group-hover/button:opacity-100 group-focus-visible/button:opacity-100 motion-reduce:transition-none pointer-fine:block"
+      >
+        {focus.on ? messages.exitKey : messages.focusKey}
+      </kbd>
     </Button>
   )
 }
