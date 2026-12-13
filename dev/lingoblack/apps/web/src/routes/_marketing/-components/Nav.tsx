@@ -362,9 +362,13 @@ export function Nav(): JSX.Element {
           )}
         >
           <NavLinks className={mobileNavItemClass} onNavigate={closeMenu} />
-          {/* The open menu covers the hero, so its button is the only amber one. */}
+          {/* The open menu covers the hero, so its button is the only amber one.
+              No shadow transition: in Safari its bottom edge blinked as the menu faded. */}
           {showCoursesCta ? (
-            <CoursesCta className="mt-4 w-full" onNavigate={closeMenu} />
+            <CoursesCta
+              className="mt-4 w-full transition-[color,background-color,border-color,translate]"
+              onNavigate={closeMenu}
+            />
           ) : null}
         </nav>
       ) : null}
