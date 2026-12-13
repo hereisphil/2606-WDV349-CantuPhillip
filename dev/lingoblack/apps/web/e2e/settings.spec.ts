@@ -147,7 +147,7 @@ test.describe("Learning Settings", () => {
     await goal.getByText("Exam prep", { exact: true }).click()
     await expect(status(page, "Review goal")).toHaveText("Saved")
     await page
-      .getByRole("switch", { name: "Use FSRS names on the buttons" })
+      .getByRole("switch", { name: "Use classic flashcard button names" })
       .focus()
     await page.keyboard.press("Space")
 

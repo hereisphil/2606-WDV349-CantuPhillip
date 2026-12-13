@@ -76,8 +76,8 @@ const messages = {
     },
   },
   fsrsNames: {
-    label: "Use FSRS names on the buttons",
-    hint: "The buttons say Again, Hard, Good and Easy, like other flashcard apps.",
+    label: "Use classic flashcard button names",
+    hint: "The buttons say Again, Hard, Good and Easy, as in Anki.",
   },
   retention: {
     legend: "Review goal",
@@ -317,7 +317,7 @@ function SettingSwitch({
   )
 }
 
-/** Guided, simple or detailed grading (#133), and the FSRS names switch. */
+/** Guided, simple or detailed grading (#133), and the switch for classic button names. */
 function GradingSection({
   settings,
 }: {

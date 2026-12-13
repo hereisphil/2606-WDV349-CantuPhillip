@@ -50,7 +50,7 @@ async function changeAll(page: Page): Promise<void> {
     .getByText("Detailed", { exact: true })
     .click()
   await page
-    .getByRole("switch", { name: "Use FSRS names on the buttons" })
+    .getByRole("switch", { name: "Use classic flashcard button names" })
     .focus()
   await page.keyboard.press("Space")
   await page

@@ -65,7 +65,7 @@ A study session can go full screen on desktop. Detail: `docs/product-ux.md`, "Fo
 Learning Settings lets a learner choose how they grade and how much they review. Detail: `docs/product-ux.md`, "Grading settings".
 
 - **Guided is the default** (`assistive`). Simple is missed or got it; Detailed offers all four after every word. Choices per answer come from `outcomeChoices(evaluation, mode)` in core, never from the app.
-- **Never FSRS's grade names** (Again, Hard, Good, Easy) in copy, unless the learner turned on "Use FSRS names on the buttons".
+- **Never FSRS's grade names** (Again, Hard, Good, Easy) in copy, unless the learner turned on "Use classic flashcard button names". Never "FSRS" in customer copy.
 - **The review goal is FSRS desired retention**, 0.85, 0.9 (default) or 0.95. The API schedules with the saved value, and the session uses the same one for its due hints, so the two agree.
 
 ## When unsure
