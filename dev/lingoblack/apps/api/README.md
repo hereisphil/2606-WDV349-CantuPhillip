@@ -336,14 +336,15 @@ For staging, use `lingoblack-staging --env staging`. For your local database, `l
 ### `GET` and `PUT /api/settings`
 
 ```json
-{ "newWordsPerDay": 15, "autoPlay": false }
+{ "newWordsPerDay": 15, "autoPlay": false, "classroomMode": true }
 ```
 
-The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true }` for a learner who never saved any. `PUT` takes both, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
+The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true, "classroomMode": false }` for a learner who never saved any. `PUT` takes all three, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
 
 - **`newWordsPerDay`** is 5, 10, 15 or 20 (`NEW_WORDS_PER_DAY_CHOICES`). `GET /api/courses` and a `learn` session use it for the daily limit, so the dashboard and the next session follow at once.
 - **`autoPlay`** is `true` or `false`: whether each word plays on its own when its card comes up (#239). The play button works either way.
-- **Signed in only**, and the learner is the session's. A body with another number, only one setting, or any other key answers `INVALID_REQUEST` and saves nothing.
+- **`classroomMode`** is `true` or `false`: whether leaving the window pauses a session and hides its card (#134). Migration 0022 added it, off for every learner.
+- **Signed in only**, and the learner is the session's. A body with another number, a setting missing, or any other key answers `INVALID_REQUEST` and saves nothing. A page still open from before Classroom mode sends two settings, so its save is refused rather than turning Classroom mode off.
 - `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
 
 ### `/api/auth/*`: sign-in (#108)
@@ -352,16 +353,18 @@ The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay
 
 | Route                          | Does                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------ |
-| `POST /api/auth/sign-up/email` | Creates a learner from `name`, `email`, `password`, the accepted Terms and an `inviteCode`, and signs them in |
+| `POST /api/auth/sign-up/email` | Creates a learner from `name`, `email`, `password`, the accepted Terms and an `inviteCode`, and signs them in (or, with account emails on, mails a confirmation link) |
 | `POST /api/auth/sign-in/email` | Signs in with `email` and `password`                                     |
 | `GET /api/auth/get-session`    | The signed-in learner and their session, or `null`                       |
 | `POST /api/auth/sign-out`      | Deletes the session on the server and clears the cookie                  |
 | `POST /api/auth/update-user`   | Renames the signed-in learner. The body is `{ name }` and nothing else (#244) |
 | `POST /api/auth/change-password` | Sets a new password from `currentPassword` and `newPassword`, and signs out every other device (#244) |
 
+With account emails on (#175, "Account emails" below), five more answer: `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email` (the confirmation link), `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token` (the reset link, which opens the web app's `/reset-password`) and `POST /api/auth/reset-password`.
+
 The web app will call these through Better Auth's client, not by hand.
 
-**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `change-email`, `delete-user`, the session and account lists, and the rest. `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` turns them off, and a test in `src/lib/auth.test.ts` walks every registered route against its own list of the routes in use, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password reset stay in place and tested, so they hold when that feature ships (#175).
+**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `change-email`, `delete-user`, the session and account lists, and the rest. `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` turns them off, and a test in `src/lib/auth.test.ts` walks every registered route against its own list of the routes in use, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it, as `EMAIL_AUTH_PATHS` does for account emails.
 
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
@@ -390,6 +393,15 @@ Two settings come from the environment, checked by `apiEnvSchema` in `@workspace
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                          |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
+
+### Account emails (#175)
+
+`ACCOUNT_EMAILS` in [`wrangler.jsonc`](./wrangler.jsonc) turns on email confirmation, password reset and the welcome email: `on` locally and on staging, `off` on production until Workers Paid. Why, and what each email does: `docs/security.md`, "Account emails".
+
+- **Locally nothing is sent.** `wrangler dev` prints each email's subject and saves its text and HTML under `.wrangler/tmp/email/`. Open the text file for the link. It points at `BETTER_AUTH_URL`, so it opens the web app on port 5173.
+- **Mail goes through the `EMAIL` binding** (Cloudflare Email Service), from `no-reply@lingoblack.com` only. [`src/email/send.ts`](./src/email/send.ts) sends after the answer, on `waitUntil`, so no answer waits for or depends on a send. A failure is logged by its code, never the address.
+- **The copy** is in [`src/email/messages.ts`](./src/email/messages.ts), by locale, and [`src/email/render.ts`](./src/email/render.ts) turns it into text and HTML.
+- **Tests** never send: `startTestApi` swaps in a stand-in, with `api.emails` to read what went out, `api.settle()` to wait for it, and `api.failSends(code)` to fail like Email Service. `api.env` has account emails off, as production does; spread it with `ACCOUNT_EMAILS: "on"` to test them (`src/lib/account-emails.test.ts`).
 
 ### Invite codes (#191)
 
@@ -515,7 +527,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
 | `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days |
-| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20) and auto-play (#249). No row means the defaults. Gone with the learner |
+| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20), auto-play (#249) and Classroom mode (#134). No row means the defaults. Gone with the learner |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
@@ -696,6 +708,8 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `src/lib/same-origin.ts`    | `requireSameOrigin`: a write must come from the app's own origin.                                                                            |
 | `src/lib/rate-limit.ts`     | `limitRequests`, `limitLearner`, `limitReads` and `consume`: LingoBlack's own rate limits and the daily review budget, counted in D1.             |
 | `src/lib/auth.ts`           | Better Auth's configuration: sign-up, sign-in and sessions under `/api/auth/*`.                                                              |
+| `src/lib/background.ts`     | `later`: work that finishes after the answer, on the request's `waitUntil`.                                                                  |
+| `src/email/`                | Account emails (#175): the copy by locale, rendering, and `sendLater`.                                                                        |
 | `src/test-setup.ts`         | Runs before every test. Stands in for the breached-password service.                                                                         |
 | `src/lib/review-batch.ts`   | Pure: reported reviews to new progress, on the server's clock.                                                                               |
 | `src/env.ts`                | What Cloudflare passes the Worker (`DB`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`), and what middleware passes a route (`viewerId`).          |

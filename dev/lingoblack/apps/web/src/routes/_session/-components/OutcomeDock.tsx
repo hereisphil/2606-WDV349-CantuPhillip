@@ -1,14 +1,18 @@
 import { useId, useMemo, useState, type JSX } from "react"
 import type { Evaluation } from "@workspace/core/answer/evaluate"
 import {
-  outcomeChoices,
   previewOutcomeDue,
   type AnswerOutcome,
 } from "@workspace/core/srs/outcome"
 import type { CardProgress } from "@workspace/core/srs/progress"
-import { defaultOutcome, type Attempt } from "@workspace/core/study/timing"
+import {
+  attemptChoices,
+  defaultOutcome,
+  type Attempt,
+} from "@workspace/core/study/timing"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
+import { outcomeAnswers, outcomeDue } from "@/components/outcome-labels"
 import { useFormatters } from "@/lib/formatters"
 import { SessionDock } from "./SessionDock"
 import { ShortcutHint } from "./ShortcutHint"
@@ -21,19 +25,12 @@ const messages = {
   label: "How did it go?",
   question: "Did you know it?",
   missedHint: "You'll see this word again in this session.",
-  // Under each choice: when the word comes back. `time` is "in 5 days", "in 14 hours"…
-  due: "Back {time}",
+  due: outcomeDue,
   // A missed word goes to the end of this session's queue, whatever FSRS says.
   dueThisSession: "Back later this session",
   // Read between a choice and its due time, so it isn't run together ("Got it Back in…").
   dueSeparator: ", ",
-  // First-person answers to "Did you know it?", never grade names (Forgot, Hard…).
-  revealed: {
-    missed: "No, I didn't",
-    tough: "I think so",
-    got_it: "Yes, I knew it",
-    easy: "Yes, easily",
-  },
+  revealed: outcomeAnswers,
   exact: {
     got_it: "Got it",
     easy: "That was easy",
@@ -66,7 +63,20 @@ type DockCopy = {
   labels: OutcomeLabels
 }
 
-function copyOf(evaluation: Evaluation | null): DockCopy {
+function copyOf(attempt: Attempt): DockCopy {
+  // Speed Review's time ran out (#134): missed, like a wrong answer, and the verdict above says so.
+  if (attempt.kind === "time_up") {
+    return {
+      label: messages.label,
+      showLabel: false,
+      hint: messages.missedHint,
+      labels: messages.wrong,
+    }
+  }
+  return copyOfAnswer(attempt.kind === "typed" ? attempt.evaluation : null)
+}
+
+function copyOfAnswer(evaluation: Evaluation | null): DockCopy {
   if (evaluation === null) {
     // No verdict above, so the question is what makes the choices make sense. A flip asks it too.
     return {
@@ -119,7 +129,7 @@ type OutcomeDockProps = {
 
 /**
  * Session Outcome Dock (#51), sticky so the next step is in reach without scrolling past the mnemonic.
- * `outcomeChoices` never asks what the answer settled: a wrong answer gets one button, a correct one two.
+ * `attemptChoices` never asks what the answer settled: a wrong answer gets one button, a correct one two.
  */
 export function OutcomeDock({
   attempt,
@@ -132,11 +142,9 @@ export function OutcomeDock({
   const { format, relativeTime } = useFormatters()
   // When the dock opened, so the due times don't shift while the learner decides.
   const [openedAt] = useState(() => new Date())
-  // `null` for a reveal or a flip: nothing was typed to check.
-  const evaluation = attempt.kind === "typed" ? attempt.evaluation : null
-  const { label, showLabel, hint, labels } = copyOf(evaluation)
+  const { label, showLabel, hint, labels } = copyOf(attempt)
   // Worst to best, the way a scale reads from the start. Keys 1 to 4 follow it.
-  const choices = outcomeChoices(evaluation)
+  const choices = attemptChoices(attempt)
   // Enter's choice: the amber button.
   const primary = defaultOutcome(attempt, elapsedMs, progress)
   const pick = (outcome: AnswerOutcome) => (): void => {
@@ -237,7 +245,7 @@ export function OutcomeDock({
                   </span>
                 </>
               )}
-              <ShortcutHint digit={isPrimary ? undefined : digit} />
+              <ShortcutHint shortcut={isPrimary ? undefined : digit} />
             </Button>
           )
         })}

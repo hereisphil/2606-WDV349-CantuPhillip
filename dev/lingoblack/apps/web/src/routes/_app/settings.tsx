@@ -43,9 +43,16 @@ const messages = {
     label: "Play words automatically",
     hint: "Each word plays aloud when its card comes up.",
     offHint: "You can always press the speaker to hear a word.",
-    on: "On",
-    off: "Off",
   },
+  // #134: for a class, where the answers are a tab away.
+  classroomMode: {
+    label: "Classroom mode",
+    hint: "Your session pauses and hides the card whenever you leave this window.",
+    offHint:
+      "You can always pause a session yourself, with Pause or the P key.",
+  },
+  on: "On",
+  off: "Off",
   saving: "Saving…",
   saved: "Saved",
   failed: {
@@ -66,7 +73,7 @@ export const Route = createFileRoute("/_app/settings")({
   errorComponent: SettingsError,
 })
 
-/** Learning Settings (#249): new words a day, and whether words play on their own. */
+/** Learning Settings (#249): new words a day, whether words play on their own, and Classroom mode (#134). */
 function Settings(): JSX.Element {
   const { data: settings } = useSuspenseQuery(settingsQuery)
 
@@ -77,7 +84,8 @@ function Settings(): JSX.Element {
         <Text variant="muted">{messages.intro}</Text>
       </div>
       <NewWordsSection settings={settings} />
-      <AutoPlaySection settings={settings} />
+      <SwitchSection settings={settings} setting="autoPlay" />
+      <SwitchSection settings={settings} setting="classroomMode" />
     </div>
   )
 }
@@ -170,43 +178,60 @@ function NewWordsSection({
   )
 }
 
-function AutoPlaySection({
+/** The settings that are on or off, each a switch with what it does. */
+type SwitchSetting = "autoPlay" | "classroomMode"
+
+const switchIds = {
+  autoPlay: { heading: "auto-play-heading", hint: "auto-play-hint" },
+  classroomMode: {
+    heading: "classroom-mode-heading",
+    hint: "classroom-mode-hint",
+  },
+} as const satisfies Record<SwitchSetting, { heading: string; hint: string }>
+
+function SwitchSection({
   settings,
+  setting,
 }: {
   settings: LearnerSettings
+  setting: SwitchSetting
 }): JSX.Element {
   const save = useSaveSettings()
+  const copy = messages[setting]
+  const ids = switchIds[setting]
+  const on = settings[setting]
 
   return (
-    <section aria-labelledby="auto-play-heading" className={cardClass}>
+    <section aria-labelledby={ids.heading} className={cardClass}>
       <div className="flex items-center justify-between gap-4">
-        <Heading id="auto-play-heading" level={2} size="3">
-          {messages.autoPlay.label}
+        <Heading id={ids.heading} level={2} size="3">
+          {copy.label}
         </Heading>
         <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-3">
           {/* The switch's state is announced; the word is for sighted learners. */}
           <span aria-hidden="true" className="text-sm font-semibold">
-            {settings.autoPlay ? messages.autoPlay.on : messages.autoPlay.off}
+            {on ? messages.on : messages.off}
           </span>
           <span className="relative flex h-7 w-12 items-center rounded-full border-2 border-border-strong bg-card p-0.5 has-checked:justify-end has-checked:border-primary has-checked:bg-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
             <input
               type="checkbox"
               role="switch"
-              checked={settings.autoPlay}
-              aria-labelledby="auto-play-heading"
-              aria-describedby="auto-play-hint"
+              checked={on}
+              aria-labelledby={ids.heading}
+              aria-describedby={ids.hint}
               onChange={(event) => {
-                save.mutate({ ...settings, autoPlay: event.target.checked })
+                save.mutate({ ...settings, [setting]: event.target.checked })
               }}
-              className="peer sr-only"
+              // Over the whole track, unseen: focus scrolls the whole switch into view, and a tap anywhere on it counts.
+              className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0"
             />
             <span className="size-5 rounded-full bg-border-strong peer-checked:bg-primary-foreground" />
           </span>
         </label>
       </div>
-      <div id="auto-play-hint" className="mt-1">
-        <Text>{messages.autoPlay.hint}</Text>
-        {settings.autoPlay ? null : <Text>{messages.autoPlay.offHint}</Text>}
+      <div id={ids.hint} className="mt-1">
+        <Text>{copy.hint}</Text>
+        {on ? null : <Text>{copy.offHint}</Text>}
       </div>
       <SaveStatus save={save} />
     </section>

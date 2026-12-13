@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import { buildFlags } from "./build-flags.ts"
+import { courseStatsDefine } from "./course-stats.ts"
 import { devOnlyGuard } from "./dev-only-guard.ts"
 
 // `apps/api` (Hono on a local Cloudflare Worker) listens here in dev. The port
@@ -13,7 +14,7 @@ const API_ORIGIN = "http://localhost:8787"
 export default defineConfig(({ command }) => {
   const { auditBuild, define } = buildFlags(command)
   return {
-    define,
+    define: { ...define, ...courseStatsDefine() },
     plugins: [
       tailwindcss(),
       tanstackRouter({

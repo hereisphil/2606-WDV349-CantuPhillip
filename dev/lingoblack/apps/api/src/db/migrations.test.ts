@@ -808,4 +808,47 @@ describe("learner_settings (#249)", () => {
 
     expect(count("learner_settings")).toBe(0)
   })
+
+  it("starts Classroom mode off, and refuses anything but 0 or 1 (#134)", () => {
+    db.exec(settings(10))
+    expect(
+      db.prepare("SELECT classroom_mode FROM learner_settings").get()
+    ).toEqual({ classroom_mode: 0 })
+
+    expect(() =>
+      db.exec("UPDATE learner_settings SET classroom_mode = 2")
+    ).toThrow(/learner_settings_classroom_mode_check/)
+  })
+
+  it("adds Classroom mode off to settings saved before it, keeping them (#134)", () => {
+    const all = migrations()
+    const at = all.findIndex((m) =>
+      m.name.startsWith("0022_learner_classroom_mode")
+    )
+    const old = new DatabaseSync(":memory:")
+    old.exec("PRAGMA foreign_keys = ON")
+    const run = (list: typeof all): void => {
+      for (const m of list)
+        for (const statement of m.statements) old.exec(statement)
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
+      INSERT INTO learner_settings (user_id, new_words_per_day, auto_play, updated_at)
+        VALUES ('usr_prototype_01', 15, 0, 1794600000000);
+    `)
+
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM learner_settings").all()).toEqual([
+      {
+        user_id: "usr_prototype_01",
+        new_words_per_day: 15,
+        auto_play: 0,
+        updated_at: 1794600000000,
+        classroom_mode: 0,
+      },
+    ])
+  })
 })

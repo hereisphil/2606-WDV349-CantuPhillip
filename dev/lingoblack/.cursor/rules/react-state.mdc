@@ -16,7 +16,8 @@ Goal: make impossible states unrepresentable and keep "what happened" (events) s
 | Data from the API (courses, cards, review history) | **TanStack Query** (`useQuery` / `useMutation`) | hand-rolled `isLoading` / `isError` / `data` |
 | Shareable or bookmarkable (card index, filters, tab) | **TanStack Router** search params | mirrored into component state |
 | Anything with a lifecycle, or ≥2 values that change together | **`useReducer`** with a discriminated union (default) | multiple `useState` calls |
-| A transition that must fire a side effect (audio, timer, persist) | `useReducer` **+ `use-effect-reducer`** (`exec` inside the reducer) — see §4 | reducer sets a flag, `useEffect` watches the flag |
+| A timer or sound that belongs to what is on screen (Speed Review's countdown, a card's word) | An Effect keyed on the card's showing, whose cleanup stops it (`useSpeedCountdown`) — see §4 | a timer started in a handler and cleared by hand |
+| A one-shot effect of a transition (persist from inside it) | `useReducer` **+ `use-effect-reducer`** (`exec` inside the reducer), once installed — see §4 | reducer sets a flag, `useEffect` watches the flag |
 | One primitive with no coupling (`isOpen`, one controlled input) | `useState` — the **only** `useState` case | — |
 
 If you are about to write a second `useState` in a component, stop and write a reducer.
@@ -56,11 +57,13 @@ const [session, dispatch] = useReducer(sessionReducer, cards, startSession)
 - `routes/_session/-components/use-save-reviews.ts` — an outbox that drains `session.reviews` to `POST /api/reviews`. **Reviewed for #146; kept as an effect.** It isn't the flag pattern in §4. Revisit if a transition needs its own side effect.
 - `routes/_auth/*` — forms use `useAuthForm`, a thin wrapper over `createFormReducer` in `@workspace/core/form/form-reducer` (#108). The request starts in the submit handler, which asks the pure reducer what the submit does. Copy this for the next form; do not add `useState` per field.
 
-## 4. `use-effect-reducer` — not installed yet, here is when
+## 4. `use-effect-reducer` — not installed, here is when
 
 Default is React's `useReducer`. Do **not** add the dependency speculatively.
 
-Install `use-effect-reducer@0.8.0` (pinned exact; 0.x, single maintainer) the **first time a state transition must trigger a side effect**, for example:
+**Checked at #134 (2026-12-11), not installed.** 0.8.0 has an open bug (davidkpiano/useEffectReducer#51) where `exec.replace` leaves the old effect running beside the new one, the stale timer Speed Review had to rule out. A timer that belongs to the card waiting for its answer is one Effect keyed on the showing, whose cleanup clears it (`useSpeedCountdown`); the transitions (`TIME_UP`, `PAUSE`, `RESUME`) stay pure in core. Details: `docs/state-management.md`.
+
+Install it (pinned exact; 0.x, single maintainer, useEffectReducer#51 fixed first) the **first time a transition must trigger a one-shot side effect** that can't be an Effect keyed on what is on screen, for example:
 
 - play the audio clip when the listening test enters `revealed`
 - auto-advance timer after `GRADE`

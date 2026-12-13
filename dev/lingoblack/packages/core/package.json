@@ -32,6 +32,7 @@
     "./study/history": "./src/study/history.ts",
     "./study/session-reducer": "./src/study/session-reducer.ts",
     "./study/summary": "./src/study/summary.ts",
-    "./study/timing": "./src/study/timing.ts"
+    "./study/timing": "./src/study/timing.ts",
+    "./study/word-demo-reducer": "./src/study/word-demo-reducer.ts"
   }
 }

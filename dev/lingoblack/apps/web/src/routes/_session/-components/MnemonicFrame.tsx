@@ -4,10 +4,11 @@ import { Button } from "@workspace/ui/components/button"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { cn } from "@workspace/ui/lib/utils"
+import { StoryPart } from "@/components/story-part"
 import { useFormatters } from "@/lib/formatters"
 import { chooseMnemonic, chosenMnemonic } from "./mnemonic-choice"
-import { MnemonicImage } from "./MnemonicImage"
-import type { MnemonicStoryPart, StudyCard } from "./study-cards"
+import { MnemonicImage } from "@/components/mnemonic-image"
+import type { StudyCard } from "./study-cards"
 
 const messages = {
   heading: "Community mnemonic",
@@ -267,30 +268,4 @@ function MnemonicNav({
       </Button>
     </div>
   )
-}
-
-function StoryPart({
-  part,
-  learningLanguage,
-}: {
-  part: MnemonicStoryPart
-  learningLanguage: string
-}): JSX.Element {
-  switch (part.kind) {
-    case "term":
-      return (
-        <strong lang={learningLanguage} className="font-semibold text-emphasis">
-          {part.text}
-        </strong>
-      )
-    case "keyword":
-      // A highlighter stroke: the sound-alike hook is the part to remember.
-      return (
-        <mark className="rounded-sm bg-cta/45 box-decoration-clone px-1 font-medium text-foreground dark:bg-cta/15 dark:text-cta">
-          {part.text}
-        </mark>
-      )
-    case "plain":
-      return <>{part.text}</>
-  }
 }

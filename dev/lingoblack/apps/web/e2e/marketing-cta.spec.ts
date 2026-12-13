@@ -20,7 +20,10 @@ test.describe("a visitor, on a desktop", () => {
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" })
-    const hero = page.getByRole("link", { name: "Pick your first course" })
+    // The hero's button, the first of two (#292).
+    const hero = page
+      .getByRole("link", { name: "Pick your first course" })
+      .first()
     await expect(hero).toBeVisible()
     await expect(headerButton(page)).toBeHidden()
 
@@ -28,6 +31,18 @@ test.describe("a visitor, on a desktop", () => {
     await expect(headerButton(page)).toBeVisible()
     await headerButton(page).click()
     await expect(page).toHaveURL(/\/courses$/)
+  })
+
+  test("the header's button steps aside for the closing band's (#292)", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "networkidle" })
+    const closing = page
+      .getByRole("region", { name: /Your first word/ })
+      .getByRole("link", { name: "Pick your first course" })
+    await closing.scrollIntoViewIfNeeded()
+    await expect(closing).toBeInViewport()
+    await expect(headerButton(page)).toBeHidden()
   })
 
   test("other pages show it, and the catalog does not", async ({ page }) => {
@@ -69,7 +84,7 @@ test.describe("a signed-in learner", () => {
       .getByRole("link", { name: /^(Browse courses|Go to your dashboard)$/ })
     await page.goto("/", { waitUntil: "networkidle" })
     await expect(
-      page.getByRole("link", { name: "Go to your dashboard" })
+      page.getByRole("link", { name: "Go to your dashboard" }).first()
     ).toBeInViewport()
     await expect(headerAmber).toHaveCount(0)
 

@@ -1,4 +1,4 @@
-import { canPronounce } from "./pronunciation"
+import { canPronounce } from "@/lib/pronunciation"
 
 /**
  * Which languages the browser can speak (#246). A listening card is offered

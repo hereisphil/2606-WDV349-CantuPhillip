@@ -527,6 +527,9 @@ export const learnerSettings = sqliteTable(
     autoPlay: integer("auto_play", { mode: "boolean" })
       .notNull()
       .default(DEFAULT_LEARNER_SETTINGS.autoPlay),
+    classroomMode: integer("classroom_mode", { mode: "boolean" })
+      .notNull()
+      .default(DEFAULT_LEARNER_SETTINGS.classroomMode),
     updatedAt,
   },
   (t) => [
@@ -535,5 +538,9 @@ export const learnerSettings = sqliteTable(
       sql`${t.newWordsPerDay} in ${sql.raw(`(${NEW_WORDS_PER_DAY_CHOICES.join(", ")})`)}`
     ),
     check("learner_settings_auto_play_check", sql`${t.autoPlay} in (0, 1)`),
+    check(
+      "learner_settings_classroom_mode_check",
+      sql`${t.classroomMode} in (0, 1)`
+    ),
   ]
 )

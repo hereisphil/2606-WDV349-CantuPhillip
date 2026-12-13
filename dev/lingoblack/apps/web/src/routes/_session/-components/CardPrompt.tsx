@@ -6,7 +6,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Spinner } from "@workspace/ui/components/spinner"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
-import { canPronounce, pronounce, pronounceUnasked } from "./pronunciation"
+import { canPronounce, pronounce, pronounceUnasked } from "@/lib/pronunciation"
 import { promptIds } from "./prompt-ids"
 import type { MeaningImage, SessionStudyCard } from "./study-cards"
 

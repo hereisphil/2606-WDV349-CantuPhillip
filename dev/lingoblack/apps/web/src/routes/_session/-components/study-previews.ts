@@ -59,6 +59,8 @@ type StudyPreview = {
   loadFailed?: true
   /** Shows focus mode's header (#290) without going full screen, which only a click or key press can start. */
   focus?: true
+  /** A Speed Review (#134): each card has a countdown, as with `speed=true` in the address. */
+  speed?: true
 }
 
 /** A fixture card, with the other words of its meaning the API would send (#247). */
@@ -72,6 +74,7 @@ export const studyPreviewGroups = {
   exercise: "Exercise",
   mnemonic: "Mnemonic",
   focus: "Focus mode",
+  pause: "Pause and Speed Review",
   errors: "Errors",
 } as const
 
@@ -658,6 +661,47 @@ export const studyPreviews = {
     events: (cards) => finish(cards, cards.length),
     focus: true,
   },
+  // Pause and Speed Review (#134). Paused, the card is blurred under the panel; Resume brings it back.
+  paused: {
+    group: "pause",
+    description: "Paused on a card waiting for its answer: hidden, with Resume",
+    cards: (cards) => cards,
+    events: () => [{ type: "PAUSE" }],
+  },
+  "paused-answered": {
+    group: "pause",
+    description: "Paused on a turned-over card: no dock until it resumes",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }, { type: "PAUSE" }],
+  },
+  "paused-meet": {
+    group: "pause",
+    description: "Paused while meeting a new word, beside its mnemonic",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    events: () => [{ type: "PAUSE" }],
+  },
+  "speed-review": {
+    group: "pause",
+    description: "Speed Review: a countdown on every card, and time runs out",
+    cards: (cards) => cards,
+    speed: true,
+  },
+  "speed-time-up": {
+    group: "pause",
+    description: "Speed Review: the time ran out, so the card is missed",
+    cards: (cards) => cards,
+    events: () => [{ type: "TIME_UP", elapsedMs: null }],
+    speed: true,
+  },
+  "speed-paused": {
+    group: "pause",
+    description: "Speed Review, paused: the countdown waits under the panel",
+    cards: (cards) => cards,
+    events: () => [{ type: "PAUSE" }],
+    speed: true,
+  },
   "save-failed": {
     group: "errors",
     description:
@@ -778,5 +822,6 @@ export function previewInputs(
             : "kept",
     view: preview.view ?? real.view,
     focus: preview.focus === true ? "shown" : real.focus,
+    speed: preview.speed === true || real.speed,
   }
 }
