@@ -10,15 +10,23 @@ import {
   vi,
 } from "vitest"
 
-import { cardsById, firstWords } from "./content"
+import {
+  addedCardCounts,
+  cardsById,
+  firstWords,
+  publishedCardCounts,
+} from "./content"
 import { cards, mnemonics, users } from "./schema"
 import {
   AUTHOR_ID,
+  addCourse,
+  addEnrollment,
   addMnemonic,
   addPublishedCourse,
   addUsers,
   startTestApi,
   type TestApi,
+  VIEWER_ID,
 } from "./test-d1"
 
 /** A row its schema refuses never reaches the app (#170). */
@@ -215,6 +223,41 @@ describe("a card's meaning picture (#248)", () => {
     expect(found.has("spanish-1")).toBe(false)
     expect(log).toHaveBeenCalledWith(
       "Left out card spanish-1: meaningImage.src (invalid_format)"
+    )
+  })
+})
+
+// The catalog and the dashboard count only the courses they show (#178, from
+// the security audit of 2026-11-20).
+describe("word counts", () => {
+  beforeEach(async () => {
+    await addPublishedCourse(api.db, "french", 2)
+    await addCourse(api.db, "draft", 4)
+  })
+
+  it("count the published courses for the catalog, never a draft", async () => {
+    expect(await publishedCardCounts(api.db)).toEqual(
+      new Map([
+        ["spanish", 3],
+        ["french", 2],
+      ])
+    )
+  })
+
+  it("count only the courses this learner added, for their dashboard", async () => {
+    await addEnrollment(api.db, "french")
+    await addEnrollment(api.db, "spanish", AUTHOR_ID)
+
+    expect(await addedCardCounts(api.db, VIEWER_ID)).toEqual(
+      new Map([["french", 2]])
+    )
+  })
+
+  it("count a course the learner added before it became a draft", async () => {
+    await addEnrollment(api.db, "draft")
+
+    expect(await addedCardCounts(api.db, VIEWER_ID)).toEqual(
+      new Map([["draft", 4]])
     )
   })
 })

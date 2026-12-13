@@ -36,8 +36,15 @@ export type TestApi = {
   request: (
     path: string,
     init?: RequestInit,
-    as?: string | null
+    as?: string | null,
+    env?: Env
   ) => Promise<Response>
+  /** Every email the app sent since `reset`, in order (#175). */
+  emails: SentEmail[]
+  /** Makes each later send fail with this Email Service code, until `reset`. */
+  failSends: (code: string) => void
+  /** Waits for the work requests left running after their answers: emails. */
+  settle: () => Promise<void>
   /** Empties every table. */
   reset: () => Promise<void>
   /** Runs `seed/prototype.sql`, split the way `bun run db:seed` splits it. */
@@ -69,16 +76,64 @@ export async function startD1(): Promise<{
   }
 }
 
+/** What a test sees of one email the app sent. */
+export type SentEmail = {
+  from: unknown
+  to: unknown
+  subject: string
+  text: string
+  html: string
+}
+
+/** Stands in for Cloudflare Email Service: keeps each email, or fails like it. */
+function testMailer(): {
+  mailer: SendEmail
+  sent: SentEmail[]
+  failure: { code: string | null }
+} {
+  const sent: SentEmail[] = []
+  const failure: { code: string | null } = { code: null }
+  const send = (message: EmailMessageBuilder): Promise<EmailSendResult> => {
+    if (failure.code !== null) {
+      return Promise.reject(
+        Object.assign(new Error("send refused"), { code: failure.code })
+      )
+    }
+    sent.push({
+      from: message.from,
+      to: message.to,
+      subject: message.subject,
+      text: message.text ?? "",
+      html: message.html ?? "",
+    })
+    return Promise.resolve({ messageId: `test-${String(sent.length)}` })
+  }
+  return { mailer: { send } as SendEmail, sent, failure }
+}
+
 export async function startTestApi(): Promise<TestApi> {
   const { env, run, seed, stop } = await startD1()
 
   await run(migrationStatements())
 
+  const { mailer, sent, failure } = testMailer()
+  const pending: Promise<unknown>[] = []
+  const executionCtx = {
+    waitUntil: (task: Promise<unknown>) => {
+      pending.push(task)
+    },
+    passThroughOnException: () => undefined,
+    props: {},
+  } as unknown as ExecutionContext
+
   // Set here, never read from a developer's .dev.vars, so CI runs the same.
+  // Account emails off, as in production until Workers Paid (#175).
   const testEnv: Env = {
     ...env,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     BETTER_AUTH_URL: TEST_ORIGIN,
+    ACCOUNT_EMAILS: "off",
+    EMAIL: mailer,
   }
 
   const db = database(env.DB)
@@ -86,7 +141,7 @@ export async function startTestApi(): Promise<TestApi> {
   return {
     db,
     env: testEnv,
-    request: async (path, init, as = VIEWER_ID) => {
+    request: async (path, init, as = VIEWER_ID, appEnv = testEnv) => {
       const headers = new Headers(init?.headers)
       // A browser on the app's own page sends this with every write.
       const method = init?.method ?? "GET"
@@ -97,10 +152,20 @@ export async function startTestApi(): Promise<TestApi> {
       if (cookie !== null && !headers.has("Cookie")) {
         headers.set("Cookie", cookie)
       }
-      return app.request(path, { ...init, headers }, testEnv)
+      return app.request(path, { ...init, headers }, appEnv, executionCtx)
+    },
+    emails: sent,
+    failSends: (code) => {
+      failure.code = code
+    },
+    settle: async () => {
+      while (pending.length > 0) await Promise.all(pending.splice(0))
     },
     // Deleting a course or a user takes everything that hangs off it along.
     reset: async () => {
+      await Promise.all(pending.splice(0))
+      sent.length = 0
+      failure.code = null
       await run([
         "DELETE FROM courses",
         "DELETE FROM users",

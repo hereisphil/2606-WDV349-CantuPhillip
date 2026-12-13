@@ -45,6 +45,18 @@ const STUDYING: Stop = { status: "studying" }
 /** How long to wait on a rate limit whose answer had no `Retry-After`. */
 const RATE_LIMIT_WAIT_MS = 60_000
 
+/** A version 4 UUID. randomUUID exists only on secure pages, and dev on the LAN is plain http. */
+function newReviewId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0"))
+  return [0, 4, 6, 8, 10]
+    .map((start, i, starts) => hex.slice(start, starts[i + 1]).join(""))
+    .join("-")
+}
+
 /** What a review is sent as: its id, reused on retries, and who made it. */
 type Pinned = { reviewId: string; learnerId: string | undefined }
 
@@ -87,7 +99,7 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
         // Who is signed in as the review settles, which a sign-in in
         // another tab can change before it saves.
         const learnerId = queryClient.getQueryData(sessionQuery.queryKey)?.id
-        pin = { reviewId: crypto.randomUUID(), learnerId }
+        pin = { reviewId: newReviewId(), learnerId }
         pins.current.set(review, pin)
       }
       return pin

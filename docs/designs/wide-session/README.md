@@ -40,6 +40,8 @@ Today the mnemonic on the meet screen ends at y 921, past the bottom of a 900 px
 
 Focus mode is simulated: Feedback and Theme are gone from the header and a "Leave focus" control stands in for #290's.
 
+Checked in real full screen once #290 was built (2026-12-11, Firefox on a 1920 × 1080 screen): the 1920 × 1080 rows above hold to the pixel. Meeting a word ends at y 837 with the dock at 991, and a reveal at y 830 with the dock at 977. Nothing scrolls, and on reveal the word card slides from the centered column to the start one as the mnemonic fades in.
+
 ## The layout
 
 - **When:** from a content width of 64 rem (1,024 px). Below that, today's single column, unchanged. [Phone, 375 × 812](./meet-375x812.png).

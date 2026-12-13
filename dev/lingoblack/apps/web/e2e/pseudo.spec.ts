@@ -5,6 +5,7 @@ import {
   signUpPreviewNames,
 } from "../src/routes/_auth/-components/auth-previews"
 import { expect, test } from "./api"
+import { demoSteps, openHomeAt } from "./home"
 
 /**
  * With long, CJK and RTL text, nothing scrolls sideways and the dashboard's
@@ -42,6 +43,8 @@ const studyPaths = [
   `${study}&preview=picture-flipped`,
   // The summary's Learn 5 more, with its line under the buttons (#258).
   `${study}&preview=complete-learn-more`,
+  // Focus mode's header (#290): Sound and Leave focus, with a long title beside them.
+  `${study}&preview=focus-mode`,
 ]
 
 /** The session's two-column sizes (#291): the smallest it promises, and focus mode's full screen (#290). */
@@ -280,14 +283,16 @@ test.describe("settings pseudo-localization", () => {
       test(`${mode} ${width}x${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height })
         await page.goto(`/settings?pseudo=${mode}`, { waitUntil: "load" })
-        // The longest copy: auto-play off adds a line, and both cards say Saved.
-        await page.locator("input[role=switch]").focus()
-        await page.keyboard.press("Space")
-        await expect(
-          page.locator(
-            "section[aria-labelledby=auto-play-heading] [role=status]"
-          )
-        ).not.toBeEmpty()
+        // The longest copy: auto-play off adds a line, Classroom mode off has its own, and both say Saved.
+        for (const heading of ["auto-play-heading", "classroom-mode-heading"]) {
+          await page
+            .locator(`input[role=switch][aria-labelledby=${heading}]`)
+            .focus()
+          await page.keyboard.press("Space")
+          await expect(
+            page.locator(`section[aria-labelledby=${heading}] [role=status]`)
+          ).not.toBeEmpty()
+        }
 
         const pageWidth = await page.evaluate(
           () => document.documentElement.scrollWidth
@@ -311,6 +316,12 @@ const authPaths = [
   ...signInPreviewNames.map(
     (name) => `/signin?${authRedirect}&preview=${name}`
   ),
+  // Confirming an email and resetting a password (#175).
+  `/check-inbox?${authRedirect}`,
+  `/forgot-password?${authRedirect}`,
+  "/reset-password?token=e2e-token",
+  "/reset-password?error=INVALID_TOKEN",
+  `/email-confirmed?${authRedirect}&error=TOKEN_EXPIRED`,
 ]
 
 test.describe("auth pseudo-localization", () => {
@@ -326,7 +337,8 @@ test.describe("auth pseudo-localization", () => {
         test(`${mode} ${width}x${height} ${path}`, async ({ page }) => {
           await page.setViewportSize({ width, height })
           await page.goto(`${path}&pseudo=${mode}`, { waitUntil: "load" })
-          await expect(page.locator("main form")).toBeVisible()
+          // Every auth page has its heading; not all have a form (#175).
+          await expect(page.locator("main h1")).toBeVisible()
 
           const pageWidth = await page.evaluate(
             () => document.documentElement.scrollWidth
@@ -336,6 +348,29 @@ test.describe("auth pseudo-localization", () => {
           )
         })
       }
+    }
+  }
+})
+
+test.describe("homepage pseudo-localization (#292)", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({ api: { signedOut: true } })
+
+  for (const mode of modes) {
+    for (const { width, height } of sizes) {
+      test(`${mode} ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        for (const step of demoSteps) {
+          await openHomeAt(page, step, `?pseudo=${mode}`)
+          const pageWidth = await page.evaluate(
+            () => document.documentElement.scrollWidth
+          )
+          expect(
+            pageWidth,
+            `the demo at ${step} scrolls sideways`
+          ).toBeLessThanOrEqual(width)
+        }
+      })
     }
   }
 })

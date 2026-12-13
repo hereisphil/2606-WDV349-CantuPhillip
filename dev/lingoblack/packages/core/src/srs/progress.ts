@@ -1,5 +1,5 @@
 import { State } from "ts-fsrs"
-import { scheduler } from "./scheduler"
+import { scheduler, schedulerFor } from "./scheduler"
 
 /**
  * An FSRS rating, 1 (forgot) to 4 (effortless). Learners never pick this
@@ -52,6 +52,11 @@ export type ReviewLog = {
   readonly scheduledDays: number
 }
 
+/** How to schedule: the learner's desired retention, 0.9 if unset (#133). */
+export type ScheduleOptions = {
+  readonly desiredRetention?: number
+}
+
 export type RatedReview = {
   readonly progress: CardProgress
   readonly log: ReviewLog
@@ -93,10 +98,11 @@ export function createProgress(cardId: string, now: Date): CardProgress {
 export function applyRating(
   progress: CardProgress,
   rating: FsrsRating,
-  now: Date
+  now: Date,
+  options: ScheduleOptions = {}
 ): RatedReview {
   const card = toFsrsCard(progress)
-  const result = scheduler.review({
+  const result = schedulerOf(options).review({
     card,
     grade: rating,
     now: reviewTime(card, now),
@@ -122,11 +128,15 @@ export function applyRating(
 /** When the card would next be due for each rating, without reviewing it. */
 export function previewDue(
   progress: CardProgress,
-  now: Date
+  now: Date,
+  options: ScheduleOptions = {}
 ): Record<FsrsRating, string> {
   const card = toFsrsCard(progress)
   const due: Partial<Record<FsrsRating, string>> = {}
-  for (const item of scheduler.preview({ card, now: reviewTime(card, now) })) {
+  for (const item of schedulerOf(options).preview({
+    card,
+    now: reviewTime(card, now),
+  })) {
     due[item.grade] = item.card.dueAt.toISOString()
   }
   return due as Record<FsrsRating, string>
@@ -134,6 +144,12 @@ export function previewDue(
 
 export function isDue(progress: CardProgress, now: Date): boolean {
   return parseIso(progress.due).getTime() <= checkedDate(now).getTime()
+}
+
+function schedulerOf({ desiredRetention }: ScheduleOptions): typeof scheduler {
+  return desiredRetention === undefined
+    ? scheduler
+    : schedulerFor(desiredRetention)
 }
 
 function toFsrsCard(progress: CardProgress): FsrsCard {

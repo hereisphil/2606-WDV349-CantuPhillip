@@ -1,43 +1,50 @@
 import { useCallback, useEffect, useRef } from "react"
 
 /**
- * Ms since mount minus hidden-tab time, so switching away doesn't look slow. `null` before the first effect.
- * The session's clock: think time (`useThinkTime`) and a round's minutes read it. Refs, since nothing renders from it.
+ * Ms since mount, minus the time the tab was hidden or the session paused (#134), so a break doesn't look slow.
+ * `null` before the first effect. Think time (`useThinkTime`), Speed Review and a round's minutes read it.
  */
-export function useActiveTime(): () => number | null {
+export function useActiveTime(paused: boolean): () => number | null {
   const startedAt = useRef<number | null>(null)
-  const hiddenMs = useRef(0)
-  const hiddenSince = useRef<number | null>(null)
+  const stoppedMs = useRef(0)
+  const stoppedSince = useRef<number | null>(null)
+  const pausedNow = useRef(paused)
 
-  useEffect(() => {
-    const now = performance.now()
-    startedAt.current = now
-    hiddenMs.current = 0
-    hiddenSince.current = document.hidden ? now : null
-
-    function onVisibilityChange(): void {
-      const at = performance.now()
-      if (document.hidden) {
-        hiddenSince.current = at
-      } else if (hiddenSince.current !== null) {
-        hiddenMs.current += at - hiddenSince.current
-        hiddenSince.current = null
-      }
-    }
-
-    document.addEventListener("visibilitychange", onVisibilityChange)
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibilityChange)
+  // Starts or stops the clock to match the tab and the pause. Refs, since nothing renders from it.
+  const sync = useCallback((): void => {
+    const at = performance.now()
+    const stopped = document.hidden || pausedNow.current
+    if (stopped && stoppedSince.current === null) {
+      stoppedSince.current = at
+    } else if (!stopped && stoppedSince.current !== null) {
+      stoppedMs.current += at - stoppedSince.current
+      stoppedSince.current = null
     }
   }, [])
+
+  useEffect(() => {
+    startedAt.current = performance.now()
+    stoppedMs.current = 0
+    stoppedSince.current = null
+    sync()
+    document.addEventListener("visibilitychange", sync)
+    return () => {
+      document.removeEventListener("visibilitychange", sync)
+    }
+  }, [sync])
+
+  useEffect(() => {
+    pausedNow.current = paused
+    sync()
+  }, [paused, sync])
 
   return useCallback(() => {
     if (startedAt.current === null) {
       return null
     }
     const now = performance.now()
-    const hiddenNow =
-      hiddenSince.current === null ? 0 : now - hiddenSince.current
-    return now - startedAt.current - hiddenMs.current - hiddenNow
+    const stoppedNow =
+      stoppedSince.current === null ? 0 : now - stoppedSince.current
+    return now - startedAt.current - stoppedMs.current - stoppedNow
   }, [])
 }

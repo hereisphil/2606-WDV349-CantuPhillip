@@ -72,21 +72,21 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 
 ## Routes
 
-| Route                                      | Answers                                                                          | Contract                                          |
-| ------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `GET /api/health`                          | `200 {"status":"ok"}`                                                            | `@workspace/schemas/api/health`                   |
-| `GET /api/courses`                         | The courses the viewer added, with their progress in each                        | `@workspace/schemas/api/courses`                  |
-| `GET /api/courses/:courseId/study`         | One session's cards, each with the viewer's progress                             | `@workspace/schemas/api/study`                    |
-| `PUT /api/courses/:courseId/enrollment`    | Adds a published course to the viewer's dashboard. Safe to repeat                | `@workspace/schemas/api/enrollment`               |
-| `DELETE /api/courses/:courseId/enrollment` | Takes a course off the dashboard and keeps the viewer's progress. Safe to repeat | `@workspace/schemas/api/enrollment`               |
-| `GET /api/catalog`                         | Every published course, and whether the viewer added it. Public                  | `@workspace/schemas/api/catalog`                  |
-| `GET /api/catalog/:courseId`               | One published course's overview, with a few sample words. Public                 | `@workspace/schemas/api/catalog`                  |
-| `POST /api/reviews`                        | Saves reviews; answers each card's new progress                                  | `@workspace/schemas/srs/review`                   |
+| Route                                      | Answers                                                                                  | Contract                                          |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `GET /api/health`                          | `200 {"status":"ok"}`                                                                    | `@workspace/schemas/api/health`                   |
+| `GET /api/courses`                         | The courses the viewer added, with their progress in each                                | `@workspace/schemas/api/courses`                  |
+| `GET /api/courses/:courseId/study`         | One session's cards, each with the viewer's progress                                     | `@workspace/schemas/api/study`                    |
+| `PUT /api/courses/:courseId/enrollment`    | Adds a published course to the viewer's dashboard. Safe to repeat                        | `@workspace/schemas/api/enrollment`               |
+| `DELETE /api/courses/:courseId/enrollment` | Takes a course off the dashboard and keeps the viewer's progress. Safe to repeat         | `@workspace/schemas/api/enrollment`               |
+| `GET /api/catalog`                         | Every published course, and whether the viewer added it. Public                          | `@workspace/schemas/api/catalog`                  |
+| `GET /api/catalog/:courseId`               | One published course's overview, with a few sample words. Public                         | `@workspace/schemas/api/catalog`                  |
+| `POST /api/reviews`                        | Saves reviews; answers each card's new progress                                          | `@workspace/schemas/srs/review`                   |
 | `GET /api/history`                         | The viewer's week, days of study, retention, new words this month and reviews left today | `@workspace/schemas/api/history`                  |
-| `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)       | `@workspace/schemas/api/feedback`                 |
-| `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                           | `@workspace/schemas/api/settings`                 |
-| `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                     | `@workspace/schemas/api/settings`                 |
-| `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                       | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
+| `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)              | `@workspace/schemas/api/feedback`                 |
+| `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                                   | `@workspace/schemas/api/settings`                 |
+| `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                             | `@workspace/schemas/api/settings`                 |
+| `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                               | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
 
 `/api/health` is a liveness check: the Worker is up and routing. It does not touch the database.
 
@@ -123,10 +123,10 @@ The route only loads rows. `summarizeCourseProgress` in `@workspace/core/study/c
 
 The cards for one session, in the order to study them. `?mode=` picks the kind:
 
-| `mode`             | Cards                                               | Order                |
-| ------------------ | --------------------------------------------------- | -------------------- |
-| `review` (default) | Seen and due now, at most 100                       | Most overdue first   |
-| `learn`            | Never seen, up to 10 a day                          | Course order         |
+| `mode`             | Cards                                                            | Order                |
+| ------------------ | ---------------------------------------------------------------- | -------------------- |
+| `review` (default) | Seen and due now, at most 100                                    | Most overdue first   |
+| `learn`            | Never seen, up to 10 a day                                       | Course order         |
 | `practice`         | Tricky: forgotten 3 times or more, not yet mastered, at most 100 | Most forgotten first |
 
 `?extra=5` adds new cards past the daily limit (`learn` only, 1 to 100). An unknown course answers `NOT_FOUND`, and so does a draft the viewer never added: a course must be published, or already on the viewer's dashboard (added before it became a draft). A bad `mode`, `extra` or `timeZone` answers `INVALID_REQUEST`. A session with nothing waiting answers `200` with `"cards": []`.
@@ -237,12 +237,12 @@ What the dashboard's "This week" and "Your progress" show, worked out by `summar
 }
 ```
 
-| Field               | Rule                                                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `days`              | Today and the six days before it. Different words per day: a missed word answered again counts once                          |
-| `daysOfStudy`       | REDESIGN.md section 5.7: any study counts, one day off is forgiven, today is never a miss yet                                |
-| `retentionPercent`  | Reviews of words already met that were not missed, last 30 days. A first sighting is not a test of memory. `null` before any |
-| `newWordsThisMonth` | Different words met for the first time this calendar month                                                                   |
+| Field               | Rule                                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `days`              | Today and the six days before it. Different words per day: a missed word answered again counts once                                 |
+| `daysOfStudy`       | REDESIGN.md section 5.7: any study counts, one day off is forgiven, today is never a miss yet                                       |
+| `retentionPercent`  | Reviews of words already met that were not missed, last 30 days. A first sighting is not a test of memory. `null` before any        |
+| `newWordsThisMonth` | Different words met for the first time this calendar month                                                                          |
 | `reviewBudget`      | Reviews the learner may still save before `resetsAt`, out of `REVIEW_BUDGET` (#182, #231). `resetsAt` is `null` while none is spent |
 
 Days of study can reach back years, so the route never reads the review log for it. It reads the **quarter hours** the learner studied in from `study_quarter_hours` (`studyQuarterHours`, #182), and core turns each into a date in the learner's zone. A trigger on `reviews` (`0014_study_quarter_hours_trigger.sql`) adds a row the first time a review lands in a quarter hour, so every way a review is saved records it. That costs 2 rows written for a new quarter hour and none for a repeat. A learner with 5,000 reviews over 100 days now reads about 4,000 rows per history load instead of about 13,600. Every zone's offset from UTC is a whole number of quarter hours (India is +5:30, Nepal +5:45), so a quarter hour never straddles anyone's midnight. That is at most 96 rows per study day.
@@ -285,7 +285,7 @@ It answers the progress of every card the request named, once per card: `{ "prog
 
 Each review saves three things together: the card's new state in `user_progress`, one row in `reviews` (the review log, below), and the card's course on the viewer's dashboard (`enrollments`, #174).
 
-- **A client reports what happened, never the result.** The route loads its own saved progress and schedules with core's `applyOutcome`. Extra fields in the body (a made-up `stability`, say) are dropped by the schema.
+- **A client reports what happened, never the result.** The route loads its own saved progress and schedules with core's `applyOutcome`, at the learner's saved `desiredRetention` (#133). Extra fields in the body (a made-up `stability`, say) are dropped by the schema.
 - **The server's clock decides when.** Devices' clocks disagree, and FSRS measures memory by the time since the last review. The last review in a request happened now, by the server's clock. Earlier ones in the same request keep their distance from it, because the gap between two reviews on one device is real even when its clock is wrong. One review per request, the usual case, is simply stamped now. See [`src/lib/review-batch.ts`](./src/lib/review-batch.ts).
 - **In order, oldest first.** A missed word comes back in the same session, so one card can appear twice.
 - **All or nothing.** One unknown card answers `NOT_FOUND` and saves nothing. A card in a draft the viewer never added counts as unknown, so a review can't put a hidden course on the dashboard (#174). The writes go in one D1 batch, which is a transaction.
@@ -336,32 +336,46 @@ For staging, use `lingoblack-staging --env staging`. For your local database, `l
 ### `GET` and `PUT /api/settings`
 
 ```json
-{ "newWordsPerDay": 15, "autoPlay": false }
+{
+  "newWordsPerDay": 15,
+  "autoPlay": false,
+  "classroomMode": true,
+  "gradingMode": "simple",
+  "desiredRetention": 0.95,
+  "showFsrsNames": false
+}
 ```
 
-The viewer's Learning Settings (#249). `GET` answers them, or `{ "newWordsPerDay": 10, "autoPlay": true }` for a learner who never saved any. `PUT` takes both, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
+The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAULT_LEARNER_SETTINGS` (10, `true`, `false`, `"assistive"`, `0.9`, `false`) for a learner who never saved any. `PUT` takes every setting, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
 
 - **`newWordsPerDay`** is 5, 10, 15 or 20 (`NEW_WORDS_PER_DAY_CHOICES`). `GET /api/courses` and a `learn` session use it for the daily limit, so the dashboard and the next session follow at once.
 - **`autoPlay`** is `true` or `false`: whether each word plays on its own when its card comes up (#239). The play button works either way.
-- **Signed in only**, and the learner is the session's. A body with another number, only one setting, or any other key answers `INVALID_REQUEST` and saves nothing.
+- **`classroomMode`** is `true` or `false`: whether leaving the window pauses a session and hides its card (#134). Migration 0022 added it, off for every learner.
+- **`gradingMode`** is `assistive`, `simple` or `full` (#133): which outcomes a study session offers after an answer (`outcomeChoices` in `packages/core/README.md`). The API takes any outcome either way; the mode is the app's.
+- **`desiredRetention`** is 0.85, 0.9 or 0.95 (`DESIRED_RETENTION_CHOICES`, #133): FSRS's target chance of remembering a word when it comes due. `POST /api/reviews` schedules with it, so a change applies from the next answer saved. Cards already scheduled keep their due dates until their next review.
+- **`showFsrsNames`** is `true` or `false` (#133): whether the outcome buttons read FSRS's Again, Hard, Good and Easy instead of LingoBlack's own words.
+- Migration 0023 added the three grading settings, with the defaults every learner had before.
+- **Signed in only**, and the learner is the session's. A body with another value, a setting left out, or any other key answers `INVALID_REQUEST` and saves nothing. A page still open from an older version sends fewer settings, so its next change is refused until it reloads, rather than resetting the settings it doesn't know.
 - `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
 
 ### `/api/auth/*`: sign-in (#108)
 
 [Better Auth](https://www.better-auth.com/) owns every route under `/api/auth`. [`src/lib/auth.ts`](./src/lib/auth.ts) configures it, and `app.ts` hands it the request.
 
-| Route                          | Does                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `POST /api/auth/sign-up/email` | Creates a learner from `name`, `email`, `password`, the accepted Terms and an `inviteCode`, and signs them in |
-| `POST /api/auth/sign-in/email` | Signs in with `email` and `password`                                     |
-| `GET /api/auth/get-session`    | The signed-in learner and their session, or `null`                       |
-| `POST /api/auth/sign-out`      | Deletes the session on the server and clears the cookie                  |
-| `POST /api/auth/update-user`   | Renames the signed-in learner. The body is `{ name }` and nothing else (#244) |
-| `POST /api/auth/change-password` | Sets a new password from `currentPassword` and `newPassword`, and signs out every other device (#244) |
+| Route                            | Does                                                                                                                                                                  |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/auth/sign-up/email`   | Creates a learner from `name`, `email`, `password`, the accepted Terms and an `inviteCode`, and signs them in (or, with account emails on, mails a confirmation link) |
+| `POST /api/auth/sign-in/email`   | Signs in with `email` and `password`                                                                                                                                  |
+| `GET /api/auth/get-session`      | The signed-in learner and their session, or `null`                                                                                                                    |
+| `POST /api/auth/sign-out`        | Deletes the session on the server and clears the cookie                                                                                                               |
+| `POST /api/auth/update-user`     | Renames the signed-in learner. The body is `{ name }` and nothing else (#244)                                                                                         |
+| `POST /api/auth/change-password` | Sets a new password from `currentPassword` and `newPassword`, and signs out every other device (#244)                                                                 |
+
+With account emails on (#175, "Account emails" below), five more answer: `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email` (the confirmation link), `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token` (the reset link, which opens the web app's `/reset-password`) and `POST /api/auth/reset-password`.
 
 The web app will call these through Better Auth's client, not by hand.
 
-**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `change-email`, `delete-user`, the session and account lists, and the rest. `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` turns them off, and a test in `src/lib/auth.test.ts` walks every registered route against its own list of the routes in use, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it. The rules for password reset stay in place and tested, so they hold when that feature ships (#175).
+**Every other route Better Auth registers answers `404`** (#184): `verify-password`, `change-email`, `delete-user`, the session and account lists, and the rest. `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` turns them off, and a test in `src/lib/auth.test.ts` walks every registered route against its own list of the routes in use, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it, as `EMAIL_AUTH_PATHS` does for account emails.
 
 - **A session is a cookie.** `HttpOnly`, `SameSite=Lax`, and `Secure` whenever `BETTER_AUTH_URL` is `https`. It lasts 7 days and renews after a day of use.
 - **Passwords** are 8 to 128 characters with a capital letter, a lowercase letter and a symbol, the rules in `@workspace/schemas/auth/sign-up`. Better Auth checks the length (`PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`). A hook in `auth.ts` checks the rest on sign-up, password change and password reset, and answers `400` with `PASSWORD_TOO_WEAK`. Sign-in never checks them, so no one is locked out by a rule change. Better Auth stores a scrypt hash in `accounts.password`. On Workers it hashes with `node:crypto`, which is why `wrangler.jsonc` turns on `nodejs_compat`.
@@ -384,12 +398,21 @@ The web app will call these through Better Auth's client, not by hand.
 
 Two settings come from the environment, checked by `apiEnvSchema` in `@workspace/schemas/env/api`:
 
-| Name                 | What                                                                  | Where it is set                                                                                              |
-| -------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Name                 | What                                                                                       | Where it is set                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters, and not the `.dev.vars.example` placeholder | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
-| `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                          |
+| `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts                      | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                                                                             |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
+
+### Account emails (#175)
+
+`ACCOUNT_EMAILS` in [`wrangler.jsonc`](./wrangler.jsonc) turns on email confirmation, password reset and the welcome email: `on` locally and on staging, `off` on production until Workers Paid. Why, and what each email does: `docs/security.md`, "Account emails".
+
+- **Locally nothing is sent.** `wrangler dev` prints each email's subject and saves its text and HTML under `.wrangler/tmp/email/`. Open the text file for the link. It points at `BETTER_AUTH_URL`, so it opens the web app on port 5173.
+- **Mail goes through the `EMAIL` binding** (Cloudflare Email Service), from `no-reply@lingoblack.com` only. [`src/email/send.ts`](./src/email/send.ts) sends after the answer, on `waitUntil`, so no answer waits for or depends on a send. A failure is logged by its code, never the address.
+- **The copy** is in [`src/email/messages.ts`](./src/email/messages.ts), by locale, and [`src/email/render.ts`](./src/email/render.ts) turns it into text and HTML.
+- **Tests** never send: `startTestApi` swaps in a stand-in, with `api.emails` to read what went out, `api.settle()` to wait for it, and `api.failSends(code)` to fail like Email Service. `api.env` has account emails off, as production does; spread it with `ACCOUNT_EMAILS: "on"` to test them (`src/lib/account-emails.test.ts`).
 
 ### Invite codes (#191)
 
@@ -457,14 +480,14 @@ Every response that is not a success has the same body:
 
 The server never writes the sentence a learner reads. The web app maps the code to copy in the learner's UI language, so adding Spanish later touches no API code ([`docs/i18n.md`](../../docs/i18n.md)).
 
-| Code              | Status | When                                                                           |
-| ----------------- | ------ | ------------------------------------------------------------------------------ |
-| `INVALID_REQUEST` | 400    | The body or query string is not what the route accepts                         |
-| `NOT_FOUND`       | 404    | No route matched, or the thing asked for does not exist                        |
-| `UNAUTHORIZED`    | 401    | No session, or one that has ended. The learner signs in again                  |
-| `FORBIDDEN`       | 403    | A write whose `Origin` isn't the app's own. See "Where a write comes from"     |
+| Code              | Status | When                                                                                                                                             |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `INVALID_REQUEST` | 400    | The body or query string is not what the route accepts                                                                                           |
+| `NOT_FOUND`       | 404    | No route matched, or the thing asked for does not exist                                                                                          |
+| `UNAUTHORIZED`    | 401    | No session, or one that has ended. The learner signs in again                                                                                    |
+| `FORBIDDEN`       | 403    | A write whose `Origin` isn't the app's own. See "Where a write comes from"                                                                       |
 | `RATE_LIMITED`    | 429    | Too many requests in a short time, or the day's review budget is spent (`"limit": "daily_reviews"`). `Retry-After` says how many seconds to wait |
-| `INTERNAL_ERROR`  | 500    | A route threw. The details go to the log, never the response                   |
+| `INTERNAL_ERROR`  | 500    | A route threw. The details go to the log, never the response                                                                                     |
 
 In a route, send an error with the helper from [`src/lib/errors.ts`](./src/lib/errors.ts):
 
@@ -498,24 +521,24 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 
 ### Tables
 
-| Table           | One row per                   | Notes                                                                                                                                    |
-| --------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`         | learner                       | Better Auth's core `user` fields, plus `ui_locale`. See below                                                                            |
-| `sessions`      | signed-in browser             | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                    |
-| `accounts`      | way a learner signs in        | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                |
-| `verifications` | short-lived token             | Better Auth's `verification`, for things like a password reset                                                                           |
-| `rate_limits`   | client address and path       | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Better Auth deletes rows older than its own longest window |
-| `request_counts` | route and learner or address | LingoBlack's own limits, per address or per learner, and the daily review budget (#182). Apart from `rate_limits` so Better Auth's pruning can't reset them (#185) |
-| `invites`       | beta invite code              | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                     |
-| `courses`       | course                        | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                   |
-| `enrollments`   | learner and course they added | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                            |
-| `cards`         | word in a course              | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248)        |
-| `mnemonics`     | memory hook on a card         | `story` is JSON parts, never markup; `content_locale`; `author_id` goes `null` if the author leaves                                      |
-| `user_progress` | learner and card              | Core's `CardProgress`, one column per field. No row means never seen                                                                     |
-| `reviews`       | review                        | The review log: outcome, rating, response time, and the card before the review. Never changed                                            |
-| `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner |
-| `feedback` | note a beta tester sent | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days |
-| `learner_settings` | learner who changed a setting | New words a day (5, 10, 15 or 20) and auto-play (#249). No row means the defaults. Gone with the learner |
+| Table                 | One row per                         | Notes                                                                                                                                                                                                                      |
+| --------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`               | learner                             | Better Auth's core `user` fields, plus `ui_locale`. See below                                                                                                                                                              |
+| `sessions`            | signed-in browser                   | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                                                                                                      |
+| `accounts`            | way a learner signs in              | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                                                                                                  |
+| `verifications`       | short-lived token                   | Better Auth's `verification`, for things like a password reset                                                                                                                                                             |
+| `rate_limits`         | client address and path             | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Better Auth deletes rows older than its own longest window                                                                                    |
+| `request_counts`      | route and learner or address        | LingoBlack's own limits, per address or per learner, and the daily review budget (#182). Apart from `rate_limits` so Better Auth's pruning can't reset them (#185)                                                         |
+| `invites`             | beta invite code                    | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                                                                                                  |
+| `courses`             | course                              | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                                                                                                     |
+| `enrollments`         | learner and course they added       | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                                                                                                              |
+| `cards`               | word in a course                    | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248)                                                                                           |
+| `mnemonics`           | memory hook on a card               | `story` is JSON parts, never markup; `content_locale`; `author_id` goes `null` if the author leaves                                                                                                                        |
+| `user_progress`       | learner and card                    | Core's `CardProgress`, one column per field. No row means never seen                                                                                                                                                       |
+| `reviews`             | review                              | The review log: outcome, rating, response time, and the card before the review. Never changed                                                                                                                              |
+| `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner                                                                                        |
+| `feedback`            | note a beta tester sent             | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days                                                                       |
+| `learner_settings`    | learner who changed a setting       | New words a day (5, 10, 15 or 20) and auto-play (#249), Classroom mode (#134, migration 0022), and grading mode, desired retention and FSRS names (#133, migration 0023). No row means the defaults. Gone with the learner |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
@@ -603,14 +626,14 @@ When a Better Auth plugin needs a new table or column (passkeys in #107, say), a
 
 [`seed/prototype.sql`](./seed/prototype.sql) fills the local database. It is local data only, never a migration, so it can never reach a real database.
 
-| Table           | Seeded rows                                                                                                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`         | `usr_prototype_01`, the learner `useViewer()` has stood in for since MS 1, plus five mnemonic authors (`usr_seed_*`)                                 |
+| Table           | Seeded rows                                                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`         | `usr_prototype_01`, the learner `useViewer()` has stood in for since MS 1, plus five mnemonic authors (`usr_seed_*`)                                      |
 | `courses`       | Spanish Core 1000, Japanese Hiragana & Katakana, French Travel Phrases, Portuguese Essentials. All published, with `Written for LingoBlack` as the source |
-| `cards`         | 16 words: 5 Spanish, 4 Japanese, 4 French, 3 Portuguese. Five have a picture of their meaning (#248)                                                 |
-| `mnemonics`     | 6 stories on three Spanish cards, two with a picture                                                                                                 |
-| `enrollments`   | `usr_prototype_01` in all four courses                                                                                                               |
-| `user_progress` | None. Every card starts new; reviews fill it in                                                                                                      |
+| `cards`         | 16 words: 5 Spanish, 4 Japanese, 4 French, 3 Portuguese. Five have a picture of their meaning (#248)                                                      |
+| `mnemonics`     | 6 stories on three Spanish cards, two with a picture                                                                                                      |
+| `enrollments`   | `usr_prototype_01` in all four courses                                                                                                                    |
+| `user_progress` | None. Every card starts new; reviews fill it in                                                                                                           |
 
 Things worth knowing:
 
@@ -683,62 +706,64 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 
 ## Layout
 
-| File                        | Purpose                                                                                                                                      |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app.ts`                | The Hono app. It mounts the routes. Tests import this.                                                                                       |
-| `src/routes/catalog.ts`     | `GET /api/catalog` and `GET /api/catalog/:courseId`.                                                                                         |
-| `src/routes/courses.ts`     | `GET /api/courses`, `GET /api/courses/:courseId/study`, and adding or removing a course (`/enrollment`).                                     |
-| `src/routes/reviews.ts`     | `POST /api/reviews`.                                                                                                                         |
-| `src/routes/history.ts`     | `GET /api/history`.                                                                                                                          |
-| `src/lib/errors.ts`         | `errorResponse`, plus the app-wide not-found and error handlers.                                                                             |
-| `src/lib/validate.ts`       | `validate`: checks a body or query string against a schema.                                                                                  |
-| `src/lib/viewer.ts`         | `requireViewer`, which needs a session, and `viewerId`, who is asking.                                                                       |
-| `src/lib/same-origin.ts`    | `requireSameOrigin`: a write must come from the app's own origin.                                                                            |
-| `src/lib/rate-limit.ts`     | `limitRequests`, `limitLearner`, `limitReads` and `consume`: LingoBlack's own rate limits and the daily review budget, counted in D1.             |
-| `src/lib/auth.ts`           | Better Auth's configuration: sign-up, sign-in and sessions under `/api/auth/*`.                                                              |
-| `src/test-setup.ts`         | Runs before every test. Stands in for the breached-password service.                                                                         |
-| `src/lib/review-batch.ts`   | Pure: reported reviews to new progress, on the server's clock.                                                                               |
-| `src/env.ts`                | What Cloudflare passes the Worker (`DB`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`), and what middleware passes a route (`viewerId`).          |
-| `src/db/client.ts`          | Drizzle around the D1 binding, `runTogether` (one transaction) and `idGroups`.                                                               |
-| `src/db/schema.ts`          | The tables, in Drizzle.                                                                                                                      |
-| `src/db/content.ts`         | Reads courses, cards and mnemonics as `@workspace/schemas` shapes.                                                                           |
-| `src/import/course-import.ts` | Turns a course file into import SQL, and the checks to run first. |
-| `src/scripts/import-course.ts` | `bun run db:import-course`: checks, confirms and imports a course file through Wrangler. |
-| `src/db/progress.ts`        | Reads and saves `user_progress` as core's `CardProgress`.                                                                                    |
-| `src/db/enrollments.ts`     | Which courses a learner added to their dashboard: read, add and remove.                                                                      |
-| `src/db/reviews.ts`         | Writes the review log with progress; reads it back for history and the daily limit.                                                          |
-| `drizzle/migrations/`       | Generated SQL migrations. Never edited by hand.                                                                                              |
-| `seed/prototype.sql`        | Local data: the prototype learner, starter courses, cards and mnemonics.                                                                     |
-| `src/db/test-database.ts`   | For tests: an in-memory SQLite database from the real migrations and seed.                                                                   |
-| `src/db/test-d1.ts`         | For route and migration tests: a real in-memory D1, plus rows to fill it.                                                                    |
-| `src/index.ts`              | The Worker entry. It only exports the app.                                                                                                   |
-| `src/**/*.test.ts`          | Vitest. `app.request("/api/...")` calls a route with no server running.                                                                      |
-| `wrangler.jsonc`            | Worker name, entry, compatibility date and flags, D1 binding, `BETTER_AUTH_URL`, required secrets, dev port.                                 |
-| `.dev.vars.example`         | The local secrets to copy into `.dev.vars`.                                                                                                  |
-| `worker-configuration.d.ts` | Generated by `bun run cf-typegen`. Workers runtime types for this compatibility date, plus the global `Env` with `DB`. Never edited by hand. |
+| File                           | Purpose                                                                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app.ts`                   | The Hono app. It mounts the routes. Tests import this.                                                                                       |
+| `src/routes/catalog.ts`        | `GET /api/catalog` and `GET /api/catalog/:courseId`.                                                                                         |
+| `src/routes/courses.ts`        | `GET /api/courses`, `GET /api/courses/:courseId/study`, and adding or removing a course (`/enrollment`).                                     |
+| `src/routes/reviews.ts`        | `POST /api/reviews`.                                                                                                                         |
+| `src/routes/history.ts`        | `GET /api/history`.                                                                                                                          |
+| `src/lib/errors.ts`            | `errorResponse`, plus the app-wide not-found and error handlers.                                                                             |
+| `src/lib/validate.ts`          | `validate`: checks a body or query string against a schema.                                                                                  |
+| `src/lib/viewer.ts`            | `requireViewer`, which needs a session, and `viewerId`, who is asking.                                                                       |
+| `src/lib/same-origin.ts`       | `requireSameOrigin`: a write must come from the app's own origin.                                                                            |
+| `src/lib/rate-limit.ts`        | `limitRequests`, `limitLearner`, `limitReads` and `consume`: LingoBlack's own rate limits and the daily review budget, counted in D1.        |
+| `src/lib/auth.ts`              | Better Auth's configuration: sign-up, sign-in and sessions under `/api/auth/*`.                                                              |
+| `src/lib/background.ts`        | `later`: work that finishes after the answer, on the request's `waitUntil`.                                                                  |
+| `src/email/`                   | Account emails (#175): the copy by locale, rendering, and `sendLater`.                                                                       |
+| `src/test-setup.ts`            | Runs before every test. Stands in for the breached-password service.                                                                         |
+| `src/lib/review-batch.ts`      | Pure: reported reviews to new progress, on the server's clock.                                                                               |
+| `src/env.ts`                   | What Cloudflare passes the Worker (`DB`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`), and what middleware passes a route (`viewerId`).          |
+| `src/db/client.ts`             | Drizzle around the D1 binding, `runTogether` (one transaction) and `idGroups`.                                                               |
+| `src/db/schema.ts`             | The tables, in Drizzle.                                                                                                                      |
+| `src/db/content.ts`            | Reads courses, cards and mnemonics as `@workspace/schemas` shapes.                                                                           |
+| `src/import/course-import.ts`  | Turns a course file into import SQL, and the checks to run first.                                                                            |
+| `src/scripts/import-course.ts` | `bun run db:import-course`: checks, confirms and imports a course file through Wrangler.                                                     |
+| `src/db/progress.ts`           | Reads and saves `user_progress` as core's `CardProgress`.                                                                                    |
+| `src/db/enrollments.ts`        | Which courses a learner added to their dashboard: read, add and remove.                                                                      |
+| `src/db/reviews.ts`            | Writes the review log with progress; reads it back for history and the daily limit.                                                          |
+| `drizzle/migrations/`          | Generated SQL migrations. Never edited by hand.                                                                                              |
+| `seed/prototype.sql`           | Local data: the prototype learner, starter courses, cards and mnemonics.                                                                     |
+| `src/db/test-database.ts`      | For tests: an in-memory SQLite database from the real migrations and seed.                                                                   |
+| `src/db/test-d1.ts`            | For route and migration tests: a real in-memory D1, plus rows to fill it.                                                                    |
+| `src/index.ts`                 | The Worker entry. It only exports the app.                                                                                                   |
+| `src/**/*.test.ts`             | Vitest. `app.request("/api/...")` calls a route with no server running.                                                                      |
+| `wrangler.jsonc`               | Worker name, entry, compatibility date and flags, D1 binding, `BETTER_AUTH_URL`, required secrets, dev port.                                 |
+| `.dev.vars.example`            | The local secrets to copy into `.dev.vars`.                                                                                                  |
+| `worker-configuration.d.ts`    | Generated by `bun run cf-typegen`. Workers runtime types for this compatibility date, plus the global `Env` with `DB`. Never edited by hand. |
 
 ## Scripts
 
-| Script                       | Purpose                                                                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `bun run dev`                | `wrangler dev` on port 8787                                                                                            |
-| `bun run db:setup`           | Apply migrations and seed the local database. Safe to run again                                                        |
-| `bun run db:generate`        | Write a migration from `src/db/schema.ts`                                                                              |
-| `bun run db:migrate`         | Apply new migrations to the local database                                                                             |
-| `bun run db:seed`            | Create or update the seeded learner, courses, cards and mnemonics                                                      |
-| `bun run test`               | Vitest                                                                                                                 |
-| `bun run cf-typegen`         | `wrangler types`: regenerate `worker-configuration.d.ts`. Run it after changing `wrangler.jsonc` or upgrading wrangler |
-| `bun run typecheck`          | `tsc --noEmit` with the generated Workers types                                                                        |
-| `bun run lint`               | ESLint                                                                                                                 |
-| `bun run build`              | `wrangler deploy --dry-run`: bundles the Worker and uploads nothing. It fails if an import cannot run on Workers.      |
-| `bun run db:migrate:staging` | Apply new migrations to `lingoblack-staging`. The staging deploy runs it first                                              |
-| `bun run db:migrate:production` | Apply new migrations to `lingoblack-production`. The production deploy runs it first |
-| `bun run db:seed:staging`    | Seed `lingoblack-staging`. Run by hand after changing the seed; deploys don't                                               |
-| `bun run db:create-invites --count <n>` | Make invite codes in the local database, or `--target staging --yes`. Prints each once. See "Invite codes" |
-| `bun run db:invites` | Count the invite codes left, list who claimed which, or `--revoke <code>`. See "Invite codes" |
-| `bun run db:import-course <file>` | Import a course file into the local database, or `--target staging --yes` / `--target production --yes`. See "Importing a course" |
-| `bun run deploy:staging`     | Deploy `lingoblack-api-staging`. The staging deploy runs it before the gate Worker                                          |
-| `bun run deploy:production` | Deploy `lingoblack-api-production`. The production deploy runs it before the gate Worker |
+| Script                                  | Purpose                                                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run dev`                           | `wrangler dev` on port 8787                                                                                                       |
+| `bun run db:setup`                      | Apply migrations and seed the local database. Safe to run again                                                                   |
+| `bun run db:generate`                   | Write a migration from `src/db/schema.ts`                                                                                         |
+| `bun run db:migrate`                    | Apply new migrations to the local database                                                                                        |
+| `bun run db:seed`                       | Create or update the seeded learner, courses, cards and mnemonics                                                                 |
+| `bun run test`                          | Vitest                                                                                                                            |
+| `bun run cf-typegen`                    | `wrangler types`: regenerate `worker-configuration.d.ts`. Run it after changing `wrangler.jsonc` or upgrading wrangler            |
+| `bun run typecheck`                     | `tsc --noEmit` with the generated Workers types                                                                                   |
+| `bun run lint`                          | ESLint                                                                                                                            |
+| `bun run build`                         | `wrangler deploy --dry-run`: bundles the Worker and uploads nothing. It fails if an import cannot run on Workers.                 |
+| `bun run db:migrate:staging`            | Apply new migrations to `lingoblack-staging`. The staging deploy runs it first                                                    |
+| `bun run db:migrate:production`         | Apply new migrations to `lingoblack-production`. The production deploy runs it first                                              |
+| `bun run db:seed:staging`               | Seed `lingoblack-staging`. Run by hand after changing the seed; deploys don't                                                     |
+| `bun run db:create-invites --count <n>` | Make invite codes in the local database, or `--target staging --yes`. Prints each once. See "Invite codes"                        |
+| `bun run db:invites`                    | Count the invite codes left, list who claimed which, or `--revoke <code>`. See "Invite codes"                                     |
+| `bun run db:import-course <file>`       | Import a course file into the local database, or `--target staging --yes` / `--target production --yes`. See "Importing a course" |
+| `bun run deploy:staging`                | Deploy `lingoblack-api-staging`. The staging deploy runs it before the gate Worker                                                |
+| `bun run deploy:production`             | Deploy `lingoblack-api-production`. The production deploy runs it before the gate Worker                                          |
 
 ## Rules
 

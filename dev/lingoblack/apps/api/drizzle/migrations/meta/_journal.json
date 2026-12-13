@@ -155,6 +155,20 @@
       "when": 1796916475459,
       "tag": "0021_course_follows",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797003621975,
+      "tag": "0022_learner_classroom_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797003681975,
+      "tag": "0023_grading_settings",
+      "breakpoints": true
     }
   ]
 }

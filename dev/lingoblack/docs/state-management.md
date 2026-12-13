@@ -14,7 +14,7 @@ This document records *why* LingoBlack routes React state the way it does. The s
 2. **`useReducer` with a discriminated union is the default** for anything with a lifecycle or for two or more values that change together.
 3. **`useState` is allowed for exactly one uncoupled primitive per component** — a toggle, a single controlled input. The second `useState` in a component is a lint error.
 4. **Pure transitions live in `packages/core`** with Vitest coverage, next to the FSRS wrapper (`packages/core/README.md`, #132). `apps/web` adds only the React wrapper.
-5. **`use-effect-reducer` is not installed yet.** It is adopted the first time a transition must trigger a side effect (see [When to install `use-effect-reducer`](#when-to-install-use-effect-reducer)).
+5. **`use-effect-reducer` is not installed.** A timer or a sound that belongs to what is on screen is an Effect keyed on that, with a cleanup (#134). The library waits for a one-shot effect of a transition, and for its `exec.replace` bug (useEffectReducer#51) to be fixed (see [When to install `use-effect-reducer`](#when-to-install-use-effect-reducer)).
 
 ### State-owner table
 
@@ -23,7 +23,8 @@ This document records *why* LingoBlack routes React state the way it does. The s
 | Data from the API — courses, cards, review history, viewer | **TanStack Query** (`useQuery`, `useMutation`, optimistic updates) | `useState` + `useEffect(fetch)`; hand-rolled `isLoading` / `isError` / `data` |
 | Shareable or bookmarkable — card index, course filters, active tab | **TanStack Router** search params (validated, typed) | mirroring the URL into component state |
 | Lifecycle or coupled values — study session, grading dock, form submission | **`useReducer`** + discriminated union on `status` | several `useState` booleans |
-| Transition that must fire a side effect — audio, timers, persist | `useReducer` **+ `use-effect-reducer`** (`exec` in the reducer) | set a flag in the reducer, watch it with `useEffect` |
+| A timer or sound that belongs to what is on screen: Speed Review's countdown, a card's word | An Effect keyed on the card's showing, whose cleanup stops it (`useSpeedCountdown`, `CardPrompt`) | a timer started in a click handler and cleared by hand |
+| A one-shot effect of a transition — persist from inside it | `useReducer` **+ `use-effect-reducer`** (`exec` in the reducer), once installed | set a flag in the reducer, watch it with `useEffect` |
 | One uncoupled primitive — `isOpen`, one input | **`useState`** | a reducer for a boolean (ceremony, no gain) |
 | Cross-cutting app context — theme, viewer session | React context providing a *reducer-shaped* value (`{ state, dispatch }` or a small typed API) | global store libraries (Redux, Zustand) — nothing in Phase 1 needs one |
 
@@ -72,7 +73,7 @@ The shared `react` config turns the rule **on everywhere** so new route groups a
 | Zone | Why exempt | Revisit |
 | --- | --- | --- |
 | `packages/ui/**` | shadcn / Base UI primitives manage their own internal open/focus state | Never (library code) |
-| `apps/web/src/routes/_marketing/**` | Presentational toggles only (`Nav.tsx` `mobileOpen`), no lifecycle | If marketing grows interactive flows |
+| `apps/web/src/routes/_marketing/**` | Presentational state only; `Nav.tsx`'s phone menu uses `menuReducer` from `packages/core` (#123) | If marketing grows interactive flows |
 
 `apps/web/src/routes/_app/**` and `apps/web/src/components/**` are **not** exempt. That is where the product lives.
 
@@ -152,16 +153,30 @@ Every fetch goes through `src/lib/api.ts`, which checks the answer against its c
 
 [`use-effect-reducer`](https://github.com/davidkpiano/useEffectReducer) (David Khourshid) adds a third `exec` argument to a reducer so a side effect is declared *at the transition that causes it*, instead of setting a flag and watching it with `useEffect`. Effects run after React commits, get an `AbortSignal`, and `exec.replace()` cancels a previous instance.
 
-**Status today:** not installed. `useReducer` covers everything in `359 MS 1`–`MS 2`.
+**Status today:** not installed. `useReducer`, and Effects keyed on what is on screen, cover everything so far, Speed Review included (#134).
 
 **Checked again for #239 (2026-12-02): still not the time.** A card now plays its term when it appears. That sound belongs to the card being on screen, not to a transition: `CardPrompt` plays it in an Effect keyed on the card's showing (the route counts each time a card comes up) and stops it in the cleanup, the way an Effect syncs with any outside system (`pronounceUnasked` in `apps/web/src/routes/_session/-components/pronunciation.ts`). The session reducer never knows about it. Install the library when a sound or timer must follow a transition rather than a card coming up: the listening test playing on `revealed` (#246), or an English to Spanish card playing its term only after the answer (#247).
 
 **Checked again for #247 (2026-12-03): still not the time.** A production card plays its word only once the answer shows. That is still a sound tied to what is on screen: `CardPrompt` shows the word once the card is revealed, and its Effect plays the word whenever the word face is showing (`playable`). A missed word coming back shows the meaning again, so it stays quiet, and leaving the card cancels it in the cleanup. The reducer still knows nothing about sound. The listening test (#246) is the next one to check.
 
-**Install it (`bun add use-effect-reducer@0.8.0` in `apps/web`, pinned exact) the first time any of these appears:**
+**Checked again for #134 (2026-12-11): not installed, by decision.** Speed Review's countdown was the case this section was waiting for: start a timer when a card enters `prompt`, cancel it on an answer or a pause, restart it for the next card, send `TIME_UP` when it runs out. The library was checked first, as #134 asked:
 
-- Play the audio clip when the listening test enters `revealed`.
-- Auto-advance to the next card N seconds after `GRADE`.
+- **Still 0.8.0** (2026-10-28), the first release since 2020, one maintainer, `peer react >=18`.
+- **Two open bugs land on exactly this use.** [useEffectReducer#51](https://github.com/davidkpiano/useEffectReducer/issues/51): a stop asked for with `exec.stop` or `exec.replace` is dropped when it is reduced before the hook's internal flush in the same render, so the old and the new effect keep running side by side. That is the stale timer firing on the next card that #134 set out to rule out. [useEffectReducer#52](https://github.com/davidkpiano/useEffectReducer/issues/52): every dispatch re-renders, even when the reducer returns the same state, and the session reducer returns the same state for every event it ignores, such as a shortcut key on the wrong card.
+- **XState** is still heavier than the problem.
+
+What #134 did instead:
+
+- **The pure transitions are in core**, tested from every status: `TIME_UP` turns a `prompt` card over as missed, `PAUSE` keeps the state it paused whole in `{ status: "paused", resume }`, and `RESUME` gives it back. The reducer ignores `TIME_UP` anywhere but `prompt` and every event but `RESUME` while paused.
+- **The countdown belongs to the card waiting for its answer**, as #239's sound belongs to the card on screen. `useSpeedCountdown` is one Effect keyed on the showing and on whether it runs (a Speed Review card in `prompt`, not paused). Its cleanup clears the timer, and React runs it before the next card's Effect, StrictMode's remount included, so one card's timer can never fire on the next. A resume starts a new timer with what is left on the session's clock, which stops while paused.
+- **Blur-on-pause is not an effect at all.** It is rendered from `status === "paused"`. Pausing when the learner leaves is a `visibilitychange` and `blur` listener, as §5 of the rule allows.
+
+Install the library when a transition needs a one-shot effect that can't be put as "while this state lasts, keep that running", such as persisting from inside a transition, and check useEffectReducer#51 is fixed first.
+
+**Install it (`bun add use-effect-reducer@<version>` in `apps/web`, pinned exact) the first time any of these appears:**
+
+- Play the audio clip when the listening test enters `revealed`, if it can't be an Effect on the face that shows.
+- Auto-advance to the next card N seconds after `GRADE`, if it can't be an Effect keyed on that card.
 - Persist a grade via a TanStack Query mutation *from inside the transition* rather than from the click handler.
 - Any `useEffect(() => { if (state.status === "x") doSideEffect() }, [state.status])` — that line is the signal.
 
@@ -181,7 +196,7 @@ The decision applies **going forward**. Existing components are not refactored f
 
 | File | Today | Decision |
 | --- | --- | --- |
-| `routes/_marketing/-components/Nav.tsx` | one `useState` (`mobileOpen`) + two `useEffect`s | **Keep.** Single toggle is the allowed `useState` case; the effects are DOM sync (focus trap, scroll lock), not state sync. |
+| `routes/_marketing/-components/Nav.tsx` | `useReducer(menuReducer)` (`closed` / `open` / `closing`) + two `useEffect`s | **Changed in #123.** The menu fades out before it leaves the page, so it has a lifecycle: a reducer, not a toggle. The panel's `transitionend` sends `FADED_OUT` from a handler. The effects are DOM sync (focus trap, scroll lock), not state sync. |
 | `components/theme-provider.tsx` | one `useState` (the learner's choice) + `useSyncExternalStore` (the device's light or dark setting) + two `useEffect`s (apply the class to `<html>`, follow other tabs) | **Keep.** The device setting lives outside React, so `useSyncExternalStore` reads it instead of a second `useState` kept in sync by an effect. The resolved theme is derived, not stored. (#151) |
 | `routes/_auth/signin.tsx` | `useAuthForm` over `createFormReducer` from `@workspace/core/form/form-reducer` | **Migrated at #108.** See below. |
 

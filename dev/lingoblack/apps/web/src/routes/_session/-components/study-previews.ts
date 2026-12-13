@@ -10,6 +10,7 @@ import {
 import {
   loadedInputs,
   type LoadedSession,
+  type SessionGrading,
   type SessionInputs,
   type SessionView,
 } from "./session-inputs"
@@ -57,6 +58,12 @@ type StudyPreview = {
   limitReached?: "closed" | "open"
   /** Shows the page for a session that couldn't load, instead of the session. */
   loadFailed?: true
+  /** Shows focus mode's header (#290) without going full screen, which only a click or key press can start. */
+  focus?: true
+  /** Grades as if the learner had chosen this (#133), over their own settings. */
+  grading?: Partial<SessionGrading>
+  /** A Speed Review (#134): each card has a countdown, as with `speed=true` in the address. */
+  speed?: true
 }
 
 /** A fixture card, with the other words of its meaning the API would send (#247). */
@@ -67,8 +74,11 @@ export const studyPreviewGroups = {
   meet: "Meet",
   card: "Card",
   answer: "Answer",
+  grading: "Grading",
   exercise: "Exercise",
   mnemonic: "Mnemonic",
+  focus: "Focus mode",
+  pause: "Pause and Speed Review",
   errors: "Errors",
 } as const
 
@@ -295,6 +305,19 @@ const fenetre: PreviewCard = {
   example: { text: "Ouvre la fenêtre.", translation: "Open the window." },
 }
 
+const oeuf: PreviewCard = {
+  cardId: "preview-oeuf",
+  term: "œuf",
+  partOfSpeech: "noun",
+  gender: "masculine",
+  answers: ["egg"],
+  phonetic: "/œf/",
+  example: {
+    text: "Je voudrais deux œufs.",
+    translation: "I'd like two eggs.",
+  },
+}
+
 const french = { learning: "fr", answer: "en" } as const
 
 function submit(answer: string): SessionEvent[] {
@@ -481,6 +504,57 @@ export const studyPreviews = {
     cards: (cards) => cards,
     events: () => submit("banana"),
   },
+  // Grading modes (#133): the same answers in another mode, and FSRS's own names.
+  "simple-revealed": {
+    group: "grading",
+    description: "Simple grading after a reveal: Missed it or Got it",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }],
+    grading: { mode: "simple" },
+  },
+  "simple-correct": {
+    group: "grading",
+    description: "Simple grading after an exact answer: one button",
+    cards: (cards) => cards,
+    events: (cards) => submit(cards[0]?.answers[0] ?? ""),
+    grading: { mode: "simple" },
+  },
+  "simple-typo": {
+    group: "grading",
+    description: "Simple grading after a typo: the learner says which",
+    cards: () => [casa],
+    languages: spanish,
+    events: () => submit("hous"),
+    grading: { mode: "simple" },
+  },
+  "detailed-correct": {
+    group: "grading",
+    description: "Detailed grading after an exact answer: all four",
+    cards: (cards) => cards,
+    events: (cards) => submit(cards[0]?.answers[0] ?? ""),
+    grading: { mode: "full" },
+  },
+  "detailed-wrong": {
+    group: "grading",
+    description: "Detailed grading after a wrong answer: still all four",
+    cards: (cards) => cards,
+    events: () => submit("banana"),
+    grading: { mode: "full" },
+  },
+  "fsrs-names": {
+    group: "grading",
+    description: "Detailed grading with FSRS names: Again, Hard, Good, Easy",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }],
+    grading: { mode: "full", showFsrsNames: true },
+  },
+  "exam-retention": {
+    group: "grading",
+    description: "The 95% review goal: due times come sooner",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }],
+    grading: { desiredRetention: 0.95 },
+  },
   "long-revealed": {
     group: "answer",
     description: "Long text after a typed answer",
@@ -540,6 +614,13 @@ export const studyPreviews = {
     group: "exercise",
     description: "A French word, with the French accent bar",
     cards: () => [fenetre],
+    languages: french,
+    exercises: ["term-typed"],
+  },
+  "production-ligature": {
+    group: "exercise",
+    description: "œuf, ready to type: oeuf counts like a missing accent",
+    cards: () => [oeuf],
     languages: french,
     exercises: ["term-typed"],
   },
@@ -618,6 +699,64 @@ export const studyPreviews = {
     languages: spanish,
     events: () => [{ type: "REVEAL", elapsedMs: null }],
   },
+  // Focus mode (#290): the header keeps progress, Sound and Leave focus. Its button does nothing here.
+  "focus-mode": {
+    group: "focus",
+    description:
+      "Focus mode's header, meeting a word: progress, Sound and Leave focus",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    focus: true,
+  },
+  "focus-mode-complete": {
+    group: "focus",
+    description: "The summary stays in focus mode",
+    cards: (cards) => cards,
+    events: (cards) => finish(cards, cards.length),
+    focus: true,
+  },
+  // Pause and Speed Review (#134). Paused, the card is blurred under the panel; Resume brings it back.
+  paused: {
+    group: "pause",
+    description: "Paused on a card waiting for its answer: hidden, with Resume",
+    cards: (cards) => cards,
+    events: () => [{ type: "PAUSE" }],
+  },
+  "paused-answered": {
+    group: "pause",
+    description: "Paused on a turned-over card: no dock until it resumes",
+    cards: (cards) => cards,
+    events: () => [{ type: "REVEAL", elapsedMs: null }, { type: "PAUSE" }],
+  },
+  "paused-meet": {
+    group: "pause",
+    description: "Paused while meeting a new word, beside its mnemonic",
+    cards: () => [gato, cafe, casa],
+    languages: spanish,
+    learn: true,
+    events: () => [{ type: "PAUSE" }],
+  },
+  "speed-review": {
+    group: "pause",
+    description: "Speed Review: a countdown on every card, and time runs out",
+    cards: (cards) => cards,
+    speed: true,
+  },
+  "speed-time-up": {
+    group: "pause",
+    description: "Speed Review: the time ran out, so the card is missed",
+    cards: (cards) => cards,
+    events: () => [{ type: "TIME_UP", elapsedMs: null }],
+    speed: true,
+  },
+  "speed-paused": {
+    group: "pause",
+    description: "Speed Review, paused: the countdown waits under the panel",
+    cards: (cards) => cards,
+    events: () => [{ type: "PAUSE" }],
+    speed: true,
+  },
   "save-failed": {
     group: "errors",
     description:
@@ -690,10 +829,11 @@ const keepOrder = (): number => 1 - Number.EPSILON
 /** A session's inputs with the preview's swapped in. Its reviews are made up, so none is ever sent. */
 export function previewInputs(
   name: StudyPreviewName,
-  loaded: LoadedSession
+  loaded: LoadedSession,
+  grading: SessionGrading
 ): SessionInputs {
   const preview: StudyPreview = studyPreviews[name]
-  const real = loadedInputs(loaded)
+  const real = loadedInputs(loaded, { ...grading, ...preview.grading })
   const learningLanguage = preview.languages?.learning ?? real.learningLanguage
   return {
     start: () => {
@@ -737,5 +877,8 @@ export function previewInputs(
             ? "limit-open"
             : "kept",
     view: preview.view ?? real.view,
+    focus: preview.focus === true ? "shown" : real.focus,
+    grading: real.grading,
+    speed: preview.speed === true || real.speed,
   }
 }

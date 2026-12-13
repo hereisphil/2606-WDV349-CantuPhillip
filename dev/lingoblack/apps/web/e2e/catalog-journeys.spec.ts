@@ -73,7 +73,10 @@ test.describe("signed out, a visitor", () => {
     // They came from an invite link (#191). The home page's main button opens
     // the public catalog. Then open a course.
     await page.goto(`/?invite=${INVITE}`)
-    await page.getByRole("link", { name: "Pick your first course" }).click()
+    await page
+      .getByRole("link", { name: "Pick your first course" })
+      .first()
+      .click()
     await expect(page).toHaveURL(/\/courses$/)
     await page.getByRole("link", { name: "Spanish Core 1000" }).click()
     await expect(page.locator("main h1")).toHaveText("Spanish Core 1000")

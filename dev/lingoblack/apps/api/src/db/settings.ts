@@ -17,6 +17,10 @@ export async function readSettings(
     .select({
       newWordsPerDay: learnerSettings.newWordsPerDay,
       autoPlay: learnerSettings.autoPlay,
+      classroomMode: learnerSettings.classroomMode,
+      gradingMode: learnerSettings.gradingMode,
+      desiredRetention: learnerSettings.desiredRetention,
+      showFsrsNames: learnerSettings.showFsrsNames,
     })
     .from(learnerSettings)
     .where(eq(learnerSettings.userId, userId))
@@ -27,7 +31,7 @@ export async function readSettings(
     : learnerSettingsSchema.parse(row)
 }
 
-/** Saves both settings. Saving the same ones again changes nothing but the time. */
+/** Saves every setting. Saving the same ones again changes nothing but the time. */
 export async function saveSettings(
   db: Database,
   userId: string,

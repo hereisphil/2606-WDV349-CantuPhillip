@@ -12,8 +12,13 @@ import {
 import { Check, CircleAlert } from "lucide-react"
 import { BRAND } from "@workspace/schemas/brand"
 import {
+  DEFAULT_LEARNER_SETTINGS,
+  DESIRED_RETENTION_CHOICES,
+  GRADING_MODE_CHOICES,
   learnerSettingsSchema,
   NEW_WORDS_PER_DAY_CHOICES,
+  type DesiredRetention,
+  type GradingModeData,
   type LearnerSettings,
 } from "@workspace/schemas/api/settings"
 import { Heading } from "@workspace/ui/components/heading"
@@ -43,9 +48,61 @@ const messages = {
     label: "Play words automatically",
     hint: "Each word plays aloud when its card comes up.",
     offHint: "You can always press the speaker to hear a word.",
-    on: "On",
-    off: "Off",
   },
+  // #134: for a class, where the answers are a tab away.
+  classroomMode: {
+    label: "Classroom mode",
+    hint: "Your session pauses and hides the card whenever you leave this window.",
+    offHint:
+      "You can always pause a session yourself, with Pause or the P key.",
+  },
+  // Plain words for the grading modes (#133). Never FSRS's grade names here.
+  grading: {
+    legend: "How you grade words",
+    hint: "After each answer, you say how it went.",
+    choices: {
+      assistive: {
+        title: "Guided",
+        body: "Your answer settles most of it. You choose only when it can't.",
+      },
+      simple: {
+        title: "Simple",
+        body: "Two choices every time: Missed it or Got it.",
+      },
+      full: {
+        title: "Detailed",
+        body: "Four choices after every word, from Missed it to Easy.",
+      },
+    },
+  },
+  fsrsNames: {
+    label: "Use classic flashcard button names",
+    hint: "The buttons say Again, Hard, Good and Easy, as in Anki.",
+  },
+  retention: {
+    legend: "Review goal",
+    hint: "How many words you want to remember when they come back.",
+    later: "A new goal applies from your next answer.",
+    choices: {
+      "0.85": {
+        title: "Casual",
+        body: "Far fewer reviews. More words slip away between them.",
+      },
+      "0.9": {
+        title: "Balanced",
+        body: "A good fit for most learners.",
+      },
+      "0.95": {
+        title: "Exam prep",
+        body: "Many more reviews, so almost nothing slips away.",
+      },
+    },
+    // `percent` is "90%": the words remembered when they come back.
+    remembered: "Remember about {percent}",
+  },
+  isDefault: "Default",
+  on: "On",
+  off: "Off",
   saving: "Saving…",
   saved: "Saved",
   failed: {
@@ -66,7 +123,7 @@ export const Route = createFileRoute("/_app/settings")({
   errorComponent: SettingsError,
 })
 
-/** Learning Settings (#249): new words a day, and whether words play on their own. */
+/** Learning Settings (#249): new words a day, whether words play on their own, Classroom mode (#134) and how words are graded (#133). */
 function Settings(): JSX.Element {
   const { data: settings } = useSuspenseQuery(settingsQuery)
 
@@ -77,7 +134,10 @@ function Settings(): JSX.Element {
         <Text variant="muted">{messages.intro}</Text>
       </div>
       <NewWordsSection settings={settings} />
-      <AutoPlaySection settings={settings} />
+      <SwitchSection settings={settings} setting="autoPlay" />
+      <SwitchSection settings={settings} setting="classroomMode" />
+      <GradingSection settings={settings} />
+      <RetentionSection settings={settings} />
     </div>
   )
 }
@@ -170,7 +230,95 @@ function NewWordsSection({
   )
 }
 
-function AutoPlaySection({
+/** The settings that are on or off, each a switch with what it does. */
+type SwitchSetting = "autoPlay" | "classroomMode"
+
+/** Each switch's id: its heading is `${id}-heading`, its hint `${id}-hint`. */
+const switchIds = {
+  autoPlay: "auto-play",
+  classroomMode: "classroom-mode",
+} as const satisfies Record<SwitchSetting, string>
+
+function SwitchSection({
+  settings,
+  setting,
+}: {
+  settings: LearnerSettings
+  setting: SwitchSetting
+}): JSX.Element {
+  const save = useSaveSettings()
+  const copy = messages[setting]
+  const id = switchIds[setting]
+  const on = settings[setting]
+
+  return (
+    <section aria-labelledby={`${id}-heading`} className={cardClass}>
+      <SettingSwitch
+        id={id}
+        label={
+          <Heading id={`${id}-heading`} level={2} size="3">
+            {copy.label}
+          </Heading>
+        }
+        checked={on}
+        onChange={(checked) => {
+          save.mutate({ ...settings, [setting]: checked })
+        }}
+      />
+      <div id={`${id}-hint`} className="mt-1">
+        <Text>{copy.hint}</Text>
+        {on ? null : <Text>{copy.offHint}</Text>}
+      </div>
+      <SaveStatus save={save} />
+    </section>
+  )
+}
+
+/**
+ * A setting that is on or off. `label` must carry `${id}-heading`, and the
+ * hint below it `${id}-hint`, which the switch reads.
+ */
+function SettingSwitch({
+  id,
+  label,
+  checked,
+  onChange,
+}: {
+  id: string
+  label: JSX.Element
+  checked: boolean
+  onChange: (checked: boolean) => void
+}): JSX.Element {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      {label}
+      <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-3">
+        {/* The switch's state is announced; the word is for sighted learners. */}
+        <span aria-hidden="true" className="text-sm font-semibold">
+          {checked ? messages.on : messages.off}
+        </span>
+        <span className="relative flex h-7 w-12 items-center rounded-full border-2 border-border-strong bg-card p-0.5 has-checked:justify-end has-checked:border-primary has-checked:bg-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={checked}
+            aria-labelledby={`${id}-heading`}
+            aria-describedby={`${id}-hint`}
+            onChange={(event) => {
+              onChange(event.target.checked)
+            }}
+            // Over the whole track, unseen: focus scrolls the whole switch into view, and a tap anywhere on it counts.
+            className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0"
+          />
+          <span className="size-5 rounded-full bg-border-strong peer-checked:bg-primary-foreground" />
+        </span>
+      </label>
+    </div>
+  )
+}
+
+/** Guided, simple or detailed grading (#133), and the switch for classic button names. */
+function GradingSection({
   settings,
 }: {
   settings: LearnerSettings
@@ -178,38 +326,187 @@ function AutoPlaySection({
   const save = useSaveSettings()
 
   return (
-    <section aria-labelledby="auto-play-heading" className={cardClass}>
-      <div className="flex items-center justify-between gap-4">
-        <Heading id="auto-play-heading" level={2} size="3">
-          {messages.autoPlay.label}
-        </Heading>
-        <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-3">
-          {/* The switch's state is announced; the word is for sighted learners. */}
-          <span aria-hidden="true" className="text-sm font-semibold">
-            {settings.autoPlay ? messages.autoPlay.on : messages.autoPlay.off}
-          </span>
-          <span className="relative flex h-7 w-12 items-center rounded-full border-2 border-border-strong bg-card p-0.5 has-checked:justify-end has-checked:border-primary has-checked:bg-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={settings.autoPlay}
-              aria-labelledby="auto-play-heading"
-              aria-describedby="auto-play-hint"
-              onChange={(event) => {
-                save.mutate({ ...settings, autoPlay: event.target.checked })
-              }}
-              className="peer sr-only"
-            />
-            <span className="size-5 rounded-full bg-border-strong peer-checked:bg-primary-foreground" />
-          </span>
-        </label>
-      </div>
-      <div id="auto-play-hint" className="mt-1">
-        <Text>{messages.autoPlay.hint}</Text>
-        {settings.autoPlay ? null : <Text>{messages.autoPlay.offHint}</Text>}
+    <section aria-labelledby="grading-heading" className={cardClass}>
+      <ChoiceList
+        id="grading"
+        legend={messages.grading.legend}
+        hint={messages.grading.hint}
+        choices={GRADING_MODE_CHOICES.map((mode) => ({
+          value: mode,
+          ...messages.grading.choices[mode],
+          isDefault: mode === DEFAULT_LEARNER_SETTINGS.gradingMode,
+        }))}
+        checked={settings.gradingMode}
+        onChange={(gradingMode: GradingModeData) => {
+          save.mutate({ ...settings, gradingMode })
+        }}
+      />
+      <div className="mt-6 border-t pt-4">
+        <SettingSwitch
+          id="fsrs-names"
+          label={
+            <h3 id="fsrs-names-heading" className="text-base font-semibold">
+              {messages.fsrsNames.label}
+            </h3>
+          }
+          checked={settings.showFsrsNames}
+          onChange={(showFsrsNames) => {
+            save.mutate({ ...settings, showFsrsNames })
+          }}
+        />
+        <Text id="fsrs-names-hint" className="mt-1">
+          {messages.fsrsNames.hint}
+        </Text>
       </div>
       <SaveStatus save={save} />
     </section>
+  )
+}
+
+/** The review goal (#133): FSRS's desired retention, in words remembered. */
+function RetentionSection({
+  settings,
+}: {
+  settings: LearnerSettings
+}): JSX.Element {
+  const save = useSaveSettings()
+  const { format, percent } = useFormatters()
+
+  return (
+    <section aria-labelledby="retention-heading" className={cardClass}>
+      <ChoiceList
+        id="retention"
+        legend={messages.retention.legend}
+        hint={messages.retention.hint}
+        choices={DESIRED_RETENTION_CHOICES.map((retention) => ({
+          value: retention,
+          ...messages.retention.choices[retentionKey(retention)],
+          detail: format(messages.retention.remembered, {
+            percent: percent(retention),
+          }),
+          isDefault: retention === DEFAULT_LEARNER_SETTINGS.desiredRetention,
+        }))}
+        checked={settings.desiredRetention}
+        onChange={(desiredRetention: DesiredRetention) => {
+          save.mutate({ ...settings, desiredRetention })
+        }}
+      />
+      <Text className="mt-3">{messages.retention.later}</Text>
+      <SaveStatus save={save} />
+    </section>
+  )
+}
+
+function retentionKey(
+  retention: DesiredRetention
+): keyof typeof messages.retention.choices {
+  return String(retention) as keyof typeof messages.retention.choices
+}
+
+type Choice<T> = {
+  value: T
+  title: string
+  body: string
+  /** A short line under the title, such as "Remember about 90%". */
+  detail?: string
+  isDefault: boolean
+}
+
+/**
+ * Radio cards, one under another, each with a title and a sentence. The title
+ * names the radio; the sentence describes it.
+ */
+function ChoiceList<T extends string | number>({
+  id,
+  legend,
+  hint,
+  choices,
+  checked,
+  onChange,
+}: {
+  id: string
+  legend: string
+  hint: string
+  choices: readonly Choice<T>[]
+  checked: T
+  onChange: (value: T) => void
+}): JSX.Element {
+  return (
+    <fieldset aria-describedby={`${id}-hint`}>
+      <legend id={`${id}-heading`}>
+        <Heading level={2} size="3">
+          {legend}
+        </Heading>
+      </legend>
+      <Text id={`${id}-hint`} className="mt-1">
+        {hint}
+      </Text>
+      <div className="mt-4 flex flex-col gap-2">
+        {choices.map((choice) => {
+          const key = `${id}-${String(choice.value)}`
+          return (
+            <label
+              key={key}
+              className="group flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border-strong p-3 outline-primary has-checked:bg-sidebar-accent has-checked:text-sidebar-accent-foreground has-checked:outline-2 has-checked:-outline-offset-1 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            >
+              <input
+                type="radio"
+                name={id}
+                value={String(choice.value)}
+                checked={checked === choice.value}
+                aria-labelledby={
+                  choice.isDefault
+                    ? `${key}-title ${key}-default`
+                    : `${key}-title`
+                }
+                aria-describedby={
+                  choice.detail === undefined
+                    ? `${key}-body`
+                    : `${key}-detail ${key}-body`
+                }
+                onChange={() => {
+                  onChange(choice.value)
+                }}
+                className="sr-only"
+              />
+              {/* The dot shows which is chosen by shape, not by color alone. */}
+              <span
+                aria-hidden="true"
+                className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-border-strong group-has-checked:border-primary"
+              >
+                <span className="size-2.5 rounded-full bg-primary opacity-0 group-has-checked:opacity-100" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span id={`${key}-title`} className="text-base font-semibold">
+                    {choice.title}
+                  </span>
+                  {choice.isDefault ? (
+                    <span
+                      id={`${key}-default`}
+                      className="text-sm font-semibold"
+                    >
+                      ({messages.isDefault})
+                    </span>
+                  ) : null}
+                </span>
+                {choice.detail === undefined ? null : (
+                  <span
+                    id={`${key}-detail`}
+                    className="text-base font-semibold"
+                  >
+                    {choice.detail}
+                  </span>
+                )}
+                <span id={`${key}-body`} className="text-base">
+                  {choice.body}
+                </span>
+              </span>
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }
 
