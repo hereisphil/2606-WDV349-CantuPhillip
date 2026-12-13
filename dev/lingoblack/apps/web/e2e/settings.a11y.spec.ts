@@ -35,7 +35,7 @@ async function expectNoViolations(page: Page): Promise<void> {
   ).toEqual([])
 }
 
-/** Both cards changed: a new number checked, the switch off, both saying Saved. */
+/** Both cards changed: a new number checked, auto-play off, both saying Saved. Classroom mode is untouched. */
 async function changeBoth(page: Page): Promise<void> {
   await page
     .getByRole("group", { name: "New words a day" })
@@ -43,7 +43,7 @@ async function changeBoth(page: Page): Promise<void> {
     .click()
   await page.getByRole("switch", { name: "Play words automatically" }).focus()
   await page.keyboard.press("Space")
-  await expect(page.getByRole("status")).toHaveText(["Saved", "Saved"])
+  await expect(page.getByRole("status")).toHaveText(["Saved", "Saved", ""])
 }
 
 test.describe("settings axe (WCAG 2.2 AA)", () => {

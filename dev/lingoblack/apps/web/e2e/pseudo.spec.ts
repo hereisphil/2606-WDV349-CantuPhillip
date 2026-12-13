@@ -282,14 +282,16 @@ test.describe("settings pseudo-localization", () => {
       test(`${mode} ${width}x${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height })
         await page.goto(`/settings?pseudo=${mode}`, { waitUntil: "load" })
-        // The longest copy: auto-play off adds a line, and both cards say Saved.
-        await page.locator("input[role=switch]").focus()
-        await page.keyboard.press("Space")
-        await expect(
-          page.locator(
-            "section[aria-labelledby=auto-play-heading] [role=status]"
-          )
-        ).not.toBeEmpty()
+        // The longest copy: auto-play off adds a line, Classroom mode off has its own, and both say Saved.
+        for (const heading of ["auto-play-heading", "classroom-mode-heading"]) {
+          await page
+            .locator(`input[role=switch][aria-labelledby=${heading}]`)
+            .focus()
+          await page.keyboard.press("Space")
+          await expect(
+            page.locator(`section[aria-labelledby=${heading}] [role=status]`)
+          ).not.toBeEmpty()
+        }
 
         const pageWidth = await page.evaluate(
           () => document.documentElement.scrollWidth

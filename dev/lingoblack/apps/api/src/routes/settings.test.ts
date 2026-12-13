@@ -67,71 +67,126 @@ function put(body: unknown, as?: string | null): Promise<Response> {
 
 describe("GET /api/settings", () => {
   it("answers the defaults for a learner who never saved any", async () => {
-    expect(await get()).toEqual({ newWordsPerDay: 10, autoPlay: true })
+    expect(await get()).toEqual({
+      newWordsPerDay: 10,
+      autoPlay: true,
+      classroomMode: false,
+    })
     expect(await api.db.select().from(learnerSettings)).toEqual([])
   })
 
   it("answers what the learner saved", async () => {
-    await api.db
-      .insert(learnerSettings)
-      .values({ userId: VIEWER_ID, newWordsPerDay: 15, autoPlay: false })
+    await api.db.insert(learnerSettings).values({
+      userId: VIEWER_ID,
+      newWordsPerDay: 15,
+      autoPlay: false,
+      classroomMode: false,
+    })
 
-    expect(await get()).toEqual({ newWordsPerDay: 15, autoPlay: false })
+    expect(await get()).toEqual({
+      newWordsPerDay: 15,
+      autoPlay: false,
+      classroomMode: false,
+    })
   })
 })
 
 describe("PUT /api/settings", () => {
-  it("saves both settings and answers them", async () => {
-    const res = await put({ newWordsPerDay: 5, autoPlay: false })
+  it("saves Classroom mode (#134)", async () => {
+    await put({ newWordsPerDay: 10, autoPlay: true, classroomMode: true })
+
+    expect(await get()).toEqual({
+      newWordsPerDay: 10,
+      autoPlay: true,
+      classroomMode: true,
+    })
+  })
+
+  it("saves every setting and answers them", async () => {
+    const res = await put({
+      newWordsPerDay: 5,
+      autoPlay: false,
+      classroomMode: false,
+    })
 
     expect(res.status).toBe(200)
     expect(learnerSettingsSchema.parse(await res.json())).toEqual({
       newWordsPerDay: 5,
       autoPlay: false,
+      classroomMode: false,
     })
     expect(await api.db.select().from(learnerSettings)).toEqual([
       {
         userId: VIEWER_ID,
         newWordsPerDay: 5,
         autoPlay: false,
+        classroomMode: false,
         updatedAt: now,
       },
     ])
   })
 
   it("replaces what was saved before, in one row", async () => {
-    await put({ newWordsPerDay: 5, autoPlay: false })
+    await put({ newWordsPerDay: 5, autoPlay: false, classroomMode: false })
     vi.setSystemTime(now.getTime() + 60_000)
-    await put({ newWordsPerDay: 20, autoPlay: true })
+    await put({ newWordsPerDay: 20, autoPlay: true, classroomMode: false })
 
-    expect(await get()).toEqual({ newWordsPerDay: 20, autoPlay: true })
+    expect(await get()).toEqual({
+      newWordsPerDay: 20,
+      autoPlay: true,
+      classroomMode: false,
+    })
     const rows = await api.db.select().from(learnerSettings)
     expect(rows).toHaveLength(1)
     expect(rows[0]?.updatedAt).toEqual(new Date(now.getTime() + 60_000))
   })
 
   it("saves for the viewer only", async () => {
-    await put({ newWordsPerDay: 20, autoPlay: false })
+    await put({ newWordsPerDay: 20, autoPlay: false, classroomMode: false })
 
     expect(await get(AUTHOR_ID)).toEqual({
       newWordsPerDay: 10,
       autoPlay: true,
+      classroomMode: false,
     })
   })
 
   it.each([
     [
       "a number the page does not offer",
-      { newWordsPerDay: 12, autoPlay: true },
+      { newWordsPerDay: 12, autoPlay: true, classroomMode: false },
     ],
-    ["more than the page offers", { newWordsPerDay: 50, autoPlay: true }],
-    ["zero", { newWordsPerDay: 0, autoPlay: true }],
-    ["a number as text", { newWordsPerDay: "10", autoPlay: true }],
-    ["autoPlay that is not true or false", { newWordsPerDay: 10, autoPlay: 1 }],
+    [
+      "more than the page offers",
+      { newWordsPerDay: 50, autoPlay: true, classroomMode: false },
+    ],
+    ["zero", { newWordsPerDay: 0, autoPlay: true, classroomMode: false }],
+    [
+      "a number as text",
+      { newWordsPerDay: "10", autoPlay: true, classroomMode: false },
+    ],
+    [
+      "autoPlay that is not true or false",
+      { newWordsPerDay: 10, autoPlay: 1, classroomMode: false },
+    ],
+    [
+      "Classroom mode that is not true or false",
+      { newWordsPerDay: 10, autoPlay: true, classroomMode: "on" },
+    ],
     ["one setting alone", { newWordsPerDay: 10 }],
+    // A tab still open from before Classroom mode (#134) gets a clear failure, never a silent reset.
+    [
+      "the settings from before Classroom mode",
+      { newWordsPerDay: 10, autoPlay: true },
+    ],
     [
       "a setting the API does not know",
-      { newWordsPerDay: 10, autoPlay: true, userId: AUTHOR_ID },
+      {
+        newWordsPerDay: 10,
+        autoPlay: true,
+        classroomMode: false,
+        userId: AUTHOR_ID,
+      },
     ],
     ["no body", undefined],
   ])("refuses %s and saves nothing", async (_, body) => {
@@ -145,7 +200,10 @@ describe("PUT /api/settings", () => {
   })
 
   it("answers UNAUTHORIZED without a session", async () => {
-    const res = await put({ newWordsPerDay: 5, autoPlay: true }, null)
+    const res = await put(
+      { newWordsPerDay: 5, autoPlay: true, classroomMode: false },
+      null
+    )
 
     expect(res.status).toBe(401)
     expect(await api.db.select().from(learnerSettings)).toEqual([])
@@ -162,7 +220,11 @@ describe("the per-learner limit", () => {
       windowStart: Date.now(),
     })
 
-    const refused = await put({ newWordsPerDay: 20, autoPlay: true })
+    const refused = await put({
+      newWordsPerDay: 20,
+      autoPlay: true,
+      classroomMode: false,
+    })
 
     expect(refused.status).toBe(429)
     expect(apiErrorSchema.parse(await refused.json()).error.code).toBe(
@@ -174,6 +236,9 @@ describe("the per-learner limit", () => {
     expect(await api.db.select().from(learnerSettings)).toEqual([])
 
     vi.setSystemTime(now.getTime() + windowSeconds * 1000)
-    expect((await put({ newWordsPerDay: 20, autoPlay: true })).status).toBe(200)
+    expect(
+      (await put({ newWordsPerDay: 20, autoPlay: true, classroomMode: false }))
+        .status
+    ).toBe(200)
   })
 })
