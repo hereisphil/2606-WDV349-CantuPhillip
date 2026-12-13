@@ -12,6 +12,7 @@ import {
 } from "@workspace/core/study/timing"
 import { Button } from "@workspace/ui/components/button"
 import { cn } from "@workspace/ui/lib/utils"
+import { outcomeAnswers, outcomeDue } from "@/components/outcome-labels"
 import { useFormatters } from "@/lib/formatters"
 import { SessionDock } from "./SessionDock"
 import { ShortcutHint } from "./ShortcutHint"
@@ -24,19 +25,12 @@ const messages = {
   label: "How did it go?",
   question: "Did you know it?",
   missedHint: "You'll see this word again in this session.",
-  // Under each choice: when the word comes back. `time` is "in 5 days", "in 14 hours"…
-  due: "Back {time}",
+  due: outcomeDue,
   // A missed word goes to the end of this session's queue, whatever FSRS says.
   dueThisSession: "Back later this session",
   // Read between a choice and its due time, so it isn't run together ("Got it Back in…").
   dueSeparator: ", ",
-  // First-person answers to "Did you know it?", never grade names (Forgot, Hard…).
-  revealed: {
-    missed: "No, I didn't",
-    tough: "I think so",
-    got_it: "Yes, I knew it",
-    easy: "Yes, easily",
-  },
+  revealed: outcomeAnswers,
   exact: {
     got_it: "Got it",
     easy: "That was easy",

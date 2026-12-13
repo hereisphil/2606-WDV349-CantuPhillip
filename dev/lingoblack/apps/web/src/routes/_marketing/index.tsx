@@ -1,19 +1,32 @@
 import type { JSX } from "react"
 import { createFileRoute } from "@tanstack/react-router"
+import { AnywhereBand } from "./-components/AnywhereBand"
+import { ClosingBand } from "./-components/ClosingBand"
+import { Faq } from "./-components/Faq"
 import { Hero } from "./-components/Hero"
-import { WhyMnemonics } from "./-components/WhyMnemonics"
-import { Features } from "./-components/Features"
+import { HowItWorks } from "./-components/HowItWorks"
+import { PracticeWays } from "./-components/PracticeWays"
+import { StatsStrip } from "./-components/StatsStrip"
+import { StoryQuote } from "./-components/StoryQuote"
+import { StudyModes } from "./-components/StudyModes"
 
 export const Route = createFileRoute("/_marketing/")({
   component: Index,
 })
 
+/** The homepage (#292): the hero and its demo, then the proof, in the order of the approved fuller mockup. */
 function Index(): JSX.Element {
   return (
     <>
       <Hero />
-      <WhyMnemonics />
-      <Features />
+      <StatsStrip />
+      <HowItWorks />
+      <PracticeWays />
+      <StoryQuote />
+      <StudyModes />
+      <AnywhereBand />
+      <Faq />
+      <ClosingBand />
     </>
   )
 }

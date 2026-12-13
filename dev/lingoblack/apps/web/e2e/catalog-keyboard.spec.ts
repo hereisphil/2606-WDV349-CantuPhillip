@@ -100,7 +100,7 @@ test.describe("with a keyboard", () => {
     }) => {
       await page.setViewportSize({ width: 1280, height: 500 })
       await page.goto("/courses", { waitUntil: "networkidle" })
-      await tabTo(page, "Start Learning Free")
+      await tabTo(page, "Start learning free")
 
       // Back up into the list, which scrolls each row into view from above.
       for (let row = 0; row < 4; row += 1) {

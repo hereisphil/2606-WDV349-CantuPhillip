@@ -12,11 +12,11 @@ const tones: Record<Tone, { nav: string; link: string; copyright: string }> = {
     link: "min-h-11 text-base text-muted-foreground hover:text-foreground",
     copyright: "mt-6 text-base text-muted-foreground",
   },
-  // The marketing footer, which has not had its design pass.
+  // The marketing footer, on the hero's black since the homepage's pass (#292): the same floors.
   onDark: {
-    nav: "gap-x-7 gap-y-3",
-    link: "touch-target text-sm text-brand-surface/75 hover:text-white",
-    copyright: "mt-8 text-sm text-brand-surface/60",
+    nav: "gap-x-6",
+    link: "min-h-11 text-base text-hero-muted-foreground hover:text-hero-foreground",
+    copyright: "mt-6 text-base text-hero-muted-foreground",
   },
 }
 

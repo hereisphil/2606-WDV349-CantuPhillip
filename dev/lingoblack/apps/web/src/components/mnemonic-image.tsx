@@ -1,7 +1,7 @@
 import { useCallback, useState, type JSX } from "react"
 import { ImageIcon } from "lucide-react"
 import { cn } from "@workspace/ui/lib/utils"
-import type { Mnemonic } from "./study-cards"
+import type { Mnemonic } from "@workspace/schemas/content/mnemonic"
 
 const messages = {
   // Most stories have no picture yet (#240). The plan is one on every word.

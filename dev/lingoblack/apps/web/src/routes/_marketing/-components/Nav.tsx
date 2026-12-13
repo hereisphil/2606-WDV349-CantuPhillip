@@ -1,11 +1,16 @@
 import type { JSX } from "react"
 import { useState, useEffect, useRef } from "react"
 import { Link, useRouterState } from "@tanstack/react-router"
-import { LayoutDashboard, UserIcon } from "lucide-react"
+import { LayoutDashboard, LogOut, UserIcon } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
-import { useHeroCtaInView, useHeroLogoInView } from "@/components/hero-in-view"
+import {
+  useClosingCtaInView,
+  useHeroCtaInView,
+  useHeroLogoInView,
+} from "@/components/hero-in-view"
 import { MenuGlyph } from "@/components/menu-glyph"
 import { PlanBadge } from "@/components/plan-badge"
 import { ThemeMenu } from "@/components/theme-control"
@@ -27,13 +32,15 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
 import { useWindowScrolled } from "@/components/use-window-scrolled"
 import { track } from "@/lib/analytics"
+import { signOut } from "@/lib/auth"
+import { endSession } from "@/lib/session"
 import type { Viewer } from "@/lib/queries"
 
 const navItemClass =
-  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  "inline-flex min-h-11 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const mobileNavItemClass =
-  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  "inline-flex min-h-11 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const NavLinks = ({
   className,
@@ -52,6 +59,9 @@ const NavLinks = ({
   ))
 }
 
+/** 44 px rows, so the menu meets the touch floor on a phone. */
+const menuItemClass = "min-h-11 text-base"
+
 function ViewerMenu({
   viewer,
   onNavigate,
@@ -59,6 +69,14 @@ function ViewerMenu({
   viewer: Viewer
   onNavigate?: () => void
 }): JSX.Element {
+  const queryClient = useQueryClient()
+  // A public page needs no learner, so the visitor stays where they are (#292).
+  const handleSignOut = async (): Promise<void> => {
+    const result = await signOut()
+    if (!result.ok) return
+    onNavigate?.()
+    endSession(queryClient)
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -86,16 +104,30 @@ function ViewerMenu({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem
+            className={menuItemClass}
             render={<Link to="/dashboard" onClick={() => onNavigate?.()} />}
           >
             <LayoutDashboard aria-hidden="true" />
             Dashboard
           </DropdownMenuItem>
           <DropdownMenuItem
+            className={menuItemClass}
             render={<Link to="/profile" onClick={() => onNavigate?.()} />}
           >
             <UserIcon aria-hidden="true" />
-            View Profile
+            View profile
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            className={menuItemClass}
+            onClick={() => {
+              void handleSignOut()
+            }}
+          >
+            <LogOut aria-hidden="true" />
+            Sign out
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -174,6 +206,7 @@ export function Nav(): JSX.Element {
     select: (state) => state.location.pathname,
   })
   const heroCtaInView = useHeroCtaInView()
+  const closingCtaInView = useClosingCtaInView()
   const heroLogoInView = useHeroLogoInView()
   const scrolled = useWindowScrolled()
   // The hero shows the logo, so the phone bar waits until it scrolls away.
@@ -181,7 +214,7 @@ export function Nav(): JSX.Element {
   const hidePhoneMark = heroLogoInView && !mobileOpen
   // At the top the phone bar has Theme. Scrolled, the full mark takes its room.
   const phoneAtTop = mobileOpen || heroLogoInView || !scrolled
-  // One amber button per screen: the catalog and the hero have their own.
+  // One amber button per screen: the catalog, the hero and the closing band have their own.
   const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
 
   useEffect(() => {
@@ -252,7 +285,7 @@ export function Nav(): JSX.Element {
       <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
         <Link
           to="/"
-          className="flex"
+          className="flex min-h-11 items-center"
           onClick={(event) => scrollWindowToTop(event)}
         >
           <BrandMark />
@@ -268,7 +301,7 @@ export function Nav(): JSX.Element {
           {showCoursesCta ? (
             // Below 1280 px it wraps Sign in to two lines; Courses is in the links.
             <CoursesCta
-              hidden={heroCtaInView}
+              hidden={heroCtaInView || closingCtaInView}
               className="ms-2 hidden xl:inline-flex"
             />
           ) : null}
@@ -311,7 +344,7 @@ export function Nav(): JSX.Element {
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-touch"
             // Named like the app's own phone menu; the glyph alone says nothing to a screen reader.
             aria-label="Navigation menu"
             aria-expanded={mobileOpen}
