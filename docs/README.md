@@ -22,7 +22,7 @@ Use it for the following:
 
 ## Week 6
 
-- Final Launch, the launch announcement: **[the PDF](./launch-announcement/CantuPhillip-LingoBlack-Launch-Announcement.pdf)**, three pages: the email to the beta waitlist, a Reddit post for r/languagelearning and a press release, for a beta launch on Monday, December 14, 2026. Its source is [`launch-announcement/LaunchAnnouncement.html`](./launch-announcement/LaunchAnnouncement.html), and `launch-announcement/build.sh` renders it with headless Chrome. Finishing analytics and SEO is held back from this launch on purpose, as agreed with the instructor.
+- Final Launch, the launch announcement: **[the PDF](./launch-announcement/CantuPhillip-LingoBlack-Launch-Announcement.pdf)**, four pages: the email to the beta waitlist, a Reddit post for r/languagelearning and a press release, for a beta launch on Monday, December 14, 2026, then the week's progress update with the launch checklist. Its source is [`launch-announcement/LaunchAnnouncement.html`](./launch-announcement/LaunchAnnouncement.html), and `launch-announcement/build.sh` renders it with headless Chrome. Finishing analytics and SEO is held back from this launch on purpose, as agreed with the instructor.
 
 ### Weekly
 

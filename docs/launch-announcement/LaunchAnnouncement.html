@@ -487,6 +487,150 @@
         letter-spacing: 2pt;
         color: var(--black);
       }
+      /* ---------- 4. Progress update ---------- */
+      .shot-row {
+        display: grid;
+        grid-template-columns: 1fr 1.75in;
+        gap: 12pt;
+      }
+      figure {
+        margin: 0;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: 2.3in;
+        object-fit: cover;
+        object-position: center 72%;
+        border-radius: 6pt;
+        border: 0.75pt solid var(--line);
+      }
+      figcaption {
+        margin-top: 3pt;
+        font-size: 8.8pt;
+        color: var(--muted);
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        border: 0.75pt solid var(--line);
+        border-radius: 6pt;
+        overflow: hidden;
+        align-self: start;
+      }
+      .stack div {
+        padding: 4pt 10pt 5pt;
+        border-top: 0.75pt solid var(--line-soft);
+      }
+      .stack div:first-child {
+        border-top: none;
+      }
+      .stack b {
+        display: block;
+        font-size: 16pt;
+        font-weight: 750;
+        letter-spacing: -0.4pt;
+        line-height: 1.15;
+        color: var(--black);
+      }
+      .stack span {
+        font-size: 8.8pt;
+        line-height: 1.3;
+        color: var(--muted);
+      }
+      .update h2 {
+        margin: 9pt 0 4pt;
+        font-size: 13pt;
+        line-height: 1.2;
+        letter-spacing: -0.25pt;
+        font-weight: 720;
+        color: var(--black);
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7pt;
+      }
+      .col {
+        border: 0.75pt solid var(--line);
+        border-radius: 6pt;
+        padding: 6pt 9pt 7pt;
+        font-size: 9.8pt;
+        line-height: 1.36;
+      }
+      .col.dark {
+        background: var(--black);
+        border-color: var(--black);
+        color: #cdd4e3;
+      }
+      .col h3 {
+        margin: 0 0 3pt;
+        font-size: 10.8pt;
+        font-weight: 700;
+        color: var(--ink-strong);
+      }
+      .col.dark h3 {
+        color: #fff;
+      }
+      .col li {
+        margin-bottom: 2pt;
+      }
+      .check {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.8pt;
+        line-height: 1.34;
+      }
+      .check td {
+        padding: 3.5pt 6pt;
+        border-top: 0.75pt solid var(--line-soft);
+        vertical-align: top;
+      }
+      .check tr:first-child td {
+        border-top: none;
+      }
+      .check td:first-child {
+        width: 1.55in;
+        font-weight: 650;
+        color: var(--ink-strong);
+        padding-inline-start: 0;
+      }
+      .check td:nth-child(2) {
+        width: 0.72in;
+      }
+      .pill {
+        display: inline-block;
+        white-space: nowrap;
+        font-size: 8.4pt;
+        font-weight: 700;
+        border-radius: 99pt;
+        padding: 0.5pt 7pt;
+      }
+      .pill.done {
+        background: #e3f6e8;
+        color: #146c2e;
+      }
+      .pill.held {
+        background: var(--amber-tint);
+        color: var(--amber-ink);
+        border: 0.75pt solid #fde08a;
+      }
+      .next {
+        margin-top: 9pt;
+        border-inline-start: 3pt solid var(--amber);
+        background: var(--amber-tint);
+        padding: 6pt 11pt 7pt;
+        border-radius: 0 5pt 5pt 0;
+        font-size: 10.4pt;
+      }
+      .next .label {
+        font-size: 7.8pt;
+        font-weight: 700;
+        letter-spacing: 1.1pt;
+        text-transform: uppercase;
+        color: var(--amber-ink);
+        margin-bottom: 1pt;
+      }
     </style>
   </head>
   <body>
@@ -527,7 +671,7 @@
           ><span class="wordmark">Lingo<b>Black</b></span></span
         >
         <span class="band-meta"
-          >Beta launch · Monday, December 14, 2026 · <b>1 of 3</b></span
+          >Beta launch · Monday, December 14, 2026 · <b>1 of 4</b></span
         >
       </div>
       <div class="side"><span class="num">01</span> Launch email</div>
@@ -627,7 +771,7 @@
 
         <footer>
           <span>LingoBlack · Beta launch announcements · Phillip Cantu</span>
-          <span>Page 1 of 3</span>
+          <span>Page 1 of 4</span>
         </footer>
       </div>
     </section>
@@ -640,7 +784,7 @@
           ><span class="wordmark">Lingo<b>Black</b></span></span
         >
         <span class="band-meta"
-          >Beta launch · Monday, December 14, 2026 · <b>2 of 3</b></span
+          >Beta launch · Monday, December 14, 2026 · <b>2 of 4</b></span
         >
       </div>
       <div class="side"><span class="num">02</span> Reddit post</div>
@@ -743,7 +887,7 @@
 
         <footer>
           <span>LingoBlack · Beta launch announcements · Phillip Cantu</span>
-          <span>Page 2 of 3</span>
+          <span>Page 2 of 4</span>
         </footer>
       </div>
     </section>
@@ -756,7 +900,7 @@
           ><span class="wordmark">Lingo<b>Black</b></span></span
         >
         <span class="band-meta"
-          >Beta launch · Monday, December 14, 2026 · <b>3 of 3</b></span
+          >Beta launch · Monday, December 14, 2026 · <b>3 of 4</b></span
         >
       </div>
       <div class="side"><span class="num">03</span> Press release</div>
@@ -858,7 +1002,143 @@
 
         <footer>
           <span>LingoBlack · Beta launch announcements · Phillip Cantu</span>
-          <span>Page 3 of 3</span>
+          <span>Page 3 of 4</span>
+        </footer>
+      </div>
+    </section>
+    <!-- ================= 4. Progress update ================= -->
+    <section class="page">
+      <div class="band">
+        <span class="mark"
+          ><svg aria-hidden="true"><use href="#lb-mark" /></svg
+          ><span class="wordmark">Lingo<b>Black</b></span></span
+        >
+        <span class="band-meta"
+          >Progress update · Saturday, December 12, 2026 · <b>4 of 4</b></span
+        >
+      </div>
+      <div class="side"><span class="num">04</span> Progress update</div>
+
+      <div class="content update">
+        <div class="intro">
+          <h1>Progress update</h1>
+          <p>
+            Week of December 7, 2026. Everything here is live on
+            lingoblack.com as of the December 12 release.
+          </p>
+        </div>
+
+        <div class="shot-row">
+          <figure>
+            <img
+              src="assets/home.jpg"
+              alt="The redesigned LingoBlack homepage: a black hero with the headline Stop Brute-Forcing Your Vocabulary, the Pick your first course button, and a demo card for the Spanish word gato."
+            />
+            <figcaption>
+              The redesigned homepage on lingoblack.com, December 12, 2026. Its
+              demo card works without an account.
+            </figcaption>
+          </figure>
+          <div class="stack">
+            <div>
+              <b>4</b><span>releases to production, all clean</span>
+            </div>
+            <div><b>22</b><span>pull requests merged</span></div>
+            <div><b>105</b><span>commits since Dec 3</span></div>
+            <div><b>+24.4k</b><span>lines in 420 files</span></div>
+          </div>
+        </div>
+
+        <h2>What shipped this week</h2>
+        <div class="cols">
+          <div class="col dark">
+            <h3>Studying</h3>
+            <ul>
+              <li>Grading modes and a review goal, Casual to Exam prep</li>
+              <li>Pause, Speed Review and Classroom mode</li>
+              <li>Focus mode and a wider desktop session</li>
+              <li>A visible daily limit, and a finished course says so</li>
+              <li>"oeuf" now counts as "œuf"</li>
+            </ul>
+          </div>
+          <div class="col">
+            <h3>First impressions</h3>
+            <ul>
+              <li>A new homepage with a demo card that works</li>
+              <li>A redesigned sign-up page</li>
+              <li>A smoother phone menu</li>
+              <li>Centered profile and settings pages</li>
+              <li>Confirm and reset emails, live on staging</li>
+            </ul>
+          </div>
+          <div class="col">
+            <h3>Behind the scenes</h3>
+            <ul>
+              <li>Least privilege in CI, a token per environment</li>
+              <li>Actions pinned, kept current by Dependabot</li>
+              <li>Security headers on every static file</li>
+              <li>Signed weekly dependency updates</li>
+              <li>The old Memli Workers deleted</li>
+            </ul>
+          </div>
+        </div>
+
+        <h2>Launch checklist</h2>
+        <table class="check">
+          <tr>
+            <td>Content in place</td>
+            <td><span class="pill done">Done</span></td>
+            <td>
+              Two courses, 258 words, 140 memory stories so far.
+            </td>
+          </tr>
+          <tr>
+            <td>Everything works</td>
+            <td><span class="pill done">Done</span></td>
+            <td>
+              Every change passes the full test suite to merge and to deploy.
+            </td>
+          </tr>
+          <tr>
+            <td>Visible online</td>
+            <td><span class="pill done">Done</span></td>
+            <td>
+              lingoblack.com, with http and www redirecting to it.
+            </td>
+          </tr>
+          <tr>
+            <td>Analytics</td>
+            <td><span class="pill held">Held back</span></td>
+            <td>
+              Basic cookieless counts since Nov 30. The full plan waits, as agreed.
+            </td>
+          </tr>
+          <tr>
+            <td>SEO</td>
+            <td><span class="pill held">Held back</span></td>
+            <td>
+              Waits until LingoBlack is ready for strangers, as agreed.
+            </td>
+          </tr>
+          <tr>
+            <td>Announcement</td>
+            <td><span class="pill done">Done</span></td>
+            <td>The email, Reddit post and press release on pages 1 to 3.</td>
+          </tr>
+        </table>
+
+        <div class="next">
+          <div class="label">Next</div>
+          The email goes out Monday, December 14, and the Founding Member
+          window runs through January 12. Then: stories for the other 118
+          words, Workers Paid so account emails can go on in production, and
+          learner-written stories, which the October 28 Change Order moved past
+          the MVP.
+        </div>
+
+        <footer>
+          <span>LingoBlack · Beta launch announcements · Phillip Cantu</span>
+          <span>Page 4 of 4</span>
         </footer>
       </div>
     </section>
