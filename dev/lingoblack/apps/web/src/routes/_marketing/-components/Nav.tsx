@@ -1,11 +1,21 @@
-import type { JSX } from "react"
-import { useState, useEffect, useRef } from "react"
+import type { JSX, TransitionEvent } from "react"
+import { useEffect, useEffectEvent, useReducer, useRef } from "react"
 import { Link, useRouterState } from "@tanstack/react-router"
-import { LayoutDashboard, UserIcon } from "lucide-react"
+import { LayoutDashboard, LogOut, UserIcon } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
+import {
+  menuReducer,
+  startMenu,
+  type MenuEvent,
+} from "@workspace/core/menu/menu-reducer"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Button, buttonVariants } from "@workspace/ui/components/button"
 import { BrandMark } from "@/components/brand-mark"
-import { useHeroCtaInView, useHeroLogoInView } from "@/components/hero-in-view"
+import {
+  useClosingCtaInView,
+  useHeroCtaInView,
+  useHeroLogoInView,
+} from "@/components/hero-in-view"
 import { MenuGlyph } from "@/components/menu-glyph"
 import { PlanBadge } from "@/components/plan-badge"
 import { ThemeMenu } from "@/components/theme-control"
@@ -27,13 +37,15 @@ import { cn } from "@workspace/ui/lib/utils"
 import { useOptionalViewer } from "@/components/session-provider"
 import { useWindowScrolled } from "@/components/use-window-scrolled"
 import { track } from "@/lib/analytics"
+import { signOut } from "@/lib/auth"
+import { endSession } from "@/lib/session"
 import type { Viewer } from "@/lib/queries"
 
 const navItemClass =
-  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  "inline-flex min-h-11 items-center rounded-md px-3 py-1.5 font-ui text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const mobileNavItemClass =
-  "touch-target inline-flex min-h-6 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  "inline-flex min-h-11 items-center rounded-md px-3 py-2.5 font-ui text-base font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 
 const NavLinks = ({
   className,
@@ -52,6 +64,9 @@ const NavLinks = ({
   ))
 }
 
+/** 44 px rows, so the menu meets the touch floor on a phone. */
+const menuItemClass = "min-h-11 text-base"
+
 function ViewerMenu({
   viewer,
   onNavigate,
@@ -59,6 +74,14 @@ function ViewerMenu({
   viewer: Viewer
   onNavigate?: () => void
 }): JSX.Element {
+  const queryClient = useQueryClient()
+  // A public page needs no learner, so the visitor stays where they are (#292).
+  const handleSignOut = async (): Promise<void> => {
+    const result = await signOut()
+    if (!result.ok) return
+    onNavigate?.()
+    endSession(queryClient)
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -86,16 +109,30 @@ function ViewerMenu({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem
+            className={menuItemClass}
             render={<Link to="/dashboard" onClick={() => onNavigate?.()} />}
           >
             <LayoutDashboard aria-hidden="true" />
             Dashboard
           </DropdownMenuItem>
           <DropdownMenuItem
+            className={menuItemClass}
             render={<Link to="/profile" onClick={() => onNavigate?.()} />}
           >
             <UserIcon aria-hidden="true" />
-            View Profile
+            View profile
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            className={menuItemClass}
+            onClick={() => {
+              void handleSignOut()
+            }}
+          >
+            <LogOut aria-hidden="true" />
+            Sign out
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -168,12 +205,15 @@ function CoursesCta({
 
 export function Nav(): JSX.Element {
   const viewer = useOptionalViewer()
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [menu, dispatch] = useReducer(menuReducer, startMenu)
+  const mobileOpen = menu.status === "open"
   const headerRef = useRef<HTMLElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
   const heroCtaInView = useHeroCtaInView()
+  const closingCtaInView = useClosingCtaInView()
   const heroLogoInView = useHeroLogoInView()
   const scrolled = useWindowScrolled()
   // The hero shows the logo, so the phone bar waits until it scrolls away.
@@ -181,15 +221,36 @@ export function Nav(): JSX.Element {
   const hidePhoneMark = heroLogoInView && !mobileOpen
   // At the top the phone bar has Theme. Scrolled, the full mark takes its room.
   const phoneAtTop = mobileOpen || heroLogoInView || !scrolled
-  // One amber button per screen: the catalog and the hero have their own.
+  // One amber button per screen: the catalog, the hero and the closing band have their own.
   const showCoursesCta = viewer === null && !pathname.startsWith("/courses")
+
+  // The panel leaves when its fade ends (#123). With nothing to fade (reduced
+  // motion, or the panel hidden from lg up) no transition ends, so it leaves now.
+  const send = (event: MenuEvent): void => {
+    dispatch(event)
+    const panel = panelRef.current
+    const fades =
+      panel !== null &&
+      panel.getClientRects().length > 0 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (!fades) dispatch({ type: "FADED_OUT" })
+  }
+  const closeMenu = (): void => send({ type: "CLOSE" })
+
+  const handlePanelTransitionEnd = (event: TransitionEvent): void => {
+    // A link's hover color ends a transition too, and it bubbles up here.
+    if (event.target !== event.currentTarget) return
+    if (event.propertyName === "opacity") dispatch({ type: "FADED_OUT" })
+  }
+
+  const onEscape = useEffectEvent(closeMenu)
 
   useEffect(() => {
     if (!mobileOpen) return
 
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === "Escape") {
-        setMobileOpen(false)
+        onEscape()
         return
       }
 
@@ -219,8 +280,10 @@ export function Nav(): JSX.Element {
     return () => document.removeEventListener("keydown", handleKeyDown)
   }, [mobileOpen])
 
+  // Locked until the panel has gone, so the page doesn't scroll under the fade.
+  const menuShown = menu.status !== "closed"
   useEffect(() => {
-    if (mobileOpen) {
+    if (menuShown) {
       const originalStyle = window.getComputedStyle(document.body).overflow
       document.body.style.overflow = "hidden"
 
@@ -233,7 +296,7 @@ export function Nav(): JSX.Element {
         document.body.style.paddingRight = ""
       }
     }
-  }, [mobileOpen])
+  }, [menuShown])
 
   return (
     <header
@@ -241,10 +304,8 @@ export function Nav(): JSX.Element {
       // The page keeps focused elements clear of this sticky bar (globals.css).
       data-sticky-header=""
       className={cn(
-        "sticky top-0 z-50 w-full",
-        mobileOpen
-          ? "h-screen overflow-y-auto overscroll-none bg-background"
-          : "bg-background/65 backdrop-blur-sm"
+        "sticky top-0 z-50 w-full backdrop-blur-sm transition-colors duration-300 motion-reduce:transition-none",
+        mobileOpen ? "bg-background" : "bg-background/65"
       )}
     >
       {/* From lg up: seven links, Theme and Sign in don't fit a 768 px tablet (#174).
@@ -252,7 +313,7 @@ export function Nav(): JSX.Element {
       <nav className="mx-auto hidden max-w-6xl grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-5 lg:grid">
         <Link
           to="/"
-          className="flex"
+          className="flex min-h-11 items-center"
           onClick={(event) => scrollWindowToTop(event)}
         >
           <BrandMark />
@@ -268,7 +329,7 @@ export function Nav(): JSX.Element {
           {showCoursesCta ? (
             // Below 1280 px it wraps Sign in to two lines; Courses is in the links.
             <CoursesCta
-              hidden={heroCtaInView}
+              hidden={heroCtaInView || closingCtaInView}
               className="ms-2 hidden xl:inline-flex"
             />
           ) : null}
@@ -288,7 +349,7 @@ export function Nav(): JSX.Element {
           )}
           onClick={(event) => {
             scrollWindowToTop(event)
-            setMobileOpen(false)
+            closeMenu()
           }}
         >
           {/* At the top, under 400 px, the word would push "Sign in" onto two lines. */}
@@ -304,39 +365,42 @@ export function Nav(): JSX.Element {
         <div className="flex items-center gap-1">
           {/* Back at the top, or from the open menu (#251). */}
           {phoneAtTop ? <ThemeMenu placement="topBar" /> : null}
-          <AccountSlot
-            viewer={viewer}
-            onNavigate={() => setMobileOpen(false)}
-          />
+          <AccountSlot viewer={viewer} onNavigate={closeMenu} />
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-touch"
             // Named like the app's own phone menu; the glyph alone says nothing to a screen reader.
             aria-label="Navigation menu"
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
-            onClick={() => setMobileOpen((open) => !open)}
+            onClick={() => send({ type: "TOGGLE" })}
           >
             <MenuGlyph open={mobileOpen} />
           </Button>
         </div>
       </div>
 
-      {mobileOpen ? (
+      {/* Like hbase.apache.org: a full-width panel under the bar that fades in
+          and out (#123). It stays through the fade-out, out of reach. */}
+      {menuShown ? (
         <nav
           id="mobile-nav"
-          className="flex flex-col gap-1 px-6 py-4 lg:hidden"
+          ref={panelRef}
+          inert={!mobileOpen}
+          onTransitionEnd={handlePanelTransitionEnd}
+          className={cn(
+            "absolute inset-x-0 top-full flex h-[calc(100dvh-100%)] flex-col gap-1 overflow-y-auto overscroll-contain bg-background px-6 py-4 transition-opacity duration-300 ease-out motion-reduce:transition-none lg:hidden starting:opacity-0",
+            !mobileOpen && "opacity-0"
+          )}
         >
-          <NavLinks
-            className={mobileNavItemClass}
-            onNavigate={() => setMobileOpen(false)}
-          />
-          {/* The open menu covers the hero, so its button is the only amber one. */}
+          <NavLinks className={mobileNavItemClass} onNavigate={closeMenu} />
+          {/* The open menu covers the hero, so its button is the only amber one.
+              No shadow transition: in Safari its bottom edge blinked as the menu faded. */}
           {showCoursesCta ? (
             <CoursesCta
-              className="mt-4 w-full"
-              onNavigate={() => setMobileOpen(false)}
+              className="mt-4 w-full transition-[color,background-color,border-color,translate]"
+              onNavigate={closeMenu}
             />
           ) : null}
         </nav>

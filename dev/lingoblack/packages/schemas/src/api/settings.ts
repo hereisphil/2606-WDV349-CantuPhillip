@@ -28,8 +28,8 @@ export type DesiredRetention = (typeof DESIRED_RETENTION_CHOICES)[number]
 export const desiredRetentionSchema = z.literal(DESIRED_RETENTION_CHOICES)
 
 /**
- * One learner's Learning Settings. `autoPlay`: each word plays on its own when
- * its card comes up (#239). `showFsrsNames`: grade buttons read Again, Hard, Good, Easy (#133).
+ * One learner's Learning Settings, the defaults if never saved. `autoPlay`: words play on their own (#239).
+ * `classroomMode`: leaving the window pauses a session (#134). `showFsrsNames`: Again, Hard, Good, Easy (#133).
  */
 export const learnerSettingsSchema = z.object({
   newWordsPerDay: newWordsPerDaySchema,
@@ -37,6 +37,7 @@ export const learnerSettingsSchema = z.object({
   gradingMode: gradingModeSchema,
   desiredRetention: desiredRetentionSchema,
   showFsrsNames: z.boolean(),
+  classroomMode: z.boolean(),
 })
 
 export type LearnerSettings = z.infer<typeof learnerSettingsSchema>
@@ -48,6 +49,7 @@ export const DEFAULT_LEARNER_SETTINGS = {
   gradingMode: "assistive",
   desiredRetention: 0.9,
   showFsrsNames: false,
+  classroomMode: false,
 } as const satisfies LearnerSettings
 
 /**

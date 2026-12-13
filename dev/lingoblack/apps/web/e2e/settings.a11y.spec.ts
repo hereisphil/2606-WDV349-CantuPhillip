@@ -35,14 +35,16 @@ async function expectNoViolations(page: Page): Promise<void> {
   ).toEqual([])
 }
 
-/** Every card changed, both switches flipped, and each card saying Saved. */
+/** Every card changed, every switch flipped, and each card saying Saved. */
 async function changeAll(page: Page): Promise<void> {
   await page
     .getByRole("group", { name: "New words a day" })
     .getByText("20", { exact: true })
     .click()
-  await page.getByRole("switch", { name: "Play words automatically" }).focus()
-  await page.keyboard.press("Space")
+  for (const name of ["Play words automatically", "Classroom mode"]) {
+    await page.getByRole("switch", { name }).focus()
+    await page.keyboard.press("Space")
+  }
   await page
     .getByRole("group", { name: "How you grade words" })
     .getByText("Detailed", { exact: true })
@@ -55,12 +57,7 @@ async function changeAll(page: Page): Promise<void> {
     .getByRole("group", { name: "Review goal" })
     .getByText("Exam prep", { exact: true })
     .click()
-  await expect(page.getByRole("status")).toHaveText([
-    "Saved",
-    "Saved",
-    "Saved",
-    "Saved",
-  ])
+  await expect(page.getByRole("status")).toHaveText(Array(5).fill("Saved"))
 }
 
 test.describe("settings axe (WCAG 2.2 AA)", () => {

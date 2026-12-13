@@ -77,9 +77,11 @@ describe("GET /api/settings", () => {
   })
 
   it("answers what the learner saved", async () => {
-    await api.db
-      .insert(learnerSettings)
-      .values({ userId: VIEWER_ID, newWordsPerDay: 15, autoPlay: false })
+    await api.db.insert(learnerSettings).values({
+      userId: VIEWER_ID,
+      newWordsPerDay: 15,
+      autoPlay: false,
+    })
 
     expect(await get()).toEqual({
       ...defaults,
@@ -105,7 +107,13 @@ describe("PUT /api/settings", () => {
     ])
   })
 
-  it("saves both settings and answers them", async () => {
+  it("saves Classroom mode (#134)", async () => {
+    await put({ ...defaults, classroomMode: true })
+
+    expect(await get()).toEqual({ ...defaults, classroomMode: true })
+  })
+
+  it("saves every setting and answers them", async () => {
     const res = await put({ ...defaults, newWordsPerDay: 5, autoPlay: false })
 
     expect(res.status).toBe(200)
@@ -172,11 +180,23 @@ describe("PUT /api/settings", () => {
     ],
     ["a desired retention as a percent", { ...defaults, desiredRetention: 90 }],
     [
+      "Classroom mode that is not true or false",
+      { ...defaults, classroomMode: "on" },
+    ],
+    [
       "showFsrsNames that is not true or false",
       { ...defaults, showFsrsNames: "yes" },
     ],
     ["one setting alone", { newWordsPerDay: 10 }],
-    ["the settings from before #133", { newWordsPerDay: 10, autoPlay: true }],
+    // A tab still open from an older version gets a clear failure, never a silent reset.
+    [
+      "the settings from before Classroom mode (#134)",
+      { newWordsPerDay: 10, autoPlay: true },
+    ],
+    [
+      "the settings from before #133",
+      { newWordsPerDay: 10, autoPlay: true, classroomMode: false },
+    ],
     ["a setting the API does not know", { ...defaults, userId: AUTHOR_ID }],
     ["no body", undefined],
   ])("refuses %s and saves nothing", async (_, body) => {

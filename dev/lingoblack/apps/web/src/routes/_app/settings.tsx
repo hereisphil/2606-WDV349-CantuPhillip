@@ -49,6 +49,13 @@ const messages = {
     hint: "Each word plays aloud when its card comes up.",
     offHint: "You can always press the speaker to hear a word.",
   },
+  // #134: for a class, where the answers are a tab away.
+  classroomMode: {
+    label: "Classroom mode",
+    hint: "Your session pauses and hides the card whenever you leave this window.",
+    offHint:
+      "You can always pause a session yourself, with Pause or the P key.",
+  },
   // Plain words for the grading modes (#133). Never FSRS's grade names here.
   grading: {
     legend: "How you grade words",
@@ -116,7 +123,7 @@ export const Route = createFileRoute("/_app/settings")({
   errorComponent: SettingsError,
 })
 
-/** Learning Settings (#249): new words a day, whether words play on their own, and how words are graded (#133). */
+/** Learning Settings (#249): new words a day, whether words play on their own, Classroom mode (#134) and how words are graded (#133). */
 function Settings(): JSX.Element {
   const { data: settings } = useSuspenseQuery(settingsQuery)
 
@@ -127,7 +134,8 @@ function Settings(): JSX.Element {
         <Text variant="muted">{messages.intro}</Text>
       </div>
       <NewWordsSection settings={settings} />
-      <AutoPlaySection settings={settings} />
+      <SwitchSection settings={settings} setting="autoPlay" />
+      <SwitchSection settings={settings} setting="classroomMode" />
       <GradingSection settings={settings} />
       <RetentionSection settings={settings} />
     </div>
@@ -222,30 +230,44 @@ function NewWordsSection({
   )
 }
 
-function AutoPlaySection({
+/** The settings that are on or off, each a switch with what it does. */
+type SwitchSetting = "autoPlay" | "classroomMode"
+
+/** Each switch's id: its heading is `${id}-heading`, its hint `${id}-hint`. */
+const switchIds = {
+  autoPlay: "auto-play",
+  classroomMode: "classroom-mode",
+} as const satisfies Record<SwitchSetting, string>
+
+function SwitchSection({
   settings,
+  setting,
 }: {
   settings: LearnerSettings
+  setting: SwitchSetting
 }): JSX.Element {
   const save = useSaveSettings()
+  const copy = messages[setting]
+  const id = switchIds[setting]
+  const on = settings[setting]
 
   return (
-    <section aria-labelledby="auto-play-heading" className={cardClass}>
+    <section aria-labelledby={`${id}-heading`} className={cardClass}>
       <SettingSwitch
-        id="auto-play"
+        id={id}
         label={
-          <Heading id="auto-play-heading" level={2} size="3">
-            {messages.autoPlay.label}
+          <Heading id={`${id}-heading`} level={2} size="3">
+            {copy.label}
           </Heading>
         }
-        checked={settings.autoPlay}
-        onChange={(autoPlay) => {
-          save.mutate({ ...settings, autoPlay })
+        checked={on}
+        onChange={(checked) => {
+          save.mutate({ ...settings, [setting]: checked })
         }}
       />
-      <div id="auto-play-hint" className="mt-1">
-        <Text>{messages.autoPlay.hint}</Text>
-        {settings.autoPlay ? null : <Text>{messages.autoPlay.offHint}</Text>}
+      <div id={`${id}-hint`} className="mt-1">
+        <Text>{copy.hint}</Text>
+        {on ? null : <Text>{copy.offHint}</Text>}
       </div>
       <SaveStatus save={save} />
     </section>
@@ -285,10 +307,10 @@ function SettingSwitch({
             onChange={(event) => {
               onChange(event.target.checked)
             }}
-            className="peer sr-only"
+            // Over the whole track, unseen: focus scrolls the whole switch into view, and a tap anywhere on it counts.
+            className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0"
           />
-          {/* Clicks and hit tests go to the track, so the knob never covers the input. */}
-          <span className="pointer-events-none size-5 rounded-full bg-border-strong peer-checked:bg-primary-foreground" />
+          <span className="size-5 rounded-full bg-border-strong peer-checked:bg-primary-foreground" />
         </span>
       </label>
     </div>

@@ -68,6 +68,8 @@ test.describe("sign in", () => {
     expect((await request).postDataJSON()).toEqual({
       email: "ana@example.com",
       password: "Correct-horse-battery",
+      // Where a confirmation link lands, if the email isn't confirmed yet (#175).
+      callbackURL: "/email-confirmed",
     })
   })
 
@@ -164,6 +166,7 @@ test.describe("sign up", () => {
       email: "ana@example.com",
       password: "Correct-horse-battery",
       acceptedTermsVersion: TERMS_VERSION,
+      callbackURL: `/email-confirmed?redirect=${encodeURIComponent(COURSE_PATH)}`,
     })
     await expect(page).toHaveURL(inCourse)
   })
@@ -653,5 +656,29 @@ test.describe("signing out", () => {
 
     await page.goto("/dashboard", { waitUntil: "networkidle" })
     await expect(page).toHaveURL(/\/signin\?redirect=%2Fdashboard/)
+  })
+
+  test("from the homepage's header, stays on the homepage signed out (#292)", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "networkidle" })
+    const signOut = page.waitForRequest("**/api/auth/sign-out")
+
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /^Account menu, Ana/ })
+      .filter({ visible: true })
+      .click()
+    await page.getByRole("menuitem", { name: "Sign out" }).click()
+
+    expect((await signOut).method()).toBe("POST")
+    await expect(page).toHaveURL(/\/$/)
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "Sign in" }).first()
+    ).toBeVisible()
+    // The hero's button becomes a visitor's again.
+    await expect(
+      page.getByRole("link", { name: "Pick your first course" }).first()
+    ).toBeVisible()
   })
 })

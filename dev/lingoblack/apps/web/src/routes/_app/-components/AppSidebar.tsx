@@ -41,7 +41,7 @@ const messages = {
   accountMenuPrefix: "Account menu, ",
   dashboard: "Dashboard",
   courses: "Courses",
-  profile: "View Profile",
+  profile: "View profile",
   settings: "Learning Settings",
   feedback: "Send feedback",
   signOut: "Sign out",

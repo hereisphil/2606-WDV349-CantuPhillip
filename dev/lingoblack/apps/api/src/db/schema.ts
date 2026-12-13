@@ -529,7 +529,10 @@ export const learnerSettings = sqliteTable(
     autoPlay: integer("auto_play", { mode: "boolean" })
       .notNull()
       .default(DEFAULT_LEARNER_SETTINGS.autoPlay),
-    // Grading settings (#133), added by migration 0022.
+    classroomMode: integer("classroom_mode", { mode: "boolean" })
+      .notNull()
+      .default(DEFAULT_LEARNER_SETTINGS.classroomMode),
+    // Grading settings (#133), added by migration 0023.
     gradingMode: text("grading_mode", { enum: GRADING_MODE_CHOICES })
       .notNull()
       .default(DEFAULT_LEARNER_SETTINGS.gradingMode),
@@ -547,6 +550,10 @@ export const learnerSettings = sqliteTable(
       sql`${t.newWordsPerDay} in ${sql.raw(`(${NEW_WORDS_PER_DAY_CHOICES.join(", ")})`)}`
     ),
     check("learner_settings_auto_play_check", sql`${t.autoPlay} in (0, 1)`),
+    check(
+      "learner_settings_classroom_mode_check",
+      sql`${t.classroomMode} in (0, 1)`
+    ),
     check(
       "learner_settings_grading_mode_check",
       oneOf(t.gradingMode, GRADING_MODE_CHOICES)

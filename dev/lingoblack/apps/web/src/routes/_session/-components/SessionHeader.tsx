@@ -4,6 +4,8 @@ import {
   Maximize,
   MessageSquare,
   Minimize,
+  Pause,
+  Play,
   Volume2,
   VolumeX,
   X,
@@ -26,8 +28,11 @@ const messages = {
   sound: "Sound",
   focus: "Focus",
   leaveFocus: "Leave focus",
+  pause: "Pause",
+  resume: "Resume",
   exitKey: "Esc",
   focusKey: "F",
+  pauseKey: "P",
   progressLabel: "Session progress",
   progressValue: {
     one: "{completed} of {count} word done",
@@ -49,6 +54,15 @@ type SessionHeaderProps = {
   feedbackAbout: FeedbackAbout
   sound: SessionSound
   focus: FocusMode
+  pause: SessionPause
+}
+
+/** Pausing hides the card and stops the clock until the learner resumes (#134). */
+export type SessionPause = {
+  /** Only with a card on screen: not on the summary, an empty session or the daily limit. */
+  available: boolean
+  on: boolean
+  toggle: () => void
 }
 
 /** Whether words play on their own this session (#269). It starts from the learner's setting (#249) and never saves. */
@@ -116,10 +130,14 @@ export function SessionHeader({
   feedbackAbout,
   sound,
   focus,
+  pause,
 }: SessionHeaderProps): JSX.Element {
   const { plural } = useFormatters()
   useExitOnEscape()
-  useShortcutKeys(focus.available ? { f: focus.toggle, F: focus.toggle } : {})
+  useShortcutKeys({
+    ...(focus.available ? { f: focus.toggle, F: focus.toggle } : {}),
+    ...(pause.available ? { p: pause.toggle, P: pause.toggle } : {}),
+  })
 
   const remaining = Math.max(0, total - completed)
   const percent = total > 0 ? (completed / total) * 100 : 0
@@ -153,35 +171,44 @@ export function SessionHeader({
             </kbd>
           )}
         </Link>
-        <div className="col-span-2 row-start-2 flex min-w-0 flex-col gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <h1 className="truncate font-heading text-base font-semibold">
-              {title}
-            </h1>
-            <p className="shrink-0 text-sm text-muted-foreground tabular-nums">
-              {plural(remaining, messages.remaining)}
-            </p>
-          </div>
-          {total > 0 ? (
-            <div
-              role="progressbar"
-              aria-label={messages.progressLabel}
-              aria-valuemin={0}
-              aria-valuemax={total}
-              aria-valuenow={completed}
-              aria-valuetext={plural(total, messages.progressValue, {
-                completed,
-              })}
-              className="h-2 overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
-                style={{ width: `${percent}%` }}
-              />
+        {/* Below 640 px Pause sits here, beside the progress: the top row has no room left at 320 px (#134). */}
+        <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 md:col-span-1 md:col-start-2 md:row-start-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <h1 className="truncate font-heading text-base font-semibold">
+                {title}
+              </h1>
+              <p className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                {plural(remaining, messages.remaining)}
+              </p>
             </div>
+            {total > 0 ? (
+              <div
+                role="progressbar"
+                aria-label={messages.progressLabel}
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={completed}
+                aria-valuetext={plural(total, messages.progressValue, {
+                  completed,
+                })}
+                className="h-2 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+            ) : null}
+          </div>
+          {pause.available ? (
+            <PauseToggle pause={pause} className="sm:hidden" />
           ) : null}
         </div>
         <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 justify-self-end md:col-start-3">
+          {pause.available ? (
+            <PauseToggle pause={pause} className="max-sm:hidden" />
+          ) : null}
           {sound.available ? <SoundToggle sound={sound} /> : null}
           {focus.available ? <FocusToggle focus={focus} /> : null}
           {/* Focus mode keeps only what studying needs: Feedback and Theme step aside. */}
@@ -210,6 +237,42 @@ export function SessionHeader({
         </div>
       </div>
     </header>
+  )
+}
+
+/** Pauses the session, or resumes it. Kept in focus mode and on phones: a break is always one tap away. */
+function PauseToggle({
+  pause,
+  className,
+}: {
+  pause: SessionPause
+  /** Which of its two places shows it: beside the progress on a phone, with the other controls from 640 px. */
+  className: string
+}): JSX.Element {
+  const Icon = pause.on ? Play : Pause
+  return (
+    <Button
+      variant="ghost"
+      size="touch"
+      aria-keyshortcuts="P"
+      onClick={pause.toggle}
+      className={cn(
+        "relative max-w-32 min-w-11 shrink-0 gap-1.5 px-3 py-1 text-start text-sm leading-tight font-semibold sm:px-2",
+        className
+      )}
+    >
+      <Icon aria-hidden="true" />
+      {/* Icon only on phones, as Sound is. */}
+      <span className="sr-only sm:not-sr-only">
+        {pause.on ? messages.resume : messages.pause}
+      </span>
+      <kbd
+        aria-hidden="true"
+        className="pointer-events-none absolute top-full left-1/2 mt-1 hidden -translate-x-1/2 rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-sm font-medium text-muted-foreground opacity-0 transition-opacity group-hover/button:opacity-100 group-focus-visible/button:opacity-100 motion-reduce:transition-none pointer-fine:block"
+      >
+        {messages.pauseKey}
+      </kbd>
+    </Button>
   )
 }
 

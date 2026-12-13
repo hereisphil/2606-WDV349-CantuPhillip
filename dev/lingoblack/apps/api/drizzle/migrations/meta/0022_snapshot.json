@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "06f55dc1-500c-4f23-a480-bb55de8c4bb3",
+  "id": "2ac17d43-e74d-4e46-954f-262671b5fe88",
   "prevId": "36dcdd6c-b229-4db2-96a2-d5d4bc07564c",
   "tables": {
     "accounts": {
@@ -662,24 +662,8 @@
           "autoincrement": false,
           "default": true
         },
-        "grading_mode": {
-          "name": "grading_mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'assistive'"
-        },
-        "desired_retention": {
-          "name": "desired_retention",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0.9
-        },
-        "show_fsrs_names": {
-          "name": "show_fsrs_names",
+        "classroom_mode": {
+          "name": "classroom_mode",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -722,17 +706,9 @@
           "name": "learner_settings_auto_play_check",
           "value": "\"learner_settings\".\"auto_play\" in (0, 1)"
         },
-        "learner_settings_grading_mode_check": {
-          "name": "learner_settings_grading_mode_check",
-          "value": "\"learner_settings\".\"grading_mode\" in ('assistive', 'simple', 'full')"
-        },
-        "learner_settings_desired_retention_check": {
-          "name": "learner_settings_desired_retention_check",
-          "value": "\"learner_settings\".\"desired_retention\" in (0.85, 0.9, 0.95)"
-        },
-        "learner_settings_show_fsrs_names_check": {
-          "name": "learner_settings_show_fsrs_names_check",
-          "value": "\"learner_settings\".\"show_fsrs_names\" in (0, 1)"
+        "learner_settings_classroom_mode_check": {
+          "name": "learner_settings_classroom_mode_check",
+          "value": "\"learner_settings\".\"classroom_mode\" in (0, 1)"
         }
       }
     },

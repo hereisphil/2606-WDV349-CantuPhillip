@@ -53,6 +53,7 @@ describe("updateLearnerSettingsRequestSchema", () => {
       updateLearnerSettingsRequestSchema.safeParse({
         newWordsPerDay: 10,
         autoPlay: true,
+        classroomMode: false,
       }).success
     ).toBe(false)
   })
@@ -74,9 +75,22 @@ describe("updateLearnerSettingsRequestSchema", () => {
       updateLearnerSettingsRequestSchema.safeParse({
         ...DEFAULT_LEARNER_SETTINGS,
         autoPlay,
+        classroomMode: false,
       }).success
     ).toBe(false)
   })
+
+  it.each(["true", 1, null, undefined])(
+    "refuses classroomMode %s (#134)",
+    (classroomMode) => {
+      expect(
+        updateLearnerSettingsRequestSchema.safeParse({
+          ...DEFAULT_LEARNER_SETTINGS,
+          classroomMode,
+        }).success
+      ).toBe(false)
+    }
+  )
 
   it("refuses a body with only one setting", () => {
     expect(
@@ -96,10 +110,11 @@ describe("updateLearnerSettingsRequestSchema", () => {
 })
 
 describe("DEFAULT_LEARNER_SETTINGS", () => {
-  it("is 10 new words a day with words playing on their own, graded as before #133", () => {
+  it("is 10 new words a day, words playing on their own, Classroom mode off, graded as before #133", () => {
     expect(learnerSettingsSchema.parse(DEFAULT_LEARNER_SETTINGS)).toEqual({
       newWordsPerDay: 10,
       autoPlay: true,
+      classroomMode: false,
       gradingMode: "assistive",
       desiredRetention: 0.9,
       showFsrsNames: false,

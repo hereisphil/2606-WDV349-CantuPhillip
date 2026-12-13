@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test"
 import { DEFAULT_LEARNER_SETTINGS as defaults } from "@workspace/schemas/api/settings"
 import { expect, test } from "./api"
 
-// Learning Settings (#249, #133): every setting saves on change.
+// Learning Settings (#249, #134, #133): every setting saves on change.
 // Runs at desktop width and 375 px.
 
 async function openSettings(page: Page): Promise<void> {
@@ -23,12 +23,16 @@ function choose(page: Page, newWords: string): Promise<void> {
 const autoPlay = (page: Page): Locator =>
   page.getByRole("switch", { name: "Play words automatically" })
 
+const classroomMode = (page: Page): Locator =>
+  page.getByRole("switch", { name: "Classroom mode" })
+
 /** One card's quiet "Saved", or why it failed. */
 const status = (
   page: Page,
   card:
     | "New words a day"
     | "Play words automatically"
+    | "Classroom mode"
     | "How you grade words"
     | "Review goal"
 ): Locator => page.getByRole("region", { name: card }).getByRole("status")
@@ -45,6 +49,7 @@ test.describe("Learning Settings", () => {
     await expect(page).toHaveURL(/\/settings$/)
     await expect(page.getByRole("radio", { name: "10" })).toBeChecked()
     await expect(autoPlay(page)).toBeChecked()
+    await expect(classroomMode(page)).not.toBeChecked()
   })
 
   test("saves new words a day on change, with a quiet Saved", async ({
@@ -77,6 +82,26 @@ test.describe("Learning Settings", () => {
       { ...defaults, newWordsPerDay: 5, autoPlay: true },
       { ...defaults, newWordsPerDay: 5, autoPlay: false },
     ])
+  })
+
+  test("saves Classroom mode on change, with what it does (#134)", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    const card = page.getByRole("region", { name: "Classroom mode" })
+    await expect(card).toContainText("You can always pause a session yourself")
+
+    await classroomMode(page).focus()
+    await page.keyboard.press("Space")
+
+    await expect(classroomMode(page)).toBeChecked()
+    await expect(status(page, "Classroom mode")).toHaveText("Saved")
+    await expect(card).toContainText(
+      "Your session pauses and hides the card whenever you leave this window."
+    )
+    await expect(card).not.toContainText("You can always pause")
+    expect(sentSettings).toEqual([{ ...defaults, classroomMode: true }])
   })
 
   test("Saved never moves the next card from under the pointer", async ({

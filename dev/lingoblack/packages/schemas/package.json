@@ -29,6 +29,7 @@
     "./api/settings": "./src/api/settings.ts",
     "./api/history": "./src/api/history.ts",
     "./api/study": "./src/api/study.ts",
+    "./auth/account-email": "./src/auth/account-email.ts",
     "./auth/display-name": "./src/auth/display-name.ts",
     "./brand": "./src/brand.ts",
     "./auth/invite": "./src/auth/invite.ts",
