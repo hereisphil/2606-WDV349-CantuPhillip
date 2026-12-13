@@ -18,9 +18,11 @@ import { Button } from "@workspace/ui/components/button"
 import { ApiError } from "@/lib/api"
 import { track } from "@/lib/analytics"
 import { signUp, type AuthResult } from "@/lib/auth"
+import { confirmedPath, rememberAddress } from "@/lib/confirm-email"
+import { addFirstCourse } from "@/lib/first-course"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
-import { catalogCourseQuery, setCourseAdded } from "@/lib/queries"
+import { catalogCourseQuery, sessionQuery } from "@/lib/queries"
 import {
   courseIdOf,
   HOME_PATH,
@@ -135,29 +137,22 @@ const emptyForm = {
   acceptedTermsVersion: "",
 }
 
-/** Signs up, and forgets a kept invite code the API refused, so it is not offered again. */
+/**
+ * Signs up, and forgets a kept invite code the API refused, so it is not
+ * offered again. Keeps the address for /check-inbox (#175).
+ */
 async function signUpOnce(
-  fields: Parameters<typeof signUp>[0]
+  fields: Parameters<typeof signUp>[0],
+  returnTo: string | undefined
 ): Promise<AuthResult> {
-  const result = await signUp(fields)
+  const result = await signUp(fields, confirmedPath(returnTo))
+  if (result.ok) rememberAddress(fields.email)
   if (
     !result.ok &&
     result.code === ("INVITE_INVALID" satisfies AuthRefusalCode)
   )
     forgetInvite()
   return result
-}
-
-/**
- * Adds the course sign-up led to. A failure still opens the session: the
- * first saved review adds the course too (#174).
- */
-async function addCourse(courseId: string): Promise<void> {
-  try {
-    await setCourseAdded(courseId, true)
-  } catch {
-    // The session's first review is the fallback.
-  }
 }
 
 const richTags = {
@@ -226,22 +221,28 @@ function SignUpForm({
   const { state, dispatch, submit, busy, fieldErrors } = useAuthForm(
     reducer,
     { ...emptyForm, inviteCode: invite ?? keptInvite() },
-    seeded === undefined ? signUpOnce : neverAnswers,
+    seeded === undefined
+      ? (fields) => signUpOnce(fields, redirect)
+      : neverAnswers,
     async () => {
       forgetInvite()
+      await startSession(queryClient)
+      // No session where account emails are on: the emailed link opens one, and
+      // /email-confirmed counts the sign-up, as only a confirmed one is real (#175).
+      if ((queryClient.getQueryData(sessionQuery.queryKey) ?? null) === null) {
+        await navigate({
+          to: "/check-inbox",
+          search: { redirect },
+          replace: true,
+        })
+        return
+      }
       track({
         name: "signup_completed",
         properties: { course_id: courseId ?? "" },
       })
-      await startSession(queryClient)
       // On the dashboard now, so a tab closed before any answer still finds it (#198).
-      if (courseId !== null) {
-        await addCourse(courseId)
-        track({
-          name: "course_added",
-          properties: { course_id: courseId },
-        })
-      }
+      if (courseId !== null) await addFirstCourse(courseId)
       await navigate({ href: redirect ?? HOME_PATH, replace: true })
     },
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)
