@@ -25,6 +25,7 @@ import {
   studyQuerySchema,
   type StudySession,
 } from "@workspace/schemas/api/study"
+import { withCourseSettings } from "@workspace/schemas/api/course-settings"
 import { CARD_TEXT_LIMITS } from "@workspace/schemas/content/card"
 import { Hono } from "hono"
 
@@ -40,12 +41,14 @@ import {
 import { addToDashboard, removeFromDashboard } from "../db/enrollments"
 import { courseProgress, progressByCourse } from "../db/progress"
 import { firstSightingsSince } from "../db/reviews"
+import { courseSettingsByCourse } from "../db/course-settings"
 import { readSettings } from "../db/settings"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
 import { limitReads, limitRequests } from "../lib/rate-limit"
 import { validate } from "../lib/validate"
 import { requireViewer, viewerId } from "../lib/viewer"
+import { courseSettingsRoutes } from "./course-settings"
 
 /** Mounted at `/api/courses`. */
 export const courseRoutes = new Hono<AppEnv>()
@@ -53,9 +56,11 @@ export const courseRoutes = new Hono<AppEnv>()
 // Every route here is one learner's data, so each needs a session.
 courseRoutes.use(requireViewer)
 
+courseRoutes.route("/:courseId/settings", courseSettingsRoutes)
+
 /**
- * The viewer's new words a day, and the words they met for the first time today, where they are.
- * The dashboard's counts and a learn session read the same answer, so they agree.
+ * The viewer's new words a day, a course's own if they changed it (#315), and the words they met for the first
+ * time today, where they are. The dashboard's counts and a learn session read the same answer, so they agree.
  */
 async function dailyNewWords(
   db: Database,
@@ -63,9 +68,10 @@ async function dailyNewWords(
   now: Date,
   timeZone: string
 ): Promise<(courseId: string) => DailyNewWords> {
-  const [firstSightings, settings] = await Promise.all([
+  const [firstSightings, settings, settingsFor] = await Promise.all([
     firstSightingsSince(db, userId, todayWindowStart(now)),
     readSettings(db, userId),
+    courseSettingsByCourse(db, userId),
   ])
   const startedToday = newWordsStartedOn(
     firstSightings,
@@ -74,7 +80,8 @@ async function dailyNewWords(
   )
   return (courseId) => ({
     newStartedToday: startedToday.get(courseId) ?? 0,
-    dailyLimit: settings.newWordsPerDay,
+    dailyLimit: withCourseSettings(settings, settingsFor(courseId))
+      .newWordsPerDay,
   })
 }
 

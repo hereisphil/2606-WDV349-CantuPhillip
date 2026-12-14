@@ -337,7 +337,7 @@ Built 2026-12-14 (Going Beyond). The code is `apps/api/src/lib/auth.ts`; the tes
 - [x] A Google sign-in never makes an account by itself (`disableImplicitSignUp`). Only `/signup` asks for one, and `hooks.before` checks the Terms and an open invite before the trip to Google. The invite's hash, never the code, rides in the OAuth state's `serverContext`, which the client can't change, and the callback claims it the way email sign-up does. An invite used up while the learner was at Google refuses the account.
 - [x] No ID-token or One Tap sign-in: `/sign-in/social` and `/link-social` refuse an `idToken` and any provider but Google with `404`.
 - [x] LingoBlack keeps nothing of Google's but the account's ID: access, refresh and ID tokens are stripped before the `accounts` row is written (`withoutProviderTokens`), a sign-in writes nothing (`updateAccountOnSignIn: false`), and the profile picture's link is dropped. The scopes are Google's defaults, `openid email profile`.
-- [x] One LingoBlack account per Google account: a unique index on `accounts (provider_id, account_id)` (migration `0024`).
+- [x] One LingoBlack account per Google account: a unique index on `accounts (provider_id, account_id)` (migration `0025`).
 
 ### Passkeys (#107)
 
@@ -345,7 +345,7 @@ Built 2026-12-14 with Better Auth's passkey plugin (`@better-auth/passkey`, Simp
 
 - [x] Set the relying party ID and origin per environment. Both come from `BETTER_AUTH_URL`, so there is one value to get right. Staging and production have different domains, so a passkey made on one won't work on the other, and that's expected. A test refuses a passkey made for another origin, and a sign-in signed for one.
 - [x] Only a signed-in learner can add a passkey, with a session less than a day old (Better Auth's `freshSessionMiddleware`). Otherwise the web says "Sign in again, then add your passkey."
-- [x] Only the public key is stored (`passkeys` table, migration `0024`). The private key and any fingerprint or face never leave the learner's device. Attestation is `none`: LingoBlack doesn't ask which device made it.
+- [x] Only the public key is stored (`passkeys` table, migration `0025`). The private key and any fingerprint or face never leave the learner's device. Attestation is `none`: LingoBlack doesn't ask which device made it.
 - [x] A learner lists and removes only their own passkeys (tested). Renaming (`/passkey/update-passkey`) stays off.
 - [x] Passkeys are discoverable (`residentKey: "required"`), so `/signin` asks for no email first, and the email field offers them in its suggestions (`autocomplete="email webauthn"`).
 - [x] Deleting an account deletes its passkeys (the foreign key cascades; tested).

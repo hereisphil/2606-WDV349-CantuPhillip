@@ -604,3 +604,40 @@ export const learnerSettings = sqliteTable(
     ),
   ]
 )
+
+/**
+ * Settings one learner changed for one course (#315). A `null` follows their
+ * Learning Settings, and a course with none changed has no row.
+ */
+export const courseSettings = sqliteTable(
+  "course_settings",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    newWordsPerDay: integer("new_words_per_day"),
+    autoPlay: integer("auto_play", { mode: "boolean" }),
+    desiredRetention: real("desired_retention"),
+    updatedAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.courseId] }),
+    // The key starts with the learner, so deleting a course needs its own index.
+    index("course_settings_course_idx").on(t.courseId),
+    check(
+      "course_settings_new_words_per_day_check",
+      sql`${t.newWordsPerDay} is null or ${t.newWordsPerDay} in ${sql.raw(`(${NEW_WORDS_PER_DAY_CHOICES.join(", ")})`)}`
+    ),
+    check(
+      "course_settings_auto_play_check",
+      sql`${t.autoPlay} is null or ${t.autoPlay} in (0, 1)`
+    ),
+    check(
+      "course_settings_desired_retention_check",
+      sql`${t.desiredRetention} is null or ${t.desiredRetention} in ${sql.raw(`(${DESIRED_RETENTION_CHOICES.join(", ")})`)}`
+    ),
+  ]
+)

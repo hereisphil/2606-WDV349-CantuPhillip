@@ -47,15 +47,17 @@ export function reviewTimes(reviewedAt: readonly string[], now: Date): Date[] {
 }
 
 /**
- * Applies reviews oldest first, scheduling from saved progress: a client reports
- * outcomes, never a schedule. Response times are capped again, never trusted.
+ * Applies reviews oldest first, scheduling from saved progress: a client reports outcomes, never a schedule.
+ * Response times are capped again, never trusted. `options` may differ per card: each course's own goal (#315).
  */
 export function applyReviews(
   saved: readonly CardProgress[],
   reviews: readonly ReviewSubmission[],
   now: Date,
-  options: ScheduleOptions = {}
+  options: ScheduleOptions | ((cardId: string) => ScheduleOptions) = {}
 ): AppliedReviews {
+  const optionsFor =
+    typeof options === "function" ? options : (): ScheduleOptions => options
   const progress = new Map(saved.map((card) => [card.cardId, card]))
   const times = reviewTimes(
     reviews.map((review) => review.reviewedAt),
@@ -66,7 +68,12 @@ export function applyReviews(
     const at = times[index] ?? now
     const before =
       progress.get(review.cardId) ?? createProgress(review.cardId, at)
-    const after = applyOutcome(before, review.outcome, at, options)
+    const after = applyOutcome(
+      before,
+      review.outcome,
+      at,
+      optionsFor(review.cardId)
+    )
     progress.set(review.cardId, after.progress)
     return {
       ...after.log,
