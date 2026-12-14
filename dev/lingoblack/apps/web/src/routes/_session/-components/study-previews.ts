@@ -321,6 +321,16 @@ const oeuf: PreviewCard = {
 
 const french = { learning: "fr", answer: "en" } as const
 
+const strasse: PreviewCard = {
+  cardId: "preview-strasse",
+  term: "Straße",
+  partOfSpeech: "noun",
+  gender: "feminine",
+  answers: ["street"],
+  phonetic: "/ˈʃtʁaːsə/",
+  example: { text: "Die Straße ist lang.", translation: "The street is long." },
+}
+
 // Strict spelling (#147): a capital, and punctuation that a forgiving check ignores.
 const espana: PreviewCard = {
   cardId: "preview-espana",
@@ -667,6 +677,13 @@ export const studyPreviews = {
     description: "A French word, with the French accent bar",
     cards: () => [fenetre],
     languages: french,
+    exercises: ["term-typed"],
+  },
+  "production-german": {
+    group: "exercise",
+    description: "A German word, with the German accent bar and ß",
+    cards: () => [strasse],
+    languages: { learning: "de", answer: "en" },
     exercises: ["term-typed"],
   },
   "production-ligature": {
