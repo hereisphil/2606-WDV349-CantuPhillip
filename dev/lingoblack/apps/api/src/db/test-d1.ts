@@ -126,10 +126,15 @@ export async function startTestApi(): Promise<TestApi> {
     props: {},
   } as unknown as ExecutionContext
 
-  // Set here, never read from a developer's .dev.vars, so CI runs the same.
-  // Account emails off, as in production until Workers Paid (#175).
+  // Set here, never from a developer's .dev.vars, so CI runs the same. Account
+  // emails off, as in production (#175). Google off unless a test adds keys (#107).
+  const {
+    GOOGLE_CLIENT_ID: _googleId,
+    GOOGLE_CLIENT_SECRET: _googleSecret,
+    ...platformEnv
+  } = env
   const testEnv: Env = {
-    ...env,
+    ...platformEnv,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     BETTER_AUTH_URL: TEST_ORIGIN,
     ACCOUNT_EMAILS: "off",
