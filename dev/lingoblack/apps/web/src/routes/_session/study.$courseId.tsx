@@ -587,6 +587,7 @@ function SessionWorkspace({
               learningLanguage={learningLanguage}
               onRestart={onRestart}
               learnMore={learnMore}
+              courseId={course.courseId}
             />
           ) : (
             // While paused the card stays mounted, so a half-typed answer and the mnemonic picked survive, but it is

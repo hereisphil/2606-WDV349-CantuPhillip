@@ -1,32 +1,34 @@
 import type { JSX } from "react"
 import {
+  useQuery,
   useMutation,
   useQueryClient,
   useSuspenseQuery,
   type UseMutationResult,
 } from "@tanstack/react-query"
 import {
+  Link,
   createFileRoute,
   type ErrorComponentProps,
 } from "@tanstack/react-router"
-import { Check, CircleAlert } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { BRAND } from "@workspace/schemas/brand"
 import {
   DEFAULT_LEARNER_SETTINGS,
   DESIRED_RETENTION_CHOICES,
   GRADING_MODE_CHOICES,
   learnerSettingsSchema,
-  NEW_WORDS_PER_DAY_CHOICES,
   type DesiredRetention,
   type GradingModeData,
   type LearnerSettings,
 } from "@workspace/schemas/api/settings"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
+import { LanguageBadge } from "@/components/language-badge"
 import { LoadErrorCard } from "@/components/load-error-card"
-import { ApiError } from "@/lib/api"
 import { useFormatters } from "@/lib/formatters"
 import {
+  coursesQuery,
   refetchAfterSettings,
   saveSettings,
   settingsQuery,
@@ -35,20 +37,22 @@ import {
   accountCardClass as cardClass,
   accountPageClass as pageClass,
 } from "./-components/account-layout"
+import {
+  ChoiceList,
+  NewWordsChoices,
+  retentionKey,
+  SaveStatus,
+  SettingSwitch,
+  settingMessages,
+} from "./-components/setting-controls"
 
 const messages = {
   title: `Learning Settings · ${BRAND.name}`,
   heading: "Learning Settings",
   intro: "Changes save as soon as you make them.",
-  newWords: {
-    legend: "New words a day",
-    hint: "How many new words each course gives you a day.",
-  },
-  autoPlay: {
-    label: "Play words automatically",
-    hint: "Each word plays aloud when its card comes up.",
-    offHint: "You can always press the speaker to hear a word.",
-  },
+  newWords: settingMessages.newWords,
+  autoPlay: settingMessages.autoPlay,
+  retention: settingMessages.retention,
   // #134: for a class, where the answers are a tab away.
   classroomMode: {
     label: "Classroom mode",
@@ -79,35 +83,10 @@ const messages = {
     label: "Use classic flashcard button names",
     hint: "The buttons say Again, Hard, Good and Easy, as in Anki.",
   },
-  retention: {
-    legend: "Review goal",
-    hint: "How many words you want to remember when they come back.",
-    later: "A new goal applies from your next answer.",
-    choices: {
-      "0.85": {
-        title: "Casual",
-        body: "Far fewer reviews. More words slip away between them.",
-      },
-      "0.9": {
-        title: "Balanced",
-        body: "A good fit for most learners.",
-      },
-      "0.95": {
-        title: "Exam prep",
-        body: "Many more reviews, so almost nothing slips away.",
-      },
-    },
-    // `percent` is "90%": the words remembered when they come back.
-    remembered: "Remember about {percent}",
-  },
-  isDefault: "Default",
-  on: "On",
-  off: "Off",
-  saving: "Saving…",
-  saved: "Saved",
-  failed: {
-    RATE_LIMITED: "That's a lot of changes. Wait a minute, then try again.",
-    other: "That didn't save. Check your connection, then try again.",
+  // #315: a course can have its own.
+  courses: {
+    heading: "Settings for one course",
+    hint: "Give a course its own new words, sound or review goal.",
   },
   loadError: {
     heading: "We couldn't load your settings",
@@ -138,6 +117,7 @@ function Settings(): JSX.Element {
       <SwitchSection settings={settings} setting="classroomMode" />
       <GradingSection settings={settings} />
       <RetentionSection settings={settings} />
+      <CourseSettingsLinks />
     </div>
   )
 }
@@ -191,7 +171,6 @@ function NewWordsSection({
   settings: LearnerSettings
 }): JSX.Element {
   const save = useSaveSettings()
-  const { number } = useFormatters()
 
   return (
     <section aria-labelledby="new-words-heading" className={cardClass}>
@@ -204,26 +183,13 @@ function NewWordsSection({
         <Text id="new-words-hint" className="mt-1">
           {messages.newWords.hint}
         </Text>
-        <div className="mt-4 grid grid-cols-4 gap-2">
-          {NEW_WORDS_PER_DAY_CHOICES.map((choice) => (
-            <label
-              key={choice}
-              className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border-strong px-2 py-2 text-center text-base font-semibold has-checked:border-2 has-checked:border-primary has-checked:bg-sidebar-accent has-checked:text-sidebar-accent-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
-            >
-              <input
-                type="radio"
-                name="newWordsPerDay"
-                value={choice}
-                checked={settings.newWordsPerDay === choice}
-                onChange={() => {
-                  save.mutate({ ...settings, newWordsPerDay: choice })
-                }}
-                className="sr-only"
-              />
-              {number(choice)}
-            </label>
-          ))}
-        </div>
+        <NewWordsChoices
+          name="newWordsPerDay"
+          checked={settings.newWordsPerDay}
+          onChange={(newWordsPerDay) => {
+            save.mutate({ ...settings, newWordsPerDay })
+          }}
+        />
       </fieldset>
       <SaveStatus save={save} />
     </section>
@@ -271,49 +237,6 @@ function SwitchSection({
       </div>
       <SaveStatus save={save} />
     </section>
-  )
-}
-
-/**
- * A setting that is on or off. `label` must carry `${id}-heading`, and the
- * hint below it `${id}-hint`, which the switch reads.
- */
-function SettingSwitch({
-  id,
-  label,
-  checked,
-  onChange,
-}: {
-  id: string
-  label: JSX.Element
-  checked: boolean
-  onChange: (checked: boolean) => void
-}): JSX.Element {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      {label}
-      <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-3">
-        {/* The switch's state is announced; the word is for sighted learners. */}
-        <span aria-hidden="true" className="text-sm font-semibold">
-          {checked ? messages.on : messages.off}
-        </span>
-        <span className="relative flex h-7 w-12 items-center rounded-full border-2 border-border-strong bg-card p-0.5 has-checked:justify-end has-checked:border-primary has-checked:bg-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={checked}
-            aria-labelledby={`${id}-heading`}
-            aria-describedby={`${id}-hint`}
-            onChange={(event) => {
-              onChange(event.target.checked)
-            }}
-            // Over the whole track, unseen: focus scrolls the whole switch into view, and a tap anywhere on it counts.
-            className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0"
-          />
-          <span className="size-5 rounded-full bg-border-strong peer-checked:bg-primary-foreground" />
-        </span>
-      </label>
-    </div>
   )
 }
 
@@ -397,148 +320,41 @@ function RetentionSection({
   )
 }
 
-function retentionKey(
-  retention: DesiredRetention
-): keyof typeof messages.retention.choices {
-  return String(retention) as keyof typeof messages.retention.choices
-}
-
-type Choice<T> = {
-  value: T
-  title: string
-  body: string
-  /** A short line under the title, such as "Remember about 90%". */
-  detail?: string
-  isDefault: boolean
-}
-
 /**
- * Radio cards, one under another, each with a title and a sentence. The title
- * names the radio; the sentence describes it.
+ * Each added course, linking to its own settings (#315). Left out until the
+ * courses load, and when there are none.
  */
-function ChoiceList<T extends string | number>({
-  id,
-  legend,
-  hint,
-  choices,
-  checked,
-  onChange,
-}: {
-  id: string
-  legend: string
-  hint: string
-  choices: readonly Choice<T>[]
-  checked: T
-  onChange: (value: T) => void
-}): JSX.Element {
-  return (
-    <fieldset aria-describedby={`${id}-hint`}>
-      <legend id={`${id}-heading`}>
-        <Heading level={2} size="3">
-          {legend}
-        </Heading>
-      </legend>
-      <Text id={`${id}-hint`} className="mt-1">
-        {hint}
-      </Text>
-      <div className="mt-4 flex flex-col gap-2">
-        {choices.map((choice) => {
-          const key = `${id}-${String(choice.value)}`
-          return (
-            <label
-              key={key}
-              className="group flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border-strong p-3 outline-primary has-checked:bg-sidebar-accent has-checked:text-sidebar-accent-foreground has-checked:outline-2 has-checked:-outline-offset-1 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
-            >
-              <input
-                type="radio"
-                name={id}
-                value={String(choice.value)}
-                checked={checked === choice.value}
-                aria-labelledby={
-                  choice.isDefault
-                    ? `${key}-title ${key}-default`
-                    : `${key}-title`
-                }
-                aria-describedby={
-                  choice.detail === undefined
-                    ? `${key}-body`
-                    : `${key}-detail ${key}-body`
-                }
-                onChange={() => {
-                  onChange(choice.value)
-                }}
-                className="sr-only"
-              />
-              {/* The dot shows which is chosen by shape, not by color alone. */}
-              <span
-                aria-hidden="true"
-                className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-border-strong group-has-checked:border-primary"
-              >
-                <span className="size-2.5 rounded-full bg-primary opacity-0 group-has-checked:opacity-100" />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span id={`${key}-title`} className="text-base font-semibold">
-                    {choice.title}
-                  </span>
-                  {choice.isDefault ? (
-                    <span
-                      id={`${key}-default`}
-                      className="text-sm font-semibold"
-                    >
-                      ({messages.isDefault})
-                    </span>
-                  ) : null}
-                </span>
-                {choice.detail === undefined ? null : (
-                  <span
-                    id={`${key}-detail`}
-                    className="text-base font-semibold"
-                  >
-                    {choice.detail}
-                  </span>
-                )}
-                <span id={`${key}-body`} className="text-base">
-                  {choice.body}
-                </span>
-              </span>
-            </label>
-          )
-        })}
-      </div>
-    </fieldset>
-  )
-}
+function CourseSettingsLinks(): JSX.Element | null {
+  const { data: courses } = useQuery(coursesQuery)
+  if (courses === undefined || courses.length === 0) return null
 
-/** A quiet word that a change saved, or why it didn't. */
-function SaveStatus({ save }: { save: SaveMutation }): JSX.Element {
-  // A line kept for it, so "Saved" never pushes the next card from under the pointer.
   return (
-    <div className="mt-3 min-h-7">
-      <p
-        role="status"
-        className="flex items-center gap-2 text-base text-muted-foreground"
-      >
-        {save.isPending ? messages.saving : null}
-        {save.isSuccess ? (
-          <>
-            <Check aria-hidden="true" className="size-5 text-success" />
-            {messages.saved}
-          </>
-        ) : null}
-      </p>
-      {save.isError ? (
-        <p
-          role="alert"
-          className="flex items-start gap-2 text-base text-destructive"
-        >
-          <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-          {save.error instanceof ApiError && save.error.code === "RATE_LIMITED"
-            ? messages.failed.RATE_LIMITED
-            : messages.failed.other}
-        </p>
-      ) : null}
-    </div>
+    <section aria-labelledby="course-settings-heading" className={cardClass}>
+      <Heading id="course-settings-heading" level={2} size="3">
+        {messages.courses.heading}
+      </Heading>
+      <Text className="mt-1">{messages.courses.hint}</Text>
+      <ul className="mt-4 divide-y rounded-lg border border-border-strong">
+        {courses.map((course) => (
+          <li key={course.courseId}>
+            <Link
+              to="/settings/$courseId"
+              params={{ courseId: course.courseId }}
+              className="flex min-h-11 items-center gap-3 px-3 py-2 text-base font-semibold text-foreground-strong first:rounded-t-lg last:rounded-b-lg hover:bg-muted"
+            >
+              <LanguageBadge tag={course.learningLanguage} />
+              <span className="min-w-0 flex-1 text-pretty wrap-break-word">
+                {course.title}
+              </span>
+              <ChevronRight
+                aria-hidden="true"
+                className="size-5 shrink-0 text-muted-foreground rtl:rotate-180"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

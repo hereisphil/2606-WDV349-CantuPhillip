@@ -300,6 +300,18 @@ export function courseSettingsQuery(
   })
 }
 
+/** `PUT /api/courses/:courseId/settings`: saves all three and answers what was saved. */
+export function saveCourseSettings(
+  courseId: string,
+  settings: CourseSettings
+): Promise<CourseSettings> {
+  return apiRequest(
+    `/api/courses/${encodeURIComponent(courseId)}/settings`,
+    courseSettingsSchema,
+    { method: "PUT", body: JSON.stringify(settings) }
+  )
+}
+
 // What each write makes stale. Kept here, so a query that comes to depend on
 // a write is added in one place, not at every screen that saves.
 
@@ -334,7 +346,7 @@ export function refetchAfterEnrollment(
   return refetch(queryClient, [catalogQuery.queryKey, coursesQuery.queryKey])
 }
 
-/** After Learning Settings save: the dashboard's counts follow new words a day. */
+/** After Learning Settings or a course's settings save: the dashboard's counts follow new words a day. */
 export function refetchAfterSettings(queryClient: QueryClient): Promise<void> {
   return refetch(queryClient, [coursesQuery.queryKey])
 }
