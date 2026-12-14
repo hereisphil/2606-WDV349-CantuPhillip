@@ -3,6 +3,7 @@ import {
   localDate,
   summarizeHistory,
 } from "@workspace/core/study/history"
+import { summarizeSpelling } from "@workspace/core/study/spelling-stats"
 import {
   historyQuerySchema,
   type StudyHistoryData,
@@ -14,6 +15,7 @@ import {
   cardsSeenSince,
   firstSightingsSince,
   recallCountsSince,
+  spellingCountsSince,
   studyQuarterHours,
 } from "../db/reviews"
 import type { AppEnv } from "../env"
@@ -38,13 +40,15 @@ historyRoutes.get("/", validate("query", historyQuerySchema), async (c) => {
   // Each is bounded by cards and quarter hours, not by how often a learner
   // repeats a card (#182). Days of study reads one row per quarter hour studied.
   const since = historyWindows(now)
-  const [seen, firstSightings, recalls, quarterHours, budget] =
+  const [seen, firstSightings, recalls, quarterHours, budget, spelling] =
     await Promise.all([
       cardsSeenSince(db, userId, since.seen),
       firstSightingsSince(db, userId, since.firstSightings),
       recallCountsSince(db, userId, since.recalls),
       studyQuarterHours(db, userId),
       reviewBudget(db, userId, now),
+      // Over the same 30 days as memory (#147).
+      spellingCountsSince(db, userId, since.recalls),
     ])
 
   const body: StudyHistoryData = {
@@ -57,6 +61,7 @@ historyRoutes.get("/", validate("query", historyQuerySchema), async (c) => {
       timeZone,
     }),
     reviewBudget: budget,
+    spelling: summarizeSpelling(spelling),
   }
   return c.json(body)
 })

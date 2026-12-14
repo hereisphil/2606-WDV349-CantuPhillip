@@ -45,6 +45,7 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `spellingDue`, `checksSpelling`, `ExerciseMaterials`                                                |
 | `@workspace/core/random/seeded-random`      | `seededRandom`: a repeatable `Math.random` for tests and previews                                                                                                                      |
 | `@workspace/core/study/course-progress`     | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds                                                       |
+| `@workspace/core/study/spelling-stats`      | `summarizeSpelling`, `SpellingStats`, `SpellingCheckCount` |
 | `@workspace/core/study/history`             | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS`                           |
 | `@workspace/core/study/session-reducer`     | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `PausableState`, `SessionEvent`, `SessionReview`            |
 | `@workspace/core/study/summary`             | `summarizeSession`: what a finished session adds up to, for the summary screen                                                                                                         |
@@ -282,6 +283,10 @@ What the dashboard shows about past study, from the review log. Days are calenda
 - `summarizeHistory({ seen, firstSightings, recalls, studyDates, now, timeZone })` gives the last 7 days (different words per day, from `seen`), days of study, retention (from `recalls`: reviews of words already met that were not missed, since `retentionStart(now)`, 30 days; `null` before any) and new words this month (from `firstSightings`). The API sends each card once per quarter hour, never once per review (#182). `historyWindows(now)` says where each of the three inputs must start.
 - `newWordsStartedOn(firstSightings, date, timeZone)` counts first sightings on a date, by course, for the daily limit. Its first sightings start at `todayWindowStart(now)`.
 - `DAILY_GOAL_WORDS` is 50, one goal for everyone until learners can set their own.
+
+#### Spelling stats — `study/spelling-stats`
+
+`summarizeSpelling(counts)` turns review log rows, counted by language and the slips they had (#147), into each language's spelling: words checked, how many with no slip, and checks with each kind of slip. A check with an accent and a case slip counts in both. Regional courses join their language (`es-419` under `es`), and the most checked language comes first. A forgiving check logs only accent and letter slips, the ones it can see, so case, punctuation and spacing come from strict checks alone.
 
 ## Development
 

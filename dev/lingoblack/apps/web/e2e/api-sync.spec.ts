@@ -198,6 +198,59 @@ test.describe("the dashboard's history", () => {
     })
   })
 
+  test.describe("with words typed in their language (#147)", () => {
+    test.use({
+      api: {
+        history: {
+          spelling: [
+            {
+              learningLanguage: "es",
+              checked: 20,
+              exact: 15,
+              slips: {
+                letters: 1,
+                accent: 4,
+                case: 0,
+                punctuation: 2,
+                spacing: 0,
+              },
+            },
+          ],
+        },
+      },
+    })
+
+    test("Shows spelling by language, with the slip made most", async ({
+      page,
+    }) => {
+      await page.goto("/dashboard", { waitUntil: "networkidle" })
+      const progress = page.getByRole("region", { name: "Your progress" })
+      await progress.locator("summary").click()
+
+      const table = progress.getByRole("table", {
+        name: "Spelling in the last 30 days",
+      })
+      await expect(table.getByRole("row")).toHaveText([
+        "LanguageWords typedWritten exactlyMost slips",
+        "Spanish2075%Accents",
+      ])
+    })
+  })
+
+  test.describe("before any word is typed in its language", () => {
+    test.use({ api: { history: { spelling: [] } } })
+
+    test("Leaves out the spelling table", async ({ page }) => {
+      await page.goto("/dashboard", { waitUntil: "networkidle" })
+      const progress = page.getByRole("region", { name: "Your progress" })
+      await progress.locator("summary").click()
+      await expect(progress.getByText("Words in each course")).toBeVisible()
+      await expect(
+        progress.getByRole("table", { name: "Spelling in the last 30 days" })
+      ).toHaveCount(0)
+    })
+  })
+
   test.describe("before any review of a word already met", () => {
     test.use({ api: { history: { retentionPercent: null, daysOfStudy: 0 } } })
 

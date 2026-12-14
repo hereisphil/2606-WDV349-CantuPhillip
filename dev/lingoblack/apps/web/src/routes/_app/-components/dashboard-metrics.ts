@@ -1,5 +1,8 @@
 import type { CourseSummary } from "@workspace/schemas/api/courses"
-import type { StudyHistoryData } from "@workspace/schemas/api/history"
+import type {
+  SpellingStatsData,
+  StudyHistoryData,
+} from "@workspace/schemas/api/history"
 import type { ReviewBudget } from "@workspace/schemas/srs/review"
 
 /** A course from `GET /api/courses` (#112). Only a study session needs `answerLanguage`, so previews leave it out. */
@@ -21,6 +24,8 @@ export type ProgressTrendsData = {
   /** Reviews remembered over the last 30 days. `null` before any. */
   retentionPercent: number | null
   newCardsThisMonth: number
+  /** Words typed in their language, by language, last 30 days (#147). Empty before any. */
+  spelling: readonly SpellingStatsData[]
 }
 
 export type DashboardMetrics = {
@@ -59,6 +64,7 @@ export function metricsFromApi(
     daysOfStudy: history.daysOfStudy,
     progressTrends: {
       retentionPercent: history.retentionPercent,
+      spelling: history.spelling,
       newCardsThisMonth: history.newWordsThisMonth,
     },
     reviewBudget: history.reviewBudget,

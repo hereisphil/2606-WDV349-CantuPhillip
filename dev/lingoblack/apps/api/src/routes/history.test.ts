@@ -23,6 +23,7 @@ import {
   cardsSeenSince,
   firstSightingsSince,
   recallCountsSince,
+  spellingCountsSince,
   studyQuarterHours,
 } from "../db/reviews"
 import {
@@ -345,5 +346,86 @@ describe("what history loads stays small (#182)", () => {
     ])
 
     expect((await history()).retentionPercent).toBe(100)
+  })
+})
+
+describe("spelling stats (#147)", () => {
+  const today = "2026-11-15T12:00:00.000Z"
+
+  it("are empty before any word is typed in its language", async () => {
+    await addReviewLog(api.db, [{ cardId: "spanish-1", at: today }])
+    expect((await history()).spelling).toEqual([])
+  })
+
+  it("count the last 30 days' checks by language, exact ones and each slip", async () => {
+    const start = retentionStart(now).getTime()
+    await addReviewLog(api.db, [
+      {
+        cardId: "spanish-1",
+        at: today,
+        spelling: { strict: true, errors: [] },
+      },
+      {
+        cardId: "spanish-2",
+        at: today,
+        spelling: { strict: true, errors: [] },
+      },
+      {
+        cardId: "spanish-3",
+        at: today,
+        spelling: { strict: true, errors: ["accent", "case"] },
+      },
+      {
+        cardId: "spanish-4",
+        at: today,
+        spelling: { strict: false, errors: ["accent"] },
+      },
+      // Before the window: not counted.
+      {
+        cardId: "spanish-5",
+        at: new Date(start - 1).toISOString(),
+        spelling: { strict: true, errors: ["letters"] },
+      },
+    ])
+
+    expect((await history()).spelling).toEqual([
+      {
+        learningLanguage: "es",
+        checked: 4,
+        exact: 2,
+        slips: { letters: 0, accent: 2, case: 1, punctuation: 0, spacing: 0 },
+      },
+    ])
+  })
+
+  it("load one row for each language and mix of slips, not each review", async () => {
+    await addReviewLog(
+      api.db,
+      Array.from({ length: 6 }, (_, i) => ({
+        cardId: `spanish-${String(i + 1)}`,
+        at: today,
+        spelling: { strict: true, errors: i % 2 === 0 ? [] : ["accent"] },
+      }))
+    )
+    const counts = await spellingCountsSince(
+      api.db,
+      VIEWER_ID,
+      retentionStart(now)
+    )
+    expect(counts).toHaveLength(2)
+    expect(counts.map((row) => row.count).sort()).toEqual([3, 3])
+  })
+
+  it("are the viewer's own", async () => {
+    await addReviewLog(api.db, [
+      {
+        cardId: "spanish-1",
+        at: today,
+        spelling: { strict: true, errors: [] },
+      },
+    ])
+    expect(
+      await spellingCountsSince(api.db, "usr_someone_else", retentionStart(now))
+    ).toEqual([])
   })
 })

@@ -283,6 +283,7 @@ function DashboardView({
                 <ProgressDisclosure
                   retentionPercent={progressTrends.retentionPercent}
                   newCardsThisMonth={progressTrends.newCardsThisMonth}
+                  spelling={progressTrends.spelling}
                   wordsLearned={totalMastered(allCourses)}
                   courses={sortCourses(allCourses)}
                 />

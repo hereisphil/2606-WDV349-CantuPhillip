@@ -15,6 +15,7 @@ import type { SessionReview } from "@workspace/core/study/session-reducer"
 import type { SpellingCheck } from "@workspace/core/answer/evaluate"
 import { SPELLING_DIFFERENCE_KINDS } from "@workspace/core/answer/spelling"
 import type { StudyHistory } from "@workspace/core/study/history"
+import type { SpellingStats } from "@workspace/core/study/spelling-stats"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
 import {
@@ -68,11 +69,17 @@ describe("schemas match @workspace/core", () => {
   })
 
   it("has the same study history", () => {
-    // Each fits the other: the same fields, whatever is marked readonly. The
-    // route adds the review budget, which core doesn't count (#231).
-    type Summarized = Omit<StudyHistoryData, "reviewBudget">
+    // Each fits the other: the same fields, whatever is marked readonly. The route adds
+    // the review budget (#231) and spelling (#147), which summarizeSpelling counts.
+    type Summarized = Omit<StudyHistoryData, "reviewBudget" | "spelling">
     expectTypeOf<StudyHistory>().toExtend<Summarized>()
     expectTypeOf<Summarized>().toExtend<StudyHistory>()
+  })
+
+  it("has the same spelling stats (#147)", () => {
+    type Sent = StudyHistoryData["spelling"][number]
+    expectTypeOf<SpellingStats>().toExtend<Sent>()
+    expectTypeOf<Sent>().toExtend<SpellingStats>()
   })
 
   it("has the same new words a day for a learner who never chose one", () => {

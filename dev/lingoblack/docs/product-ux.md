@@ -212,7 +212,8 @@ Some learners want every accent, capital and comma to count: a polyglot before a
 - **Recall and spelling are two tracks.** A word recalled with a slip only in capitals, punctuation or spacing is graded as recalled: the dock offers Got it and Easy, as for a correct answer. Its spelling has a separate FSRS track, `spelling_progress`, rated got it when written exactly and missed otherwise. Accent and letter slips stay near answers, as in the forgiving check.
 - **More typing when the spelling is due.** Under strict spelling, a word in review whose spelling track is due, or has none yet, is asked as "type the word" (`spellingDue`).
 - **The feedback teaches.** The verdict names the first slip ("Almost! Check the capitals.") and shows the accepted answer with every slip highlighted: a solid warning-colored mark, underlined, so color is never the only signal. A screen reader hears the whole word, then each slip and where ("gato (check the capitals: g)"), never a word broken at each mark.
-- **Logged either way.** Each review of a typed word logs its slip kinds (`spelling_strict`, `spelling_errors`), so stats can show which slips a learner makes. The forgiving check logs only accent and letter slips, the ones it can see.
+- **Logged either way.** Each review of a typed word logs its slip kinds (`spelling_strict`, `spelling_errors`). The forgiving check logs only accent and letter slips, the ones it can see.
+- **Spelling stats** sit in the dashboard's "Your progress", as a second table: for each language, words typed in the last 30 days, the share written exactly, and the slip made most ("Accents"). It shows only once a word has been typed in its language, and compares the learner with no one.
 - **Fixed for a session,** like the grading settings: the session reads it as it loads.
 
 ### On-screen keyboard (#247, #147)
