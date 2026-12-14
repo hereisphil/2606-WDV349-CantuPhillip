@@ -46,12 +46,15 @@ import { errorResponse } from "../lib/errors"
 import { limitReads, limitRequests } from "../lib/rate-limit"
 import { validate } from "../lib/validate"
 import { requireViewer, viewerId } from "../lib/viewer"
+import { courseSettingsRoutes } from "./course-settings"
 
 /** Mounted at `/api/courses`. */
 export const courseRoutes = new Hono<AppEnv>()
 
 // Every route here is one learner's data, so each needs a session.
 courseRoutes.use(requireViewer)
+
+courseRoutes.route("/:courseId/settings", courseSettingsRoutes)
 
 /**
  * The viewer's new words a day, and the words they met for the first time today, where they are.
