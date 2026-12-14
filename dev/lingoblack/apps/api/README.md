@@ -371,6 +371,10 @@ The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAU
 | `POST /api/auth/update-user`     | Renames the signed-in learner. The body is `{ name }` and nothing else (#244)                                                                                         |
 | `POST /api/auth/change-password` | Sets a new password from `currentPassword` and `newPassword`, and signs out every other device (#244)                                                                 |
 
+Passkeys (#107, "Passkeys" below) add six: `GET /api/auth/passkey/generate-authenticate-options` and `POST /api/auth/passkey/verify-authentication` to sign in, `GET /api/auth/passkey/generate-register-options` and `POST /api/auth/passkey/verify-registration` to add one, `GET /api/auth/passkey/list-user-passkeys` and `POST /api/auth/passkey/delete-passkey`. `GET /api/auth/sign-in-methods` answers `{ "google": true }` or `false`, so the web app knows which buttons to show. Its name starts with `/sign-in`, so it needs its own rate limit: Better Auth's ordinary 100 in 10 seconds, not sign-in's 3.
+
+Where Google's keys are set (#107, "Google sign-in" below), four more answer: `POST /api/auth/sign-in/social` (the trip to Google), `GET /api/auth/callback/google` (the way back), `POST /api/auth/link-social` (connect Google from the profile) and `GET /api/auth/list-accounts` (which ways a learner signs in).
+
 With account emails on (#175, "Account emails" below), five more answer: `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email` (the confirmation link), `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token` (the reset link, which opens the web app's `/reset-password`) and `POST /api/auth/reset-password`.
 
 The web app will call these through Better Auth's client, not by hand.
@@ -396,12 +400,13 @@ The web app will call these through Better Auth's client, not by hand.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
 - **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of LingoBlack's own routes. The web app maps the `code` to copy and never shows the English `message`.
 
-Two settings come from the environment, checked by `apiEnvSchema` in `@workspace/schemas/env/api`:
+These settings come from the environment, checked by `apiEnvSchema` in `@workspace/schemas/env/api`:
 
 | Name                 | What                                                                                       | Where it is set                                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters, and not the `.dev.vars.example` placeholder | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts                      | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                                                                             |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (#107). Both or neither: without them Google is off | `.dev.vars` locally; `wrangler secret bulk` on Cloudflare, both at once. See "Google sign-in" |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
 
@@ -413,6 +418,43 @@ Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Wor
 - **Mail goes through the `EMAIL` binding** (Cloudflare Email Service), from `no-reply@lingoblack.com` only. [`src/email/send.ts`](./src/email/send.ts) sends after the answer, on `waitUntil`, so no answer waits for or depends on a send. A failure is logged by its code, never the address.
 - **The copy** is in [`src/email/messages.ts`](./src/email/messages.ts), by locale, and [`src/email/render.ts`](./src/email/render.ts) turns it into text and HTML.
 - **Tests** never send: `startTestApi` swaps in a stand-in, with `api.emails` to read what went out, `api.settle()` to wait for it, and `api.failSends(code)` to fail like Email Service. `api.env` has account emails off, as production does; spread it with `ACCOUNT_EMAILS: "on"` to test them (`src/lib/account-emails.test.ts`).
+
+### Google sign-in (#107)
+
+Off until Google's keys are set. Why each setting is what it is: `docs/security.md`, "Google OAuth".
+
+- **Sign-in never makes an account.** `/signin`'s "Continue with Google" finds an account by Google's ID, or joins one whose email Google and LingoBlack have both verified. Otherwise it lands back on `/signin` with `?error=signup_disabled` or `account_not_linked`.
+- **Sign-up needs the invite and the Terms**, as email sign-up does. `/signup`'s "Sign up with Google" sends both with `requestSignUp`. `hooks.before` checks them before the trip, and the callback claims the invite. The code never leaves the request: its hash rides in the OAuth state's `serverContext`.
+- **Nothing of Google's is kept** but the account's ID, in `accounts.account_id`. Tokens are stripped before the row is written, and the picture's link is dropped.
+- **A learner whose email isn't verified here** (production, until account emails are on) connects Google from their profile, signed in, with `/link-social`. Google's email must match theirs.
+- **Tests** stand in for Google's token endpoint (`src/lib/google-sign-in.test.ts`). Spread `api.env` with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to turn Google on.
+
+**Setting it up.** In [Google Cloud](https://console.cloud.google.com/), for each environment:
+
+1. Make or pick a project, open **Google Auth Platform**, and fill in **Branding**: app name LingoBlack, a support email, and `lingoblack.com` under authorized domains. LingoBlack asks only for `openid`, `email` and `profile`, which need no review by Google.
+2. Under **Audience**, choose External. While the app is in Testing, only the test users listed there can sign in. Publish it before inviting others.
+3. Under **Clients**, make a **Web application** client with exactly one authorized redirect URI. No wildcards:
+   - Local: `http://localhost:5173/api/auth/callback/google`
+   - Staging: `https://lingoblack-staging.thereisphil.workers.dev/api/auth/callback/google`
+   - Production: `https://lingoblack.com/api/auth/callback/google`
+4. Copy the client ID and secret. Locally, put both in `.dev.vars` and restart `wrangler dev`. On Cloudflare, set both at once, so no deploy has one alone, then type the JSON and press Ctrl-D:
+
+```bash
+bun run wrangler secret bulk --env staging
+{"GOOGLE_CLIENT_ID":"…apps.googleusercontent.com","GOOGLE_CLIENT_SECRET":"GOCSPX-…"}
+```
+
+A client of its own per environment keeps a leaked staging secret away from production. To turn Google off again, delete both secrets.
+
+### Passkeys (#107)
+
+Better Auth's passkey plugin ([`@better-auth/passkey`](https://www.better-auth.com/docs/plugins/passkey)). Why each setting is what it is: `docs/security.md`, "Passkeys".
+
+- **One relying party per environment**, from `BETTER_AUTH_URL`: its host is the RP ID, its origin the only origin. Nothing to set.
+- **Adding one** needs a session less than a day old. The password manager names it by the learner's email. The row keeps the public key, never anything private.
+- **Signing in** needs no email: passkeys are discoverable, and `/signin`'s email field offers them (`autocomplete="email webauthn"`). 3 tries in 10 seconds, like email sign-in.
+- **Locally** passkeys work at `http://localhost:5173`, not at `127.0.0.1` and not from a phone over the network: WebAuthn needs a secure context and a domain name.
+- **Tests** add a passkey and sign in with it through a software authenticator ([`src/lib/test-passkey.ts`](./src/lib/test-passkey.ts)).
 
 ### Invite codes (#191)
 
@@ -525,7 +567,8 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | --------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`               | learner                             | Better Auth's core `user` fields, plus `ui_locale`. See below                                                                                                                                                              |
 | `sessions`            | signed-in browser                   | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                                                                                                      |
-| `accounts`            | way a learner signs in              | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                                                                                                  |
+| `accounts`            | way a learner signs in              | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash. For Google, only Google's account ID: no tokens (#107). One row per provider account                            |
+| `passkeys`            | passkey a learner added             | Better Auth's `passkey` (#107): the public key, its counter, and which password manager made it, when its AAGUID says                                                                                                      |
 | `verifications`       | short-lived token                   | Better Auth's `verification`, for things like a password reset                                                                                                                                                             |
 | `rate_limits`         | client address and path             | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Better Auth deletes rows older than its own longest window                                                                                    |
 | `request_counts`      | route and learner or address        | LingoBlack's own limits, per address or per learner, and the daily review budget (#182). Apart from `rate_limits` so Better Auth's pruning can't reset them (#185)                                                         |
@@ -540,7 +583,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `feedback`            | note a beta tester sent             | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days                                                                       |
 | `learner_settings`    | learner who changed a setting       | New words a day (5, 10, 15 or 20) and auto-play (#249), Classroom mode (#134, migration 0022), and grading mode, desired retention and FSRS names (#133, migration 0023). No row means the defaults. Gone with the learner |
 
-Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
+Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, passkeys, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
 Migration `0006` enrolled every learner who already had progress in a course in that course, so no one's courses disappeared when enrollments arrived.
 
@@ -618,7 +661,7 @@ A test lists every column whose name contains `language` or `locale` and fails i
 
 `users` has exactly Better Auth's core user fields (`id`, `name`, `email`, `emailVerified`, `image`, `createdAt`, `updatedAt`), so sign-in needed no change to it. `uiLocale` is declared under `user.additionalFields` in [`src/lib/auth.ts`](./src/lib/auth.ts).
 
-`sessions`, `accounts`, `verifications` and `rate_limits` are Better Auth's other models, written by hand in `src/db/schema.ts` like every other table, so Drizzle stays the one source of migrations. The Drizzle adapter's `usePlural` maps Better Auth's `user`, `session`, `account`, `verification` and `rateLimit` to these plural names. Better Auth checks its models against the schema the first time it runs, so a missing column fails loudly.
+`sessions`, `accounts`, `verifications`, `rate_limits` and `passkeys` are Better Auth's other models, written by hand in `src/db/schema.ts` like every other table, so Drizzle stays the one source of migrations. The Drizzle adapter's `usePlural` maps Better Auth's `user`, `session`, `account`, `verification` and `rateLimit` to these plural names. Better Auth checks its models against the schema the first time it runs, so a missing column fails loudly.
 
 When a Better Auth plugin needs a new table or column (passkeys in #107, say), add it to `src/db/schema.ts` and to the `schema` handed to the adapter, then `bun run db:generate`.
 
