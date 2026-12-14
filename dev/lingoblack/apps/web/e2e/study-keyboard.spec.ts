@@ -232,3 +232,36 @@ test.describe("on a phone with its keyboard up", () => {
     await expect(answerField(page)).toBeFocused()
   })
 })
+
+test.describe("on the narrowest phone", () => {
+  test.use({ viewport: { width: 320, height: 640 } })
+
+  // WCAG 2.2 target size: each key at least 24 px, and no scroll sideways. A desktop's
+  // scrollbar takes 15 px a phone doesn't, so only the phone run checks the width.
+  for (const [preview, language] of [
+    ["production-russian", "Russian"],
+    ["production-korean", "Korean"],
+    ["production-greek", "Greek"],
+  ] as const) {
+    test(`every ${language} key is at least 24 px wide`, async ({
+      page,
+      isMobile,
+    }) => {
+      await page.goto(`${study}&preview=${preview}`, {
+        waitUntil: "networkidle",
+      })
+      const keys = keyboard(page, language).getByRole("button")
+      const widths = await keys.evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().width)
+      )
+      expect(widths.length).toBeGreaterThan(20)
+      if (isMobile) expect(Math.min(...widths)).toBeGreaterThanOrEqual(24)
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    })
+  }
+})

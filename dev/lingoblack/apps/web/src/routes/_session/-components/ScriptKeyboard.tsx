@@ -48,10 +48,12 @@ export function ScriptKeyboard({
       id={id}
       role="group"
       aria-label={label}
-      className="flex flex-col gap-1 rounded-lg bg-muted p-1.5"
+      // On a phone it spans the screen, as its own keyboard does, so 12 keys stay 24px wide at 320px.
+      // The study page's <main> is the @container; 1rem is its padding below sm.
+      className="flex flex-col gap-1 rounded-lg bg-muted p-1.5 max-sm:mx-[calc(50%-50cqw-1rem)] max-sm:rounded-none max-sm:p-0.5"
     >
       {layout.rows.map((row, index) => (
-        <div key={index} className="flex justify-center gap-1">
+        <div key={index} className="flex justify-center gap-1 max-sm:gap-0.5">
           {row.map((key) => {
             const text = shifted ? key.shift : key.key
             return (
@@ -62,7 +64,7 @@ export function ScriptKeyboard({
           })}
         </div>
       ))}
-      <div className="flex justify-center gap-1">
+      <div className="flex justify-center gap-1 max-sm:gap-0.5">
         <Key wide onPress={onShift} pressed={shifted} label={messages.shift}>
           <ArrowBigUp
             aria-hidden="true"
