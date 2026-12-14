@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { evaluateAnswer, type Evaluation } from "./evaluate"
 
 /** What a fixture expects: a verdict, and for `near` its reason and typos. */
@@ -124,5 +124,34 @@ describe.each(Object.entries(FIXTURES))("answers in %s", (language, rows) => {
     expect(summary(evaluateAnswer(expected, typed, { language }))).toEqual(
       outcome
     )
+  })
+})
+
+// Some engines lack Intl.Segmenter: letters are then code points, the same after NFC except in Indic scripts.
+describe("without Intl.Segmenter", () => {
+  let evaluate: typeof evaluateAnswer = evaluateAnswer
+  beforeAll(async () => {
+    vi.resetModules()
+    vi.stubGlobal("Intl", {})
+    evaluate = (await import("./evaluate")).evaluateAnswer
+  })
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const sameVerdicts = Object.entries(FIXTURES).filter(
+    ([language]) => language !== "hi"
+  )
+  describe.each(sameVerdicts)("answers in %s", (language, rows) => {
+    it.each(rows)("%j typed as %j", (expected, typed, outcome) => {
+      expect(summary(evaluate(expected, typed, { language }))).toEqual(outcome)
+    })
+  })
+
+  it("counts a Hindi word by code point, but a vowel sign is still never an accent", () => {
+    expect(evaluate("किताब", "कताब", { language: "hi" })).toMatchObject({
+      verdict: "near",
+      reason: "typo",
+    })
   })
 })

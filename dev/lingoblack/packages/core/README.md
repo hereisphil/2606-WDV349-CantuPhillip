@@ -67,6 +67,37 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 
 The session reducer passes the language: a `SUBMIT` carries the course's `languages`, and `exerciseLanguage` picks the learning language when the card asks for the word, the answer language when it asks for the meaning.
 
+#### Contract
+
+What every caller, the web app today and the mobile app later, can rely on. Changing any of it is a breaking change to `@workspace/core`.
+
+**In**
+
+| Argument             | Type                        | Notes                                                                                                                              |
+| -------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `expected`           | `string \| readonly string[]` | Every accepted answer, as written on the card. At least one, or `evaluateAnswer` throws a `RangeError`.                           |
+| `typed`              | `string`                    | Exactly what the learner typed, untrimmed. Normalizing is the Evaluator's job, never the app's.                                    |
+| `options.otherWords` | `readonly string[]`         | Words right for the prompt but not the card's (`exerciseOtherWords`). Default none.                                                |
+| `options.language`   | BCP 47 tag                  | The answer's language (`exerciseLanguage`). Left out, the default policy applies, as before #135.                                 |
+| `options.policy`     | `AnswerPolicy`              | Replaces the language's policy whole, for a setting or a strict mode. Spread `answerPolicy(language)` to change one knob.           |
+
+**Out**: an `Evaluation`, one of `exact`, `near` (`accent`, `typo` or `other-word`) or `wrong`.
+
+- **Pure.** No I/O, no clock, no randomness, no locale of the device: the same arguments give the same result on every platform.
+- **Blank is wrong.** An answer that normalizes to nothing (spaces, punctuation) is `wrong`, whatever the options.
+- **Exact means equal.** `exact` only when the typed answer and an accepted one normalize to the same text. A wrong accent is never `exact`, unless the policy's `accentMiss` is `ignored`.
+- **`matched` is written as given.** On `exact` and `near` it is one of `expected`, or of `otherWords` for `other-word`, as passed in, never normalized, so the app can show the card's spelling.
+- **`typos`** is 0 for `accent` and `other-word`, and from 1 to the policy's `typosAllowed` for `typo`.
+- **The closest answer wins.** `exact` beats `near`, a missing accent beats a typo, fewer typos beat more, and the card's own answers beat `otherWords`, which only count when every accepted answer is `wrong`.
+- **One union for every task.** `evaluateChoice` and `evaluateDictation` give the same `Evaluation`, so `outcomeChoices(evaluation, mode)` and the verdict copy cover them too.
+
+**Using it from another app**
+
+- Import from `@workspace/core/answer/evaluate` (and `answer/policy`, `answer/choice`, `answer/listening`), and `study/exercise` for `exerciseLanguage`. Nothing in them touches React, the DOM or React Native.
+- Pass the course's `learningLanguage` and `answerLanguage` from the API with every answer; the policy is picked here, so no app keeps language rules of its own.
+- The verdict copy is the app's: key it on `verdict` and `reason`, as `AnswerVerdict.tsx` does. A new `reason` would be a breaking change, since every app's copy has to handle it.
+- The engine needs `String.prototype.normalize` and Unicode property escapes in regular expressions (`/\p{L}/u`). `Intl.Segmenter` is used when present. Without it, letters are code points, which gives the same verdicts for every fixture but Hindi, where a word's length in letters, and so the typos forgiven, can differ; a vowel sign is still never an accent. `languages.test.ts` runs every fixture both ways.
+
 ### Answer policy — `answer/policy`
 
 `answerPolicy(language)` gives the rules for answers in one language, as plain data (`AnswerPolicy`), so the web app, the API and the mobile app share them and a strict mode (#147) can swap one knob. A language with no rules of its own, or none, gets `DEFAULT_POLICY`.
