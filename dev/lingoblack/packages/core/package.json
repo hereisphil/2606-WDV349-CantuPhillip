@@ -19,7 +19,9 @@
     "vitest": "^5.1.0"
   },
   "exports": {
+    "./answer/choice": "./src/answer/choice.ts",
     "./answer/evaluate": "./src/answer/evaluate.ts",
+    "./answer/listening": "./src/answer/listening.ts",
     "./answer/policy": "./src/answer/policy.ts",
     "./answer/same-meaning": "./src/answer/same-meaning.ts",
     "./form/form-reducer": "./src/form/form-reducer.ts",

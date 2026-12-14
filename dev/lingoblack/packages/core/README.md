@@ -35,6 +35,8 @@ The session reducer runs the whole loop for a queue of cards.
 | Import                                      | What it gives you                                                                                                                                                                      |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@workspace/core/answer/evaluate`           | `evaluateAnswer` and the `Evaluation` type                                                                                                                                             |
+| `@workspace/core/answer/choice`             | `evaluateChoice`: a multiple-choice pick, as an `Evaluation` (#135) |
+| `@workspace/core/answer/listening`          | `evaluateDictation`: a heard word typed back, homophones near (#135) |
 | `@workspace/core/answer/policy`             | `answerPolicy`, `AnswerPolicy`, `DEFAULT_POLICY`, `typosAllowed`: per-language leniency (#135)                                                                                         |
 | `@workspace/core/answer/same-meaning`       | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar)                                                                                  |
 | `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`                                                                                       |
@@ -95,6 +97,13 @@ Rules every language shares:
 - **Invisible characters** are dropped: soft hyphens, zero-width spaces and joiners, direction marks, and the Arabic tatweel.
 
 Fixtures for Spanish, French, English, German, Korean, Japanese, Chinese, Arabic, Hebrew, Hindi, Polish, Danish and Turkish are in `src/answer/languages.test.ts`. Still open: whether a missing or wrong article (#311) or an infinitive without "to" (#312) is near.
+
+### Choice and dictation — `answer/choice`, `answer/listening`
+
+Tasks other than typing the answer give the same `Evaluation`, so `outcomeChoices`, the timing nudges and the dock need nothing new. No exercise uses them yet; they are ready for one.
+
+- **`evaluateChoice(expected, picked, options?)`**: the learner picked one of the options shown. `exact` for an accepted answer, `near` with `reason: "other-word"` for one of `otherWords`, `wrong` otherwise. Never `near` for an accent or a typo: a pick is not a slip of the keyboard. The language's policy decides when two options are the same (`o'clock` and `oclock` in English).
+- **`evaluateDictation(term, typed, options?)`**: the learner heard the word and typed it in its own language. Checked as a typed answer with the learning language's policy; a homophone in `homophones` (verre or vers for vert) is `near` with `reason: "other-word"`, since the ear can't tell it from the word.
 
 ### Same meaning — `answer/same-meaning`
 
