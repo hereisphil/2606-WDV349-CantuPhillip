@@ -203,29 +203,48 @@ test.describe("a held key (desktop)", () => {
 })
 
 test.describe("on a phone with its keyboard up", () => {
-  test("the accent bar rides just above the keyboard", async ({ page }) => {
-    // A phone's keyboard shrinks the visual viewport; this one covers 300 px.
+  test("the field and accent bar come into sight above the keyboard", async ({
+    page,
+  }) => {
+    // A stand-in visual viewport: a phone's keyboard ends it early.
     await page.addInitScript(() => {
       const viewport = new EventTarget()
-      // A getter, read each time: a phone's layout settles after this script runs.
+      const state = { keyboard: 0 }
       Object.defineProperties(viewport, {
-        height: { get: () => window.innerHeight - 300 },
+        height: {
+          get: () => document.documentElement.clientHeight - state.keyboard,
+        },
         offsetTop: { value: 0 },
         scale: { value: 1 },
       })
       Object.defineProperty(window, "visualViewport", { value: viewport })
+      Object.defineProperty(window, "openKeyboard", {
+        value: (height: number) => {
+          state.keyboard = height
+          viewport.dispatchEvent(new Event("resize"))
+        },
+      })
     })
     await page.goto(`${study}&preview=production`, { waitUntil: "networkidle" })
+    // As a tap on a field low on the page brings up a 300 px keyboard over it. A phone
+    // lets the page move past its end, above its keyboard: padding stands in for that.
+    const keyboardTop = await page.evaluate(() => {
+      document.body.style.paddingBlockEnd = "300px"
+      window.scrollTo(0, 0)
+      ;(
+        window as unknown as { openKeyboard: (px: number) => void }
+      ).openKeyboard(300)
+      return document.documentElement.clientHeight - 300
+    })
     const bar = page.getByRole("group", { name: "Accented letters" })
-    const box = await bar.boundingBox()
-    const viewport = page.viewportSize()
-    expect(box).not.toBeNull()
-    expect(viewport).not.toBeNull()
-    if (box === null || viewport === null) return
-    // Its bottom sits within its strip's padding of the keyboard's top edge.
-    const keyboardTop = viewport.height - 300
-    expect(box.y + box.height).toBeLessThanOrEqual(keyboardTop)
-    expect(box.y + box.height).toBeGreaterThan(keyboardTop - 24)
+    await expect
+      .poll(async () => {
+        const box = await bar.boundingBox()
+        return box === null ? Infinity : box.y + box.height
+      })
+      .toBeLessThanOrEqual(keyboardTop)
+    const field = await answerField(page).boundingBox()
+    expect(field?.y).toBeGreaterThanOrEqual(0)
 
     await bar.getByRole("button", { name: "n with tilde" }).click()
     await expect(answerField(page)).toHaveValue("ñ")

@@ -1,10 +1,10 @@
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useReducer,
   useRef,
-  type CSSProperties,
   type JSX,
 } from "react"
 import { ArrowRight, Keyboard } from "lucide-react"
@@ -17,13 +17,17 @@ import { heldVariants } from "@workspace/schemas/locale/accent-characters"
 import { keyboardLayout } from "@workspace/schemas/locale/keyboard-layouts"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
-import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 import { AccentBar } from "./AccentBar"
 import { HeldVariants, heldVariantsHint } from "./HeldVariants"
 import { promptIds } from "./prompt-ids"
 import { ScriptKeyboard } from "./ScriptKeyboard"
-import { useKeyboardInset } from "./use-keyboard-inset"
+import { useKeyboardTop } from "./use-keyboard-top"
+
+/** How long the field and accent bar are kept above a phone's keyboard as it slides up. */
+const KEYBOARD_SETTLE_MS = 1000
+/** How long the keyboard's measures stay still before the page scrolls. */
+const KEYBOARD_QUIET_MS = 200
 
 const messages = {
   label: "Your answer",
@@ -71,7 +75,7 @@ export function AnswerForm({
   const inputRef = useRef<HTMLInputElement | null>(null)
   // Set by an on-screen key, so the caret moves only after one, never mid-word in an input method.
   const placeCaret = useRef(false)
-  const keyboardInset = useKeyboardInset()
+  const keyboardTop = useKeyboardTop()
   // Takes focus as a typing card appears, so the learner can answer at once. Stable, so React
   // calls it once per mount. No scrolling: the study session scrolls the term into view.
   const focusOnMount = useCallback((input: HTMLInputElement | null) => {
@@ -88,6 +92,34 @@ export function AnswerForm({
     input.setSelectionRange(field.caret, field.caret)
   }, [field])
 
+  const barRef = useRef<HTMLDivElement | null>(null)
+  // When a phone's keyboard came up. iOS settles over several measures, then the learner scrolls.
+  const keyboardSince = useRef<number | null>(null)
+  useEffect(() => {
+    if (keyboardTop === null) {
+      keyboardSince.current = null
+      return
+    }
+    keyboardSince.current ??= performance.now()
+    if (performance.now() - keyboardSince.current > KEYBOARD_SETTLE_MS) return
+    // Once the measures stop: a scroll made mid-slide can't be taken back.
+    const timer = setTimeout(() => {
+      const input = inputRef.current
+      const bar = barRef.current
+      const viewport = window.visualViewport
+      if (input === null || bar === null || viewport === null) return
+      // A phone scrolls only the field above its keyboard; the accent bar under it comes too,
+      // in reach of the thumbs. Never so far that the field leaves the top.
+      const below = bar.getBoundingClientRect().bottom + 8 - keyboardTop
+      const room = input.getBoundingClientRect().top - viewport.offsetTop - 8
+      const scroll = Math.min(below, room)
+      if (scroll > 0) window.scrollBy({ top: scroll })
+    }, KEYBOARD_QUIET_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [keyboardTop])
+
   function edit(change: KeyEdit): void {
     const input = inputRef.current
     if (input === null) return
@@ -100,10 +132,6 @@ export function AnswerForm({
 
   const held = field.held
   const keyboardOpen = layout !== null && field.keyboard !== "hidden"
-  // On a phone with its keyboard up, the accent bar rides just above it, in reach of the thumbs.
-  const barStyle: CSSProperties | undefined =
-    keyboardInset > 0 ? { insetBlockEnd: keyboardInset } : undefined
-
   return (
     <form
       // No double-tap zoom: iOS Safari would drop a tap that comes quickly after another.
@@ -208,13 +236,7 @@ export function AnswerForm({
           </>
         ) : null}
       </p>
-      <div
-        style={barStyle}
-        className={cn(
-          barStyle !== undefined &&
-            "fixed inset-x-0 z-40 border-t border-border bg-card px-3 py-2"
-        )}
-      >
+      <div ref={barRef}>
         <AccentBar
           language={answerLanguage}
           onInsert={(text) => {
