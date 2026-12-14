@@ -27,6 +27,8 @@ type LibraryRefusalCode =
   | "email_does_not_match"
   | "account_already_linked_to_different_user"
   | "unable_to_link_account"
+  // The trip took over 5 minutes, Better Auth's limit for its state cookie.
+  | "state_mismatch"
   // A passkey that wasn't used: cancelled, timed out, or refused by the device.
   | "AUTH_CANCELLED"
   | "ERROR_CEREMONY_ABORTED"
@@ -80,6 +82,7 @@ const refusals: Partial<Record<RefusalCode, string>> = {
   account_already_linked_to_different_user:
     "That Google account belongs to another account here.",
   unable_to_link_account: "We couldn't connect Google. Try again.",
+  state_mismatch: "That took too long at Google. Try again.",
   // Passkeys (#107): nothing is wrong, the device just didn't finish.
   AUTH_CANCELLED: "The passkey wasn't used. Try again, or use your password.",
   ERROR_CEREMONY_ABORTED:
