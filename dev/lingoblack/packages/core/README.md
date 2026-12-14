@@ -94,7 +94,7 @@ Rules every language shares:
 - **Letters** are graphemes, so `é` is one whether typed composed or decomposed. A Hangul syllable counts as its jamo: `사과` is 4 letters, so `사가`, one jamo off, is a typo, as one key off is in English, while `물` for `말` (3 letters) is another word.
 - **Invisible characters** are dropped: soft hyphens, zero-width spaces and joiners, direction marks, and the Arabic tatweel.
 
-Still open: whether a missing or wrong article (#311) or an infinitive without "to" (#312) is near.
+Fixtures for Spanish, French, English, German, Korean, Japanese, Chinese, Arabic, Hebrew, Hindi, Polish, Danish and Turkish are in `src/answer/languages.test.ts`. Still open: whether a missing or wrong article (#311) or an infinitive without "to" (#312) is near.
 
 ### Same meaning — `answer/same-meaning`
 
