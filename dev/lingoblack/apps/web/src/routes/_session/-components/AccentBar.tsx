@@ -18,8 +18,11 @@ const messages = {
   // Characters that are not a letter plus a mark.
   symbols: {
     œ: "o e ligature",
+    ß: "sharp s",
     "¿": "inverted question mark",
     "¡": "inverted exclamation mark",
+    "«": "opening quotation mark",
+    "»": "closing quotation mark",
   },
 } as const
 

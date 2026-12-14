@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { accentCharacters } from "./accent-characters"
+import { accentCharacters, heldCharacters, heldFrom } from "./accent-characters"
 
 describe("accentCharacters", () => {
   it("gives Spanish its accents, ñ and the opening marks", () => {
@@ -17,8 +17,16 @@ describe("accentCharacters", () => {
     ])
   })
 
-  it("gives French its accents, ç and œ", () => {
-    expect(accentCharacters("fr").join("")).toBe("àâçéèêëîïôùûüÿœ")
+  it("gives French its accents, ç, œ and the quotation marks", () => {
+    expect(accentCharacters("fr").join("")).toBe("àâçéèêëîïôùûüÿœ«»")
+  })
+
+  it("gives German its umlauts and ß", () => {
+    expect(accentCharacters("de").join("")).toBe("äöüß")
+  })
+
+  it("gives Portuguese its tildes, accents and ç", () => {
+    expect(accentCharacters("pt-BR").join("")).toBe("ãõâêôáéíóúàç")
   })
 
   it.each(["es-419", "es-MX", "fr-CA"])(
@@ -30,7 +38,7 @@ describe("accentCharacters", () => {
     }
   )
 
-  it.each(["en", "ja", "", "constructor", "toString"])(
+  it.each(["en", "ja", "ru", "", "constructor", "toString"])(
     "has no bar for %j",
     (tag) => {
       expect(accentCharacters(tag)).toEqual([])
@@ -38,7 +46,7 @@ describe("accentCharacters", () => {
   )
 
   it("lists each character once, composed, and none an English keyboard types", () => {
-    for (const tag of ["es", "fr"]) {
+    for (const tag of ["de", "es", "fr", "pt"]) {
       const characters = accentCharacters(tag)
       expect(new Set(characters).size).toBe(characters.length)
       for (const character of characters) {
@@ -47,5 +55,39 @@ describe("accentCharacters", () => {
         expect(character).not.toMatch(/^[\x20-\x7e]$/u)
       }
     }
+  })
+
+  it("finds the key each character is held from", () => {
+    expect(heldFrom("é")).toBe("e")
+    expect(heldFrom("ü")).toBe("u")
+    expect(heldFrom("ß")).toBe("s")
+    expect(heldFrom("œ")).toBe("o")
+    expect(heldFrom("¿")).toBe("?")
+    expect(heldFrom("«")).toBe("<")
+    expect(heldFrom("e")).toBeNull()
+  })
+
+  it("holds every bar character from a key an English keyboard types", () => {
+    for (const tag of ["de", "es", "fr", "pt"]) {
+      for (const character of accentCharacters(tag)) {
+        expect(heldFrom(character)).toMatch(/^[\x21-\x7e]$/u)
+      }
+    }
+  })
+
+  it("groups a language's characters by the key they are held from, in bar order", () => {
+    expect(heldCharacters("es")).toEqual({
+      a: ["á"],
+      e: ["é"],
+      i: ["í"],
+      o: ["ó"],
+      u: ["ú", "ü"],
+      n: ["ñ"],
+      "?": ["¿"],
+      "!": ["¡"],
+    })
+    expect(heldCharacters("fr").e).toEqual(["é", "è", "ê", "ë"])
+    expect(heldCharacters("fr").o).toEqual(["ô", "œ"])
+    expect(heldCharacters("en")).toEqual({})
   })
 })

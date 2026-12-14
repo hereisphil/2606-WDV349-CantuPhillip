@@ -203,6 +203,8 @@ test.describe("production card", () => {
       "ü",
       "ÿ",
       "œ",
+      "«",
+      "»",
     ])
     await expect(answerField(page)).toHaveAttribute("lang", "fr")
   })
