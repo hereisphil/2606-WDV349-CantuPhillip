@@ -41,7 +41,7 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`, `spellingOutcome`                                                                    |
 | `@workspace/core/srs/progress`              | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue`                                                                                              |
 | `@workspace/core/study/timing`              | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `attemptChoices`, `Attempt`, `speedReviewMs`, `TIME_UP_CHOICES`, `MAX_INFORMATIVE_MS`, `MAX_SPEED_REVIEW_MS` |
-| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials`                                                  |
+| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `spellingDue`, `checksSpelling`, `ExerciseMaterials`                                                |
 | `@workspace/core/random/seeded-random`      | `seededRandom`: a repeatable `Math.random` for tests and previews                                                                                                                      |
 | `@workspace/core/study/course-progress`     | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds                                                       |
 | `@workspace/core/study/history`             | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS`                           |
@@ -173,6 +173,7 @@ When the meaning is the prompt, another word can be right too: "to be" is ser an
 
 - A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
 - A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`, which the web app sets for a card with a `meaningImage`.
+- Under strict spelling, a word in `review` whose spelling is due is `term-typed`: the only exercise that checks spelling. `spellingDue(progress, spelling, now)` says so when the spelling track is due, or the word has none yet (#147).
 - `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
 
 ### Study session — `study/session-reducer`

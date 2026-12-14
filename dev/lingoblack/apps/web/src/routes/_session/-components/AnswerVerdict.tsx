@@ -1,6 +1,10 @@
 import type { JSX } from "react"
 import { CircleAlert, CircleCheck, CircleX, TimerOff } from "lucide-react"
-import type { Evaluation } from "@workspace/core/answer/evaluate"
+import type { Evaluation, NearReason } from "@workspace/core/answer/evaluate"
+import {
+  markDifferences,
+  type MarkedText,
+} from "@workspace/core/answer/spelling"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 
@@ -8,11 +12,25 @@ const messages = {
   exact: "Correct!",
   accent: "Almost! Check the accents.",
   typo: "So close! Just a typo.",
+  // Strict spelling (#147): the word was right, but not written exactly.
+  case: "Almost! Check the capitals.",
+  punctuation: "Almost! Check the punctuation.",
+  spacing: "Almost! Check the spaces.",
   // estar on ser's card (#247): right for the meaning, but not the word the card teaches.
   otherWord: "That works too! This card asks for another word.",
   wrong: "Not quite",
   // One template so translators can move the answer within the sentence.
   youAnswered: "You answered <answer>{answer}</answer>",
+  // The accepted answer, with what differed highlighted (#147).
+  spelled: "It's written <answer>{answer}</answer>",
+  // Read after a highlighted stretch, since a highlight alone is only seen.
+  slips: {
+    letters: "check the letters",
+    accent: "check the accent",
+    case: "check the capitals",
+    punctuation: "check the punctuation",
+    spacing: "check the spaces",
+  },
   // Speed Review (#134): the card ran out of time, so its answer shows. The dock says it comes back.
   timeUp: "Time's up!",
   timeUpDetail: "Here's the answer.",
@@ -38,6 +56,15 @@ const tones = {
   },
 } as const
 
+const nearTitles = {
+  accent: messages.accent,
+  typo: messages.typo,
+  "other-word": messages.otherWord,
+  case: messages.case,
+  punctuation: messages.punctuation,
+  spacing: messages.spacing,
+} as const satisfies Record<NearReason, string>
+
 function verdictOf(evaluation: Evaluation): {
   title: string
   tone: keyof typeof tones
@@ -46,15 +73,7 @@ function verdictOf(evaluation: Evaluation): {
     case "exact":
       return { title: messages.exact, tone: "success" }
     case "near":
-      return {
-        title:
-          evaluation.reason === "other-word"
-            ? messages.otherWord
-            : evaluation.reason === "accent"
-              ? messages.accent
-              : messages.typo,
-        tone: "warning",
-      }
+      return { title: nearTitles[evaluation.reason], tone: "warning" }
     case "wrong":
       return { title: messages.wrong, tone: "wrong" }
   }
@@ -105,8 +124,68 @@ export function AnswerVerdict({
             { answer }
           )}
         </p>
+        {evaluation.verdict === "near" && evaluation.differences.length > 0 ? (
+          <p className={cn("mt-1 text-base", text)}>
+            {rich(
+              messages.spelled,
+              {
+                // The template's plain text is replaced by the highlighted answer.
+                answer: () => (
+                  <Written
+                    parts={markDifferences(
+                      evaluation.matched,
+                      evaluation.differences
+                    )}
+                    language={answerLanguage}
+                  />
+                ),
+              },
+              { answer: evaluation.matched }
+            )}
+          </p>
+        ) : null}
       </div>
     </div>
+  )
+}
+
+/**
+ * The accepted answer with what differed highlighted. A screen reader hears the
+ * whole word, then what to check where, never a word broken at each highlight.
+ */
+function Written({
+  parts,
+  language,
+}: {
+  parts: readonly MarkedText[]
+  language: string
+}): JSX.Element {
+  const slips = parts
+    .filter((part) => part.kinds.length > 0)
+    .flatMap((part) =>
+      part.kinds.map((kind) => `${messages.slips[kind]}: ${part.text}`)
+    )
+  return (
+    <span className="text-lg font-semibold wrap-break-word text-foreground">
+      <span aria-hidden="true" lang={language}>
+        {parts.map((part, index) =>
+          part.kinds.length === 0 ? (
+            part.text
+          ) : (
+            <mark
+              key={index}
+              className="mx-px rounded-sm bg-warning box-decoration-clone px-0.5 text-background underline decoration-2 underline-offset-4"
+            >
+              {part.text}
+            </mark>
+          )
+        )}
+      </span>
+      <span className="sr-only">
+        <span lang={language}>{parts.map((part) => part.text).join("")}</span>
+        {` (${slips.join(", ")})`}
+      </span>
+    </span>
   )
 }
 

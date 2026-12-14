@@ -88,11 +88,26 @@ export type ExerciseMaterials = {
   readonly audio: boolean
   /** The card has a picture of its meaning, never the mnemonic's (#248). */
   readonly meaningPicture: boolean
+  /** The learner spells strictly and the word's spelling track is due (`spellingDue`, #147). */
+  readonly spellingDue?: boolean | undefined
 }
 
 /**
- * How to test a word this session. A word not yet in review is tested as it
- * always was; one in review gets any exercise it has, picked at random.
+ * Whether a word's spelling should be tested now, under strict spelling (#147): its spelling
+ * track is due, or it has none yet. A word not yet in review is tested for its meaning first.
+ */
+export function spellingDue(
+  progress: CardProgress,
+  spelling: CardProgress | undefined,
+  now: Date
+): boolean {
+  if (progress.state !== "review") return false
+  return spelling === undefined || Date.parse(spelling.due) <= now.getTime()
+}
+
+/**
+ * How to test a word this session: packages/core/README.md, "Exercises". A word
+ * in review gets any exercise it has at random, or is typed when its spelling is due.
  */
 export function pickExercise(
   progress: CardProgress,
@@ -100,6 +115,8 @@ export function pickExercise(
   random: () => number
 ): Exercise {
   if (progress.state !== "review") return "meaning-typed"
+  // Strict spelling is graded only on the word typed in its language.
+  if (materials.spellingDue === true) return "term-typed"
   const offered = EXERCISES.filter((exercise) => {
     switch (exercise) {
       case "meaning-typed":

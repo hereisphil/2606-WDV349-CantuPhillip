@@ -68,6 +68,15 @@ Learning Settings lets a learner choose how they grade and how much they review.
 - **Never FSRS's grade names** (Again, Hard, Good, Easy) in copy, unless the learner turned on "Use classic flashcard button names". Never "FSRS" in customer copy.
 - **The review goal is FSRS desired retention**, 0.85, 0.9 (default) or 0.95. The API schedules with the saved value, and the session uses the same one for its due hints, so the two agree.
 
+## Strict spelling (#147)
+
+A learner can ask that words they type in a language be written exactly. Detail: `docs/product-ux.md`, "Strict spelling".
+
+- **Off by default, chosen per language** (`strictSpelling`, language subtags like `es`), in Learning Settings. Never worked out from the interface language.
+- **Only the word typed in its own language** (`checksSpelling`) is held to it. Meanings typed in the learner's language stay forgiving.
+- **Recall and spelling are graded apart.** A word recalled with a slip in capitals, punctuation or spacing counts as recalled (`recallVerdict`); its spelling has its own track, rated by `spellingOutcome`.
+- **Teach, don't scold.** A near answer shows the accepted one with each slip highlighted, and a screen reader hears the whole word, then what to check.
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.

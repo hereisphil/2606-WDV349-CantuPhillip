@@ -166,7 +166,10 @@ export const Route = createFileRoute("/_session/study/$courseId")({
           await import("./-components/study-fixture")
         const session = spanishLearnSession()
         const { autoPlay, classroomMode } = DEFAULT_LEARNER_SETTINGS
-        const grading = gradingOf(DEFAULT_LEARNER_SETTINGS)
+        const grading = gradingOf(
+          DEFAULT_LEARNER_SETTINGS,
+          session.course.learningLanguage
+        )
         return deps.mode === "learn"
           ? { ...session, autoPlay, classroomMode, grading }
           : {
@@ -195,7 +198,7 @@ export const Route = createFileRoute("/_session/study/$courseId")({
         ...session,
         autoPlay: settings.autoPlay,
         classroomMode: settings.classroomMode,
-        grading: gradingOf(settings),
+        grading: gradingOf(settings, session.course.learningLanguage),
       }
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
@@ -662,6 +665,7 @@ function SessionWorkspace({
                             type: "SUBMIT",
                             answer,
                             elapsedMs: think.elapsedMs(),
+                            strictness: inputs.grading.strictness,
                           })
                         }}
                       />

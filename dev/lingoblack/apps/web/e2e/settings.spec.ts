@@ -35,6 +35,7 @@ const status = (
     | "Classroom mode"
     | "How you grade words"
     | "Review goal"
+    | "Strict spelling"
 ): Locator => page.getByRole("region", { name: card }).getByRole("status")
 
 test.describe("Learning Settings", () => {
@@ -181,6 +182,39 @@ test.describe("Learning Settings", () => {
     ).toHaveAccessibleDescription(
       "Remember about 85% Far fewer reviews. More words slip away between them."
     )
+  })
+
+  test("strict spelling is off, and chosen for each language studied (#147)", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    const strict = page.getByRole("region", { name: "Strict spelling" })
+    // One switch per learning language of the learner's courses, all off.
+    const switches = strict.getByRole("switch")
+    await expect(switches).toHaveCount(4)
+    for (const name of ["Spanish", "Japanese", "French", "Portuguese"]) {
+      await expect(strict.getByRole("switch", { name })).not.toBeChecked()
+    }
+    await expect(
+      strict.getByRole("switch", { name: "Spanish" })
+    ).toHaveAccessibleDescription(
+      /^Words you type must be written exactly\. Accents, capitals and punctuation all count\./
+    )
+
+    await strict.getByRole("switch", { name: "French" }).click()
+    await expect(strict.getByRole("switch", { name: "French" })).toBeChecked()
+    await expect(status(page, "Strict spelling")).toHaveText("Saved")
+    await strict.getByRole("switch", { name: "Spanish" }).click()
+    await expect(status(page, "Strict spelling")).toHaveText("Saved")
+    await strict.getByRole("switch", { name: "French" }).click()
+    await expect(status(page, "Strict spelling")).toHaveText("Saved")
+
+    expect(sentSettings.map((sent) => sent.strictSpelling)).toEqual([
+      ["fr"],
+      ["fr", "es"],
+      ["es"],
+    ])
   })
 
   test("the dashboard follows a new number at once", async ({ page }) => {

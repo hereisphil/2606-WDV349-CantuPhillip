@@ -76,6 +76,7 @@ export const studyPreviewGroups = {
   answer: "Answer",
   grading: "Grading",
   exercise: "Exercise",
+  spelling: "Strict spelling",
   mnemonic: "Mnemonic",
   focus: "Focus mode",
   pause: "Pause and Speed Review",
@@ -319,6 +320,27 @@ const oeuf: PreviewCard = {
 }
 
 const french = { learning: "fr", answer: "en" } as const
+
+// Strict spelling (#147): a capital, and punctuation that a forgiving check ignores.
+const espana: PreviewCard = {
+  cardId: "preview-espana",
+  term: "España",
+  partOfSpeech: "noun",
+  answers: ["Spain"],
+  phonetic: "/esˈpaɲa/",
+  example: { text: "Vivo en España.", translation: "I live in Spain." },
+}
+
+const queTal: PreviewCard = {
+  cardId: "preview-que-tal",
+  term: "¿Qué tal?",
+  partOfSpeech: "phrase",
+  answers: ["how are you", "how's it going"],
+  phonetic: "/ke ˈtal/",
+  example: { text: "Hola, ¿qué tal?", translation: "Hi, how are you?" },
+}
+
+const strict = { strictness: "strict" } as const
 
 function submit(answer: string): SessionEvent[] {
   return [{ type: "SUBMIT", answer, elapsedMs: null }]
@@ -648,6 +670,42 @@ export const studyPreviews = {
     exercises: ["term-typed"],
     events: () => submit("estar"),
   },
+  "strict-correct": {
+    group: "spelling",
+    description: "Strict spelling: written exactly, so it counts",
+    cards: () => [cafe],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("café"),
+    grading: strict,
+  },
+  "strict-accent": {
+    group: "spelling",
+    description: "Strict spelling: cafe, with the missing accent highlighted",
+    cards: () => [cafe],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("cafe"),
+    grading: strict,
+  },
+  "strict-case": {
+    group: "spelling",
+    description: "Strict spelling: españa needs a capital, still recalled",
+    cards: () => [espana],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("españa"),
+    grading: strict,
+  },
+  "strict-punctuation": {
+    group: "spelling",
+    description: "Strict spelling: que tal, missing ¿ ? and an accent",
+    cards: () => [queTal],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("que tal"),
+    grading: strict,
+  },
   picture: {
     group: "exercise",
     description: "Picture card: see the meaning, think of the word, flip",
@@ -860,10 +918,13 @@ export function previewInputs(
       const first = learn
         ? startLearnSession(cards, { random: keepOrder })
         : startSession(cards)
-      return (preview.events?.(cards) ?? []).reduce(
-        sessionReducer<SessionStudyCard>,
-        first
-      )
+      // Each answer is checked as the session's grading says, strictly or not (#147).
+      const { strictness } = real.grading
+      return (preview.events?.(cards) ?? [])
+        .map((event) =>
+          event.type === "SUBMIT" ? { strictness, ...event } : event
+        )
+        .reduce(sessionReducer<SessionStudyCard>, first)
     },
     learningLanguage,
     answerLanguage: preview.languages?.answer ?? real.answerLanguage,

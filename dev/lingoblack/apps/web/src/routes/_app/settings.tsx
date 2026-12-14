@@ -1,6 +1,7 @@
 import type { JSX } from "react"
 import {
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
   type UseMutationResult,
@@ -21,12 +22,15 @@ import {
   type GradingModeData,
   type LearnerSettings,
 } from "@workspace/schemas/api/settings"
+import { languageSubtag } from "@workspace/schemas/locale/language-tag"
 import { Heading } from "@workspace/ui/components/heading"
 import { Text } from "@workspace/ui/components/text"
 import { LoadErrorCard } from "@/components/load-error-card"
 import { ApiError } from "@/lib/api"
 import { useFormatters } from "@/lib/formatters"
+import { learningLanguages } from "@/lib/learning-languages"
 import {
+  coursesQuery,
   refetchAfterSettings,
   saveSettings,
   settingsQuery,
@@ -79,6 +83,14 @@ const messages = {
     label: "Use classic flashcard button names",
     hint: "The buttons say Again, Hard, Good and Easy, as in Anki.",
   },
+  // #147: per language, so a learner can be strict in one and not another.
+  strictSpelling: {
+    label: "Strict spelling",
+    hint: "Words you type must be written exactly. Accents, capitals and punctuation all count.",
+    later:
+      "A word you remember still counts as remembered. Its spelling is practiced on its own.",
+    none: "Add a course, then choose strict spelling for its language.",
+  },
   retention: {
     legend: "Review goal",
     hint: "How many words you want to remember when they come back.",
@@ -118,12 +130,22 @@ const messages = {
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({ meta: [{ title: messages.title }] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(settingsQuery),
+  loader: async ({ context }) => {
+    // The courses name the languages strict spelling can be chosen for. Without them, settings still load.
+    const courses = context.queryClient
+      .ensureQueryData(coursesQuery)
+      .catch(() => [])
+    const [settings] = await Promise.all([
+      context.queryClient.ensureQueryData(settingsQuery),
+      courses,
+    ])
+    return settings
+  },
   component: Settings,
   errorComponent: SettingsError,
 })
 
-/** Learning Settings (#249): new words a day, whether words play on their own, Classroom mode (#134) and how words are graded (#133). */
+/** Learning Settings (#249): new words a day, auto-play, Classroom mode (#134), grading (#133) and strict spelling (#147). */
 function Settings(): JSX.Element {
   const { data: settings } = useSuspenseQuery(settingsQuery)
 
@@ -137,6 +159,7 @@ function Settings(): JSX.Element {
       <SwitchSection settings={settings} setting="autoPlay" />
       <SwitchSection settings={settings} setting="classroomMode" />
       <GradingSection settings={settings} />
+      <StrictSpellingSection settings={settings} />
       <RetentionSection settings={settings} />
     </div>
   )
@@ -182,7 +205,13 @@ function sameSettings(
   a: LearnerSettings | undefined,
   b: LearnerSettings
 ): boolean {
-  return a !== undefined && settingKeys.every((key) => a[key] === b[key])
+  // Strict spelling is a list: compared by what it holds.
+  return (
+    a !== undefined &&
+    settingKeys.every(
+      (key) => JSON.stringify(a[key]) === JSON.stringify(b[key])
+    )
+  )
 }
 
 function NewWordsSection({
@@ -283,11 +312,14 @@ function SettingSwitch({
   label,
   checked,
   onChange,
+  describedBy = `${id}-hint`,
 }: {
   id: string
   label: JSX.Element
   checked: boolean
   onChange: (checked: boolean) => void
+  /** The hint's id, when it isn't `${id}-hint`. */
+  describedBy?: string
 }): JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
@@ -303,7 +335,7 @@ function SettingSwitch({
             role="switch"
             checked={checked}
             aria-labelledby={`${id}-heading`}
-            aria-describedby={`${id}-hint`}
+            aria-describedby={describedBy}
             onChange={(event) => {
               onChange(event.target.checked)
             }}
@@ -358,6 +390,68 @@ function GradingSection({
           {messages.fsrsNames.hint}
         </Text>
       </div>
+      <SaveStatus save={save} />
+    </section>
+  )
+}
+
+/**
+ * Strict spelling (#147): a switch for each language the learner studies, and any
+ * already chosen. Off by default, and never worked out from the interface language.
+ */
+function StrictSpellingSection({
+  settings,
+}: {
+  settings: LearnerSettings
+}): JSX.Element {
+  const save = useSaveSettings()
+  const { languageName } = useFormatters()
+  const { data: courses = [] } = useQuery(coursesQuery)
+  const strict = settings.strictSpelling
+  const languages = [
+    ...new Set([...learningLanguages(courses).map(languageSubtag), ...strict]),
+  ]
+
+  return (
+    <section aria-labelledby="strict-spelling-heading" className={cardClass}>
+      <Heading id="strict-spelling-heading" level={2} size="3">
+        {messages.strictSpelling.label}
+      </Heading>
+      <div id="strict-spelling-hint" className="mt-1">
+        <Text>{messages.strictSpelling.hint}</Text>
+        <Text>{messages.strictSpelling.later}</Text>
+      </div>
+      {languages.length === 0 ? (
+        <Text className="mt-4">{messages.strictSpelling.none}</Text>
+      ) : (
+        <ul className="mt-4 flex flex-col divide-y border-t">
+          {languages.map((language) => (
+            <li key={language} className="py-2">
+              <SettingSwitch
+                id={`strict-spelling-${language}`}
+                label={
+                  <h3
+                    id={`strict-spelling-${language}-heading`}
+                    className="text-base font-semibold"
+                  >
+                    {languageName(language)}
+                  </h3>
+                }
+                checked={strict.includes(language)}
+                describedBy="strict-spelling-hint"
+                onChange={(checked) => {
+                  save.mutate({
+                    ...settings,
+                    strictSpelling: checked
+                      ? [...strict, language]
+                      : strict.filter((other) => other !== language),
+                  })
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
       <SaveStatus save={save} />
     </section>
   )

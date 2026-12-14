@@ -1,3 +1,4 @@
+import type { Strictness } from "@workspace/core/answer/evaluate"
 import type { Grading } from "@workspace/core/srs/outcome"
 import type { StudyMode } from "@workspace/core/study/course-progress"
 import {
@@ -7,6 +8,7 @@ import {
 } from "@workspace/core/study/session-reducer"
 import type { LearnerSettings } from "@workspace/schemas/api/settings"
 import type { Course } from "@workspace/schemas/content/course"
+import { languageSubtag } from "@workspace/schemas/locale/language-tag"
 import {
   withExercises,
   type ProgressCard,
@@ -30,14 +32,24 @@ export type LoadedSession = {
 export type SessionGrading = Grading & {
   /** The outcome buttons read Again, Hard, Good and Easy. */
   readonly showFsrsNames: boolean
+  /** Strict spelling (#147): the learner asked for it in this course's language. */
+  readonly strictness: Strictness
 }
 
-/** The grading part of a learner's settings. Read once, as the session loads. */
-export function gradingOf(settings: LearnerSettings): SessionGrading {
+/** The grading part of a learner's settings, for a course in `learningLanguage`. Read once, as the session loads. */
+export function gradingOf(
+  settings: LearnerSettings,
+  learningLanguage: string
+): SessionGrading {
   return {
     mode: settings.gradingMode,
     desiredRetention: settings.desiredRetention,
     showFsrsNames: settings.showFsrsNames,
+    strictness: settings.strictSpelling.includes(
+      languageSubtag(learningLanguage)
+    )
+      ? "strict"
+      : "assistive",
   }
 }
 
@@ -85,6 +97,8 @@ export function loadedInputs(
       const picked = withExercises(cards, {
         random: Math.random,
         audio: hasVoiceFor(course.learningLanguage),
+        strict: grading.strictness === "strict",
+        now: new Date(),
       })
       return mode === "learn"
         ? startLearnSession(picked, { random: Math.random })

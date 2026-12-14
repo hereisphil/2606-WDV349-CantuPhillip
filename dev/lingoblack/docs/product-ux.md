@@ -202,6 +202,19 @@ Most learners never see FSRS. Learners who want a say in it, such as polyglots, 
 - **Per learner, not per course (yet).** The issue allowed a per-course setting. It waits until a learner or a classroom asks: one goal for everything is simpler to explain.
 - **Speed Review's time-up** (#134) offers only missed it, in every mode: the time ran out, so there is nothing to grade.
 
+### Strict spelling (#147)
+
+Some learners want every accent, capital and comma to count: a polyglot before an exam, or a writer. **Strict spelling** in Learning Settings holds a typed word to how it is written. Everyone else keeps the forgiving check, where a missing accent is a near answer and capitals never matter.
+
+- **Off by default, per language.** The section lists a switch for each learning language of the learner's courses, and any language chosen before. A learner can be strict in Spanish and forgiving in Korean. It is never worked out from the interface language.
+- **Only the word in its own language.** Strict applies when the card asks for the word, typed in the learning language (`checksSpelling`). A meaning typed in the learner's own language is always checked the forgiving way.
+- **What counts.** NFC form, spaces at either end and a run of spaces are invisible, so they never count. Everything else does: letters, accents, capitals, punctuation such as ¿ and ?, and a space inside the answer. A card's author can say capitals don't matter for a word (`ignoreCase`).
+- **Recall and spelling are two tracks.** A word recalled with a slip only in capitals, punctuation or spacing is graded as recalled: the dock offers Got it and Easy, as for a correct answer. Its spelling has a separate FSRS track, `spelling_progress`, rated got it when written exactly and missed otherwise. Accent and letter slips stay near answers, as in the forgiving check.
+- **More typing when the spelling is due.** Under strict spelling, a word in review whose spelling track is due, or has none yet, is asked as "type the word" (`spellingDue`).
+- **The feedback teaches.** The verdict names the first slip ("Almost! Check the capitals.") and shows the accepted answer with every slip highlighted: a solid warning-colored mark, underlined, so color is never the only signal. A screen reader hears the whole word, then each slip and where ("gato (check the capitals: g)"), never a word broken at each mark.
+- **Logged either way.** Each review of a typed word logs its slip kinds (`spelling_strict`, `spelling_errors`), so stats can show which slips a learner makes. The forgiving check logs only accent and letter slips, the ones it can see.
+- **Fixed for a session,** like the grading settings: the session reads it as it loads.
+
 ### Pause (#134)
 
 Any session can pause, so a break never costs a card and never shows the card to someone else.

@@ -1,4 +1,8 @@
-import { pickExercise, type Exercise } from "@workspace/core/study/exercise"
+import {
+  pickExercise,
+  spellingDue,
+  type Exercise,
+} from "@workspace/core/study/exercise"
 import type { StudyCardData } from "@workspace/schemas/api/study"
 import type { Card } from "@workspace/schemas/content/card"
 
@@ -28,18 +32,26 @@ type WithExercisesOptions = {
   random: () => number
   /** Whether the browser has a voice for the course's language (`hasVoiceFor`), so a listening card is never silent. */
   audio: boolean
+  /** Strict spelling (#147): a word whose spelling is due is typed in its language. */
+  strict?: boolean
+  /** When the session starts, for the spelling track's due date. */
+  now?: Date
 }
 
 /** Gives each card the exercise it is tested by this session (`pickExercise`). */
 export function withExercises(
   cards: readonly ProgressCard[],
-  { random, audio }: WithExercisesOptions
+  { random, audio, strict = false, now = new Date() }: WithExercisesOptions
 ): SessionStudyCard[] {
   return cards.map((card) => ({
     ...card,
     exercise: pickExercise(
       card.progress,
-      { audio, meaningPicture: card.meaningImage !== undefined },
+      {
+        audio,
+        meaningPicture: card.meaningImage !== undefined,
+        spellingDue: strict && spellingDue(card.progress, card.spelling, now),
+      },
       random
     ),
   }))
