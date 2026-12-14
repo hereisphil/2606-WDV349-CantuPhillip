@@ -1,5 +1,12 @@
 import { damerauLevenshtein } from "./edit-distance"
-import { normalizeAnswer, removeAccents, stripAccents } from "./normalize"
+import {
+  letters,
+  normalizeAnswer,
+  plainForms,
+  removeAccents,
+  stripAccents,
+} from "./normalize"
+import { answerPolicy, typosAllowed, type AnswerPolicy } from "./policy"
 
 /**
  * How a typed answer compares with the expected one; `matched` is the closest
@@ -23,16 +30,15 @@ export type EvaluateOptions = {
    * on ser's card. Typed with at most wrong accents, and no accepted answer close, they are `near`.
    */
   readonly otherWords?: readonly string[]
+  /** BCP 47 tag of the answer's language, as `exerciseLanguage` gives it. Picks the `answerPolicy` (#135). */
+  readonly language?: string
+  /** Overrides the language's policy, as a strict mode would (#147). */
+  readonly policy?: AnswerPolicy
 }
-
-/** Share of the expected answer's characters that may be typos: none for 1–3 characters, 1 for 4–7. */
-const TYPO_RATIO = 0.25
-/** Most typos forgiven however long the answer is: reached at 8 characters. */
-const MAX_TYPOS = 2
 
 /**
  * Compare what the learner typed with a card's accepted answer or answers.
- * Pure and locale-independent; per-language rules are post-capstone (#135).
+ * Pure; the language only picks the policy (#135).
  */
 export function evaluateAnswer(
   expected: string | readonly string[],
@@ -44,52 +50,71 @@ export function evaluateAnswer(
     throw new RangeError("evaluateAnswer needs at least one expected answer")
   }
 
-  const typed = normalizeAnswer(actual)
+  const policy = options.policy ?? answerPolicy(options.language)
+  const typed = normalizeAnswer(actual, policy)
   if (typed === "") return { verdict: "wrong" }
 
   let best: Evaluation = { verdict: "wrong" }
   for (const answer of accepted) {
-    const result = compare(answer, typed)
+    const result = compare(answer, typed, policy)
     if (rank(result) < rank(best)) best = result
     if (best.verdict === "exact") break
   }
   return best.verdict === "wrong"
-    ? otherWord(options.otherWords ?? [], typed)
+    ? otherWord(options.otherWords ?? [], typed, policy)
     : best
 }
 
 /** No typos forgiven: a slip toward another word is more likely a miss than a match. */
-function otherWord(words: readonly string[], typed: string): Evaluation {
+function otherWord(
+  words: readonly string[],
+  typed: string,
+  policy: AnswerPolicy
+): Evaluation {
   const plainTyped = stripAccents(typed)
   const word = words.find((candidate) => {
-    const target = normalizeAnswer(candidate)
-    return target !== "" && stripAccents(target) === plainTyped
+    const target = normalizeAnswer(candidate, policy)
+    return target !== "" && plainForms(target, policy).includes(plainTyped)
   })
   return word === undefined
     ? { verdict: "wrong" }
     : { verdict: "near", matched: word, reason: "other-word", typos: 0 }
 }
 
-function compare(answer: string, typed: string): Evaluation {
-  const target = normalizeAnswer(answer)
+function compare(
+  answer: string,
+  typed: string,
+  policy: AnswerPolicy
+): Evaluation {
+  const target = normalizeAnswer(answer, policy)
   if (target === "") return { verdict: "wrong" }
   if (target === typed) return { verdict: "exact", matched: answer }
 
-  const plainTarget = stripAccents(target)
-  const typos = damerauLevenshtein(plainTarget, stripAccents(typed))
+  const typos =
+    policy.accentMiss !== "typo"
+      ? typosBesideAccents(target, typed, policy)
+      : damerauLevenshtein(letters(target), letters(typed))
   if (typos === 0) {
     return { verdict: "near", matched: answer, reason: "accent", typos }
   }
-  if (typos <= allowedTypos(target)) {
+  if (typos <= typosAllowed(letters(removeAccents(target)).length, policy)) {
     return { verdict: "near", matched: answer, reason: "typo", typos }
   }
   return { verdict: "wrong" }
 }
 
-/** Counts letters as written, so œil stays 3 letters with no typos, though compared as "oeil". */
-function allowedTypos(target: string): number {
-  const letters = Array.from(removeAccents(target)).length
-  return Math.min(MAX_TYPOS, Math.floor(letters * TYPO_RATIO))
+/** Edits left once accents are ignored, against the closest way to type the answer without them. */
+function typosBesideAccents(
+  target: string,
+  typed: string,
+  policy: AnswerPolicy
+): number {
+  const plainTyped = letters(stripAccents(typed))
+  return Math.min(
+    ...plainForms(target, policy).map((form) =>
+      damerauLevenshtein(letters(form), plainTyped)
+    )
+  )
 }
 
 function rank(evaluation: Evaluation): number {

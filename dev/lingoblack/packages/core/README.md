@@ -35,11 +35,12 @@ The session reducer runs the whole loop for a queue of cards.
 | Import                                      | What it gives you                                                                                                                                                                      |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@workspace/core/answer/evaluate`           | `evaluateAnswer` and the `Evaluation` type                                                                                                                                             |
+| `@workspace/core/answer/policy`             | `answerPolicy`, `AnswerPolicy`, `DEFAULT_POLICY`, `typosAllowed`: per-language leniency (#135)                                                                                         |
 | `@workspace/core/answer/same-meaning`       | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar)                                                                                  |
 | `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`                                                                                       |
 | `@workspace/core/srs/progress`              | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue`                                                                                              |
 | `@workspace/core/study/timing`              | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `attemptChoices`, `Attempt`, `speedReviewMs`, `TIME_UP_CHOICES`, `MAX_INFORMATIVE_MS`, `MAX_SPEED_REVIEW_MS` |
-| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials`                                                  |
+| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `exerciseLanguage`, `pickExercise`, `ExerciseMaterials`                                               |
 | `@workspace/core/random/seeded-random`      | `seededRandom`: a repeatable `Math.random` for tests and previews                                                                                                                      |
 | `@workspace/core/study/course-progress`     | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds                                                       |
 | `@workspace/core/study/history`             | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS`                           |
@@ -52,15 +53,48 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 
 ### Evaluator — `answer/evaluate`
 
-`evaluateAnswer(expected, typed, options?)` compares a typed answer with one or more accepted answers:
+`evaluateAnswer(expected, typed, options?)` compares a typed answer with one or more accepted answers. `options.language` is the BCP 47 tag of the language the answer is written in, and picks its [answer policy](#answer-policy--answerpolicy); `options.policy` overrides it.
 
-- **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
-- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact. œ, æ and ß, which Unicode never splits into a letter and an accent, count as spelled out (#288): `oeuf` for `œuf`, `aegis` for `ægis`, `strasse` for `Straße`, since most keyboards have no key for them and writers of French and German use the spelled-out form when they can't type them. They still count as one letter when the typos forgiven are decided: `œuf` is 3 letters, so none.
-- **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). None are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more.
+- **`exact`**: the same, ignoring case, extra spaces, punctuation, full- or half-width forms and invisible characters (`"  QUÉ  tal "` matches `"¿Qué tal?"`, `ＨＯＬＡ` matches `hola`).
+- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`), whatever the answer's length. Never silently exact, unless the language leaves its marks out of everyday writing (Arabic, Hebrew). œ, æ and ß, which Unicode never splits into a letter and an accent, count as spelled out (#288): `oeuf` for `œuf`, `aegis` for `ægis`, `strasse` for `Straße`, since most keyboards have no key for them and writers of French and German use the spelled-out form when they can't type them. ø, ł, đ and ı count as their plain letters (`lodz` for `łódź`). They all still count as one letter when the typos forgiven are decided: `œuf` is 3 letters, so none.
+- **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). Letters are graphemes, and a Hangul syllable counts its jamo. By default none are forgiven for 1–3 letters, 1 for 4–7, and 2 for 8 or more.
 - **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
 
-`matched` is the accepted answer, as written on the card, that the learner came closest to. Language-specific rules are #135.
+`matched` is the accepted answer, as written on the card, that the learner came closest to.
+
+The session reducer passes the language: a `SUBMIT` carries the course's `languages`, and `exerciseLanguage` picks the learning language when the card asks for the word, the answer language when it asks for the meaning.
+
+### Answer policy — `answer/policy`
+
+`answerPolicy(language)` gives the rules for answers in one language, as plain data (`AnswerPolicy`), so the web app, the API and the mobile app share them and a strict mode (#147) can swap one knob. A language with no rules of its own, or none, gets `DEFAULT_POLICY`.
+
+| Knob                 | Default                       | What it decides                                                                                                                                                  |
+| -------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typos`              | 1 from 4 letters, 2 from 8    | Typos forgiven by the answer's length in letters. `typosAllowed(letters, policy)` reads it.                                                                     |
+| `accentMiss`         | `near`                        | An answer right apart from its accents: `near` whatever its length, `ignored` (exact), or `typo`, each wrong accent counted as a typo.                           |
+| `ignoredPunctuation` | none                          | Punctuation dropped outright, joining the letters around it. Any other punctuation breaks words, so `arc en ciel` is `arc-en-ciel` exactly.                      |
+| `spaces`             | `words`                       | `ignored` where words are written without spaces: spaces and punctuation are dropped, never counted as typos.                                                    |
+| `spelledOut`         | none beyond œ, æ, ß           | Letters writers spell out without the key. Typed that way, the answer is a missing accent, not typos.                                                            |
+
+What each language changes:
+
+| Language                                  | Rule                                                                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| English (`en`)                            | Apostrophes are ignored: `oclock` is `o'clock`, `Im sorry` is `I'm sorry`. A phone keyboard hides the key.                   |
+| German (`de`)                             | ä, ö and ü may be spelled `ae`, `oe` and `ue`: `Maedchen` for `Mädchen` is a missing accent.                                 |
+| Danish, Norwegian (`da`, `nb`, `nn`, `no`) | å and ø may be spelled `aa` and `oe`: `Koebenhavn` for `København`.                                                          |
+| Arabic, Persian, Urdu, Hebrew, Yiddish    | `accentMiss: "ignored"`: vowel points and the hamza's seat are left out of everyday writing, so `مرحبا` is `مَرْحَبًا` exactly. |
+| Japanese (`ja`)                           | Spaces ignored.                                                                                                              |
+| Chinese (`zh`)                            | Spaces ignored, and no typos forgiven: a wrong character is a different word.                                                |
+
+Rules every language shares:
+
+- **Accents** are the marks over or under a letter that a missing key drops: Latin, Greek and Cyrillic accents, Arabic and Hebrew vowel points, the hamza on an alef, and Japanese voicing marks (`かっこう` for `がっこう` is a missing accent). The vowel signs of Indic and Southeast Asian scripts are part of the letter, not accents: `कताब` for `किताब` is wrong.
+- **Letters** are graphemes, so `é` is one whether typed composed or decomposed. A Hangul syllable counts as its jamo: `사과` is 4 letters, so `사가`, one jamo off, is a typo, as one key off is in English, while `물` for `말` (3 letters) is another word.
+- **Invisible characters** are dropped: soft hyphens, zero-width spaces and joiners, direction marks, and the Arabic tatweel.
+
+Still open: whether a missing or wrong article (#311) or an infinitive without "to" (#312) is near.
 
 ### Same meaning — `answer/same-meaning`
 
