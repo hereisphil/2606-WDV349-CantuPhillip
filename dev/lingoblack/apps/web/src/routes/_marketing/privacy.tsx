@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_marketing/privacy")({
  */
 const messages = {
   title: "Privacy Policy",
-  updated: "2026-12-11",
+  updated: "2026-12-14",
   intro: [
     `This page explains what ${BRAND.name} stores about you, why, and how long.`,
     `We collect only what ${BRAND.name} needs to work. We never sell your data.`,
@@ -33,6 +33,11 @@ const messages = {
             "When you used your invite code. The code itself is stored only as a hash.",
           ],
         },
+        "<strong>Signing in with Google.</strong> If you use Google, we store your Google account’s ID.",
+        "Google also sends your name and email. We keep none of Google’s access keys.",
+        "<strong>Passkeys.</strong> If you add a passkey, we store its public key and when you added it.",
+        "We also store which password manager made it, when it says.",
+        "Your fingerprint or face never leaves your device.",
         "<strong>Your learning.</strong> As you study, we store:",
         {
           list: [
@@ -99,6 +104,7 @@ const messages = {
         `<strong>Cloudflare</strong> hosts ${BRAND.name}’s servers and database. It handles your data only to run ${BRAND.name} for us.`,
         "Cloudflare also sends our account emails, through Cloudflare Email Service.",
         "<strong>Have I Been Pwned</strong> checks new passwords against known data breaches. We send only the first five characters of a hash of it. The service never learns your password or your email.",
+        `<strong>Google</strong>, if you sign in with Google. Google learns that you signed in to ${BRAND.name}.`,
         "<strong>PostHog</strong> (European Union) receives the page you visit, the referrer, and the device type. It does not receive your name, email, or answers you type. Requests go through our own servers first, so your sign-in cookie never reaches PostHog.",
         "<strong>Other learners</strong> see your name and the mnemonics you share. They never see your email, your study history or your feedback.",
         "We share data with the authorities only when the law requires it.",
@@ -137,7 +143,7 @@ const messages = {
         },
         "Email <email>{email}</email> from the address on your account. We reply within 30 days.",
         "There is no delete button yet. Until there is, we delete accounts by hand.",
-        "Deleting your account removes your sessions, courses, progress, review log, settings and feedback.",
+        "Deleting your account removes your sessions, passkeys, Google connection, courses, progress, review log, settings and feedback.",
         "You can also complain to your local data protection authority.",
       ],
     },
