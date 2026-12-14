@@ -30,6 +30,11 @@ import {
 } from "@workspace/schemas/api/settings"
 import { sessionResponseSchema } from "@workspace/schemas/auth/session"
 import {
+  passkeyListSchema,
+  signInAccountListSchema,
+  signInMethodsSchema,
+} from "@workspace/schemas/auth/sign-in"
+import {
   studySessionSchema,
   type StudySession,
 } from "@workspace/schemas/api/study"
@@ -108,6 +113,40 @@ export const sessionQuery = queryOptions({
     }
   },
   staleTime: 5 * 60_000,
+})
+
+/**
+ * `GET /api/auth/sign-in-methods`: whether Google is set up here (#107).
+ * Fixed for a deploy, so fetched once per visit.
+ */
+export const signInMethodsQuery = queryOptions({
+  queryKey: ["sign-in-methods"],
+  queryFn: () => apiRequest("/api/auth/sign-in-methods", signInMethodsSchema),
+  staleTime: Infinity,
+})
+
+/** `GET /api/auth/passkey/list-user-passkeys`: the viewer's passkeys (#107). */
+export const passkeysQuery = queryOptions({
+  queryKey: ["passkeys"],
+  queryFn: () =>
+    apiRequest("/api/auth/passkey/list-user-passkeys", passkeyListSchema),
+  staleTime: Infinity,
+})
+
+/**
+ * `GET /api/auth/list-accounts`: how the viewer signs in, by provider. Only
+ * answers where Google is on; elsewhere every learner has a password.
+ */
+export const signInAccountsQuery = queryOptions({
+  queryKey: ["sign-in-accounts"],
+  queryFn: async (): Promise<ReadonlySet<string>> => {
+    const accounts = await apiRequest(
+      "/api/auth/list-accounts",
+      signInAccountListSchema
+    )
+    return new Set(accounts.map((account) => account.providerId))
+  },
+  staleTime: Infinity,
 })
 
 /**

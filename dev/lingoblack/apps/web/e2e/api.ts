@@ -165,10 +165,19 @@ export type ApiStub = {
   renameRefusal?: AuthRefusal
   /** Refuses `POST /api/auth/change-password` (#244). */
   changePasswordRefusal?: AuthRefusal
+  /** Google's keys are set: `/api/auth/sign-in-methods` says so (#107). */
+  google?: boolean
+  /** How the learner signs in, as `/api/auth/list-accounts` answers. `credential` alone otherwise. */
+  providers?: string[]
+  /** The learner's passkeys, as `/api/auth/passkey/list-user-passkeys` answers. None otherwise. */
+  passkeys?: { id: string; name?: string | null; createdAt: string }[]
 }
 
 /** A request the profile page sent to change the account (#244). */
 export type AccountChange = { path: string; body: unknown }
+
+/** Where the stand-in sends the learner "to Google" (#107). Never Google itself. */
+export const GOOGLE_STAND_IN = "https://accounts.google.com/o/oauth2/v2/auth"
 
 /** A Better Auth refusal: its status and, when it sends one, its code. */
 export type AuthRefusal = { status: number; code?: string }
@@ -487,6 +496,42 @@ async function stubApi(
     }
     return route.fulfill({ json: { token: "e2e-new-token", user: current } })
   })
+  // Google and passkeys (#107). The trip to Google ends at a stand-in page.
+  await page.route(path(/^\/api\/auth\/sign-in-methods$/), (route) =>
+    route.fulfill({ json: { google: stub.google === true } })
+  )
+  let passkeys = [...(stub.passkeys ?? [])]
+  await page.route(
+    path(/^\/api\/auth\/passkey\/list-user-passkeys$/),
+    (route) => route.fulfill({ json: passkeys })
+  )
+  await page.route(path(/^\/api\/auth\/passkey\/delete-passkey$/), (route) => {
+    const body = route.request().postDataJSON() as { id?: string }
+    accountChanges.push({ path: "/passkey/delete-passkey", body })
+    passkeys = passkeys.filter((passkey) => passkey.id !== body.id)
+    return route.fulfill({ json: { status: true } })
+  })
+  await page.route(path(/^\/api\/auth\/list-accounts$/), (route) =>
+    route.fulfill({
+      json: (stub.providers ?? ["credential"]).map((providerId) => ({
+        providerId,
+      })),
+    })
+  )
+  for (const google of ["sign-in/social", "link-social"]) {
+    await page.route(path(new RegExp(`^/api/auth/${google}$`)), (route) => {
+      accountChanges.push({
+        path: `/${google}`,
+        body: route.request().postDataJSON(),
+      })
+      return route.fulfill({
+        json: { url: `${GOOGLE_STAND_IN}?state=e2e`, redirect: true },
+      })
+    })
+  }
+  await page.route(`${GOOGLE_STAND_IN}**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>Google</h1>" })
+  )
   await page.route(path(/^\/api\/auth\/sign-out$/), (route) => {
     signedInNow = false
     return route.fulfill({ json: { success: true } })

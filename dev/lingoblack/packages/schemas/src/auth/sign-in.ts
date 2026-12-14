@@ -18,3 +18,20 @@ export const signInMethodsSchema = z.object({
 })
 
 export type SignInMethods = z.infer<typeof signInMethodsSchema>
+
+/** One of the learner's passkeys, as Settings lists it (#107). */
+export const passkeySummarySchema = z.object({
+  id: z.string(),
+  /** Which password manager made it, when the API could tell. */
+  name: z.string().nullish(),
+  createdAt: z.iso.datetime({ offset: true }),
+})
+
+export const passkeyListSchema = z.array(passkeySummarySchema)
+
+export type PasskeySummary = z.infer<typeof passkeySummarySchema>
+
+/** `GET /api/auth/list-accounts`: how the learner signs in, by provider (#107). */
+export const signInAccountListSchema = z.array(
+  z.object({ providerId: z.string() })
+)
