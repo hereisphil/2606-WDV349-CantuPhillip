@@ -45,6 +45,27 @@ export function exerciseAsks(exercise: Exercise): ExerciseAsks {
   return ASKS[exercise]
 }
 
+/** A course's two languages, as BCP 47 tags. */
+export type CourseLanguages = {
+  /** The terms'. */
+  readonly learning: string
+  /** The meanings'. */
+  readonly answer: string
+}
+
+/**
+ * The language the learner answers in: the learning language when the word is asked (#247), the answer
+ * language when the meaning is. It picks the Evaluator's policy (#135) and the answer field's `lang`.
+ */
+export function exerciseLanguage(
+  exercise: Exercise,
+  languages: CourseLanguages
+): string {
+  return exerciseAsks(exercise) === "term"
+    ? languages.learning
+    : languages.answer
+}
+
 /** What an exercise needs from a card to know its answer. */
 export type ExerciseCard = {
   readonly exercise: Exercise

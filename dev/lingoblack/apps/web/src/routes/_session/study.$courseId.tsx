@@ -21,7 +21,7 @@ import {
 } from "@workspace/core/study/course-progress"
 import {
   exerciseAnswers,
-  exerciseAsks,
+  exerciseLanguage,
   exerciseKind,
 } from "@workspace/core/study/exercise"
 import {
@@ -484,11 +484,11 @@ function SessionWorkspace({
   })
 
   // A card that asks for the word (#247) is answered in the learning language.
+  const languages = { learning: learningLanguage, answer: answerLanguage }
   const typedLanguage =
-    session.status !== "complete" &&
-    exerciseAsks(session.queue[0].exercise) === "term"
-      ? learningLanguage
-      : answerLanguage
+    session.status === "complete"
+      ? answerLanguage
+      : exerciseLanguage(session.queue[0].exercise, languages)
 
   const startedRef = useRef(false)
   const completedRef = useRef(false)
@@ -662,6 +662,7 @@ function SessionWorkspace({
                             type: "SUBMIT",
                             answer,
                             elapsedMs: think.elapsedMs(),
+                            languages,
                           })
                         }}
                       />
