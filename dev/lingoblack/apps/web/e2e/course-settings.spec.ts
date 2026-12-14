@@ -223,6 +223,15 @@ test.describe("the course settings page", () => {
     sentCourseSettings,
   }) => {
     await openCourseSettings(page)
+    // The first save is slow: sent alongside, the later ones would land first and be undone by it.
+    let held = false
+    await page.route("**/api/courses/*/settings", async (route) => {
+      if (route.request().method() === "PUT" && !held) {
+        held = true
+        await new Promise((resolve) => setTimeout(resolve, 800))
+      }
+      await route.fallback()
+    })
     // No waiting between them: each change starts from the one before.
     await card(page, "New words a day").getByText("20", { exact: true }).click()
     await autoPlay(page).click()

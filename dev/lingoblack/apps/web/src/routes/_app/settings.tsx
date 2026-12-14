@@ -1,11 +1,5 @@
 import type { JSX } from "react"
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-  type UseMutationResult,
-} from "@tanstack/react-query"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import {
   Link,
   createFileRoute,
@@ -17,7 +11,6 @@ import {
   DEFAULT_LEARNER_SETTINGS,
   DESIRED_RETENTION_CHOICES,
   GRADING_MODE_CHOICES,
-  learnerSettingsSchema,
   type DesiredRetention,
   type GradingModeData,
   type LearnerSettings,
@@ -27,12 +20,8 @@ import { Text } from "@workspace/ui/components/text"
 import { LanguageBadge } from "@/components/language-badge"
 import { LoadErrorCard } from "@/components/load-error-card"
 import { useFormatters } from "@/lib/formatters"
-import {
-  coursesQuery,
-  refetchAfterSettings,
-  saveSettings,
-  settingsQuery,
-} from "@/lib/queries"
+import { coursesQuery, saveSettings, settingsQuery } from "@/lib/queries"
+import { useSettingsSave, type SettingsSave } from "@/lib/settings-save"
 import {
   accountCardClass as cardClass,
   accountPageClass as pageClass,
@@ -122,47 +111,15 @@ function Settings(): JSX.Element {
   )
 }
 
-type SaveMutation = UseMutationResult<LearnerSettings, Error, LearnerSettings>
-
-/**
- * Saves both settings, showing the change at once. The dashboard's counts are
- * fetched again, since they follow new words a day.
- */
-function useSaveSettings(): SaveMutation {
-  const queryClient = useQueryClient()
-  const { queryKey } = settingsQuery
-  return useMutation({
-    mutationFn: saveSettings,
-    // Shown at once, like feedback: a learner tries again with one tap.
-    retry: false,
-    onMutate: async (next) => {
-      await queryClient.cancelQueries({ queryKey })
-      const previous = queryClient.getQueryData(queryKey)
-      queryClient.setQueryData(queryKey, next)
-      return { previous }
-    },
-    onError: (_error, next, context) => {
-      // Only undo if nothing newer has been chosen since.
-      const shown = queryClient.getQueryData(queryKey)
-      if (context?.previous !== undefined && sameSettings(shown, next)) {
-        queryClient.setQueryData(queryKey, context.previous)
-      }
-    },
-    onSuccess: async (saved) => {
-      queryClient.setQueryData(queryKey, saved)
-      await refetchAfterSettings(queryClient)
-    },
+/** One card's save of Learning Settings: every card shares one queue. */
+function useSaveSettings(
+  shown: LearnerSettings
+): SettingsSave<LearnerSettings> {
+  return useSettingsSave({
+    queryKey: settingsQuery.queryKey,
+    shown,
+    save: saveSettings,
   })
-}
-
-// Every setting the schema has, so a new one is compared without a change here.
-const settingKeys = learnerSettingsSchema.keyof().options
-
-function sameSettings(
-  a: LearnerSettings | undefined,
-  b: LearnerSettings
-): boolean {
-  return a !== undefined && settingKeys.every((key) => a[key] === b[key])
 }
 
 function NewWordsSection({
@@ -170,7 +127,7 @@ function NewWordsSection({
 }: {
   settings: LearnerSettings
 }): JSX.Element {
-  const save = useSaveSettings()
+  const save = useSaveSettings(settings)
 
   return (
     <section aria-labelledby="new-words-heading" className={cardClass}>
@@ -187,11 +144,11 @@ function NewWordsSection({
           name="newWordsPerDay"
           checked={settings.newWordsPerDay}
           onChange={(newWordsPerDay) => {
-            save.mutate({ ...settings, newWordsPerDay })
+            save.change({ newWordsPerDay })
           }}
         />
       </fieldset>
-      <SaveStatus save={save} />
+      <SaveStatus save={save.status} />
     </section>
   )
 }
@@ -212,7 +169,7 @@ function SwitchSection({
   settings: LearnerSettings
   setting: SwitchSetting
 }): JSX.Element {
-  const save = useSaveSettings()
+  const save = useSaveSettings(settings)
   const copy = messages[setting]
   const id = switchIds[setting]
   const on = settings[setting]
@@ -228,14 +185,14 @@ function SwitchSection({
         }
         checked={on}
         onChange={(checked) => {
-          save.mutate({ ...settings, [setting]: checked })
+          save.change({ [setting]: checked })
         }}
       />
       <div id={`${id}-hint`} className="mt-1">
         <Text>{copy.hint}</Text>
         {on ? null : <Text>{copy.offHint}</Text>}
       </div>
-      <SaveStatus save={save} />
+      <SaveStatus save={save.status} />
     </section>
   )
 }
@@ -246,7 +203,7 @@ function GradingSection({
 }: {
   settings: LearnerSettings
 }): JSX.Element {
-  const save = useSaveSettings()
+  const save = useSaveSettings(settings)
 
   return (
     <section aria-labelledby="grading-heading" className={cardClass}>
@@ -261,7 +218,7 @@ function GradingSection({
         }))}
         checked={settings.gradingMode}
         onChange={(gradingMode: GradingModeData) => {
-          save.mutate({ ...settings, gradingMode })
+          save.change({ gradingMode })
         }}
       />
       <div className="mt-6 border-t pt-4">
@@ -274,14 +231,14 @@ function GradingSection({
           }
           checked={settings.showFsrsNames}
           onChange={(showFsrsNames) => {
-            save.mutate({ ...settings, showFsrsNames })
+            save.change({ showFsrsNames })
           }}
         />
         <Text id="fsrs-names-hint" className="mt-1">
           {messages.fsrsNames.hint}
         </Text>
       </div>
-      <SaveStatus save={save} />
+      <SaveStatus save={save.status} />
     </section>
   )
 }
@@ -292,7 +249,7 @@ function RetentionSection({
 }: {
   settings: LearnerSettings
 }): JSX.Element {
-  const save = useSaveSettings()
+  const save = useSaveSettings(settings)
   const { format, percent } = useFormatters()
 
   return (
@@ -311,11 +268,11 @@ function RetentionSection({
         }))}
         checked={settings.desiredRetention}
         onChange={(desiredRetention: DesiredRetention) => {
-          save.mutate({ ...settings, desiredRetention })
+          save.change({ desiredRetention })
         }}
       />
       <Text className="mt-3">{messages.retention.later}</Text>
-      <SaveStatus save={save} />
+      <SaveStatus save={save.status} />
     </section>
   )
 }

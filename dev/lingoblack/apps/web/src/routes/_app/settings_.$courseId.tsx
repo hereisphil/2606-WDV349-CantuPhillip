@@ -1,11 +1,5 @@
 import { useRef, type JSX, type ReactNode } from "react"
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-  type QueryClient,
-  type UseMutationResult,
-} from "@tanstack/react-query"
+import { useSuspenseQuery, type QueryClient } from "@tanstack/react-query"
 import {
   Link,
   createFileRoute,
@@ -14,7 +8,6 @@ import {
 } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import {
-  COURSE_SETTINGS,
   withCourseSettings,
   type CourseSetting,
   type CourseSettings,
@@ -37,10 +30,10 @@ import {
   catalogCourseQuery,
   courseSettingsQuery,
   coursesQuery,
-  refetchAfterSettings,
   saveCourseSettings,
   settingsQuery,
 } from "@/lib/queries"
+import { useSettingsSave, type SettingsSave } from "@/lib/settings-save"
 import {
   accountCardClass as cardClass,
   accountPageClass as pageClass,
@@ -186,56 +179,16 @@ type SectionProps = {
   shown: LearnerSettings
 }
 
-/** One change sent: what it saves, and what was shown before, to undo a failure. */
-type SentChange = { next: CourseSettings; previous: CourseSettings }
-
-type CourseSave = {
-  /** For `SaveStatus`: this card's last save. */
-  status: UseMutationResult<CourseSettings, Error, SentChange>
-  /** Saves one setting over the latest of all three, shown at once. */
-  change: (patch: Partial<CourseSettings>) => void
-}
-
-/**
- * Each card has its own save, so each says its own "Saved". All three share one queue per course, and each
- * change starts from the latest shown, so quick changes on two cards never undo each other.
- */
+/** One card's save of this course's settings: the three cards share one queue. */
 function useSaveCourseSettings(
   courseId: string,
   own: CourseSettings
-): CourseSave {
-  const queryClient = useQueryClient()
-  const { queryKey } = courseSettingsQuery(courseId)
-  const status = useMutation({
-    mutationFn: ({ next }: SentChange) => saveCourseSettings(courseId, next),
-    // One after another, in the order chosen, so the last choice is the one saved.
-    scope: { id: `course-settings:${courseId}` },
-    retry: false,
-    onError: (_error, { next, previous }) => {
-      // Only undo if nothing newer has been chosen since.
-      const shown = queryClient.getQueryData<CourseSettings>(queryKey)
-      if (sameSettings(shown, next))
-        queryClient.setQueryData(queryKey, previous)
-    },
-    // The cache already shows this, or something chosen since: never put an older answer back.
-    onSuccess: () => refetchAfterSettings(queryClient),
+): SettingsSave<CourseSettings> {
+  return useSettingsSave({
+    queryKey: courseSettingsQuery(courseId).queryKey,
+    shown: own,
+    save: (settings) => saveCourseSettings(courseId, settings),
   })
-  return {
-    status,
-    change: (patch) => {
-      const previous = queryClient.getQueryData<CourseSettings>(queryKey) ?? own
-      const next = { ...previous, ...patch }
-      queryClient.setQueryData(queryKey, next)
-      status.mutate({ next, previous })
-    },
-  }
-}
-
-function sameSettings(
-  a: CourseSettings | undefined,
-  b: CourseSettings
-): boolean {
-  return a !== undefined && COURSE_SETTINGS.every((key) => a[key] === b[key])
 }
 
 function NewWordsSection({
