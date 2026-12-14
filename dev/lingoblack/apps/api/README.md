@@ -86,6 +86,8 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)              | `@workspace/schemas/api/feedback`                 |
 | `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                                   | `@workspace/schemas/api/settings`                 |
 | `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                             | `@workspace/schemas/api/settings`                 |
+| `GET /api/courses/:courseId/settings`      | What the viewer changed for one course, `null` for each setting they didn't (#315)       | `@workspace/schemas/api/course-settings`          |
+| `PUT /api/courses/:courseId/settings`      | Saves the viewer's settings for one course and answers them (#315)                       | `@workspace/schemas/api/course-settings`          |
 | `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                               | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
 
 `/api/health` is a liveness check: the Worker is up and routing. It does not touch the database.
@@ -220,7 +222,7 @@ A sample word is the word and its meanings, without the example sentence or the 
 
 `GET /api/courses`, `GET /api/courses/:courseId/study` and `GET /api/history` take `?timeZone=`, an IANA zone like `America/Mexico_City` (default `UTC`). The web app sends the browser's. "Today", "this week" and "this month" are the learner's calendar days, not the server's: a review at 9 pm in Mexico City is on that day, though it is already tomorrow in UTC.
 
-The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
+The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it), or the course's if they changed it there (#315). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
 
 ### `GET /api/history`
 
@@ -357,6 +359,22 @@ The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAU
 - Migration 0023 added the three grading settings, with the defaults every learner had before.
 - **Signed in only**, and the learner is the session's. A body with another value, a setting left out, or any other key answers `INVALID_REQUEST` and saves nothing. A page still open from an older version sends fewer settings, so its next change is refused until it reloads, rather than resetting the settings it doesn't know.
 - `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
+- A course can change three of them for itself: see the next section.
+
+### `GET` and `PUT /api/courses/:courseId/settings`
+
+```json
+{ "newWordsPerDay": 20, "autoPlay": null, "desiredRetention": 0.95 }
+```
+
+What the viewer changed for one course (#315). Each setting is `null` until they change it there, and `null` follows their Learning Settings. `withCourseSettings` in `@workspace/schemas/api/course-settings` lays one over the other, and every reader uses it, so they agree.
+
+- **`newWordsPerDay`**: `GET /api/courses` and a `learn` session count this course's new words against it.
+- **`desiredRetention`**: `POST /api/reviews` schedules each card with its own course's goal, so one request may use two.
+- **`autoPlay`** is the app's alone: a session starts its sound from it. The study page reads both settings before its first card.
+
+- `PUT` takes all three, `null` included, and answers what it saved. With all three `null` the row is deleted, so table `course_settings` holds only courses that differ. A course the viewer can't study (a draft they never added, or none at all) answers `NOT_FOUND`.
+- `PUT` allows 30 a minute per learner and 600 per address (`COURSE_SETTINGS_LIMITS`). `GET` shares `limitReads`.
 
 ### `/api/auth/*`: sign-in (#108)
 

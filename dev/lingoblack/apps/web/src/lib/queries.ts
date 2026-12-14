@@ -17,6 +17,10 @@ import {
   enrollmentSchema,
   type Enrollment,
 } from "@workspace/schemas/api/enrollment"
+import {
+  courseSettingsSchema,
+  type CourseSettings,
+} from "@workspace/schemas/api/course-settings"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import {
   submitFeedbackResponseSchema,
@@ -274,6 +278,40 @@ export function saveSettings(
   })
 }
 
+/** `GET /api/courses/:courseId/settings`: what the viewer changed for one course (#315). Fresh, like Learning Settings. */
+type CourseSettingsKey = readonly ["course-settings", courseId: string]
+
+export function courseSettingsQuery(
+  courseId: string
+): UseSuspenseQueryOptions<
+  CourseSettings,
+  Error,
+  CourseSettings,
+  CourseSettingsKey
+> {
+  return queryOptions({
+    queryKey: ["course-settings", courseId] as const,
+    queryFn: () =>
+      apiRequest(
+        `/api/courses/${encodeURIComponent(courseId)}/settings`,
+        courseSettingsSchema
+      ),
+    staleTime: Infinity,
+  })
+}
+
+/** `PUT /api/courses/:courseId/settings`: saves all three and answers what was saved. */
+export function saveCourseSettings(
+  courseId: string,
+  settings: CourseSettings
+): Promise<CourseSettings> {
+  return apiRequest(
+    `/api/courses/${encodeURIComponent(courseId)}/settings`,
+    courseSettingsSchema,
+    { method: "PUT", body: JSON.stringify(settings) }
+  )
+}
+
 // What each write makes stale. Kept here, so a query that comes to depend on
 // a write is added in one place, not at every screen that saves.
 
@@ -308,7 +346,7 @@ export function refetchAfterEnrollment(
   return refetch(queryClient, [catalogQuery.queryKey, coursesQuery.queryKey])
 }
 
-/** After Learning Settings save: the dashboard's counts follow new words a day. */
+/** After Learning Settings or a course's settings save: the dashboard's counts follow new words a day. */
 export function refetchAfterSettings(queryClient: QueryClient): Promise<void> {
   return refetch(queryClient, [coursesQuery.queryKey])
 }

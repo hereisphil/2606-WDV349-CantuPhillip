@@ -305,6 +305,41 @@ test.describe("settings pseudo-localization", () => {
   }
 })
 
+test.describe("course settings pseudo-localization (#315)", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({
+    api: {
+      courseSettings: {
+        // The longest copy: every card its own, with a reset button beside its note.
+        "spanish-core-1000": {
+          newWordsPerDay: 20,
+          autoPlay: false,
+          desiredRetention: 0.95,
+        },
+      },
+    },
+  })
+
+  for (const mode of modes) {
+    for (const { width, height } of sizes) {
+      test(`${mode} ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto(`/settings/spanish-core-1000?pseudo=${mode}`, {
+          waitUntil: "load",
+        })
+        await expect(page.locator("#retention-source")).not.toBeEmpty()
+
+        const pageWidth = await page.evaluate(
+          () => document.documentElement.scrollWidth
+        )
+        expect(pageWidth, "the page scrolls sideways").toBeLessThanOrEqual(
+          width
+        )
+      })
+    }
+  }
+})
+
 // Sign-up and sign-in (#293): the hero side and the form, as a visitor sees them, in every state.
 const authRedirect = `redirect=${encodeURIComponent(study)}`
 const authPaths = [

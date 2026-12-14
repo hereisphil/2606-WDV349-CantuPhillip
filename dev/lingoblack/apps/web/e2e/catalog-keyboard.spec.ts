@@ -141,7 +141,12 @@ test.describe("with a keyboard", () => {
       ],
       [
         "/courses/spanish-core-1000",
-        ["All courses", "Continue", "Remove from my courses"],
+        [
+          "All courses",
+          "Continue",
+          "Settings for this course",
+          "Remove from my courses",
+        ],
       ],
     ] as const) {
       test(`${path} has its controls in reading order`, async ({ page }) => {

@@ -28,6 +28,8 @@ const messages = {
   minutes: { one: "minute studied", other: "minutes studied" },
   back: "Back to dashboard",
   again: "Study these words again",
+  // #315: new words a day, sound and the review goal, for this course alone.
+  settings: "Settings for this course",
   learnMore: {
     // Offer, don't push: a little every day sticks better than one long session.
     detail:
@@ -61,6 +63,8 @@ type SessionSummaryProps = {
   onRestart: () => void
   /** `null` when there is nothing more to offer. */
   learnMore: LearnMore | null
+  /** The session's course, for the link to its own settings (#315). */
+  courseId: string
 }
 
 /**
@@ -79,6 +83,7 @@ export function SessionSummary({
   learningLanguage,
   onRestart,
   learnMore,
+  courseId,
 }: SessionSummaryProps): JSX.Element {
   const { number, percent, plural, format, relativeTime } = useFormatters()
   const navigate = useNavigate()
@@ -191,6 +196,14 @@ export function SessionSummary({
         </Button>
       </div>
       {learnMore === null ? null : <LearnMoreOffer {...learnMore} />}
+      {/* Last and quiet: after a session is when a learner notices the day was too long or too short. */}
+      <Link
+        to="/settings/$courseId"
+        params={{ courseId }}
+        className="inline-flex min-h-11 items-center self-center text-base font-semibold text-link underline underline-offset-4"
+      >
+        {messages.settings}
+      </Link>
     </div>
   )
 }
