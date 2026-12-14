@@ -106,7 +106,8 @@ export function AnswerForm({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 sm:p-6"
+      // No double-tap zoom: iOS Safari would drop a tap that comes quickly after another.
+      className="flex touch-manipulation flex-col gap-3 rounded-xl border border-border bg-card p-5 sm:p-6"
       onSubmit={(event) => {
         event.preventDefault()
         if (answer !== "") {

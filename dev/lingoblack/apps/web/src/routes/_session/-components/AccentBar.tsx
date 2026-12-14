@@ -2,6 +2,7 @@ import type { JSX } from "react"
 import { Button } from "@workspace/ui/components/button"
 import { accentCharacters } from "@workspace/schemas/locale/accent-characters"
 import { useFormatters } from "@/lib/formatters"
+import { keyPress } from "./key-press"
 
 const messages = {
   group: "Accented letters",
@@ -76,13 +77,10 @@ export function AccentBar({
           size="icon-touch"
           // Named in the UI language; the key itself shows the letter in the learning language.
           aria-label={nameOf(character)}
-          // Without this a click or tap would move focus here and close the phone's keyboard.
-          onMouseDown={(event) => {
-            event.preventDefault()
-          }}
-          onClick={() => {
+          // Focus stays in the field, so a phone's keyboard stays open.
+          {...keyPress(() => {
             onInsert(character)
-          }}
+          })}
           className="text-lg font-normal"
         >
           <span lang={language} aria-hidden="true">

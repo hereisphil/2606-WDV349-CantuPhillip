@@ -265,3 +265,72 @@ test.describe("on the narrowest phone", () => {
     })
   }
 })
+
+test.describe("on a touch screen", () => {
+  // A phone's taps come as touches; the desktop project has none.
+  test.skip(({ isMobile }) => !isMobile, "touch only")
+
+  /** Thumbs rolling over two keys: the second lands before the first lifts. */
+  async function rollOver(
+    page: Page,
+    first: Locator,
+    second: Locator
+  ): Promise<void> {
+    type Point = { x: number; y: number; id: number }
+    const at = async (key: Locator, id: number): Promise<Point> => {
+      // Raw touches land where they're sent, so the key must be on screen.
+      await key.scrollIntoViewIfNeeded()
+      const box = await key.boundingBox()
+      if (box === null) throw new Error("key not on screen")
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, id }
+    }
+    const one = await at(first, 0)
+    const two = await at(second, 1)
+    const cdp = await page.context().newCDPSession(page)
+    const touch = async (type: string, touchPoints: Point[]): Promise<void> => {
+      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints })
+    }
+    await touch("touchStart", [one])
+    await touch("touchStart", [one, two])
+    // A touchEnd names the finger that lifts: the first, then the second.
+    await touch("touchEnd", [one])
+    await touch("touchEnd", [two])
+  }
+
+  test("a tap types its key once, and the field keeps focus", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    const keys = keyboard(page, "Russian")
+    await keys.getByRole("button", { name: "к", exact: true }).tap()
+    await keys.getByRole("button", { name: "о", exact: true }).tap()
+    await expect(answerField(page)).toHaveValue("ко")
+    await expect(answerField(page)).toBeFocused()
+  })
+
+  // iOS merges overlapping touches into one click between them: н, for к and о.
+  test("a key pressed before the last one lifts still types", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    const keys = keyboard(page, "Russian")
+    await rollOver(
+      page,
+      keys.getByRole("button", { name: "к", exact: true }),
+      keys.getByRole("button", { name: "о", exact: true })
+    )
+    await expect(answerField(page)).toHaveValue("ко")
+  })
+
+  test("the accent bar types once per tap too", async ({ page }) => {
+    await page.goto(`${study}&preview=production`, { waitUntil: "networkidle" })
+    const bar = page.getByRole("group", { name: "Accented letters" })
+    await bar.getByRole("button", { name: "n with tilde" }).tap()
+    await expect(answerField(page)).toHaveValue("ñ")
+    await expect(answerField(page)).toBeFocused()
+  })
+})
