@@ -13,7 +13,9 @@ import type { CardProgress } from "../srs/progress"
 import {
   exerciseAnswers,
   exerciseKind,
+  exerciseLanguage,
   exerciseOtherWords,
+  type CourseLanguages,
   type Exercise,
   type ExerciseCard,
 } from "./exercise"
@@ -115,6 +117,8 @@ export type SessionEvent =
       readonly type: "SUBMIT"
       readonly answer: string
       readonly elapsedMs: number | null
+      /** The course's languages, so the Evaluator checks with the answer's language rules (#135). */
+      readonly languages?: CourseLanguages
     }
   /** The learner met the word on screen and moves on. Saves nothing. */
   | { readonly type: "NEXT" }
@@ -235,7 +239,15 @@ export function sessionReducer<T extends SessionCard>(
                 evaluation: evaluateAnswer(
                   exerciseAnswers(state.queue[0]),
                   event.answer,
-                  { otherWords: exerciseOtherWords(state.queue[0]) }
+                  {
+                    otherWords: exerciseOtherWords(state.queue[0]),
+                    ...(event.languages && {
+                      language: exerciseLanguage(
+                        state.queue[0].exercise,
+                        event.languages
+                      ),
+                    }),
+                  }
                 ),
                 elapsedMs: event.elapsedMs,
               })

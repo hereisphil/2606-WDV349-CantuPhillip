@@ -6,6 +6,7 @@ import {
   EXERCISES,
   exerciseAnswers,
   exerciseKind,
+  exerciseLanguage,
   exerciseOtherWords,
   pickExercise,
   type Exercise,
@@ -56,6 +57,20 @@ describe("exerciseOtherWords", () => {
     expect(otherWordsFor("meaning-typed")).toEqual([])
     expect(otherWordsFor("listening-flip")).toEqual([])
     expect(exerciseOtherWords({ ...casa, exercise: "term-typed" })).toEqual([])
+  })
+})
+
+describe("exerciseLanguage", () => {
+  const languages = { learning: "fr", answer: "en" }
+
+  it("is the learning language when the word is asked", () => {
+    expect(exerciseLanguage("term-typed", languages)).toBe("fr")
+    expect(exerciseLanguage("picture-flip", languages)).toBe("fr")
+  })
+
+  it("is the answer language when the meaning is asked", () => {
+    expect(exerciseLanguage("meaning-typed", languages)).toBe("en")
+    expect(exerciseLanguage("listening-flip", languages)).toBe("en")
   })
 })
 
