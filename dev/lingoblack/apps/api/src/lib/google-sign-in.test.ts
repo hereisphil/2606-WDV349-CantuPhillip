@@ -170,6 +170,13 @@ describe("without Google's keys", () => {
     )
     expect(back.status).toBe(404)
   })
+
+  it("answers every page load, not just sign-in's 3 tries", async () => {
+    for (let load = 0; load < 5; load++) {
+      const res = await api.request("/api/auth/sign-in-methods", {}, null)
+      expect(res.status).toBe(200)
+    }
+  })
 })
 
 describe("starting a Google sign-in", () => {
@@ -243,6 +250,7 @@ describe("signing up with Google", () => {
       name: "Ana",
       email: "ana@example.com",
       emailVerified: true,
+      image: null,
       termsVersion: TERMS_VERSION,
     })
     const [invite] = await api.db

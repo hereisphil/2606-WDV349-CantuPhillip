@@ -140,6 +140,9 @@ const SIGN_UP_LIMIT = { window: 60, max: 5 }
 // options writes a challenge to D1, so those are counted per minute (#107).
 const PASSKEY_SIGN_IN_LIMIT = { window: 10, max: 3 }
 const PASSKEY_OPTIONS_LIMIT = { window: 60, max: 10 }
+// Better Auth's ordinary limit. Its name starts with "/sign-in", which would
+// otherwise give every page load sign-in's 3 tries (#107).
+const SIGN_IN_METHODS_LIMIT = { window: 10, max: 100 }
 
 function bodyField(body: unknown, field: string): unknown {
   return typeof body === "object" && body !== null
@@ -548,6 +551,8 @@ function authOptions(env: Env): BetterAuthOptions {
               data: {
                 ...user,
                 name,
+                // Nothing shows Google's picture, so its link isn't kept (#107).
+                ...(oauth && { image: null }),
                 termsVersion: TERMS_VERSION,
                 termsAcceptedAt: new Date(),
               },
@@ -706,6 +711,7 @@ function authOptions(env: Env): BetterAuthOptions {
       // Sign-in keeps Better Auth's own rule: 3 tries in 10 seconds.
       customRules: {
         "/sign-up/email": SIGN_UP_LIMIT,
+        "/sign-in-methods": SIGN_IN_METHODS_LIMIT,
         "/passkey/generate-authenticate-options": PASSKEY_OPTIONS_LIMIT,
         "/passkey/verify-authentication": PASSKEY_SIGN_IN_LIMIT,
         "/passkey/generate-register-options": PASSKEY_OPTIONS_LIMIT,
