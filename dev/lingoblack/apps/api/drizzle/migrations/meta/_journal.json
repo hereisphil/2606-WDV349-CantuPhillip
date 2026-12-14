@@ -169,6 +169,13 @@
       "when": 1797003681975,
       "tag": "0023_grading_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797281728487,
+      "tag": "0024_strict_spelling",
+      "breakpoints": true
     }
   ]
 }

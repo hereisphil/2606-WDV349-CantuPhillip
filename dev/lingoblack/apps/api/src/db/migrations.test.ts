@@ -913,3 +913,149 @@ describe("learner_settings (#249)", () => {
     ])
   })
 })
+
+describe("strict spelling (#147)", () => {
+  const reviewRow = (spelling: string): string => `
+    INSERT INTO reviews (id, user_id, card_id, outcome, rating, reviewed_at,
+      duration_ms, prior_state, prior_due, prior_last_review, prior_stability,
+      prior_stability_fast, prior_difficulty, prior_learning_step,
+      prior_scheduled_days, spelling_strict, spelling_errors)
+    VALUES ('0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f', 'usr_prototype_01',
+      'es-gato', 'got_it', 3, 1794700000000, 4200, 'new', 1794700000000, NULL,
+      0, 0, 0, 0, 0, ${spelling})`
+
+  it("logs a spelling check, or none", () => {
+    db.exec(reviewRow(`1, '["accent","case"]'`))
+    db.exec(
+      reviewRow("NULL, NULL").replace(
+        "0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f",
+        "1c8f3b63-7d20-4e1f-8b68-4a9b2d3e5f60"
+      )
+    )
+    expect(
+      db
+        .prepare(
+          "SELECT spelling_strict, spelling_errors FROM reviews ORDER BY id"
+        )
+        .all()
+        .map((row) => ({ ...row }))
+    ).toEqual([
+      { spelling_strict: 1, spelling_errors: '["accent","case"]' },
+      { spelling_strict: null, spelling_errors: null },
+    ])
+  })
+
+  it.each([
+    ["1, NULL", /reviews_spelling_check/],
+    [`NULL, '[]'`, /reviews_spelling_check/],
+    [`2, '[]'`, /reviews_spelling_check/],
+    [`1, '{}'`, /reviews_spelling_check/],
+    [`1, 'accent'`, /reviews_spelling_check|malformed JSON/],
+    [`1, '["capitals"]'`, /reviews_spelling_errors_check/],
+  ])("refuses spelling %s", (spelling, error) => {
+    expect(() => db.exec(reviewRow(spelling))).toThrow(error)
+  })
+
+  it("refuses a slip kind core doesn't know on update too", () => {
+    db.exec(reviewRow(`0, '[]'`))
+    expect(() =>
+      db.exec(`UPDATE reviews SET spelling_errors = '["typo"]'`)
+    ).toThrow(/reviews_spelling_errors_check/)
+  })
+
+  it("keeps a list of language subtags as the strict languages", () => {
+    db.exec(
+      "INSERT INTO learner_settings (user_id) VALUES ('usr_prototype_01')"
+    )
+    expect(
+      db.prepare("SELECT strict_spelling FROM learner_settings").get()
+    ).toEqual({ strict_spelling: "[]" })
+    db.exec(`UPDATE learner_settings SET strict_spelling = '["es","haw"]'`)
+
+    for (const bad of [`'["es-419"]'`, `'["ES"]'`, `'[1]'`, `'"es"'`]) {
+      expect(() =>
+        db.exec(`UPDATE learner_settings SET strict_spelling = ${bad}`)
+      ).toThrow(/learner_settings_strict_spelling/)
+    }
+  })
+
+  it("lets capitals matter on every card unless one says not", () => {
+    expect(db.prepare("SELECT ignore_case FROM cards").get()).toEqual({
+      ignore_case: 0,
+    })
+    expect(() => db.exec("UPDATE cards SET ignore_case = 2")).toThrow(
+      /cards_ignore_case_check/
+    )
+  })
+
+  it("keeps a spelling track per learner and card, gone with the card", () => {
+    const track = `
+      INSERT INTO spelling_progress (user_id, card_id, state, due, last_review,
+        stability, stability_fast, difficulty, reps, lapses, learning_step,
+        scheduled_days)
+      VALUES ('usr_prototype_01', 'es-gato', 'review', 1794700000000,
+        1794600000000, 3.2, 0.4, 5.1, 2, 0, 0, 1.15)`
+    db.exec(track)
+    expect(() => db.exec(track)).toThrow(/UNIQUE constraint failed/)
+    expect(() =>
+      db.exec("UPDATE spelling_progress SET state = 'mastered'")
+    ).toThrow(/spelling_progress_state_check/)
+
+    db.exec("DELETE FROM cards")
+    expect(count("spelling_progress")).toBe(0)
+  })
+
+  it("adds strict spelling off to what was saved before it, keeping it", () => {
+    const all = migrations()
+    const at = all.findIndex((m) => m.name.startsWith("0024_strict_spelling"))
+    const old = new DatabaseSync(":memory:")
+    old.exec("PRAGMA foreign_keys = ON")
+    const run = (list: typeof all): void => {
+      for (const m of list)
+        for (const statement of m.statements) old.exec(statement)
+    }
+    run(all.slice(0, at))
+    old.exec(`
+      INSERT INTO users (id, name, email)
+        VALUES ('usr_prototype_01', 'Phillip', 'learner@prototype.lingoblack.test');
+      INSERT INTO learner_settings (user_id, new_words_per_day, grading_mode, updated_at)
+        VALUES ('usr_prototype_01', 15, 'full', 1794600000000);
+      INSERT INTO courses (id, title, learning_language, answer_language)
+        VALUES ('spanish-core-1000', 'Spanish Core 1000', 'es', 'en');
+      INSERT INTO cards (id, course_id, position, term, part_of_speech, gender,
+        answers, phonetic, example_text, example_translation)
+        VALUES ('es-gato', 'spanish-core-1000', 1, 'gato', 'noun', 'masculine',
+          '["cat"]', '/ˈɡato/', 'El gato duerme.', 'The cat sleeps.');
+    `)
+    // A review as 0023 logged it, with no spelling columns yet.
+    old.exec(`
+      INSERT INTO reviews (id, user_id, card_id, outcome, rating, reviewed_at,
+        duration_ms, prior_state, prior_due, prior_last_review, prior_stability,
+        prior_stability_fast, prior_difficulty, prior_learning_step,
+        prior_scheduled_days)
+      VALUES ('0b7e2a52-6c1f-4d0e-9a57-3f8a1c2d4e5f', 'usr_prototype_01',
+        'es-gato', 'got_it', 3, 1794700000000, 4200, 'new', 1794700000000, NULL,
+        0, 0, 0, 0, 0)`)
+    run(all.slice(at, at + 1))
+
+    expect(old.prepare("SELECT * FROM learner_settings").get()).toMatchObject({
+      new_words_per_day: 15,
+      grading_mode: "full",
+      strict_spelling: "[]",
+    })
+    expect(old.prepare("SELECT ignore_case FROM cards").get()).toEqual({
+      ignore_case: 0,
+    })
+    expect(
+      old
+        .prepare(
+          "SELECT outcome, spelling_strict, spelling_errors FROM reviews"
+        )
+        .get()
+    ).toEqual({
+      outcome: "got_it",
+      spelling_strict: null,
+      spelling_errors: null,
+    })
+  })
+})

@@ -52,6 +52,7 @@ function review(cardId: string): ReviewSubmission {
     exercise: "meaning-typed",
     reviewedAt: new Date().toISOString(),
     durationMs: 3_000,
+    spelling: null,
   }
 }
 

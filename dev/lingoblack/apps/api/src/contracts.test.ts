@@ -12,6 +12,8 @@ import {
 } from "@workspace/core/study/course-progress"
 import type { Exercise } from "@workspace/core/study/exercise"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
+import type { SpellingCheck } from "@workspace/core/answer/evaluate"
+import { SPELLING_DIFFERENCE_KINDS } from "@workspace/core/answer/spelling"
 import type { StudyHistory } from "@workspace/core/study/history"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import type { StudyHistoryData } from "@workspace/schemas/api/history"
@@ -31,6 +33,9 @@ import {
   type ExerciseData,
   type ReviewOutcomeData,
   type ReviewSubmission,
+  spellingCheckSchema,
+  spellingErrorSchema,
+  type SpellingCheckData,
 } from "@workspace/schemas/srs/review"
 import { describe, expect, expectTypeOf, it } from "vitest"
 
@@ -115,6 +120,7 @@ describe("schemas match @workspace/core", () => {
       exercise: review.exercise,
       reviewedAt: review.reviewedAt,
       durationMs: review.durationMs,
+      spelling: review.spelling,
     })
     const now = new Date("2026-11-14T20:00:00.000Z")
     const { log } = applyOutcome(createProgress("es-gato", now), "tough", now)
@@ -133,6 +139,14 @@ describe("schemas match @workspace/core", () => {
       exercise: "listening-flip",
       reviewedAt: "2026-11-14T20:00:00.000Z",
       durationMs: 4_000,
+      spelling: null,
     })
+  })
+
+  it("holds the spelling slip kinds to core's (#147)", () => {
+    expect(spellingErrorSchema.options).toEqual([...SPELLING_DIFFERENCE_KINDS])
+    const check: SpellingCheck = { strict: true, errors: ["accent"] }
+    const data: SpellingCheckData = check
+    expect(spellingCheckSchema.parse(data)).toEqual(check)
   })
 })

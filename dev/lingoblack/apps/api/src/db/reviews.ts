@@ -10,7 +10,12 @@ import type { RecordedReview } from "../lib/review-batch"
 import { idGroups, runTogether, type Database } from "./client"
 import { addWhenStudied } from "./enrollments"
 import { progressUpserts } from "./progress"
-import { cards, reviews, studyQuarterHours as studied } from "./schema"
+import {
+  cards,
+  reviews,
+  spellingProgress,
+  studyQuarterHours as studied,
+} from "./schema"
 
 type NewReviewRow = typeof reviews.$inferInsert
 
@@ -33,6 +38,8 @@ function reviewToRow(userId: string, review: RecordedReview): NewReviewRow {
     priorDifficulty: review.difficulty,
     priorLearningStep: review.learningStep,
     priorScheduledDays: review.scheduledDays,
+    spellingStrict: review.spelling?.strict ?? null,
+    spellingErrors: review.spelling?.errors ?? null,
   }
 }
 
@@ -66,13 +73,15 @@ export async function saveReviews(
   recorded: readonly RecordedReview[],
   progress: readonly CardProgress[],
   now: Date,
-  courseIds: readonly string[]
+  courseIds: readonly string[],
+  spelling: readonly CardProgress[] = []
 ): Promise<void> {
   await runTogether(db, [
     ...recorded.map((review) =>
       db.insert(reviews).values(reviewToRow(userId, review))
     ),
     ...progressUpserts(db, userId, progress, now),
+    ...progressUpserts(db, userId, spelling, now, spellingProgress),
     // In the same batch, so progress never exists for a course missing from
     // the dashboard (#174).
     ...courseIds.map((courseId) => addWhenStudied(db, userId, courseId, now)),

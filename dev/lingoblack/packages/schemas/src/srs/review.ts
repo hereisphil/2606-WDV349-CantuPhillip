@@ -30,6 +30,34 @@ export const exerciseSchema = z.enum([
 
 export type ExerciseData = z.infer<typeof exerciseSchema>
 
+/** Core's `SpellingDifferenceKind`: what kind of slip a spelling difference is (#147). */
+export const spellingErrorSchema = z.enum([
+  "letters",
+  "accent",
+  "case",
+  "punctuation",
+  "spacing",
+])
+
+export type SpellingErrorData = z.infer<typeof spellingErrorSchema>
+
+/**
+ * Core's `SpellingCheck`: how a recalled word typed in the learning language was spelled.
+ * `strict`: case, punctuation and spacing were checked too. `errors`: each kind of slip once.
+ */
+export const spellingCheckSchema = z.object({
+  strict: z.boolean(),
+  errors: z
+    .array(spellingErrorSchema)
+    .max(spellingErrorSchema.options.length)
+    .refine((errors) => new Set(errors).size === errors.length, {
+      error: "Each kind of slip once",
+    })
+    .readonly(),
+})
+
+export type SpellingCheckData = z.infer<typeof spellingCheckSchema>
+
 /**
  * One finished review: what happened, never the result. The server schedules
  * with core's `applyOutcome`, so a client can't send a made-up due date.
@@ -48,6 +76,11 @@ export const reviewSubmissionSchema = z.object({
    * caps it with core's `capElapsedMs`, and the server caps it again.
    */
   durationMs: z.int().nonnegative().nullable(),
+  /**
+   * How the word was spelled; `null` when it wasn't typed in the learning language, or not
+   * recalled. A client from before #147 sends none. A strict check also rates the spelling track.
+   */
+  spelling: spellingCheckSchema.nullable().default(null),
 })
 
 export type ReviewSubmission = z.infer<typeof reviewSubmissionSchema>

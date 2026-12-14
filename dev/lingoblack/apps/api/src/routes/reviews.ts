@@ -8,6 +8,7 @@ import { Hono } from "hono"
 import { database, type Database } from "../db/client"
 import { studyableCourseIdsByCard } from "../db/content"
 import { progressForCards } from "../db/progress"
+import { spellingProgress } from "../db/schema"
 import { recordedReviewIds, saveReviews } from "../db/reviews"
 import { readSettings } from "../db/settings"
 import type { AppEnv } from "../env"
@@ -80,16 +81,28 @@ reviewRoutes.post(
     }
     const cardIds = [...new Set(reviews.map((review) => review.cardId))]
 
-    const [courseOf, saved, recorded, settings] = await Promise.all([
-      studyableCourseIdsByCard(db, userId, cardIds),
-      progressForCards(db, userId, cardIds),
-      recordedReviewIds(
-        db,
-        userId,
-        reviews.map((review) => review.reviewId)
+    // Only a strict check rates the spelling track, so most requests never read it.
+    const strictlySpelled = [
+      ...new Set(
+        reviews
+          .filter((review) => review.spelling?.strict === true)
+          .map((review) => review.cardId)
       ),
-      readSettings(db, userId),
-    ])
+    ]
+    const [courseOf, saved, recorded, settings, savedSpelling] =
+      await Promise.all([
+        studyableCourseIdsByCard(db, userId, cardIds),
+        progressForCards(db, userId, cardIds),
+        recordedReviewIds(
+          db,
+          userId,
+          reviews.map((review) => review.reviewId)
+        ),
+        readSettings(db, userId),
+        strictlySpelled.length === 0
+          ? []
+          : progressForCards(db, userId, strictlySpelled, spellingProgress),
+      ])
     // One unknown card refuses the whole request, so nothing is half saved. A
     // card in a draft the viewer never added counts as unknown (#174).
     if (courseOf.size !== cardIds.length) return errorResponse(c, "NOT_FOUND")
@@ -119,17 +132,27 @@ reviewRoutes.post(
     }
 
     // Scheduled for the learner's desired retention when it arrives (#133).
-    const applied = applyReviews(saved, fresh, now, {
-      desiredRetention: settings.desiredRetention,
-    })
+    const applied = applyReviews(
+      saved,
+      fresh,
+      now,
+      { desiredRetention: settings.desiredRetention },
+      savedSpelling
+    )
     // Studying a course adds it to the dashboard. Only fresh reviews count,
     // so a retried old request never brings back a course the learner removed.
     const studied = new Set(
       applied.progress.flatMap((card) => courseOf.get(card.cardId) ?? [])
     )
-    await saveReviews(db, userId, applied.recorded, applied.progress, now, [
-      ...studied,
-    ])
+    await saveReviews(
+      db,
+      userId,
+      applied.recorded,
+      applied.progress,
+      now,
+      [...studied],
+      applied.spelling
+    )
 
     // Every card the request named, reviewed just now or already recorded.
     const after = new Map(

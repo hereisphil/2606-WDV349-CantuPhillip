@@ -21,6 +21,7 @@ export async function readSettings(
       gradingMode: learnerSettings.gradingMode,
       desiredRetention: learnerSettings.desiredRetention,
       showFsrsNames: learnerSettings.showFsrsNames,
+      strictSpelling: learnerSettings.strictSpelling,
     })
     .from(learnerSettings)
     .where(eq(learnerSettings.userId, userId))

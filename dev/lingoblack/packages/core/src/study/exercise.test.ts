@@ -3,6 +3,7 @@ import { seededRandom } from "../random/seeded-random"
 import { applyOutcome } from "../srs/outcome"
 import { createProgress, type CardProgress } from "../srs/progress"
 import {
+  checksSpelling,
   EXERCISES,
   exerciseAnswers,
   exerciseKind,
@@ -126,5 +127,11 @@ describe("pickExercise", () => {
 
   it("survives a random source that returns 1", () => {
     expect(pickExercise(inReview, nothing, () => 1)).toBe("term-typed")
+  })
+})
+
+describe("checksSpelling (#147)", () => {
+  it("checks only the word typed in the learning language", () => {
+    expect(EXERCISES.filter(checksSpelling)).toEqual(["term-typed"])
   })
 })

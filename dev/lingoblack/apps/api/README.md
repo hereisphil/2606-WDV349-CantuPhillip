@@ -137,6 +137,8 @@ A card whose first meaning another word in the course also has carries `sameMean
 
 A card with a picture of its meaning carries `meaningImage`, `{ src, alt }` (#248): `src` is a file under `/meaning-pictures/` on LingoBlack's own site, and `alt` names the thing in the answer language. The web app gives only those cards a picture card. A card without one has no `meaningImage`.
 
+A card whose author marked capitals as not mattering carries `"ignoreCase": true` (#147); strict spelling then lets them pass. Every other card leaves it out. A word in review the learner has spelled strictly before carries `spelling`, its spelling track: a `CardProgress` like `progress`, from `spelling_progress`. It is read only for the session's words in review, the only ones a session asks for by their meaning, so a learn session costs nothing more.
+
 ### `PUT` and `DELETE /api/courses/:courseId/enrollment`
 
 Adds a course to the viewer's dashboard, or takes it off (#174). Both answer where the course stands now:
@@ -274,7 +276,8 @@ It chooses first, from card ids and progress alone, then loads the full content 
       "outcome": "got_it",
       "exercise": "meaning-typed",
       "reviewedAt": "2026-11-15T03:25:51.000Z",
-      "durationMs": 2100
+      "durationMs": 2100,
+      "spelling": null
     }
   ],
   "learnerId": "usr_prototype_01"
@@ -293,6 +296,7 @@ Each review saves three things together: the card's new state in `user_progress`
 - **Safe to send twice.** `reviewId` is a UUID the client makes for each review (`crypto.randomUUID()`). If a request is sent again, after a dropped connection say, the server sees ids it already has, skips those reviews, and answers the same progress. Without it, a retry would count the review twice and push the card's next date out. An id is unique per learner: another learner's review with the same id is theirs, never a repeat (#185).
 - **Only the learner who made them.** `learnerId`, optional, names who was signed in as the reviews settled. When it isn't the session's learner, as in a tab left open across a sign-out and a new sign-in, the route answers `UNAUTHORIZED` and saves nothing (#185).
 - **How the word was tested.** `exercise` is core's `Exercise` (#245): `meaning-typed`, `listening-flip`, `term-typed` or `picture-flip`. It never changes the schedule, since every exercise rates the same progress. It is logged so the data exists if one day each direction gets its own progress (#137). A client from before #245 sends none, and its review is logged as `meaning-typed`, the only card it had.
+- **How the word was spelled** (#147). `spelling` is core's `SpellingCheck`, `{ "strict": true, "errors": ["accent", "case"] }`, for a recalled word the learner typed in the learning language, and `null` otherwise. Each kind of slip is listed once: `letters`, `accent`, `case`, `punctuation` or `spacing`. It is logged with the review, and kept only for a `term-typed` review, the one exercise that types the word. A strict check also rates the card's **spelling track** in `spelling_progress`: core's `spellingOutcome` makes it `got_it` when the word was written exactly and `missed` when not, scheduled at the learner's `desiredRetention` from the track's own saved progress. Recall's progress never sees it. A client from before #147 sends none, and its review is logged as unchecked.
 - **The response time is capped again.** `durationMs` goes through core's `capElapsedMs` (30 seconds at most) on the server too. The app already caps it, but the server never takes a client's word for a number.
 - A body that is not JSON, or that the schema refuses, answers `INVALID_REQUEST`.
 
@@ -342,11 +346,12 @@ For staging, use `lingoblack-staging --env staging`. For your local database, `l
   "classroomMode": true,
   "gradingMode": "simple",
   "desiredRetention": 0.95,
-  "showFsrsNames": false
+  "showFsrsNames": false,
+  "strictSpelling": ["es"]
 }
 ```
 
-The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAULT_LEARNER_SETTINGS` (10, `true`, `false`, `"assistive"`, `0.9`, `false`) for a learner who never saved any. `PUT` takes every setting, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
+The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAULT_LEARNER_SETTINGS` (10, `true`, `false`, `"assistive"`, `0.9`, `false`, `[]`) for a learner who never saved any. `PUT` takes every setting, saves them and answers what it saved. The **Learning Settings** page sends one on every change.
 
 - **`newWordsPerDay`** is 5, 10, 15 or 20 (`NEW_WORDS_PER_DAY_CHOICES`). `GET /api/courses` and a `learn` session use it for the daily limit, so the dashboard and the next session follow at once.
 - **`autoPlay`** is `true` or `false`: whether each word plays on its own when its card comes up (#239). The play button works either way.
@@ -355,6 +360,7 @@ The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAU
 - **`desiredRetention`** is 0.85, 0.9 or 0.95 (`DESIRED_RETENTION_CHOICES`, #133): FSRS's target chance of remembering a word when it comes due. `POST /api/reviews` schedules with it, so a change applies from the next answer saved. Cards already scheduled keep their due dates until their next review.
 - **`showFsrsNames`** is `true` or `false` (#133): whether the outcome buttons read FSRS's Again, Hard, Good and Easy instead of LingoBlack's own words.
 - Migration 0023 added the three grading settings, with the defaults every learner had before.
+- **`strictSpelling`** lists the languages the learner spells strictly in (#147), as language subtags (`es`, never `es-419`), each once, 20 at most. Strict spelling holds a word typed in that language to how it is written, accents, capitals and punctuation included (`packages/core/README.md`, "Strict spelling"). It is per language, so a polyglot can be strict in Spanish and forgiving in Korean, and it is never worked out from `uiLocale`. Migration 0024 added it, empty for every learner: a JSON array, whose entries triggers check.
 - **Signed in only**, and the learner is the session's. A body with another value, a setting left out, or any other key answers `INVALID_REQUEST` and saves nothing. A page still open from an older version sends fewer settings, so its next change is refused until it reloads, rather than resetting the settings it doesn't know.
 - `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
 
@@ -532,13 +538,14 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `invites`             | beta invite code                    | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                                                                                                  |
 | `courses`             | course                              | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                                                                                                     |
 | `enrollments`         | learner and course they added       | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                                                                                                              |
-| `cards`               | word in a course                    | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248)                                                                                           |
+| `cards`               | word in a course                    | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248); `ignore_case` when capitals don't matter for the word (#147, migration 0024)              |
 | `mnemonics`           | memory hook on a card               | `story` is JSON parts, never markup; `content_locale`; `author_id` goes `null` if the author leaves                                                                                                                        |
 | `user_progress`       | learner and card                    | Core's `CardProgress`, one column per field. No row means never seen                                                                                                                                                       |
+| `spelling_progress`   | learner and card spelled strictly   | The spelling track (#147, migration 0024): the same columns as `user_progress`, rated only by strict spelling checks. No row means never spelled strictly                                                                  |
 | `reviews`             | review                              | The review log: outcome, rating, response time, and the card before the review. Never changed                                                                                                                              |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner                                                                                        |
 | `feedback`            | note a beta tester sent             | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days                                                                       |
-| `learner_settings`    | learner who changed a setting       | New words a day (5, 10, 15 or 20) and auto-play (#249), Classroom mode (#134, migration 0022), and grading mode, desired retention and FSRS names (#133, migration 0023). No row means the defaults. Gone with the learner |
+| `learner_settings`    | learner who changed a setting       | New words a day (5, 10, 15 or 20) and auto-play (#249), Classroom mode (#134, migration 0022), grading mode, desired retention and FSRS names (#133, migration 0023), and strict spelling's languages (#147, migration 0024). No row means the defaults. Gone with the learner |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
@@ -562,6 +569,8 @@ All five are nullable, so `0007` added them in place with no table rebuild. A pu
 
 The index on `(user_id, due)` answers the question every session starts with: what is due for this learner now?
 
+`spelling_progress` has the same columns, for the spelling track (#147): whether the learner writes the word exactly, a memory apart from recalling it. `progressForCards` and `progressUpserts` take either table. A session reads it by card, never by due date, so it needs no index of its own.
+
 ### Review log
 
 `user_progress` says where a card stands now. `reviews` says how it got there: one row per review, written once and never changed.
@@ -576,6 +585,7 @@ The index on `(user_id, due)` answers the question every session starts with: wh
 | `reviewed_at`        | When, by the server's clock                                                                                                           |
 | `duration_ms`        | Response time, capped at 30 seconds. `NULL` when unknown                                                                              |
 | `prior_*`            | The card as it was _before_ the review: state, due, last review, stability, fast stability, difficulty, learning step, scheduled days |
+| `spelling_strict`, `spelling_errors` | How a recalled word typed in the learning language was spelled (#147): checked strictly or not, and a JSON array of each kind of slip. Both `NULL` when not checked. A trigger refuses a kind core doesn't know |
 
 It is core's review log (`applyOutcome(...).log`), one column per field; [`src/db/reviews.ts`](./src/db/reviews.ts) converts it.
 

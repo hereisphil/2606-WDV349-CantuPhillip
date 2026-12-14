@@ -45,6 +45,14 @@ export function exerciseAsks(exercise: Exercise): ExerciseAsks {
   return ASKS[exercise]
 }
 
+/**
+ * Whether the learner types the word itself, in the learning language: the only answer whose
+ * spelling is checked and tracked (#147). A meaning is typed in their own language.
+ */
+export function checksSpelling(exercise: Exercise): boolean {
+  return exerciseKind(exercise) === "typed" && exerciseAsks(exercise) === "term"
+}
+
 /** What an exercise needs from a card to know its answer. */
 export type ExerciseCard = {
   readonly exercise: Exercise

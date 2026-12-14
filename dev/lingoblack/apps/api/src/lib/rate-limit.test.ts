@@ -314,6 +314,7 @@ describe("POST /api/reviews", () => {
       exercise: "meaning-typed",
       reviewedAt: new Date().toISOString(),
       durationMs: 3_000,
+      spelling: null,
     }
   }
 
@@ -553,6 +554,7 @@ describe("every route with a learner's data", () => {
         exercise: "meaning-typed",
         reviewedAt: new Date().toISOString(),
         durationMs: 3_000,
+        spelling: null,
       }
       const res = await api.request(
         path,

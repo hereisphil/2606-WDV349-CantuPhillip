@@ -17,8 +17,8 @@ import {
 } from "../srs/outcome"
 import type { CardProgress } from "../srs/progress"
 import {
+  checksSpelling,
   exerciseAnswers,
-  exerciseAsks,
   exerciseKind,
   exerciseOtherWords,
   type Exercise,
@@ -297,7 +297,7 @@ function submit<T extends SessionCard>(
   event: Extract<SessionEvent, { type: "SUBMIT" }>
 ): SessionState<T> {
   const card = state.queue[0]
-  const term = exerciseAsks(card.exercise) === "term"
+  const term = checksSpelling(card.exercise)
   const strictness = term ? (event.strictness ?? "assistive") : "assistive"
   const evaluation = evaluateAnswer(exerciseAnswers(card), event.answer, {
     otherWords: exerciseOtherWords(card),

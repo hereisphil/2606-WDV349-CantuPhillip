@@ -30,6 +30,7 @@ function review(
     exercise: "meaning-typed",
     reviewedAt: clientTime(minutes),
     durationMs: null,
+    spelling: null,
   }
 }
 
