@@ -8,7 +8,7 @@ The web app, the Hono API (`apps/api`, #106) and the future mobile app call the 
 
 LingoBlack is for everyday learners and schools. Beginners shouldn't have to pick among cryptic `Again / Hard / Good / Easy` buttons. The default is **assistive grading**: the app checks typed answers, tells a typo from a struggle, and nudges (never punishes) based on response time. FSRS does the scheduling math; this package is the **human interface** to it.
 
-Power-user modes, Speed Review, classroom strict mode and exact-spelling strict mode are Going Beyond work (#133–#137, #147).
+Power-user modes, Speed Review and classroom mode are Going Beyond work (#133–#137). Strict spelling (#147) is opt-in, one language at a time: see "Strict spelling" below.
 
 ## Pipeline
 
@@ -16,7 +16,7 @@ Power-user modes, Speed Review, classroom strict mode and exact-spelling strict 
 typed answer + elapsedMs (measured by the app, paused while the tab is hidden)
         │
         ▼
-  Evaluator ─────────────► exact | near (accent / typo) | wrong
+  Evaluator ─────────────► exact | near (accent / typo / …) | wrong, with the differences
         │
         ▼
   outcomeChoices ────────► what the learner may pick   ◄── suggestOutcome (timing nudge)
@@ -34,9 +34,11 @@ The session reducer runs the whole loop for a queue of cards.
 
 | Import                                      | What it gives you                                                                                                                                                                      |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@workspace/core/answer/evaluate`           | `evaluateAnswer` and the `Evaluation` type                                                                                                                                             |
+| `@workspace/core/answer/evaluate`           | `evaluateAnswer`, the `Evaluation` type, `recallVerdict` and `spellingCheck` (#147)                                                                                                    |
+| `@workspace/core/answer/spelling`           | `spellingDifferences`, `markDifferences`, `strictForm` and the `SpellingDifferenceKind` codes (#147)                                                                                    |
+| `@workspace/core/keyboard/hangul`           | `typeJamo`, `deleteJamo`: the on-screen keyboard's Korean syllable composition (#147)                                                                                                  |
 | `@workspace/core/answer/same-meaning`       | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar)                                                                                  |
-| `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`                                                                                       |
+| `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`, `spellingOutcome`                                                                    |
 | `@workspace/core/srs/progress`              | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue`                                                                                              |
 | `@workspace/core/study/timing`              | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `attemptChoices`, `Attempt`, `speedReviewMs`, `TIME_UP_CHOICES`, `MAX_INFORMATIVE_MS`, `MAX_SPEED_REVIEW_MS` |
 | `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `ExerciseMaterials`                                                  |
@@ -61,6 +63,20 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 - **`wrong`**: anything further off, or blank.
 
 `matched` is the accepted answer, as written on the card, that the learner came closest to. Language-specific rules are #135.
+
+A `near` answer also lists its `differences` (`answer/spelling`): each slip's kind (`letters`, `accent`, `case`, `punctuation`, `spacing`), where it is in the accepted answer, and what was typed there, so the app can highlight the missing accent rather than only say "almost". A swap of neighbouring letters is one slip, and œ, æ or ß spelled out is an accent slip. The forgiving check lists only the accents and letters it counted. `markDifferences(answer, differences)` cuts the accepted answer into stretches with the slips in each, for highlighting.
+
+#### Strict spelling
+
+`evaluateAnswer(expected, typed, { strictness: "strict", caseMatters })` holds the answer to how it is written (#147). Only what nobody can see is removed (`strictForm`): the Unicode form, so a composed and a decomposed ñ are the same answer, spaces at either end, and a run of spaces, which reads as one.
+
+- **`exact`** only as written: `Canción` for `Canción`.
+- **`near`** for anything the forgiving check accepts. Its reason is the forgiving one (`accent`, `typo`), or, for an answer that check calls exact, `case`, `punctuation` or `spacing`. Every slip is in `differences`.
+- **`caseMatters`** is true unless the card's author marked capitals as not mattering for that word (`ignoreCase` in the course file).
+
+Recalling a word and spelling it exactly are different skills, so they are graded apart. **Recall** goes by `recallVerdict(evaluation)`, which counts a `case`, `punctuation` or `spacing` slip as exact: strict spelling never makes a recalled word harder to schedule, and `outcomeChoices` and the timing nudges use it. **Spelling** goes to its own FSRS track per card: `spellingCheck(evaluation, strictness)` says which kinds of slip a recalled word had (`null` for a wrong answer, another right word, or nothing typed), and `spellingOutcome(check)` rates the track `got_it` when it was written exactly and `missed` when not. Every check goes in the review log, strict or not, so spelling accuracy by kind can be counted per language.
+
+Only words typed in the learning language are held to strict spelling. A meaning, typed in the learner's own language, is always checked the forgiving way, and has no spelling tracked. The session reducer's `SUBMIT` takes `strictness`, and records each review's `spelling`.
 
 ### Same meaning — `answer/same-meaning`
 

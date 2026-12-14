@@ -54,6 +54,8 @@ export type ExerciseCard = {
   readonly answers: readonly string[]
   /** Other words with the first meaning, like estar for ser: the API's `sameMeaning` (#247). */
   readonly sameMeaning?: readonly string[] | undefined
+  /** The author says capitals don't matter for this word, even in strict spelling (#147). */
+  readonly ignoreCase?: boolean | undefined
 }
 
 /**

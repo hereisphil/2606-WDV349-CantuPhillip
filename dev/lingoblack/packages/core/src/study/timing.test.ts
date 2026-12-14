@@ -107,6 +107,20 @@ describe("suggestOutcome", () => {
   })
 })
 
+describe("suggestOutcome with strict spelling (#147)", () => {
+  it("nudges a quick answer with only a capital off like an exact one", () => {
+    const capital = evaluateAnswer("Gato", "gato", { strictness: "strict" })
+    expect(capital).toMatchObject({ verdict: "near", reason: "case" })
+    expect(
+      suggestOutcome({
+        evaluation: capital,
+        elapsedMs: 1_000,
+        progress: seenCard,
+      })
+    ).toBe("easy")
+  })
+})
+
 describe("suggestFlipOutcome", () => {
   const at = (
     elapsedMs: number | null

@@ -149,12 +149,14 @@ describe("applyReviews", () => {
         reviewId: first.reviewId,
         exercise: "meaning-typed",
         durationMs: null,
+        spelling: null,
       },
       {
         ...applyOutcome(missed.progress, "got_it", now).log,
         reviewId: second.reviewId,
         exercise: "meaning-typed",
         durationMs: null,
+        spelling: null,
       },
     ])
     expect(recorded.map((entry) => [entry.outcome, entry.rating])).toEqual([

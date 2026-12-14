@@ -74,6 +74,7 @@ export function applyReviews(
       exercise: review.exercise,
       durationMs:
         review.durationMs === null ? null : capElapsedMs(review.durationMs),
+      spelling: null,
     }
   })
 

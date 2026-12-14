@@ -1,4 +1,10 @@
-import { evaluateAnswer, type Evaluation } from "../answer/evaluate"
+import {
+  evaluateAnswer,
+  spellingCheck,
+  type Evaluation,
+  type SpellingCheck,
+  type Strictness,
+} from "../answer/evaluate"
 import {
   applyOutcome,
   canMarkKnown,
@@ -12,6 +18,7 @@ import {
 import type { CardProgress } from "../srs/progress"
 import {
   exerciseAnswers,
+  exerciseAsks,
   exerciseKind,
   exerciseOtherWords,
   type Exercise,
@@ -42,6 +49,8 @@ export type SessionReview = OutcomeLog & {
   readonly durationMs: number | null
   /** How the word was tested. */
   readonly exercise: Exercise
+  /** How the word was spelled, when it was typed in the learning language (#147). */
+  readonly spelling: SpellingCheck | null
 }
 
 /**
@@ -82,6 +91,8 @@ export type SessionState<T extends SessionCard> =
       readonly answer: string | null
       /** `null` if revealed or flipped: nothing was typed to check. */
       readonly evaluation: Evaluation | null
+      /** How the word was spelled: `null` unless it was typed in the learning language. */
+      readonly spelling: SpellingCheck | null
       readonly elapsedMs: number | null
       /**
        * Speed Review's countdown ran out (#134): nothing was typed or flipped,
@@ -115,6 +126,11 @@ export type SessionEvent =
       readonly type: "SUBMIT"
       readonly answer: string
       readonly elapsedMs: number | null
+      /**
+       * `strict` holds a word typed in the learning language to how it is written (#147). A meaning,
+       * typed in the learner's own language, is always checked the forgiving way.
+       */
+      readonly strictness?: Strictness
     }
   /** The learner met the word on screen and moves on. Saves nothing. */
   | { readonly type: "NEXT" }
@@ -229,17 +245,7 @@ export function sessionReducer<T extends SessionCard>(
     case "prompt":
       switch (event.type) {
         case "SUBMIT":
-          return isTyped(state)
-            ? answer(state, {
-                answer: event.answer,
-                evaluation: evaluateAnswer(
-                  exerciseAnswers(state.queue[0]),
-                  event.answer,
-                  { otherWords: exerciseOtherWords(state.queue[0]) }
-                ),
-                elapsedMs: event.elapsedMs,
-              })
-            : state
+          return isTyped(state) ? submit(state, event) : state
         case "REVEAL":
         case "FLIP":
           // REVEAL belongs to a typed card, FLIP to a flip card.
@@ -286,16 +292,38 @@ function isTyped<T extends SessionCard>(
   return exerciseKind(state.queue[0].exercise) === "typed"
 }
 
+function submit<T extends SessionCard>(
+  state: Extract<SessionState<T>, { status: "prompt" }>,
+  event: Extract<SessionEvent, { type: "SUBMIT" }>
+): SessionState<T> {
+  const card = state.queue[0]
+  const term = exerciseAsks(card.exercise) === "term"
+  const strictness = term ? (event.strictness ?? "assistive") : "assistive"
+  const evaluation = evaluateAnswer(exerciseAnswers(card), event.answer, {
+    otherWords: exerciseOtherWords(card),
+    strictness,
+    caseMatters: card.ignoreCase !== true,
+  })
+  return answer(state, {
+    answer: event.answer,
+    evaluation,
+    spelling: term ? spellingCheck(evaluation, strictness) : null,
+    elapsedMs: event.elapsedMs,
+  })
+}
+
 function answer<T extends SessionCard>(
   state: Extract<SessionState<T>, { status: "prompt" }>,
   {
     answer,
     evaluation,
+    spelling = null,
     elapsedMs,
     timeUp = false,
   }: {
     answer: string | null
     evaluation: Evaluation | null
+    spelling?: SpellingCheck | null
     elapsedMs: number | null
     timeUp?: boolean
   }
@@ -308,6 +336,7 @@ function answer<T extends SessionCard>(
     upcoming: state.upcoming,
     answer,
     evaluation,
+    spelling,
     elapsedMs: cappedOrNull(elapsedMs),
     timeUp,
   }
@@ -351,7 +380,12 @@ function settle<T extends SessionCard>(
   const card: T = { ...current, progress }
   const reviews = [
     ...state.reviews,
-    { ...log, durationMs, exercise: current.exercise },
+    {
+      ...log,
+      durationMs,
+      exercise: current.exercise,
+      spelling: state.status === "answered" ? state.spelling : null,
+    },
   ]
 
   const missed = outcome === "missed"

@@ -21,6 +21,7 @@
   "exports": {
     "./answer/evaluate": "./src/answer/evaluate.ts",
     "./answer/same-meaning": "./src/answer/same-meaning.ts",
+    "./answer/spelling": "./src/answer/spelling.ts",
     "./form/form-reducer": "./src/form/form-reducer.ts",
     "./keyboard/hangul": "./src/keyboard/hangul.ts",
     "./form/saved-notice-reducer": "./src/form/saved-notice-reducer.ts",

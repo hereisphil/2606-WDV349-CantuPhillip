@@ -123,6 +123,7 @@ describe("schemas match @workspace/core", () => {
       ...log,
       durationMs: 4_000,
       exercise: "listening-flip",
+      spelling: null,
     })
 
     expect(reviewSubmissionSchema.parse(submission)).toEqual({

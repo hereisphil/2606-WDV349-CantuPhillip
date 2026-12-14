@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { evaluateAnswer } from "./evaluate"
+import { evaluateAnswer, recallVerdict, spellingCheck } from "./evaluate"
 import { normalizeAnswer, removeAccents, stripAccents } from "./normalize"
 
 describe("normalizeAnswer", () => {
@@ -45,6 +45,7 @@ describe("evaluateAnswer", () => {
       matched: "año",
       reason: "accent",
       typos: 0,
+      differences: [{ kind: "accent", at: 1, expected: "ñ", typed: "n" }],
     })
     expect(evaluateAnswer("café", "cafè").verdict).toBe("near")
     expect(evaluateAnswer("¿Qué tal?", "que tal")).toMatchObject({
@@ -59,6 +60,7 @@ describe("evaluateAnswer", () => {
       matched: "œuf",
       reason: "accent",
       typos: 0,
+      differences: [{ kind: "accent", at: 0, expected: "œ", typed: "oe" }],
     })
     expect(evaluateAnswer("sœur", "soeur")).toMatchObject({
       verdict: "near",
@@ -99,6 +101,10 @@ describe("evaluateAnswer", () => {
       matched: "sœur",
       reason: "typo",
       typos: 1,
+      differences: [
+        { kind: "accent", at: 1, expected: "œ", typed: "oe" },
+        { kind: "letters", at: 3, expected: "r", typed: "t" },
+      ],
     })
   })
 
@@ -108,6 +114,7 @@ describe("evaluateAnswer", () => {
       matched: "manzana",
       reason: "typo",
       typos: 1,
+      differences: [{ kind: "letters", at: 6, expected: "", typed: "n" }],
     })
     expect(evaluateAnswer("gracias", "garcias")).toMatchObject({
       verdict: "near",
@@ -176,6 +183,7 @@ describe("evaluateAnswer", () => {
       matched: "estar",
       reason: "other-word",
       typos: 0,
+      differences: [],
     })
     expect(
       evaluateAnswer("hora", "TIEMPO.", { otherWords: ["tiempo"] })
@@ -208,5 +216,126 @@ describe("evaluateAnswer", () => {
 
   it("rejects a card with no accepted answers", () => {
     expect(() => evaluateAnswer([], "hola")).toThrow(RangeError)
+  })
+})
+
+describe("evaluateAnswer, strict (#147)", () => {
+  const strict = { strictness: "strict" } as const
+
+  it("is exact only as written, with invisible differences removed", () => {
+    expect(evaluateAnswer("Canción", "Canción", strict)).toEqual({
+      verdict: "exact",
+      matched: "Canción",
+    })
+    expect(evaluateAnswer("año", " año ", strict).verdict).toBe("exact")
+    expect(evaluateAnswer("a veces", "a  veces", strict).verdict).toBe("exact")
+  })
+
+  it("is near, for a capital, punctuation or a space the forgiving check ignores", () => {
+    expect(evaluateAnswer("Canción", "canción", strict)).toEqual({
+      verdict: "near",
+      matched: "Canción",
+      reason: "case",
+      typos: 0,
+      differences: [{ kind: "case", at: 0, expected: "C", typed: "c" }],
+    })
+    expect(evaluateAnswer("¿Qué?", "Qué", strict)).toMatchObject({
+      verdict: "near",
+      reason: "punctuation",
+    })
+    expect(evaluateAnswer("c'est", "c' est", strict)).toMatchObject({
+      verdict: "near",
+      reason: "spacing",
+    })
+    // The forgiving check already counts a missing space as a typo.
+    expect(evaluateAnswer("a veces", "aveces", strict)).toMatchObject({
+      reason: "typo",
+      differences: [{ kind: "spacing" }],
+    })
+  })
+
+  it("keeps the forgiving reason, and lists every slip", () => {
+    expect(evaluateAnswer("Canción", "cancion", strict)).toMatchObject({
+      verdict: "near",
+      reason: "accent",
+      differences: [
+        { kind: "case", at: 0 },
+        { kind: "accent", at: 5 },
+      ],
+    })
+    expect(evaluateAnswer("manzana", "Manzanna", strict)).toMatchObject({
+      verdict: "near",
+      reason: "typo",
+      typos: 1,
+      differences: [{ kind: "case" }, { kind: "letters" }],
+    })
+    expect(evaluateAnswer("perro", "gato", strict)).toEqual({
+      verdict: "wrong",
+    })
+  })
+
+  it("lets capitals pass when they don't matter for the card", () => {
+    expect(
+      evaluateAnswer("Canción", "canción", { ...strict, caseMatters: false })
+    ).toEqual({ verdict: "exact", matched: "Canción" })
+    expect(
+      evaluateAnswer("¿Qué?", "qué", { ...strict, caseMatters: false })
+    ).toMatchObject({ reason: "punctuation" })
+  })
+
+  it("matches the accepted answer as written before a closer forgiving one", () => {
+    expect(
+      evaluateAnswer(["arc en ciel", "arc-en-ciel"], "arc-en-ciel", strict)
+    ).toEqual({ verdict: "exact", matched: "arc-en-ciel" })
+  })
+
+  it("leaves another right word as it was", () => {
+    expect(
+      evaluateAnswer("ser", "Estar", { ...strict, otherWords: ["estar"] })
+    ).toMatchObject({ verdict: "near", reason: "other-word", differences: [] })
+  })
+})
+
+describe("recallVerdict", () => {
+  it("grades a slip only strict spelling sees as recalled", () => {
+    const strict = { strictness: "strict" } as const
+    expect(recallVerdict(evaluateAnswer("Canción", "canción", strict))).toBe(
+      "exact"
+    )
+    expect(recallVerdict(evaluateAnswer("¿Qué?", "Qué", strict))).toBe("exact")
+    expect(recallVerdict(evaluateAnswer("Canción", "Cancion", strict))).toBe(
+      "near"
+    )
+    expect(recallVerdict(evaluateAnswer("Canción", "x", strict))).toBe("wrong")
+  })
+})
+
+describe("spellingCheck", () => {
+  it("lists each kind of slip once, strict or not", () => {
+    expect(
+      spellingCheck(
+        evaluateAnswer("¿Qué tal?", "que tal", { strictness: "strict" }),
+        "strict"
+      )
+    ).toEqual({ strict: true, errors: ["accent", "case", "punctuation"] })
+    expect(spellingCheck(evaluateAnswer("año", "ano"), "assistive")).toEqual({
+      strict: false,
+      errors: ["accent"],
+    })
+    expect(spellingCheck(evaluateAnswer("año", "año"), "strict")).toEqual({
+      strict: true,
+      errors: [],
+    })
+  })
+
+  it("says nothing about a word not recalled, another word, or nothing typed", () => {
+    expect(spellingCheck(evaluateAnswer("año", "mes"), "strict")).toBeNull()
+    expect(
+      spellingCheck(
+        evaluateAnswer("ser", "estar", { otherWords: ["estar"] }),
+        "strict"
+      )
+    ).toBeNull()
+    expect(spellingCheck(null, "strict")).toBeNull()
   })
 })
