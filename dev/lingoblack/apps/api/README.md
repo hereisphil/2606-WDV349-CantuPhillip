@@ -222,7 +222,7 @@ A sample word is the word and its meanings, without the example sentence or the 
 
 `GET /api/courses`, `GET /api/courses/:courseId/study` and `GET /api/history` take `?timeZone=`, an IANA zone like `America/Mexico_City` (default `UTC`). The web app sends the browser's. "Today", "this week" and "this month" are the learner's calendar days, not the server's: a review at 9 pm in Mexico City is on that day, though it is already tomorrow in UTC.
 
-The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
+The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it), or the course's if they changed it there (#315). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
 
 ### `GET /api/history`
 
@@ -368,6 +368,10 @@ The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAU
 ```
 
 What the viewer changed for one course (#315). Each setting is `null` until they change it there, and `null` follows their Learning Settings. `withCourseSettings` in `@workspace/schemas/api/course-settings` lays one over the other, and every reader uses it, so they agree.
+
+- **`newWordsPerDay`**: `GET /api/courses` and a `learn` session count this course's new words against it.
+- **`desiredRetention`**: `POST /api/reviews` schedules each card with its own course's goal, so one request may use two.
+- **`autoPlay`** is the app's alone: a session starts its sound from it. The study page reads both settings before its first card.
 
 - `PUT` takes all three, `null` included, and answers what it saved. With all three `null` the row is deleted, so table `course_settings` holds only courses that differ. A course the viewer can't study (a draft they never added, or none at all) answers `NOT_FOUND`.
 - `PUT` allows 30 a minute per learner and 600 per address (`COURSE_SETTINGS_LIMITS`). `GET` shares `limitReads`.

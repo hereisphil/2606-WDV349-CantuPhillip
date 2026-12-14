@@ -17,6 +17,10 @@ import {
   enrollmentSchema,
   type Enrollment,
 } from "@workspace/schemas/api/enrollment"
+import {
+  courseSettingsSchema,
+  type CourseSettings,
+} from "@workspace/schemas/api/course-settings"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import {
   submitFeedbackResponseSchema,
@@ -271,6 +275,28 @@ export function saveSettings(
   return apiRequest("/api/settings", learnerSettingsSchema, {
     method: "PUT",
     body: JSON.stringify(settings),
+  })
+}
+
+/** `GET /api/courses/:courseId/settings`: what the viewer changed for one course (#315). Fresh, like Learning Settings. */
+type CourseSettingsKey = readonly ["course-settings", courseId: string]
+
+export function courseSettingsQuery(
+  courseId: string
+): UseSuspenseQueryOptions<
+  CourseSettings,
+  Error,
+  CourseSettings,
+  CourseSettingsKey
+> {
+  return queryOptions({
+    queryKey: ["course-settings", courseId] as const,
+    queryFn: () =>
+      apiRequest(
+        `/api/courses/${encodeURIComponent(courseId)}/settings`,
+        courseSettingsSchema
+      ),
+    staleTime: Infinity,
   })
 }
 

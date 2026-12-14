@@ -37,6 +37,24 @@ export async function readCourseSettings(
     : courseSettingsSchema.parse(row)
 }
 
+/** Every course the learner changed a setting for, by course id. Others have none. */
+export async function courseSettingsByCourse(
+  db: Database,
+  userId: string
+): Promise<(courseId: string) => CourseSettings> {
+  const rows = await db
+    .select({ courseId: courseSettings.courseId, ...columns })
+    .from(courseSettings)
+    .where(eq(courseSettings.userId, userId))
+  const byCourse = new Map(
+    rows.map(({ courseId, ...settings }) => [
+      courseId,
+      courseSettingsSchema.parse(settings),
+    ])
+  )
+  return (courseId) => byCourse.get(courseId) ?? NO_COURSE_SETTINGS
+}
+
 /**
  * Saves every setting for the course. With none changed the row goes, so only
  * a course that differs from Learning Settings has one.
