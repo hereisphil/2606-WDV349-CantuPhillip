@@ -424,25 +424,23 @@ Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Wor
 Off until Google's keys are set. Why each setting is what it is: `docs/security.md`, "Google OAuth".
 
 - **Sign-in never makes an account.** `/signin`'s "Continue with Google" finds an account by Google's ID, or joins one whose email Google and LingoBlack have both verified. Otherwise it lands back on `/signin` with `?error=signup_disabled` or `account_not_linked`.
+- **A trip to Google has 5 minutes**, Better Auth's limit for its state cookie. A slower one lands back with `?error=state_mismatch`: "That took too long at Google. Try again."
 - **Sign-up needs the invite and the Terms**, as email sign-up does. `/signup`'s "Sign up with Google" sends both with `requestSignUp`. `hooks.before` checks them before the trip, and the callback claims the invite. The code never leaves the request: its hash rides in the OAuth state's `serverContext`.
 - **Nothing of Google's is kept** but the account's ID, in `accounts.account_id`. Tokens are stripped before the row is written, and the picture's link is dropped.
 - **A learner whose email isn't verified here** (production, until account emails are on) connects Google from their profile, signed in, with `/link-social`. Google's email must match theirs.
 - **Tests** stand in for Google's token endpoint (`src/lib/google-sign-in.test.ts`). Spread `api.env` with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to turn Google on.
 
-**Setting it up.** In [Google Cloud](https://console.cloud.google.com/), for each environment:
+**Setting it up.** Done on 2026-12-14 in the Google Cloud project `lingoblack`: one consent screen, one client per environment. To redo it:
 
-1. Make or pick a project, open **Google Auth Platform**, and fill in **Branding**: app name LingoBlack, a support email, and `lingoblack.com` under authorized domains. LingoBlack asks only for `openid`, `email` and `profile`, which need no review by Google.
+1. Open **Google Auth Platform** and fill in **Branding**: app name LingoBlack, a support email, the home, privacy and terms links on `lingoblack.com`, and `lingoblack.com` and `thereisphil.workers.dev` under authorized domains. LingoBlack asks only for `openid`, `email` and `profile`, which need no review by Google.
 2. Under **Audience**, choose External. While the app is in Testing, only the test users listed there can sign in. Publish it before inviting others.
 3. Under **Clients**, make a **Web application** client with exactly one authorized redirect URI. No wildcards:
    - Local: `http://localhost:5173/api/auth/callback/google`
    - Staging: `https://lingoblack-staging.thereisphil.workers.dev/api/auth/callback/google`
    - Production: `https://lingoblack.com/api/auth/callback/google`
-4. Copy the client ID and secret. Locally, put both in `.dev.vars` and restart `wrangler dev`. On Cloudflare, set both at once, so no deploy has one alone, then type the JSON and press Ctrl-D:
-
-```bash
-bun run wrangler secret bulk --env staging
-{"GOOGLE_CLIENT_ID":"…apps.googleusercontent.com","GOOGLE_CLIENT_SECRET":"GOCSPX-…"}
-```
+4. Copy the client ID and secret right away: Google shows the secret only once. Lost it? Add a new secret on the client, then delete the old one.
+5. Locally, put both in `.dev.vars` and restart `wrangler dev`.
+6. On Cloudflare, open the Worker (`lingoblack-api-staging` or `lingoblack-api-production`), then **Settings → Variables and secrets**. Add both as type **Secret**. They survive later deploys.
 
 A client of its own per environment keeps a leaked staging secret away from production. To turn Google off again, delete both secrets.
 
