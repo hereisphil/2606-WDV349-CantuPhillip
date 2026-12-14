@@ -31,7 +31,7 @@ Use this package for validation at API boundaries, forms, and env parsing. **Do 
 | `@workspace/schemas/content/mnemonic` | `Mnemonic` and its story parts |
 | `@workspace/schemas/srs/progress` | `CardProgress` as data: the eleven FSRS-7 fields |
 | `@workspace/schemas/srs/review` | Review outcomes and the review submission request and response |
-| `@workspace/schemas/locale/accent-characters` | `accentCharacters(tag)`: the letters an accent bar offers for a language (German, Spanish, French and Portuguese so far), and `heldCharacters(tag)`, which key each is held down from (#147) |
+| `@workspace/schemas/locale/accent-characters` | `accentCharacters(tag)`: the letters an accent bar offers for a language (German, Spanish, French and Portuguese so far), `heldCharacters(tag)`, which key each is held down from, and `heldVariants(tag, key)`, what a held key offers, as capitals under Shift (#147) |
 | `@workspace/schemas/locale/keyboard-layouts` | `keyboardLayout(tag)`: the full on-screen keyboard for a language whose alphabet an English keyboard lacks (Greek, Korean, Russian and Ukrainian so far), with what Shift types (#147) |
 | `@workspace/schemas/locale/language-tag` | A canonical BCP 47 tag, used by every language field |
 | `@workspace/schemas/env/api` | `apps/api` settings: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` |

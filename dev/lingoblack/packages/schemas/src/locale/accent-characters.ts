@@ -82,3 +82,19 @@ export function heldCharacters(
   }
   return held
 }
+
+/**
+ * What a held key offers in a language: Spanish e gives é, and Shift+E gives É.
+ * A capital the language can't write as one character (ß as SS) is left out.
+ */
+export function heldVariants(
+  languageTag: string,
+  key: string
+): readonly string[] {
+  const lower = key.toLowerCase()
+  const variants = heldCharacters(languageTag)[lower] ?? []
+  if (key === lower) return variants
+  return variants
+    .map((variant) => variant.toUpperCase())
+    .filter((variant) => Array.from(variant).length === 1)
+}

@@ -77,6 +77,14 @@ A learner can ask that words they type in a language be written exactly. Detail:
 - **Recall and spelling are graded apart.** A word recalled with a slip in capitals, punctuation or spacing counts as recalled (`recallVerdict`); its spelling has its own track, rated by `spellingOutcome`.
 - **Teach, don't scold.** A near answer shows the accepted one with each slip highlighted, and a screen reader hears the whole word, then what to check.
 
+## On-screen keyboard (#247, #147)
+
+Detail: `docs/product-ux.md`, "On-screen keyboard".
+
+- **Never take focus from the answer field.** Keys prevent the mousedown that would move it, so a phone's keyboard stays up and the caret stays put.
+- **Character data lives in `@workspace/schemas`** (`accentCharacters`, `heldVariants`, `keyboardLayout`); the field's state in core (`answerFieldReducer`); only the components are web.
+- **Every key has an accessible name:** a learning-language letter is read in its language (`lang`), an icon key is named in the interface language.
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.

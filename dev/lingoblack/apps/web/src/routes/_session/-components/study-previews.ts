@@ -342,6 +342,36 @@ const queTal: PreviewCard = {
 
 const strict = { strictness: "strict" } as const
 
+// Alphabets an English keyboard lacks (#147): each gets the full keyboard on screen.
+const koshka: PreviewCard = {
+  cardId: "preview-koshka",
+  term: "кошка",
+  partOfSpeech: "noun",
+  gender: "feminine",
+  answers: ["cat"],
+  phonetic: "/ˈkoʂkə/",
+  example: { text: "Кошка спит.", translation: "The cat is sleeping." },
+}
+
+const goyangi: PreviewCard = {
+  cardId: "preview-goyangi",
+  term: "고양이",
+  partOfSpeech: "noun",
+  answers: ["cat"],
+  phonetic: "/ko.jaŋ.i/",
+  example: { text: "고양이가 자요.", translation: "The cat is sleeping." },
+}
+
+const gata: PreviewCard = {
+  cardId: "preview-gata",
+  term: "γάτα",
+  partOfSpeech: "noun",
+  gender: "feminine",
+  answers: ["cat"],
+  phonetic: "/ˈɣata/",
+  example: { text: "Η γάτα κοιμάται.", translation: "The cat is sleeping." },
+}
+
 function submit(answer: string): SessionEvent[] {
   return [{ type: "SUBMIT", answer, elapsedMs: null }]
 }
@@ -669,6 +699,27 @@ export const studyPreviews = {
     languages: spanish,
     exercises: ["term-typed"],
     events: () => submit("estar"),
+  },
+  "production-russian": {
+    group: "exercise",
+    description: "A Russian word, typed on the on-screen Russian keyboard",
+    cards: () => [koshka],
+    languages: { learning: "ru", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-korean": {
+    group: "exercise",
+    description: "A Korean word: jamo join into syllables as they are typed",
+    cards: () => [goyangi],
+    languages: { learning: "ko", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-greek": {
+    group: "exercise",
+    description: "A Greek word, with its accented vowels on their own row",
+    cards: () => [gata],
+    languages: { learning: "el", answer: "en" },
+    exercises: ["term-typed"],
   },
   "strict-correct": {
     group: "spelling",

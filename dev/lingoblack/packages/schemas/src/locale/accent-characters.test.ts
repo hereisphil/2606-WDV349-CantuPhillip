@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { accentCharacters, heldCharacters, heldFrom } from "./accent-characters"
+import {
+  accentCharacters,
+  heldCharacters,
+  heldFrom,
+  heldVariants,
+} from "./accent-characters"
 
 describe("accentCharacters", () => {
   it("gives Spanish its accents, ñ and the opening marks", () => {
@@ -89,5 +94,21 @@ describe("accentCharacters", () => {
     expect(heldCharacters("fr").e).toEqual(["é", "è", "ê", "ë"])
     expect(heldCharacters("fr").o).toEqual(["ô", "œ"])
     expect(heldCharacters("en")).toEqual({})
+  })
+})
+
+describe("heldVariants", () => {
+  it("offers a held key's characters, as capitals under Shift", () => {
+    expect(heldVariants("es", "n")).toEqual(["ñ"])
+    expect(heldVariants("es", "N")).toEqual(["Ñ"])
+    expect(heldVariants("fr", "E")).toEqual(["É", "È", "Ê", "Ë"])
+    expect(heldVariants("es", "?")).toEqual(["¿"])
+  })
+
+  it("offers nothing for a key without variants, or a capital with no one character", () => {
+    expect(heldVariants("es", "k")).toEqual([])
+    expect(heldVariants("en", "e")).toEqual([])
+    expect(heldVariants("de", "s")).toEqual(["ß"])
+    expect(heldVariants("de", "S")).toEqual([])
   })
 })

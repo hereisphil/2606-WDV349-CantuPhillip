@@ -1,0 +1,234 @@
+import type { Locator, Page } from "@playwright/test"
+import { expect, test } from "./api"
+
+/**
+ * The on-screen keyboard (#147): a full keyboard for Russian, Korean and Greek, keys that
+ * never take focus from the answer field, and a held desktop key that offers its accents.
+ */
+const study = "/study/spanish-core-1000?mode=review"
+
+function answerField(page: Page): Locator {
+  return page.getByRole("textbox", { name: "Your answer" })
+}
+
+function keyboard(page: Page, language: string): Locator {
+  return page.getByRole("group", { name: `${language} keyboard` })
+}
+
+/** Counts the times `locator` loses focus from now on. A blur would close a phone's keyboard. */
+async function countBlurs(locator: Locator): Promise<() => Promise<number>> {
+  await locator.evaluate((element) => {
+    element.dataset.blurs = "0"
+    element.addEventListener("blur", () => {
+      element.dataset.blurs = String(Number(element.dataset.blurs) + 1)
+    })
+  })
+  return () => locator.evaluate((element) => Number(element.dataset.blurs))
+}
+
+async function press(keys: Locator, ...names: string[]): Promise<void> {
+  for (const name of names) {
+    await keys.getByRole("button", { name, exact: true }).click()
+  }
+}
+
+test.describe("on-screen keyboard", () => {
+  test("Russian is typed on its own keyboard, without the field losing focus", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    const keys = keyboard(page, "Russian")
+    await expect(keys).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Russian keyboard" })
+    ).toHaveAttribute("aria-expanded", "true")
+    // One keyboard at a time: a phone keeps its own away while these keys show.
+    await expect(answerField(page)).toHaveAttribute("inputmode", "none")
+    // Each key is named by its letter, read in Russian.
+    await expect(
+      keys.getByRole("button", { name: "к" }).locator("span")
+    ).toHaveAttribute("lang", "ru")
+
+    const blurs = await countBlurs(answerField(page))
+    await press(keys, "к", "о", "ш", "к", "а")
+    await expect(answerField(page)).toHaveValue("кошка")
+    await expect(answerField(page)).toBeFocused()
+    expect(await blurs()).toBe(0)
+
+    await press(keys, "Delete")
+    await expect(answerField(page)).toHaveValue("кошк")
+    await press(keys, "а")
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("region", { name: "Answer" })).toContainText(
+      "Correct!"
+    )
+  })
+
+  test("Shift gives one capital, then lets go", async ({ page }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    const keys = keyboard(page, "Russian")
+    await press(keys, "Shift")
+    await expect(keys.getByRole("button", { name: "Shift" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    await press(keys, "К", "о")
+    await expect(answerField(page)).toHaveValue("Ко")
+    await expect(keys.getByRole("button", { name: "Shift" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    )
+  })
+
+  test("a key goes in at the caret, not at the end", async ({ page }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    await answerField(page).fill("кшка")
+    await answerField(page).evaluate((input: HTMLInputElement) => {
+      input.setSelectionRange(1, 1)
+    })
+    await press(keyboard(page, "Russian"), "о")
+    await expect(answerField(page)).toHaveValue("кошка")
+    expect(
+      await answerField(page).evaluate(
+        (input: HTMLInputElement) => input.selectionStart
+      )
+    ).toBe(2)
+  })
+
+  test("hidden, the phone's own keyboard comes back", async ({ page }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    await page.getByRole("button", { name: "Russian keyboard" }).click()
+    await expect(keyboard(page, "Russian")).toHaveCount(0)
+    await expect(answerField(page)).not.toHaveAttribute("inputmode", "none")
+    await expect(answerField(page)).toBeFocused()
+  })
+
+  test("Korean jamo join into syllables, and Delete takes back one jamo", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-korean`, {
+      waitUntil: "networkidle",
+    })
+    const keys = keyboard(page, "Korean")
+    await press(keys, "ㄱ", "ㅗ", "ㅇ", "ㅑ", "ㅇ", "ㅇ", "ㅣ")
+    await expect(answerField(page)).toHaveValue("고양이")
+    await press(keys, "Delete")
+    await expect(answerField(page)).toHaveValue("고양ㅇ")
+    await press(keys, "ㅣ")
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("region", { name: "Answer" })).toContainText(
+      "Correct!"
+    )
+  })
+
+  test("Greek has its accented vowels", async ({ page }) => {
+    await page.goto(`${study}&preview=production-greek`, {
+      waitUntil: "networkidle",
+    })
+    await press(keyboard(page, "Greek"), "γ", "ά", "τ", "α")
+    await expect(answerField(page)).toHaveValue("γάτα")
+  })
+
+  test("a Latin language keeps its accent bar, with no full keyboard", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production`, { waitUntil: "networkidle" })
+    await expect(
+      page.getByRole("group", { name: "Accented letters" })
+    ).toBeVisible()
+    await expect(page.getByRole("button", { name: /keyboard$/ })).toHaveCount(0)
+    await expect(answerField(page)).not.toHaveAttribute("inputmode", "none")
+  })
+})
+
+test.describe("a held key (desktop)", () => {
+  test("offers its accents: a number picks one, in place of the key", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production`, { waitUntil: "networkidle" })
+    await answerField(page).focus()
+    await page.keyboard.type("canci")
+    // Held down, the key repeats: the repeat opens its accents instead of typing again.
+    await page.keyboard.down("o")
+    await page.keyboard.down("o")
+    await page.keyboard.up("o")
+    await expect(answerField(page)).toHaveValue("cancio")
+    await expect(page.getByRole("status").filter({ hasText: "ó" })).toHaveText(
+      "ó. Press a number to choose. Esc closes."
+    )
+
+    await page.keyboard.press("1")
+    await expect(answerField(page)).toHaveValue("canció")
+    await page.keyboard.type("n")
+    await expect(answerField(page)).toHaveValue("canción")
+  })
+
+  test("Esc closes the accents and keeps the session", async ({ page }) => {
+    await page.goto(`${study}&preview=production`, { waitUntil: "networkidle" })
+    await answerField(page).focus()
+    await page.keyboard.down("n")
+    await page.keyboard.down("n")
+    await page.keyboard.up("n")
+    const pick = page.getByRole("button", { name: "ñ" }).last()
+    await expect(pick).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.getByText("Press a number to choose.")).toHaveCount(0)
+    await expect(answerField(page)).toHaveValue("n")
+    await expect(answerField(page)).toBeFocused()
+  })
+
+  test("a click on an accent picks it too", async ({ page }) => {
+    await page.goto(`${study}&preview=production`, { waitUntil: "networkidle" })
+    await answerField(page).focus()
+    await page.keyboard.type("cas")
+    await page.keyboard.down("a")
+    await page.keyboard.down("a")
+    await page.keyboard.up("a")
+    await page
+      .getByText("Press a number to choose.")
+      .locator("..")
+      .getByRole("button", { name: "á" })
+      .click()
+    await expect(answerField(page)).toHaveValue("casá")
+    await expect(answerField(page)).toBeFocused()
+  })
+})
+
+test.describe("on a phone with its keyboard up", () => {
+  test("the accent bar rides just above the keyboard", async ({ page }) => {
+    // A phone's keyboard shrinks the visual viewport; this one covers 300 px.
+    await page.addInitScript(() => {
+      const viewport = new EventTarget()
+      // A getter, read each time: a phone's layout settles after this script runs.
+      Object.defineProperties(viewport, {
+        height: { get: () => window.innerHeight - 300 },
+        offsetTop: { value: 0 },
+        scale: { value: 1 },
+      })
+      Object.defineProperty(window, "visualViewport", { value: viewport })
+    })
+    await page.goto(`${study}&preview=production`, { waitUntil: "networkidle" })
+    const bar = page.getByRole("group", { name: "Accented letters" })
+    const box = await bar.boundingBox()
+    const viewport = page.viewportSize()
+    expect(box).not.toBeNull()
+    expect(viewport).not.toBeNull()
+    if (box === null || viewport === null) return
+    // Its bottom sits within its strip's padding of the keyboard's top edge.
+    const keyboardTop = viewport.height - 300
+    expect(box.y + box.height).toBeLessThanOrEqual(keyboardTop)
+    expect(box.y + box.height).toBeGreaterThan(keyboardTop - 24)
+
+    await bar.getByRole("button", { name: "n with tilde" }).click()
+    await expect(answerField(page)).toHaveValue("ñ")
+    await expect(answerField(page)).toBeFocused()
+  })
+})

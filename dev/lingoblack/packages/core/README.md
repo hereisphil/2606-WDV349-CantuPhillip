@@ -36,6 +36,7 @@ The session reducer runs the whole loop for a queue of cards.
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@workspace/core/answer/evaluate`           | `evaluateAnswer`, the `Evaluation` type, `recallVerdict` and `spellingCheck` (#147)                                                                                                    |
 | `@workspace/core/answer/spelling`           | `spellingDifferences`, `markDifferences`, `strictForm` and the `SpellingDifferenceKind` codes (#147)                                                                                    |
+| `@workspace/core/keyboard/answer-field-reducer` | `answerFieldReducer`, `startAnswerField`, `AnswerFieldState`, `AnswerFieldEvent`: the answer field with its on-screen keys (#147) |
 | `@workspace/core/keyboard/hangul`           | `typeJamo`, `deleteJamo`: the on-screen keyboard's Korean syllable composition (#147)                                                                                                  |
 | `@workspace/core/answer/same-meaning`       | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar)                                                                                  |
 | `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`, `spellingOutcome`                                                                    |
@@ -210,6 +211,16 @@ meet / prompt / answered ──PAUSE──▶ paused ──RESUME──▶ the s
 - `reviews` keeps every review (including each miss) with its `durationMs` and `exercise`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
 - Any other `status × event` pair leaves the state unchanged; the tests cover every pair.
+
+### Keyboard — `keyboard/answer-field-reducer`, `keyboard/hangul`
+
+The answer field with its on-screen keys (#147): `answerFieldReducer` holds what is typed, where the caret goes next, the full keyboard's state (`hidden`, `lower`, `upper`) and a held key's variants. Every event that edits carries the input's selection as it happens, so a key replaces a selection and goes in at the caret.
+
+- `CHANGE` follows typing in the field itself. `INSERT` is an on-screen key; with `compose`, Korean jamo join into syllables (`typeJamo`). `BACKSPACE` deletes a selection, or one character (a whole code point), or while composing one jamo (`deleteJamo`).
+- `HOLD` opens a repeating desktop key's variants; a repeat of the same key changes nothing. `CHOOSE` replaces the held key typed just before the caret with the variant, or inserts it if the learner has moved. `RELEASE` closes them.
+- `SHIFT` lasts one key, as on a phone. `TOGGLE_KEYBOARD` shows or hides the full keyboard.
+
+`typeJamo(before, jamo)` and `deleteJamo(before)` compose Hangul by Unicode syllable arithmetic, as a Korean input method does: a final consonant moves to the next syllable when a vowel follows (ㅇㅣㄹㄱㅓ is 일거), and pairs like ㄺ and ㅘ combine.
 
 ### A form sent to a server: `form/form-reducer`
 

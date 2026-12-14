@@ -215,6 +215,18 @@ Some learners want every accent, capital and comma to count: a polyglot before a
 - **Logged either way.** Each review of a typed word logs its slip kinds (`spelling_strict`, `spelling_errors`), so stats can show which slips a learner makes. The forgiving check logs only accent and letter slips, the ones it can see.
 - **Fixed for a session,** like the grading settings: the session reads it as it loads.
 
+### On-screen keyboard (#247, #147)
+
+A learner types a word in a language their own keyboard may not have. The answer field brings what is missing, and never takes focus from the field: each key keeps the caret, and a phone's keyboard, where they were.
+
+- **Latin languages get an accent bar** under the field: Spanish, French, German and Portuguese so far (`accentCharacters`). It is offered in every mode, strict or not. Each key is named in the interface language ("n with tilde") and shows the letter in the learning language.
+- **Greek, Korean, Russian and Ukrainian get a full keyboard** (`keyboardLayout`), open from the start: a learner of Russian may have no Russian keyboard. **Shift** gives one capital, then lets go, as on a phone; **Delete** and **Space** are there too. Korean jamo join into syllables as they are typed, and Delete takes back one jamo (`typeJamo`, `deleteJamo`). Each key is named by its letter, read in its language.
+- **One keyboard at a time on a phone.** While the full keyboard shows, the field has `inputmode="none"`, so the phone's own keyboard stays away. "Russian keyboard" hides it and brings the phone's back.
+- **On a phone with its keyboard up, the accent bar rides just above it**, in reach of the thumbs, instead of scrolling away under it. The visual viewport says how much the keyboard covers (`useKeyboardInset`).
+- **A held key offers its accents on a desktop**, as press and hold does on a Mac: hold e for é è ê ë, then press a number or click one. Shift+E offers capitals. Esc closes them and never ends the session. On a Mac, where the system shows its own accents, the key doesn't repeat, so the two never meet. Not dead keys: an apostrophe is a letter in French and Spanish answers (c'est), and a dead key would hold it back.
+- **The state is core's** (`answerFieldReducer`): what is typed, the caret, Shift, and a held key's accents. The caret moves only after an on-screen key, never during an input method's composing.
+- **Not yet:** Japanese and Chinese need an input method that turns kana into kanji, a far larger problem. Learners use their own system's for now.
+
 ### Pause (#134)
 
 Any session can pause, so a break never costs a card and never shows the card to someone else.

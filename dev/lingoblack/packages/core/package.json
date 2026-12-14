@@ -23,6 +23,7 @@
     "./answer/same-meaning": "./src/answer/same-meaning.ts",
     "./answer/spelling": "./src/answer/spelling.ts",
     "./form/form-reducer": "./src/form/form-reducer.ts",
+    "./keyboard/answer-field-reducer": "./src/keyboard/answer-field-reducer.ts",
     "./keyboard/hangul": "./src/keyboard/hangul.ts",
     "./form/saved-notice-reducer": "./src/form/saved-notice-reducer.ts",
     "./menu/menu-reducer": "./src/menu/menu-reducer.ts",
