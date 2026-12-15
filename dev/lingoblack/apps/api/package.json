@@ -35,6 +35,7 @@
     "wrangler": "^4.103.0"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.23",
     "@workspace/core": "workspace:*",
     "@workspace/schemas": "workspace:*",
     "better-auth": "1.7.23",

@@ -176,6 +176,13 @@
       "when": 1797281033709,
       "tag": "0024_course_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797292346335,
+      "tag": "0025_passkeys_google_accounts",
+      "breakpoints": true
     }
   ]
 }

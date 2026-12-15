@@ -155,7 +155,43 @@ export const accounts = sqliteTable(
     password: text("password"),
     ...timestamps,
   },
-  (t) => [index("accounts_user_idx").on(t.userId)]
+  (t) => [
+    index("accounts_user_idx").on(t.userId),
+    // One LingoBlack account per Google account, even if two callbacks race (#107).
+    uniqueIndex("accounts_provider_account_unique").on(
+      t.providerId,
+      t.accountId
+    ),
+  ]
+)
+
+/**
+ * The passkey plugin's `passkey` model (#107): one row per passkey a learner
+ * added. Only the public key is here; the private key never leaves their device.
+ */
+export const passkeys = sqliteTable(
+  "passkeys",
+  {
+    id: text("id").primaryKey(),
+    /** Which password manager made it, when its AAGUID says. */
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull(),
+    /** The authenticator's signature count, to spot a cloned key. */
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: integer("backed_up", { mode: "boolean" }).notNull(),
+    transports: text("transports"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now),
+    aaguid: text("aaguid"),
+  },
+  (t) => [
+    index("passkeys_user_idx").on(t.userId),
+    uniqueIndex("passkeys_credential_unique").on(t.credentialID),
+  ]
 )
 
 /** Better Auth's `verification` model: short-lived tokens, such as a password reset. */

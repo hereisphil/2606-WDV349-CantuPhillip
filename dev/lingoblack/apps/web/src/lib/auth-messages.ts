@@ -20,6 +20,23 @@ type LibraryRefusalCode =
   | "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
   | "EMAIL_NOT_VERIFIED"
   | "INVALID_TOKEN"
+  // Google's way back adds these to the page's URL as `?error=` (#107).
+  | "signup_disabled"
+  | "account_not_linked"
+  | "access_denied"
+  | "email_does_not_match"
+  | "account_already_linked_to_different_user"
+  | "unable_to_link_account"
+  // The trip took over 5 minutes, Better Auth's limit for its state cookie.
+  | "state_mismatch"
+  // A passkey that wasn't used: cancelled, timed out, or refused by the device.
+  | "AUTH_CANCELLED"
+  | "ERROR_CEREMONY_ABORTED"
+  | "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"
+  | "AUTHENTICATION_FAILED"
+  | "PASSKEY_NOT_FOUND"
+  | "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED"
+  | "SESSION_NOT_FRESH"
 
 /** Every code these forms have copy for. A typo in one fails typecheck. */
 export type RefusalCode =
@@ -51,10 +68,33 @@ const refusals: Partial<Record<RefusalCode, string>> = {
   // One sentence for unknown, used and revoked codes, as the API sends one code.
   INVITE_INVALID:
     "That invite code doesn't work. Check it against your invitation.",
+  INVITE_REQUIRED: "Enter your invite code first.",
   // Sign-in sends a new link with this answer, and opens /check-inbox (#175).
   EMAIL_NOT_VERIFIED: "Confirm your email first. We sent you a new link.",
   // A reset link that expired, was used, or was never real.
   INVALID_TOKEN: "That link has expired or doesn't work. Ask for a new one.",
+  // Google sign-in (#107). Sign-in never makes an account; sign-up does.
+  signup_disabled: `That Google account has no ${BRAND.name} account yet. Sign up with your invite code.`,
+  account_not_linked:
+    "That email already has an account. Sign in with your password first.",
+  access_denied: "Google sign-in was cancelled.",
+  email_does_not_match: "Use the Google account with the same email as here.",
+  account_already_linked_to_different_user:
+    "That Google account belongs to another account here.",
+  unable_to_link_account: "We couldn't connect Google. Try again.",
+  state_mismatch: "That took too long at Google. Try again.",
+  // Passkeys (#107): nothing is wrong, the device just didn't finish.
+  AUTH_CANCELLED: "The passkey wasn't used. Try again, or use your password.",
+  ERROR_CEREMONY_ABORTED:
+    "The passkey wasn't used. Try again, or use your password.",
+  ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY:
+    "The passkey wasn't used. Try again, or use your password.",
+  AUTHENTICATION_FAILED:
+    "That passkey didn't work here. Use your password instead.",
+  PASSKEY_NOT_FOUND: "That passkey isn't on any account. Use your password.",
+  ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED:
+    "This device already has a passkey for your account.",
+  SESSION_NOT_FRESH: "Sign in again, then add your passkey.",
   RATE_LIMITED: "Too many tries. Wait a moment, then try again.",
   NETWORK_ERROR: `We couldn't reach ${BRAND.name}. Check your connection.`,
 }

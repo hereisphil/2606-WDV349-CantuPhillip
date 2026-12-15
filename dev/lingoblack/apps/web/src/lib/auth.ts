@@ -4,16 +4,21 @@ import type {
 } from "@workspace/schemas/auth/profile"
 import type { SignInInput } from "@workspace/schemas/auth/sign-in"
 import type { SignUpInput } from "@workspace/schemas/auth/sign-up"
+import { passkeyClient } from "@better-auth/passkey/client"
 import { createAuthClient } from "better-auth/client"
 
 /**
  * Sign-in through Better Auth's client, on the same-origin `/api/auth/*`
  * paths. An answer is a stable code, never a sentence: screens map it to copy.
  */
-const client = createAuthClient()
+const client = createAuthClient({ plugins: [passkeyClient()] })
 
 /** Refusals made here, before or instead of an answer from the API. */
-export type ClientRefusalCode = "RATE_LIMITED" | "NETWORK_ERROR"
+export type ClientRefusalCode =
+  | "RATE_LIMITED"
+  | "NETWORK_ERROR"
+  // Google sign-up needs the invite code from the form first (#107).
+  | "INVITE_REQUIRED"
 
 export type AuthResult = { ok: true } | { ok: false; code: string }
 
@@ -112,5 +117,79 @@ export function changePassword(
 ): Promise<AuthResult> {
   return resultOf(
     client.changePassword({ ...fields, revokeOtherSessions: true })
+  )
+}
+
+/** Where Google sends the learner back: a path on this site, each one (#107). */
+export type GooglePaths = {
+  /** After a sign-in, or a sign-up whose Google account already had one. */
+  callbackURL: string
+  /** Where a refusal lands, with `?error=` added. */
+  errorCallbackURL: string
+}
+
+/** The trip to Google: the browser leaves this page once the API agrees. */
+async function goToGoogle(
+  path: "/sign-in/social" | "/link-social",
+  body: Record<string, unknown>
+): Promise<AuthResult> {
+  try {
+    const { data, error } = await client.$fetch<{ url: string }>(path, {
+      method: "POST",
+      body: { provider: "google", ...body },
+    })
+    if (error !== null) {
+      if (error.status === 429) return refused("RATE_LIMITED")
+      return { ok: false, code: (error as { code?: string }).code ?? "UNKNOWN" }
+    }
+    window.location.assign(data.url)
+    return { ok: true }
+  } catch {
+    return refused("NETWORK_ERROR")
+  }
+}
+
+/** `POST /api/auth/sign-in/social`: signs in with Google. Never makes an account. */
+export function signInWithGoogle(paths: GooglePaths): Promise<AuthResult> {
+  return goToGoogle("/sign-in/social", { ...paths })
+}
+
+/**
+ * The same, as a sign-up: the API checks the invite and the Terms before the
+ * trip, and a new account lands on `newUserCallbackURL`.
+ */
+export function signUpWithGoogle(
+  paths: GooglePaths & { newUserCallbackURL: string },
+  fields: { inviteCode: string; acceptedTermsVersion: string }
+): Promise<AuthResult> {
+  return goToGoogle("/sign-in/social", {
+    ...paths,
+    ...fields,
+    requestSignUp: true,
+  })
+}
+
+/** `POST /api/auth/link-social`: adds Google to the signed-in learner. */
+export function connectGoogle(paths: GooglePaths): Promise<AuthResult> {
+  return goToGoogle("/link-social", { ...paths })
+}
+
+/**
+ * Signs in with a passkey. `autoFill` waits for the learner to pick one from
+ * the email field's suggestions, until the page leaves or a button asks.
+ */
+export function signInWithPasskey(autoFill = false): Promise<AuthResult> {
+  return resultOf(client.signIn.passkey({ autoFill }))
+}
+
+/** Adds a passkey to the signed-in learner, after their device asks them. */
+export function addPasskey(): Promise<AuthResult> {
+  return resultOf(client.passkey.addPasskey())
+}
+
+/** `POST /api/auth/passkey/delete-passkey`: one of the learner's own. */
+export function deletePasskey(id: string): Promise<AuthResult> {
+  return resultOf(
+    client.$fetch("/passkey/delete-passkey", { method: "POST", body: { id } })
   )
 }
