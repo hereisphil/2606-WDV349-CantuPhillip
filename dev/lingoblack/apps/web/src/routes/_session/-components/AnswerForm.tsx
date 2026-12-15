@@ -18,6 +18,7 @@ import { heldVariants } from "@workspace/schemas/locale/accent-characters"
 import { keyboardLayout } from "@workspace/schemas/locale/keyboard-layouts"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
+import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 import { AccentBar } from "./AccentBar"
 import { HeldVariants, heldVariantsHint } from "./HeldVariants"
@@ -276,26 +277,40 @@ export function AnswerForm({
           }}
         />
       </div>
-      {layout !== null && keyboardOpen ? (
-        <ScriptKeyboard
-          id={keyboardId}
-          label={format(messages.keyboard, {
-            language: languageName(answerLanguage),
-          })}
-          layout={layout}
-          language={answerLanguage}
-          shifted={field.keyboard === "upper"}
-          onKey={(text) => {
-            edit({ type: "INSERT", text })
-          }}
-          onBackspace={() => {
-            edit({ type: "BACKSPACE" })
-          }}
-          onShift={() => {
-            dispatch({ type: "SHIFT" })
-          }}
-        />
-      ) : null}
+      {layout === null ? null : (
+        // Stays mounted, so it eases open and shut instead of jumping. Shut, it is `invisible`:
+        // out of the tab order and unread. The margin takes back the form's gap above it.
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows,margin,opacity,visibility] duration-200 ease-out motion-reduce:transition-none",
+            keyboardOpen
+              ? "grid-rows-[1fr]"
+              : "invisible -mt-3 grid-rows-[0fr] opacity-0"
+          )}
+        >
+          {/* Clipped top to bottom only: on a phone the keys reach past the card's sides. */}
+          <div className="min-h-0 overflow-y-clip">
+            <ScriptKeyboard
+              id={keyboardId}
+              label={format(messages.keyboard, {
+                language: languageName(answerLanguage),
+              })}
+              layout={layout}
+              language={answerLanguage}
+              shifted={field.keyboard === "upper"}
+              onKey={(text) => {
+                edit({ type: "INSERT", text })
+              }}
+              onBackspace={() => {
+                edit({ type: "BACKSPACE" })
+              }}
+              onShift={() => {
+                dispatch({ type: "SHIFT" })
+              }}
+            />
+          </div>
+        </div>
+      )}
       {/* Only shown with a mouse or trackpad: touch keyboards have their own submit key. Still read to screen readers. */}
       <p
         id={hintId}

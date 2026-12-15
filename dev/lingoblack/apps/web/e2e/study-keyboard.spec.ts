@@ -131,6 +131,49 @@ test.describe("on-screen keyboard", () => {
     await expect(answerField(page)).toBeFocused()
   })
 
+  test("the keyboard eases shut and open, and jumps for reduced motion", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    const toggle = page.getByRole("button", { name: "Russian keyboard" })
+    // Shut, it stays on the page for the way back, so find it by its label, not its role.
+    const keys = page.locator('[aria-label="Russian keyboard"]')
+    const shell = keys.locator("xpath=../..")
+    await expect(shell).toHaveCSS("transition-duration", "0.2s")
+
+    /** Toggles, and resolves once the shell's height has eased: a jump ends no transition. */
+    async function eased(): Promise<void> {
+      const ended = shell.evaluate(
+        (element) =>
+          new Promise<void>((resolve) => {
+            element.addEventListener("transitionend", (event) => {
+              if (event.propertyName === "grid-template-rows") resolve()
+            })
+          })
+      )
+      await toggle.click()
+      await ended
+    }
+
+    await eased()
+    await expect(keys).toBeHidden()
+    await expect(shell).toHaveJSProperty("offsetHeight", 0)
+    // Hidden keys take no focus: Tab goes from the field straight to Submit.
+    await page.keyboard.press("Tab")
+    await page.keyboard.press("Tab")
+    await expect(keys.locator(":focus")).toHaveCount(0)
+
+    await eased()
+    await expect(keys).toBeVisible()
+
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expect(shell).toHaveCSS("transition-property", "none")
+    await toggle.click()
+    await expect(keys).toBeHidden()
+  })
+
   test("Korean jamo join into syllables, and Delete takes back one jamo", async ({
     page,
   }) => {
