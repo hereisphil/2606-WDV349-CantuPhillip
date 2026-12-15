@@ -376,6 +376,16 @@ const koshka: PreviewCard = {
   example: { text: "Кошка спит.", translation: "The cat is sleeping." },
 }
 
+const yizhak: PreviewCard = {
+  cardId: "preview-yizhak",
+  term: "їжак",
+  partOfSpeech: "noun",
+  gender: "masculine",
+  answers: ["hedgehog"],
+  phonetic: "/jiˈʒɑk/",
+  example: { text: "Їжак спить.", translation: "The hedgehog is sleeping." },
+}
+
 const goyangi: PreviewCard = {
   cardId: "preview-goyangi",
   term: "고양이",
@@ -742,6 +752,14 @@ export const studyPreviews = {
     description: "A Russian word, typed on the on-screen Russian keyboard",
     cards: () => [koshka],
     languages: { learning: "ru", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-ukrainian": {
+    group: "exercise",
+    description:
+      "A Ukrainian word, with ї, є, і and ґ on the Ukrainian keyboard",
+    cards: () => [yizhak],
+    languages: { learning: "uk", answer: "en" },
     exercises: ["term-typed"],
   },
   "production-korean": {
