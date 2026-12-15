@@ -333,6 +333,8 @@ test.describe("on the narrowest phone", () => {
         waitUntil: "networkidle",
       })
       const keys = keyboard(page, language).getByRole("button")
+      // Network idle can come before the session renders: evaluateAll doesn't wait.
+      await expect(keys.first()).toBeVisible()
       const widths = await keys.evaluateAll((buttons) =>
         buttons.map((button) => button.getBoundingClientRect().width)
       )
