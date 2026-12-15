@@ -194,8 +194,9 @@ export function AnswerForm({
           onBlur={() => {
             dispatch({ type: "RELEASE" })
           }}
+          // The language alone: the question names the region, and a phone's field is short.
           placeholder={format(messages.placeholder, {
-            language: languageName(answerLanguage),
+            language: languageName(new Intl.Locale(answerLanguage).language),
           })}
           // Focus lands here first, so screen readers also read the question and the term.
           aria-describedby={`${promptIds.instruction} ${promptIds.term} ${hintId}`}
@@ -207,7 +208,7 @@ export function AnswerForm({
           enterKeyHint="done"
           // With the keys on screen, a phone keeps its own keyboard away: one keyboard at a time.
           inputMode={keyboardOpen ? "none" : undefined}
-          className="h-12 rounded-lg px-3.5 text-base md:text-base"
+          className="h-12 rounded-lg px-3.5 text-base text-ellipsis md:text-base"
         />
         <Button
           type="submit"
