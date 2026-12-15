@@ -111,6 +111,26 @@ test.describe("on-screen keyboard", () => {
     await expect(answerField(page)).toBeFocused()
   })
 
+  test("the toggle sits above the field, and closing the keyboard puts focus in the field", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-russian`, {
+      waitUntil: "networkidle",
+    })
+    const toggle = page.getByRole("button", { name: "Russian keyboard" })
+    // Under the field, iOS Safari's address pill covered it while the phone's keyboard was up.
+    const toggleBox = await toggle.boundingBox()
+    const fieldBox = await answerField(page).boundingBox()
+    if (toggleBox === null || fieldBox === null) throw new Error("Not laid out")
+    expect(toggleBox.y + toggleBox.height).toBeLessThanOrEqual(fieldBox.y)
+
+    // A phone's Done key leaves the field. iOS shows its keyboard only for a focus made in a tap.
+    await answerField(page).blur()
+    await toggle.click()
+    await expect(keyboard(page, "Russian")).toHaveCount(0)
+    await expect(answerField(page)).toBeFocused()
+  })
+
   test("Korean jamo join into syllables, and Delete takes back one jamo", async ({
     page,
   }) => {

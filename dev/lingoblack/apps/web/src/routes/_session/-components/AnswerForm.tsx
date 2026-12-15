@@ -7,6 +7,7 @@ import {
   useRef,
   type JSX,
 } from "react"
+import { flushSync } from "react-dom"
 import { ArrowRight, Keyboard } from "lucide-react"
 import {
   answerFieldReducer,
@@ -143,12 +144,42 @@ export function AnswerForm({
         }
       }}
     >
-      <label
-        htmlFor={inputId}
-        className="text-sm font-semibold text-foreground"
-      >
-        {messages.label}
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <label
+          htmlFor={inputId}
+          className="text-sm font-semibold text-foreground"
+        >
+          {messages.label}
+        </label>
+        {/* Above the field: under it, iOS Safari's address pill covers it with the phone's keyboard up. */}
+        {layout === null ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="touch"
+            aria-expanded={keyboardOpen}
+            aria-controls={keyboardId}
+            onMouseDown={(event) => {
+              event.preventDefault()
+            }}
+            onClick={() => {
+              // Rendered at once, so the field has its new inputmode before it takes focus.
+              flushSync(() => {
+                dispatch({ type: "TOGGLE_KEYBOARD" })
+              })
+              if (!keyboardOpen) return
+              // iOS brings its keyboard up only for a focus made in a tap, not the one at mount.
+              inputRef.current?.blur()
+              inputRef.current?.focus({ preventScroll: true })
+            }}
+          >
+            <Keyboard aria-hidden="true" className="size-4" />
+            {format(messages.keyboard, {
+              language: languageName(answerLanguage),
+            })}
+          </Button>
+        )}
+      </div>
       <div className="flex gap-2">
         <Input
           id={inputId}
@@ -245,49 +276,26 @@ export function AnswerForm({
           }}
         />
       </div>
-      {layout === null ? null : (
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="touch"
-            aria-expanded={keyboardOpen}
-            aria-controls={keyboardId}
-            onMouseDown={(event) => {
-              event.preventDefault()
-            }}
-            onClick={() => {
-              dispatch({ type: "TOGGLE_KEYBOARD" })
-            }}
-            className="self-start"
-          >
-            <Keyboard aria-hidden="true" className="size-4" />
-            {format(messages.keyboard, {
-              language: languageName(answerLanguage),
-            })}
-          </Button>
-          {keyboardOpen ? (
-            <ScriptKeyboard
-              id={keyboardId}
-              label={format(messages.keyboard, {
-                language: languageName(answerLanguage),
-              })}
-              layout={layout}
-              language={answerLanguage}
-              shifted={field.keyboard === "upper"}
-              onKey={(text) => {
-                edit({ type: "INSERT", text })
-              }}
-              onBackspace={() => {
-                edit({ type: "BACKSPACE" })
-              }}
-              onShift={() => {
-                dispatch({ type: "SHIFT" })
-              }}
-            />
-          ) : null}
-        </>
-      )}
+      {layout !== null && keyboardOpen ? (
+        <ScriptKeyboard
+          id={keyboardId}
+          label={format(messages.keyboard, {
+            language: languageName(answerLanguage),
+          })}
+          layout={layout}
+          language={answerLanguage}
+          shifted={field.keyboard === "upper"}
+          onKey={(text) => {
+            edit({ type: "INSERT", text })
+          }}
+          onBackspace={() => {
+            edit({ type: "BACKSPACE" })
+          }}
+          onShift={() => {
+            dispatch({ type: "SHIFT" })
+          }}
+        />
+      ) : null}
       {/* Only shown with a mouse or trackpad: touch keyboards have their own submit key. Still read to screen readers. */}
       <p
         id={hintId}
