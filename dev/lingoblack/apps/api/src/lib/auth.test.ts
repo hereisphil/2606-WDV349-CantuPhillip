@@ -718,6 +718,15 @@ describe("auth routes LingoBlack doesn't use", () => {
     // The profile page (#244): a new name, and a new password.
     "/update-user",
     "/change-password",
+    // Passkeys (#107): sign in with one, and add, list and remove them in Settings.
+    "/passkey/generate-authenticate-options",
+    "/passkey/verify-authentication",
+    "/passkey/generate-register-options",
+    "/passkey/verify-registration",
+    "/passkey/list-user-passkeys",
+    "/passkey/delete-passkey",
+    // Which buttons the sign-in page shows (#107).
+    "/sign-in-methods",
   ]
 
   /** Every route Better Auth registers, with a stand-in for each parameter. */

@@ -310,6 +310,28 @@ describe("exercises", () => {
     })
   })
 
+  it("SUBMIT checks with the rules of the language the answer is in (#135)", () => {
+    const languages = { learning: "fr", answer: "en" }
+    const oclock = card("card_heure", "heure", "o'clock")
+    const english = {
+      type: "SUBMIT",
+      answer: "oclock",
+      elapsedMs: 2_000,
+    } as const
+    // English drops apostrophes; with no languages, the default rules count one as a typo.
+    expect(
+      run(startSession([oclock]), { ...english, languages })
+    ).toMatchObject({ evaluation: { verdict: "exact" } })
+    expect(run(startSession([oclock]), english)).toMatchObject({
+      evaluation: { verdict: "near", reason: "typo" },
+    })
+    // Asked for the word, the answer is French, which keeps its apostrophes.
+    const eau = card("card_eau", "l'eau", "water", "term-typed")
+    expect(
+      run(startSession([eau]), { ...english, answer: "leau", languages })
+    ).toMatchObject({ evaluation: { verdict: "near", reason: "typo" } })
+  })
+
   it("FLIP shows a flip card's answer with nothing to evaluate", () => {
     expect(run(flipping, flip(4_000))).toEqual({
       status: "answered",

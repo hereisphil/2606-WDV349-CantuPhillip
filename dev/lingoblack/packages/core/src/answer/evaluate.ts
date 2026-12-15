@@ -1,5 +1,12 @@
 import { damerauLevenshtein } from "./edit-distance"
-import { normalizeAnswer, removeAccents, stripAccents } from "./normalize"
+import {
+  letters,
+  normalizeAnswer,
+  plainForms,
+  removeAccents,
+  stripAccents,
+} from "./normalize"
+import { answerPolicy, typosAllowed, type AnswerPolicy } from "./policy"
 import {
   SPELLING_DIFFERENCE_KINDS,
   spellingDifferences,
@@ -48,16 +55,15 @@ export type EvaluateOptions = {
   readonly strictness?: Strictness
   /** Strict only: whether capitals count. True unless the card's author said not (`ignoreCase`). */
   readonly caseMatters?: boolean
+  /** BCP 47 tag of the answer's language, as `exerciseLanguage` gives it. Picks the `answerPolicy` (#135). */
+  readonly language?: string
+  /** Overrides the language's policy. */
+  readonly policy?: AnswerPolicy
 }
-
-/** Share of the expected answer's characters that may be typos: none for 1–3 characters, 1 for 4–7. */
-const TYPO_RATIO = 0.25
-/** Most typos forgiven however long the answer is: reached at 8 characters. */
-const MAX_TYPOS = 2
 
 /**
  * Compare what the learner typed with a card's accepted answer or answers.
- * Pure and locale-independent; per-language rules are post-capstone (#135).
+ * Pure; the language only picks the policy (#135).
  */
 export function evaluateAnswer(
   expected: string | readonly string[],
@@ -69,7 +75,8 @@ export function evaluateAnswer(
     throw new RangeError("evaluateAnswer needs at least one expected answer")
   }
 
-  const typed = normalizeAnswer(actual)
+  const policy = options.policy ?? answerPolicy(options.language)
+  const typed = normalizeAnswer(actual, policy)
   if (typed === "") return { verdict: "wrong" }
 
   const { strictness = "assistive", caseMatters = true } = options
@@ -85,25 +92,31 @@ export function evaluateAnswer(
 
   let best: Evaluation = { verdict: "wrong" }
   for (const answer of accepted) {
-    const result = compare(answer, typed, actual)
+    const result = compare(answer, typed, actual, policy)
     if (rank(result) < rank(best)) best = result
     if (best.verdict === "exact") break
   }
   if (best.verdict === "wrong") {
-    return otherWord(options.otherWords ?? [], typed)
+    return otherWord(options.otherWords ?? [], typed, policy)
   }
-  return strictness === "strict" ? strictly(best, actual, caseMatters) : best
+  return strictness === "strict"
+    ? strictly(best, actual, caseMatters, policy)
+    : best
 }
 
 /** What the forgiving check let pass, held to how it is written: "Canción" typed "cancion". */
 function strictly(
   evaluation: Exclude<Evaluation, { verdict: "wrong" }>,
   actual: string,
-  caseMatters: boolean
+  caseMatters: boolean,
+  policy: AnswerPolicy
 ): Evaluation {
+  // Where the language leaves accents out of everyday writing (Arabic's vowel points), so does strict.
   const differences = spellingDifferences(evaluation.matched, actual, {
     caseMatters,
-  })
+  }).filter(
+    (difference) => policy.accentMiss !== "ignored" || !onlyMarks(difference)
+  )
   if (evaluation.verdict === "near") {
     return { ...evaluation, differences }
   }
@@ -122,6 +135,14 @@ function strictly(
     typos: 0,
     differences,
   }
+}
+
+/** An accent, or a slip of marks alone: Arabic's vowel points stand apart from their letters. */
+function onlyMarks(difference: SpellingDifference): boolean {
+  return (
+    difference.kind === "accent" ||
+    /^\p{M}+$/u.test(difference.expected + difference.typed)
+  )
 }
 
 const STRICT_REASONS = [
@@ -172,11 +193,15 @@ export function spellingCheck(
 }
 
 /** No typos forgiven: a slip toward another word is more likely a miss than a match. */
-function otherWord(words: readonly string[], typed: string): Evaluation {
+function otherWord(
+  words: readonly string[],
+  typed: string,
+  policy: AnswerPolicy
+): Evaluation {
   const plainTyped = stripAccents(typed)
   const word = words.find((candidate) => {
-    const target = normalizeAnswer(candidate)
-    return target !== "" && stripAccents(target) === plainTyped
+    const target = normalizeAnswer(candidate, policy)
+    return target !== "" && plainForms(target, policy).includes(plainTyped)
   })
   return word === undefined
     ? { verdict: "wrong" }
@@ -190,15 +215,27 @@ function otherWord(words: readonly string[], typed: string): Evaluation {
 }
 
 /** `typed` is normalized; `actual` is as typed, for where the slips are. */
-function compare(answer: string, typed: string, actual: string): Evaluation {
-  const target = normalizeAnswer(answer)
+function compare(
+  answer: string,
+  typed: string,
+  actual: string,
+  policy: AnswerPolicy
+): Evaluation {
+  const target = normalizeAnswer(answer, policy)
   if (target === "") return { verdict: "wrong" }
   if (target === typed) return { verdict: "exact", matched: answer }
 
-  const plainTarget = stripAccents(target)
-  const typos = damerauLevenshtein(plainTarget, stripAccents(typed))
+  const typos =
+    policy.accentMiss !== "typo"
+      ? typosBesideAccents(target, typed, policy)
+      : damerauLevenshtein(letters(target), letters(typed))
   const reason = typos === 0 ? "accent" : "typo"
-  if (typos > allowedTypos(target)) return { verdict: "wrong" }
+  if (
+    typos > 0 &&
+    typos > typosAllowed(letters(removeAccents(target)).length, policy)
+  ) {
+    return { verdict: "wrong" }
+  }
   return {
     verdict: "near",
     matched: answer,
@@ -214,10 +251,18 @@ function compare(answer: string, typed: string, actual: string): Evaluation {
   }
 }
 
-/** Counts letters as written, so œil stays 3 letters with no typos, though compared as "oeil". */
-function allowedTypos(target: string): number {
-  const letters = Array.from(removeAccents(target)).length
-  return Math.min(MAX_TYPOS, Math.floor(letters * TYPO_RATIO))
+/** Edits left once accents are ignored, against the closest way to type the answer without them. */
+function typosBesideAccents(
+  target: string,
+  typed: string,
+  policy: AnswerPolicy
+): number {
+  const plainTyped = letters(stripAccents(typed))
+  return Math.min(
+    ...plainForms(target, policy).map((form) =>
+      damerauLevenshtein(letters(form), plainTyped)
+    )
+  )
 }
 
 function rank(evaluation: Evaluation): number {

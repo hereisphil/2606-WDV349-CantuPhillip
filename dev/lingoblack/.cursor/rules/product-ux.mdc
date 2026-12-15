@@ -85,6 +85,14 @@ Detail: `docs/product-ux.md`, "On-screen keyboard".
 - **Character data lives in `@workspace/schemas`** (`accentCharacters`, `heldVariants`, `keyboardLayout`); the field's state in core (`answerFieldReducer`); only the components are web.
 - **Every key has an accessible name:** a learning-language letter is read in its language (`lang`), an icon key is named in the interface language.
 
+## Course settings (#315)
+
+A course can change new words a day, auto-play and the review goal for itself. Detail: `docs/product-ux.md`, "Course settings".
+
+- **Per course, falling back to Learning Settings.** `null` follows the learner's value. Never copy the learner's values into a course: changing Learning Settings later must move every course that didn't change that setting.
+- **One merge:** `withCourseSettings` in `@workspace/schemas/api/course-settings`. The API (daily new words, review scheduling) and the study page both use it, never their own.
+- **Only those three.** Classroom mode, grading mode and classic button names stay per learner, and strict spelling per language (#147). A new per-course setting joins `courseSettingsSchema`, the table and the page together.
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.

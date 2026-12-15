@@ -20,7 +20,9 @@ import {
   checksSpelling,
   exerciseAnswers,
   exerciseKind,
+  exerciseLanguage,
   exerciseOtherWords,
+  type CourseLanguages,
   type Exercise,
   type ExerciseCard,
 } from "./exercise"
@@ -131,6 +133,8 @@ export type SessionEvent =
        * typed in the learner's own language, is always checked the forgiving way.
        */
       readonly strictness?: Strictness
+      /** The course's languages, so the Evaluator checks with the answer's language rules (#135). */
+      readonly languages?: CourseLanguages
     }
   /** The learner met the word on screen and moves on. Saves nothing. */
   | { readonly type: "NEXT" }
@@ -303,6 +307,9 @@ function submit<T extends SessionCard>(
     otherWords: exerciseOtherWords(card),
     strictness,
     caseMatters: card.ignoreCase !== true,
+    ...(event.languages && {
+      language: exerciseLanguage(card.exercise, event.languages),
+    }),
   })
   return answer(state, {
     answer: event.answer,

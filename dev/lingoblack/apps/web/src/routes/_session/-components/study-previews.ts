@@ -999,6 +999,9 @@ export function previewInputs(
   const preview: StudyPreview = studyPreviews[name]
   const real = loadedInputs(loaded, { ...grading, ...preview.grading })
   const learningLanguage = preview.languages?.learning ?? real.learningLanguage
+  const answerLanguage = preview.languages?.answer ?? real.answerLanguage
+  // Scripted answers are checked with the preview's language rules (#135), as typed ones are.
+  const languages = { learning: learningLanguage, answer: answerLanguage }
   return {
     start: () => {
       const own = preview.cards?.(loaded.cards)
@@ -1028,12 +1031,12 @@ export function previewInputs(
       const { strictness } = real.grading
       return (preview.events?.(cards) ?? [])
         .map((event) =>
-          event.type === "SUBMIT" ? { strictness, ...event } : event
+          event.type === "SUBMIT" ? { strictness, ...event, languages } : event
         )
         .reduce(sessionReducer<SessionStudyCard>, first)
     },
     learningLanguage,
-    answerLanguage: preview.languages?.answer ?? real.answerLanguage,
+    answerLanguage,
     newLeft: preview.newLeft ?? real.newLeft,
     reviews:
       preview.saveFailed === true

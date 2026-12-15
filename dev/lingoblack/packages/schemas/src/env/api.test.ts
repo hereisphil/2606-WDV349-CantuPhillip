@@ -39,6 +39,36 @@ describe("apiEnvSchema", () => {
     expect(apiEnvSchema.safeParse({ ...valid, ...change }).success).toBe(false)
   })
 
+  // Google sign-in (#107): both keys, or neither, never half of it.
+  it("accepts Google's client ID and secret together, or neither", () => {
+    const google = {
+      GOOGLE_CLIENT_ID: "1234-abc.apps.googleusercontent.com",
+      GOOGLE_CLIENT_SECRET: "GOCSPX-0123456789abcdef",
+    }
+    expect(apiEnvSchema.safeParse({ ...valid, ...google }).success).toBe(true)
+    expect(
+      apiEnvSchema.safeParse({
+        ...valid,
+        ...google,
+        GOOGLE_CLIENT_SECRET: undefined,
+      }).success
+    ).toBe(false)
+    expect(
+      apiEnvSchema.safeParse({
+        ...valid,
+        ...google,
+        GOOGLE_CLIENT_ID: undefined,
+      }).success
+    ).toBe(false)
+    expect(
+      apiEnvSchema.safeParse({
+        ...valid,
+        ...google,
+        GOOGLE_CLIENT_ID: "not-a-google-client-id",
+      }).success
+    ).toBe(false)
+  })
+
   // Workers Free mails only the owner's verified addresses (#175).
   it("keeps account emails off unless an environment turns them on", () => {
     expect(apiEnvSchema.parse(valid).ACCOUNT_EMAILS).toBe("off")

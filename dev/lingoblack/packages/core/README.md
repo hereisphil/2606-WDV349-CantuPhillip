@@ -36,13 +36,16 @@ The session reducer runs the whole loop for a queue of cards.
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@workspace/core/answer/evaluate`           | `evaluateAnswer`, the `Evaluation` type, `recallVerdict` and `spellingCheck` (#147)                                                                                                    |
 | `@workspace/core/answer/spelling`           | `spellingDifferences`, `markDifferences`, `strictForm` and the `SpellingDifferenceKind` codes (#147)                                                                                    |
+| `@workspace/core/answer/choice`             | `evaluateChoice`: a multiple-choice pick, as an `Evaluation` (#135) |
+| `@workspace/core/answer/listening`          | `evaluateDictation`: a heard word typed back, homophones near (#135) |
+| `@workspace/core/answer/policy`             | `answerPolicy`, `AnswerPolicy`, `DEFAULT_POLICY`, `typosAllowed`: per-language leniency (#135)                                                                                         |
 | `@workspace/core/keyboard/answer-field-reducer` | `answerFieldReducer`, `startAnswerField`, `AnswerFieldState`, `AnswerFieldEvent`: the answer field with its on-screen keys (#147) |
 | `@workspace/core/keyboard/hangul`           | `typeJamo`, `deleteJamo`: the on-screen keyboard's Korean syllable composition (#147)                                                                                                  |
 | `@workspace/core/answer/same-meaning`       | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar)                                                                                  |
 | `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`, `spellingOutcome`                                                                    |
 | `@workspace/core/srs/progress`              | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue`                                                                                              |
 | `@workspace/core/study/timing`              | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `attemptChoices`, `Attempt`, `speedReviewMs`, `TIME_UP_CHOICES`, `MAX_INFORMATIVE_MS`, `MAX_SPEED_REVIEW_MS` |
-| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `pickExercise`, `spellingDue`, `checksSpelling`, `ExerciseMaterials`                                                |
+| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `exerciseLanguage`, `pickExercise`, `spellingDue`, `checksSpelling`, `ExerciseMaterials`                                               |
 | `@workspace/core/random/seeded-random`      | `seededRandom`: a repeatable `Math.random` for tests and previews                                                                                                                      |
 | `@workspace/core/study/course-progress`     | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds                                                       |
 | `@workspace/core/study/spelling-stats`      | `summarizeSpelling`, `SpellingStats`, `SpellingCheckCount` |
@@ -56,15 +59,50 @@ Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rat
 
 ### Evaluator — `answer/evaluate`
 
-`evaluateAnswer(expected, typed, options?)` compares a typed answer with one or more accepted answers:
+`evaluateAnswer(expected, typed, options?)` compares a typed answer with one or more accepted answers. `options.language` is the BCP 47 tag of the language the answer is written in, and picks its [answer policy](#answer-policy--answerpolicy); `options.policy` overrides it.
 
-- **`exact`**: the same, ignoring case, extra spaces and punctuation (`"  QUÉ  tal "` matches `"¿Qué tal?"`).
-- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`). Never silently exact. œ, æ and ß, which Unicode never splits into a letter and an accent, count as spelled out (#288): `oeuf` for `œuf`, `aegis` for `ægis`, `strasse` for `Straße`, since most keyboards have no key for them and writers of French and German use the spelled-out form when they can't type them. They still count as one letter when the typos forgiven are decided: `œuf` is 3 letters, so none.
-- **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). None are forgiven for 1–3 characters, 1 for 4–7, and 2 for 8 or more.
+- **`exact`**: the same, ignoring case, extra spaces, punctuation, full- or half-width forms and invisible characters (`"  QUÉ  tal "` matches `"¿Qué tal?"`, `ＨＯＬＡ` matches `hola`).
+- **`near`, `reason: "accent"`**: right apart from accents (`ano` for `año`), whatever the answer's length. Never silently exact, unless the language leaves its marks out of everyday writing (Arabic, Hebrew). œ, æ and ß, which Unicode never splits into a letter and an accent, count as spelled out (#288): `oeuf` for `œuf`, `aegis` for `ægis`, `strasse` for `Straße`, since most keyboards have no key for them and writers of French and German use the spelled-out form when they can't type them. ø, ł, đ and ı count as their plain letters (`lodz` for `łódź`). They all still count as one letter when the typos forgiven are decided: `œuf` is 3 letters, so none.
+- **`near`, `reason: "typo"`**: a few typos, counted after ignoring accents with an in-house Damerau–Levenshtein (a swap of neighbouring letters is one typo). Letters are graphemes, and a Hangul syllable counts its jamo. By default none are forgiven for 1–3 letters, 1 for 4–7, and 2 for 8 or more.
 - **`near`, `reason: "other-word"`**: none of the accepted answers is close, but the learner typed one of `otherWords`, a word right for the prompt that the card doesn't teach (#247). `estar` on ser's card, which asks for "to be". Accents may be wrong; typos are not forgiven. `matched` is that word.
 - **`wrong`**: anything further off, or blank.
 
-`matched` is the accepted answer, as written on the card, that the learner came closest to. Language-specific rules are #135.
+`matched` is the accepted answer, as written on the card, that the learner came closest to.
+
+The session reducer passes the language: a `SUBMIT` carries the course's `languages`, and `exerciseLanguage` picks the learning language when the card asks for the word, the answer language when it asks for the meaning.
+
+#### Contract
+
+What every caller, the web app today and the mobile app later, can rely on. Changing any of it is a breaking change to `@workspace/core`.
+
+**In**
+
+| Argument             | Type                        | Notes                                                                                                                              |
+| -------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `expected`           | `string \| readonly string[]` | Every accepted answer, as written on the card. At least one, or `evaluateAnswer` throws a `RangeError`.                           |
+| `typed`              | `string`                    | Exactly what the learner typed, untrimmed. Normalizing is the Evaluator's job, never the app's.                                    |
+| `options.otherWords` | `readonly string[]`         | Words right for the prompt but not the card's (`exerciseOtherWords`). Default none.                                                |
+| `options.language`   | BCP 47 tag                  | The answer's language (`exerciseLanguage`). Left out, the default policy applies, as before #135.                                 |
+| `options.policy`     | `AnswerPolicy`              | Replaces the language's policy whole, for a setting or a strict mode. Spread `answerPolicy(language)` to change one knob.           |
+| `options.strictness` | `"assistive" \| "strict"`   | `strict` holds the answer to how it is written: see "Strict spelling" below (#147). Default `assistive`.                            |
+| `options.caseMatters` | `boolean`                  | Strict only: whether capitals count. Default true; false for a card marked `ignoreCase`.                                           |
+
+**Out**: an `Evaluation`, one of `exact`, `near` (`accent`, `typo` or `other-word`, and with strict spelling `case`, `punctuation` or `spacing`) or `wrong`. A `near` lists its `differences`, empty for `other-word`.
+
+- **Pure.** No I/O, no clock, no randomness, no locale of the device: the same arguments give the same result on every platform.
+- **Blank is wrong.** An answer that normalizes to nothing (spaces, punctuation) is `wrong`, whatever the options.
+- **Exact means equal.** `exact` only when the typed answer and an accepted one normalize to the same text. A wrong accent is never `exact`, unless the policy's `accentMiss` is `ignored`.
+- **`matched` is written as given.** On `exact` and `near` it is one of `expected`, or of `otherWords` for `other-word`, as passed in, never normalized, so the app can show the card's spelling.
+- **`typos`** is 0 for `accent` and `other-word`, and from 1 to the policy's `typosAllowed` for `typo`.
+- **The closest answer wins.** `exact` beats `near`, a missing accent beats a typo, fewer typos beat more, and the card's own answers beat `otherWords`, which only count when every accepted answer is `wrong`.
+- **One union for every task.** `evaluateChoice` and `evaluateDictation` give the same `Evaluation`, so `outcomeChoices(evaluation, mode)` and the verdict copy cover them too.
+
+**Using it from another app**
+
+- Import from `@workspace/core/answer/evaluate` (and `answer/policy`, `answer/choice`, `answer/listening`), and `study/exercise` for `exerciseLanguage`. Nothing in them touches React, the DOM or React Native.
+- Pass the course's `learningLanguage` and `answerLanguage` from the API with every answer; the policy is picked here, so no app keeps language rules of its own.
+- The verdict copy is the app's: key it on `verdict` and `reason`, as `AnswerVerdict.tsx` does. A new `reason` would be a breaking change, since every app's copy has to handle it.
+- The engine needs `String.prototype.normalize` and Unicode property escapes in regular expressions (`/\p{L}/u`). `Intl.Segmenter` is used when present. Without it, letters are code points, which gives the same verdicts for every fixture but Hindi, where a word's length in letters, and so the typos forgiven, can differ; a vowel sign is still never an accent. `languages.test.ts` runs every fixture both ways.
 
 A `near` answer also lists its `differences` (`answer/spelling`): each slip's kind (`letters`, `accent`, `case`, `punctuation`, `spacing`), where it is in the accepted answer, and what was typed there, so the app can highlight the missing accent rather than only say "almost". A swap of neighbouring letters is one slip, and œ, æ or ß spelled out is an accent slip. The forgiving check lists only the accents and letters it counted. `markDifferences(answer, differences)` cuts the accepted answer into stretches with the slips in each, for highlighting.
 
@@ -78,7 +116,47 @@ A `near` answer also lists its `differences` (`answer/spelling`): each slip's ki
 
 Recalling a word and spelling it exactly are different skills, so they are graded apart. **Recall** goes by `recallVerdict(evaluation)`, which counts a `case`, `punctuation` or `spacing` slip as exact: strict spelling never makes a recalled word harder to schedule, and `outcomeChoices` and the timing nudges use it. **Spelling** goes to its own FSRS track per card: `spellingCheck(evaluation, strictness)` says which kinds of slip a recalled word had (`null` for a wrong answer, another right word, or nothing typed), and `spellingOutcome(check)` rates the track `got_it` when it was written exactly and `missed` when not. Every check goes in the review log, strict or not, so spelling accuracy by kind can be counted per language.
 
+The forgiving check runs with the language's policy, so strict holds what the policy forgives to how it is written: `oclock` for `o'clock` is a `punctuation` slip in English. Where the policy leaves accents out of everyday writing (`accentMiss: "ignored"`, Arabic's vowel points), strict leaves them out too.
+
 Only words typed in the learning language are held to strict spelling. A meaning, typed in the learner's own language, is always checked the forgiving way, and has no spelling tracked. The session reducer's `SUBMIT` takes `strictness`, and records each review's `spelling`.
+
+### Answer policy — `answer/policy`
+
+`answerPolicy(language)` gives the rules for answers in one language, as plain data (`AnswerPolicy`), so the web app, the API and the mobile app share them and a strict mode (#147) can swap one knob. A language with no rules of its own, or none, gets `DEFAULT_POLICY`.
+
+| Knob                 | Default                       | What it decides                                                                                                                                                  |
+| -------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typos`              | 1 from 4 letters, 2 from 8    | Typos forgiven by the answer's length in letters. `typosAllowed(letters, policy)` reads it.                                                                     |
+| `accentMiss`         | `near`                        | An answer right apart from its accents: `near` whatever its length, `ignored` (exact), or `typo`, each wrong accent counted as a typo.                           |
+| `ignoredPunctuation` | none                          | Punctuation dropped outright, joining the letters around it. Any other punctuation breaks words, so `arc en ciel` is `arc-en-ciel` exactly.                      |
+| `spaces`             | `words`                       | `ignored` where words are written without spaces: spaces and punctuation are dropped, never counted as typos.                                                    |
+| `spelledOut`         | none beyond œ, æ, ß           | Letters writers spell out without the key. Typed that way, the answer is a missing accent, not typos.                                                            |
+
+What each language changes:
+
+| Language                                  | Rule                                                                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| English (`en`)                            | Apostrophes are ignored: `oclock` is `o'clock`, `Im sorry` is `I'm sorry`. A phone keyboard hides the key.                   |
+| German (`de`)                             | ä, ö and ü may be spelled `ae`, `oe` and `ue`: `Maedchen` for `Mädchen` is a missing accent.                                 |
+| Danish, Norwegian (`da`, `nb`, `nn`, `no`) | å and ø may be spelled `aa` and `oe`: `Koebenhavn` for `København`.                                                          |
+| Arabic, Persian, Urdu, Hebrew, Yiddish    | `accentMiss: "ignored"`: vowel points and the hamza's seat are left out of everyday writing, so `مرحبا` is `مَرْحَبًا` exactly. |
+| Japanese (`ja`)                           | Spaces ignored.                                                                                                              |
+| Chinese (`zh`)                            | Spaces ignored, and no typos forgiven: a wrong character is a different word.                                                |
+
+Rules every language shares:
+
+- **Accents** are the marks over or under a letter that a missing key drops: Latin, Greek and Cyrillic accents, Arabic and Hebrew vowel points, the hamza on an alef, and Japanese voicing marks (`かっこう` for `がっこう` is a missing accent). The vowel signs of Indic and Southeast Asian scripts are part of the letter, not accents: `कताब` for `किताब` is wrong.
+- **Letters** are graphemes, so `é` is one whether typed composed or decomposed. A Hangul syllable counts as its jamo: `사과` is 4 letters, so `사가`, one jamo off, is a typo, as one key off is in English, while `물` for `말` (3 letters) is another word.
+- **Invisible characters** are dropped: soft hyphens, zero-width spaces and joiners, direction marks, and the Arabic tatweel.
+
+Fixtures for Spanish, French, English, German, Korean, Japanese, Chinese, Arabic, Hebrew, Hindi, Polish, Danish and Turkish are in `src/answer/languages.test.ts`. Still open: whether a missing or wrong article (#311) or an infinitive without "to" (#312) is near.
+
+### Choice and dictation — `answer/choice`, `answer/listening`
+
+Tasks other than typing the answer give the same `Evaluation`, so `outcomeChoices`, the timing nudges and the dock need nothing new. No exercise uses them yet; they are ready for one.
+
+- **`evaluateChoice(expected, picked, options?)`**: the learner picked one of the options shown. `exact` for an accepted answer, `near` with `reason: "other-word"` for one of `otherWords`, `wrong` otherwise. Never `near` for an accent or a typo: a pick is not a slip of the keyboard. The language's policy decides when two options are the same (`o'clock` and `oclock` in English).
+- **`evaluateDictation(term, typed, options?)`**: the learner heard the word and typed it in its own language. Checked as a typed answer with the learning language's policy; a homophone in `homophones` (verre or vers for vert) is `near` with `reason: "other-word"`, since the ear can't tell it from the word.
 
 ### Same meaning — `answer/same-meaning`
 

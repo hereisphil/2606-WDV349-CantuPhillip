@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b9a755ea-dc48-41ea-b5de-68f8bc7768de",
+  "id": "d0d780de-f3e8-4589-8d60-270668a3ff6c",
   "prevId": "b1a296d6-07ec-4f47-8735-3ab6eba92df7",
   "tables": {
     "accounts": {
@@ -216,14 +216,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "ignore_case": {
-          "name": "ignore_case",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -284,10 +276,115 @@
         "cards_meaning_image_check": {
           "name": "cards_meaning_image_check",
           "value": "(\"cards\".\"meaning_image_src\" is null) = (\"cards\".\"meaning_image_alt\" is null)"
+        }
+      }
+    },
+    "course_settings": {
+      "name": "course_settings",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         },
-        "cards_ignore_case_check": {
-          "name": "cards_ignore_case_check",
-          "value": "\"cards\".\"ignore_case\" in (0, 1)"
+        "course_id": {
+          "name": "course_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "new_words_per_day": {
+          "name": "new_words_per_day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "auto_play": {
+          "name": "auto_play",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "desired_retention": {
+          "name": "desired_retention",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
+        }
+      },
+      "indexes": {
+        "course_settings_course_idx": {
+          "name": "course_settings_course_idx",
+          "columns": [
+            "course_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "course_settings_user_id_users_id_fk": {
+          "name": "course_settings_user_id_users_id_fk",
+          "tableFrom": "course_settings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "course_settings_course_id_courses_id_fk": {
+          "name": "course_settings_course_id_courses_id_fk",
+          "tableFrom": "course_settings",
+          "tableTo": "courses",
+          "columnsFrom": [
+            "course_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "course_settings_user_id_course_id_pk": {
+          "columns": [
+            "user_id",
+            "course_id"
+          ],
+          "name": "course_settings_user_id_course_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "course_settings_new_words_per_day_check": {
+          "name": "course_settings_new_words_per_day_check",
+          "value": "\"course_settings\".\"new_words_per_day\" is null or \"course_settings\".\"new_words_per_day\" in (5, 10, 15, 20)"
+        },
+        "course_settings_auto_play_check": {
+          "name": "course_settings_auto_play_check",
+          "value": "\"course_settings\".\"auto_play\" is null or \"course_settings\".\"auto_play\" in (0, 1)"
+        },
+        "course_settings_desired_retention_check": {
+          "name": "course_settings_desired_retention_check",
+          "value": "\"course_settings\".\"desired_retention\" is null or \"course_settings\".\"desired_retention\" in (0.85, 0.9, 0.95)"
         }
       }
     },
@@ -706,14 +803,6 @@
           "autoincrement": false,
           "default": false
         },
-        "strict_spelling": {
-          "name": "strict_spelling",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "integer",
@@ -765,10 +854,6 @@
         "learner_settings_show_fsrs_names_check": {
           "name": "learner_settings_show_fsrs_names_check",
           "value": "\"learner_settings\".\"show_fsrs_names\" in (0, 1)"
-        },
-        "learner_settings_strict_spelling_check": {
-          "name": "learner_settings_strict_spelling_check",
-          "value": "json_valid(\"learner_settings\".\"strict_spelling\") and json_type(\"learner_settings\".\"strict_spelling\") = 'array'"
         }
       }
     },
@@ -1100,20 +1185,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "spelling_strict": {
-          "name": "spelling_strict",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "spelling_errors": {
-          "name": "spelling_errors",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -1184,10 +1255,6 @@
         "reviews_prior_state_check": {
           "name": "reviews_prior_state_check",
           "value": "\"reviews\".\"prior_state\" in ('new', 'learning', 'review', 'relearning')"
-        },
-        "reviews_spelling_check": {
-          "name": "reviews_spelling_check",
-          "value": "(\"reviews\".\"spelling_strict\" is null and \"reviews\".\"spelling_errors\" is null) or (\"reviews\".\"spelling_strict\" is not null and \"reviews\".\"spelling_strict\" in (0, 1) and \"reviews\".\"spelling_errors\" is not null and json_valid(\"reviews\".\"spelling_errors\") and json_type(\"reviews\".\"spelling_errors\") = 'array')"
         }
       }
     },
@@ -1287,152 +1354,6 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
-    },
-    "spelling_progress": {
-      "name": "spelling_progress",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "card_id": {
-          "name": "card_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "due": {
-          "name": "due",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "last_review": {
-          "name": "last_review",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "stability": {
-          "name": "stability",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "stability_fast": {
-          "name": "stability_fast",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "difficulty": {
-          "name": "difficulty",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "reps": {
-          "name": "reps",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "lapses": {
-          "name": "lapses",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "learning_step": {
-          "name": "learning_step",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "scheduled_days": {
-          "name": "scheduled_days",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "spelling_progress_user_id_users_id_fk": {
-          "name": "spelling_progress_user_id_users_id_fk",
-          "tableFrom": "spelling_progress",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "spelling_progress_card_id_cards_id_fk": {
-          "name": "spelling_progress_card_id_cards_id_fk",
-          "tableFrom": "spelling_progress",
-          "tableTo": "cards",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "spelling_progress_user_id_card_id_pk": {
-          "columns": [
-            "user_id",
-            "card_id"
-          ],
-          "name": "spelling_progress_user_id_card_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "spelling_progress_state_check": {
-          "name": "spelling_progress_state_check",
-          "value": "\"spelling_progress\".\"state\" in ('new', 'learning', 'review', 'relearning')"
-        },
-        "spelling_progress_counts_check": {
-          "name": "spelling_progress_counts_check",
-          "value": "\"spelling_progress\".\"reps\" >= 0 and \"spelling_progress\".\"lapses\" >= 0 and \"spelling_progress\".\"learning_step\" >= 0"
-        }
-      }
     },
     "study_quarter_hours": {
       "name": "study_quarter_hours",

@@ -156,7 +156,43 @@ export const accounts = sqliteTable(
     password: text("password"),
     ...timestamps,
   },
-  (t) => [index("accounts_user_idx").on(t.userId)]
+  (t) => [
+    index("accounts_user_idx").on(t.userId),
+    // One LingoBlack account per Google account, even if two callbacks race (#107).
+    uniqueIndex("accounts_provider_account_unique").on(
+      t.providerId,
+      t.accountId
+    ),
+  ]
+)
+
+/**
+ * The passkey plugin's `passkey` model (#107): one row per passkey a learner
+ * added. Only the public key is here; the private key never leaves their device.
+ */
+export const passkeys = sqliteTable(
+  "passkeys",
+  {
+    id: text("id").primaryKey(),
+    /** Which password manager made it, when its AAGUID says. */
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull(),
+    /** The authenticator's signature count, to spot a cloned key. */
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: integer("backed_up", { mode: "boolean" }).notNull(),
+    transports: text("transports"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now),
+    aaguid: text("aaguid"),
+  },
+  (t) => [
+    index("passkeys_user_idx").on(t.userId),
+    uniqueIndex("passkeys_credential_unique").on(t.credentialID),
+  ]
 )
 
 /** Better Auth's `verification` model: short-lived tokens, such as a password reset. */
@@ -312,7 +348,7 @@ export const cards = sqliteTable(
     meaningImageSrc: text("meaning_image_src"),
     /** Names what the picture shows, in the course's answer language. Required with a picture. */
     meaningImageAlt: text("meaning_image_alt"),
-    /** Capitals don't matter for this word, even in strict spelling (#147). Added by migration 0024. */
+    /** Capitals don't matter for this word, even in strict spelling (#147). Added by migration 0026. */
     ignoreCase: integer("ignore_case", { mode: "boolean" })
       .notNull()
       .default(false),
@@ -409,7 +445,7 @@ export const userProgress = sqliteTable(
 
 /**
  * Strict and errors both, or neither; errors a JSON array. That each is a kind `spellingErrorSchema`
- * knows is checked by triggers in 0024_strict_spelling.sql: SQLite allows no subquery in a CHECK.
+ * knows is checked by triggers in 0026_strict_spelling.sql: SQLite allows no subquery in a CHECK.
  */
 function spellingCheck(t: {
   spellingStrict: AnySQLiteColumn
@@ -478,7 +514,7 @@ export const reviews = sqliteTable(
     priorLearningStep: integer("prior_learning_step").notNull(),
     priorScheduledDays: real("prior_scheduled_days").notNull(),
     /**
-     * How a recalled word typed in the learning language was spelled (#147), added by 0024:
+     * How a recalled word typed in the learning language was spelled (#147), added by 0026:
      * whether it was checked strictly, and each kind of slip once. Both `null` when not checked.
      */
     spellingStrict: integer("spelling_strict", { mode: "boolean" }),
@@ -588,7 +624,7 @@ export const learnerSettings = sqliteTable(
     showFsrsNames: integer("show_fsrs_names", { mode: "boolean" })
       .notNull()
       .default(DEFAULT_LEARNER_SETTINGS.showFsrsNames),
-    /** Strict spelling's languages (#147), a JSON array of subtags, each checked by 0024's triggers. */
+    /** Strict spelling's languages (#147), a JSON array of subtags, each checked by 0026's triggers. */
     strictSpelling: text("strict_spelling", { mode: "json" })
       .$type<string[]>()
       .notNull()
@@ -620,6 +656,43 @@ export const learnerSettings = sqliteTable(
     check(
       "learner_settings_strict_spelling_check",
       sql`json_valid(${t.strictSpelling}) and json_type(${t.strictSpelling}) = 'array'`
+    ),
+  ]
+)
+
+/**
+ * Settings one learner changed for one course (#315). A `null` follows their
+ * Learning Settings, and a course with none changed has no row.
+ */
+export const courseSettings = sqliteTable(
+  "course_settings",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    newWordsPerDay: integer("new_words_per_day"),
+    autoPlay: integer("auto_play", { mode: "boolean" }),
+    desiredRetention: real("desired_retention"),
+    updatedAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.courseId] }),
+    // The key starts with the learner, so deleting a course needs its own index.
+    index("course_settings_course_idx").on(t.courseId),
+    check(
+      "course_settings_new_words_per_day_check",
+      sql`${t.newWordsPerDay} is null or ${t.newWordsPerDay} in ${sql.raw(`(${NEW_WORDS_PER_DAY_CHOICES.join(", ")})`)}`
+    ),
+    check(
+      "course_settings_auto_play_check",
+      sql`${t.autoPlay} is null or ${t.autoPlay} in (0, 1)`
+    ),
+    check(
+      "course_settings_desired_retention_check",
+      sql`${t.desiredRetention} is null or ${t.desiredRetention} in ${sql.raw(`(${DESIRED_RETENTION_CHOICES.join(", ")})`)}`
     ),
   ]
 )

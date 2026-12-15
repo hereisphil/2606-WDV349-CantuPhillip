@@ -167,6 +167,46 @@ test.describe("Learning Settings", () => {
     ])
   })
 
+  test("quick changes on three cards keep each other, saved in order", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    // The first save is slow: sent alongside, the later ones would land first and be undone by it.
+    let held = false
+    await page.route("**/api/settings", async (route) => {
+      if (route.request().method() === "PUT" && !held) {
+        held = true
+        await new Promise((resolve) => setTimeout(resolve, 800))
+      }
+      await route.fallback()
+    })
+    // No waiting between them: each change starts from the one before.
+    await choose(page, "20")
+    await autoPlay(page).click()
+    await page
+      .getByRole("group", { name: "Review goal" })
+      .getByText("Exam prep", { exact: true })
+      .click()
+
+    await expect(status(page, "New words a day")).toHaveText("Saved")
+    await expect(status(page, "Play words automatically")).toHaveText("Saved")
+    await expect(status(page, "Review goal")).toHaveText("Saved")
+    await expect(page.getByRole("radio", { name: "20" })).toBeChecked()
+    await expect(autoPlay(page)).not.toBeChecked()
+    await expect(page.getByRole("radio", { name: "Exam prep" })).toBeChecked()
+    expect(sentSettings).toEqual([
+      { ...defaults, newWordsPerDay: 20 },
+      { ...defaults, newWordsPerDay: 20, autoPlay: false },
+      {
+        ...defaults,
+        newWordsPerDay: 20,
+        autoPlay: false,
+        desiredRetention: 0.95,
+      },
+    ])
+  })
+
   test("each choice is described in plain words, never FSRS's grade names", async ({
     page,
   }) => {

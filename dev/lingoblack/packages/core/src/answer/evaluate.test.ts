@@ -294,6 +294,25 @@ describe("evaluateAnswer, strict (#147)", () => {
       evaluateAnswer("ser", "Estar", { ...strict, otherWords: ["estar"] })
     ).toMatchObject({ verdict: "near", reason: "other-word", differences: [] })
   })
+
+  it("holds what a language's policy forgives to how it is written (#135)", () => {
+    // English drops apostrophes, so the forgiving check calls "oclock" exact.
+    const english = { ...strict, language: "en" }
+    expect(evaluateAnswer("o'clock", "oclock", english)).toMatchObject({
+      verdict: "near",
+      reason: "punctuation",
+    })
+    expect(evaluateAnswer("o'clock", "o'clock", english).verdict).toBe("exact")
+  })
+
+  it("leaves out the vowel points a language leaves out of everyday writing", () => {
+    // Arabic's policy ignores them: strict holds the letters, never the points.
+    const arabic = { ...strict, language: "ar" }
+    expect(evaluateAnswer("مَرْحَبًا", "مرحبا", arabic)).toEqual({
+      verdict: "exact",
+      matched: "مَرْحَبًا",
+    })
+  })
 })
 
 describe("recallVerdict", () => {

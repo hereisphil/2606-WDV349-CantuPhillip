@@ -144,6 +144,7 @@ Product
   /dashboard        home base (or /learn)
   /learn or /review session engine
   /settings         includes UI language + learning goals (see i18n.md)
+  /settings/$courseId  one course's own settings, over Learning Settings (#315)
 ```
 
 Avoid burying “continue studying” behind unrelated marketing modules.
@@ -199,7 +200,7 @@ Most learners never see FSRS. Learners who want a say in it, such as polyglots, 
 - **FSRS names stay hidden unless asked for.** "Use classic flashcard button names" swaps every outcome label for Again, Hard, Good and Easy, in any mode. Nothing else in the app says those words. The label never says FSRS: most learners don't know the name, and "classic" plus the four words in its hint is enough for those who do.
 - **Review goal:** **Casual** (85%), **Balanced** (90%, default) or **Exam prep** (95%), shown as "Remember about 90%": FSRS's desired retention, in words remembered when they come back. FSRS-7 is steep here: Exam prep can bring a new word back within hours where Balanced waits days, so each choice says what it costs in reviews.
 - **Fixed for a session.** A session reads the settings as it loads. The API schedules every saved answer at the goal saved then, so a new goal applies from the next answer, and words already scheduled keep their dates until their next review.
-- **Per learner, not per course (yet).** The issue allowed a per-course setting. It waits until a learner or a classroom asks: one goal for everything is simpler to explain.
+- **A course can have its own goal** (#315, "Course settings" below). The grading mode and button names stay per learner: they are how a learner studies, not what a course needs.
 - **Speed Review's time-up** (#134) offers only missed it, in every mode: the time ran out, so there is nothing to grade.
 
 ### Strict spelling (#147)
@@ -227,6 +228,17 @@ A learner types a word in a language their own keyboard may not have. The answer
 - **A held key offers its accents on a desktop**, as press and hold does on a Mac: hold e for é è ê ë, then press a number or click one. Shift+E offers capitals. Esc closes them and never ends the session. On a Mac, where the system shows its own accents, the key doesn't repeat, so the two never meet. Not dead keys: an apostrophe is a letter in French and Spanish answers (c'est), and a dead key would hold it back.
 - **The state is core's** (`answerFieldReducer`): what is typed, the caret, Shift, and a held key's accents. The caret moves only after an on-screen key, never during an input method's composing.
 - **Not yet:** Japanese and Chinese need an input method that turns kana into kanji, a far larger problem. Learners use their own system's for now.
+
+### Course settings (#315)
+
+Real use differs per course: 20 new words a day in Spanish but 5 in Korean, sound on for one, a stricter goal before an exam. A course can change three Learning Settings for itself, and only those.
+
+- **Per course, not per language.** A learner can follow several courses in one language, and a beginner course and a review course want different numbers. Each course falls back to the learner's Learning Settings.
+- **What a course can change:** new words a day, "Play words automatically" and the review goal. Classroom mode, the grading mode and classic button names stay per learner. Strict spelling (#147) is per language, not per course: two courses in one language are spelled one way. Speed Review by default joins this list when it becomes a setting.
+- **Each one follows Learning Settings until changed here** (`null` in `course_settings`). Changing it there later moves every course that follows it, and none that changed it. The merge is one function, `withCourseSettings` in `@workspace/schemas/api/course-settings`, used by the API and the session alike.
+- **The page is `/settings/$courseId`**, beside Learning Settings: the same controls, with the course's value chosen. Under each card a line says where the value comes from: "Same as your Learning Settings." or "Only for this course. Your Learning Settings: 15." with **Use Learning Settings** to go back. Status is in words, never color alone.
+- **Ways in:** "Settings for one course" at the end of Learning Settings lists the learner's courses. "Settings for this course" is a quiet link at the end of a session, where a day that felt too long or too short is noticed, and beside "Remove from my courses" on the course's overview.
+- **Fixed for a session**, as Learning Settings are: the study page reads both as it loads.
 
 ### Pause (#134)
 

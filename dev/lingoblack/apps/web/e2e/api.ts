@@ -1,5 +1,10 @@
 import { test as base, type Page } from "@playwright/test"
 import type { CatalogCourse } from "@workspace/schemas/api/catalog"
+import {
+  NO_COURSE_SETTINGS,
+  withCourseSettings,
+  type CourseSettings,
+} from "@workspace/schemas/api/course-settings"
 import type { CourseSummary } from "@workspace/schemas/api/courses"
 import type { ApiErrorCode } from "@workspace/schemas/api/error"
 import { createProgress } from "@workspace/core/srs/progress"
@@ -145,6 +150,10 @@ export type ApiStub = {
   settings?: Partial<LearnerSettings>
   /** Answers `PUT /api/settings` with a server error. */
   settingsFail?: boolean
+  /** What `GET /api/courses/:courseId/settings` answers before any save, by course (#315). */
+  courseSettings?: Record<string, Partial<CourseSettings>>
+  /** Answers `PUT /api/courses/:courseId/settings` with a server error. */
+  courseSettingsFail?: boolean
   /** Starts signed out: `GET /api/auth/get-session` answers `null`. */
   signedOut?: boolean
   /** The session ends: `GET /api/courses` answers UNAUTHORIZED, as the API does. */
@@ -166,10 +175,19 @@ export type ApiStub = {
   renameRefusal?: AuthRefusal
   /** Refuses `POST /api/auth/change-password` (#244). */
   changePasswordRefusal?: AuthRefusal
+  /** Google's keys are set: `/api/auth/sign-in-methods` says so (#107). */
+  google?: boolean
+  /** How the learner signs in, as `/api/auth/list-accounts` answers. `credential` alone otherwise. */
+  providers?: string[]
+  /** The learner's passkeys, as `/api/auth/passkey/list-user-passkeys` answers. None otherwise. */
+  passkeys?: { id: string; name?: string | null; createdAt: string }[]
 }
 
 /** A request the profile page sent to change the account (#244). */
 export type AccountChange = { path: string; body: unknown }
+
+/** Where the stand-in sends the learner "to Google" (#107). Never Google itself. */
+export const GOOGLE_STAND_IN = "https://accounts.google.com/o/oauth2/v2/auth"
 
 /** A Better Auth refusal: its status and, when it sends one, its code. */
 export type AuthRefusal = { status: number; code?: string }
@@ -250,7 +268,8 @@ async function stubApi(
   learnerIds: (string | undefined)[],
   accountChanges: AccountChange[],
   feedback: SubmitFeedbackRequest[],
-  sentSettings: LearnerSettings[]
+  sentSettings: LearnerSettings[],
+  sentCourseSettings: SentCourseSettings[]
 ): Promise<void> {
   const serverError = apiError(500, "INTERNAL_ERROR")
 
@@ -274,6 +293,18 @@ async function stubApi(
     ...DEFAULT_LEARNER_SETTINGS,
     ...stub.settings,
   }
+  const courseSettings = new Map<string, CourseSettings>(
+    Object.entries(stub.courseSettings ?? {}).map(([courseId, changed]) => [
+      courseId,
+      { ...NO_COURSE_SETTINGS, ...changed },
+    ])
+  )
+  /** One course's new words a day: its own if changed (#315), else the learner's. */
+  const newWordsIn = (courseId: string): number =>
+    withCourseSettings(
+      settings,
+      courseSettings.get(courseId) ?? NO_COURSE_SETTINGS
+    ).newWordsPerDay
 
   // Which courses are on the dashboard. Adding one, or a first review, changes it.
   const published = stub.catalog ?? catalogPreviews.default.courses
@@ -292,7 +323,7 @@ async function stubApi(
     learningLanguage: course.learningLanguage,
     answerLanguage: course.answerLanguage,
     ...summarizeCourseProgress(course.wordCount, [], new Date(), {
-      dailyLimit: settings.newWordsPerDay,
+      dailyLimit: newWordsIn(course.courseId),
     }),
   })
   // A lower new words a day lowers what each course offers, as the API does (#249).
@@ -303,7 +334,10 @@ async function stubApi(
           .map(freshSummary)
       : (stub.courses ?? courses).map((course) => ({
           ...course,
-          newAvailable: Math.min(course.newAvailable, settings.newWordsPerDay),
+          newAvailable: Math.min(
+            course.newAvailable,
+            newWordsIn(course.courseId)
+          ),
         }))
 
   // Anything not stubbed below is a missing route, so a spec fails loudly.
@@ -415,7 +449,10 @@ async function stubApi(
         // Everything learned here was learned today.
         newStartedToday: learned.size,
         // The fixture's five words are a full day, whatever the setting allows.
-        dailyLimit: Math.min(settings.newWordsPerDay, session.cards.length),
+        dailyLimit: Math.min(
+          newWordsIn(session.course.courseId),
+          session.cards.length
+        ),
       })
       return route.fulfill({
         json: { ...session, cards, newLeft: unseen.length - cards.length },
@@ -488,6 +525,42 @@ async function stubApi(
     }
     return route.fulfill({ json: { token: "e2e-new-token", user: current } })
   })
+  // Google and passkeys (#107). The trip to Google ends at a stand-in page.
+  await page.route(path(/^\/api\/auth\/sign-in-methods$/), (route) =>
+    route.fulfill({ json: { google: stub.google === true } })
+  )
+  let passkeys = [...(stub.passkeys ?? [])]
+  await page.route(
+    path(/^\/api\/auth\/passkey\/list-user-passkeys$/),
+    (route) => route.fulfill({ json: passkeys })
+  )
+  await page.route(path(/^\/api\/auth\/passkey\/delete-passkey$/), (route) => {
+    const body = route.request().postDataJSON() as { id?: string }
+    accountChanges.push({ path: "/passkey/delete-passkey", body })
+    passkeys = passkeys.filter((passkey) => passkey.id !== body.id)
+    return route.fulfill({ json: { status: true } })
+  })
+  await page.route(path(/^\/api\/auth\/list-accounts$/), (route) =>
+    route.fulfill({
+      json: (stub.providers ?? ["credential"]).map((providerId) => ({
+        providerId,
+      })),
+    })
+  )
+  for (const google of ["sign-in/social", "link-social"]) {
+    await page.route(path(new RegExp(`^/api/auth/${google}$`)), (route) => {
+      accountChanges.push({
+        path: `/${google}`,
+        body: route.request().postDataJSON(),
+      })
+      return route.fulfill({
+        json: { url: `${GOOGLE_STAND_IN}?state=e2e`, redirect: true },
+      })
+    })
+  }
+  await page.route(`${GOOGLE_STAND_IN}**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>Google</h1>" })
+  )
   await page.route(path(/^\/api\/auth\/sign-out$/), (route) => {
     signedInNow = false
     return route.fulfill({ json: { success: true } })
@@ -545,6 +618,21 @@ async function stubApi(
     settings = body
     return route.fulfill({ json: settings })
   })
+  await page.route(path(/^\/api\/courses\/[^/]+\/settings$/), async (route) => {
+    const courseId = decodeURIComponent(
+      new URL(route.request().url()).pathname.split("/")[3] ?? ""
+    )
+    if (route.request().method() !== "PUT") {
+      return route.fulfill({
+        json: courseSettings.get(courseId) ?? NO_COURSE_SETTINGS,
+      })
+    }
+    const body = route.request().postDataJSON() as CourseSettings
+    sentCourseSettings.push({ courseId, settings: body })
+    if (stub.courseSettingsFail) return route.fulfill(serverError)
+    courseSettings.set(courseId, body)
+    return route.fulfill({ json: body })
+  })
   await page.route(path(/^\/api\/feedback$/), async (route) => {
     feedback.push(route.request().postDataJSON() as SubmitFeedbackRequest)
     await route.fulfill(
@@ -570,6 +658,9 @@ function silenceSpeech(): void {
   }
 }
 
+/** One `PUT /api/courses/:courseId/settings` the page sent (#315). */
+type SentCourseSettings = { courseId: string; settings: CourseSettings }
+
 export const test = base.extend<{
   /** What the API stand-in answers. Change it with `test.use({ api })`. */
   api: ApiStub
@@ -583,6 +674,8 @@ export const test = base.extend<{
   sentFeedback: SubmitFeedbackRequest[]
   /** Every body the page sent to `PUT /api/settings`, in order (#249). */
   sentSettings: LearnerSettings[]
+  /** Every course's settings the page sent, in order (#315). */
+  sentCourseSettings: SentCourseSettings[]
 }>({
   api: [{}, { option: true }],
   // Playwright needs an object pattern first, even an empty one. `provide` is
@@ -607,6 +700,10 @@ export const test = base.extend<{
   sentSettings: async ({}, provide) => {
     await provide([])
   },
+  // eslint-disable-next-line no-empty-pattern
+  sentCourseSettings: async ({}, provide) => {
+    await provide([])
+  },
   page: async (
     {
       page,
@@ -616,6 +713,7 @@ export const test = base.extend<{
       sentAccountChanges,
       sentFeedback,
       sentSettings,
+      sentCourseSettings,
     },
     provide
   ) => {
@@ -627,7 +725,8 @@ export const test = base.extend<{
       sentLearnerIds,
       sentAccountChanges,
       sentFeedback,
-      sentSettings
+      sentSettings,
+      sentCourseSettings
     )
     await provide(page)
   },

@@ -1,5 +1,5 @@
 import { applyOutcome } from "@workspace/core/srs/outcome"
-import { createProgress } from "@workspace/core/srs/progress"
+import { createProgress, type CardProgress } from "@workspace/core/srs/progress"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import { studyHistorySchema } from "@workspace/schemas/api/history"
@@ -25,6 +25,7 @@ import { progressFromRow } from "../db/progress"
 import { saveReviews } from "../db/reviews"
 import {
   enrollments,
+  courseSettings,
   learnerSettings,
   reviews as reviewLog,
   spellingProgress,
@@ -163,6 +164,33 @@ describe("POST /api/reviews", () => {
 
     expect(progress).toEqual(strict)
     expect(progress).not.toEqual(applyOutcome(fresh, "got_it", now).progress)
+  })
+
+  it("schedules each card for its own course's desired retention (#315)", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    await addPublishedCourse(api.db, "korean", 1)
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: VIEWER_ID, desiredRetention: 0.95 })
+    await api.db.insert(courseSettings).values({
+      userId: VIEWER_ID,
+      courseId: "spanish",
+      desiredRetention: 0.85,
+    })
+    const scheduled = (
+      cardId: string,
+      desiredRetention: number
+    ): CardProgress =>
+      applyOutcome(createProgress(cardId, now), "got_it", now, {
+        desiredRetention,
+      }).progress
+
+    const progress = await submit([review("spanish-1"), review("korean-1")])
+
+    expect(progress).toEqual([
+      scheduled("spanish-1", 0.85),
+      scheduled("korean-1", 0.95),
+    ])
   })
 
   it("applies a missed word's two reviews in order, minutes apart", async () => {

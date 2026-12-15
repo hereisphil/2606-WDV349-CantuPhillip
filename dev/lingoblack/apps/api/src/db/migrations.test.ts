@@ -1007,7 +1007,7 @@ describe("strict spelling (#147)", () => {
 
   it("adds strict spelling off to what was saved before it, keeping it", () => {
     const all = migrations()
-    const at = all.findIndex((m) => m.name.startsWith("0024_strict_spelling"))
+    const at = all.findIndex((m) => m.name.startsWith("0026_strict_spelling"))
     const old = new DatabaseSync(":memory:")
     old.exec("PRAGMA foreign_keys = ON")
     const run = (list: typeof all): void => {
@@ -1057,5 +1057,79 @@ describe("strict spelling (#147)", () => {
       spelling_strict: null,
       spelling_errors: null,
     })
+  })
+})
+
+describe("course_settings (#315)", () => {
+  const row = (columns: string, values: string): string => `
+    INSERT INTO course_settings (user_id, course_id${columns})
+    VALUES ('usr_prototype_01', 'spanish-core-1000'${values})`
+
+  it("follows Learning Settings in every column until one is set", () => {
+    db.exec(row("", ""))
+
+    expect(
+      db
+        .prepare(
+          "SELECT new_words_per_day, auto_play, desired_retention FROM course_settings"
+        )
+        .get()
+    ).toEqual({
+      new_words_per_day: null,
+      auto_play: null,
+      desired_retention: null,
+    })
+  })
+
+  it("keeps the values a course may change", () => {
+    db.exec(
+      row(", new_words_per_day, auto_play, desired_retention", ", 20, 0, 0.85")
+    )
+
+    expect(
+      db
+        .prepare(
+          "SELECT new_words_per_day, auto_play, desired_retention FROM course_settings"
+        )
+        .get()
+    ).toEqual({ new_words_per_day: 20, auto_play: 0, desired_retention: 0.85 })
+  })
+
+  it("keeps one row per learner and course", () => {
+    db.exec(row("", ""))
+
+    expect(() => db.exec(row("", ""))).toThrow(/UNIQUE constraint failed/)
+  })
+
+  it.each([
+    ["new_words_per_day", "12", /course_settings_new_words_per_day_check/],
+    ["new_words_per_day", "0", /course_settings_new_words_per_day_check/],
+    ["auto_play", "2", /course_settings_auto_play_check/],
+    ["desired_retention", "0.8", /course_settings_desired_retention_check/],
+    ["desired_retention", "90", /course_settings_desired_retention_check/],
+  ])("refuses %s = %s", (column, value, check) => {
+    expect(() => db.exec(row(`, ${column}`, `, ${value}`))).toThrow(check)
+  })
+
+  it("refuses a course that does not exist", () => {
+    expect(() =>
+      db.exec(`
+        INSERT INTO course_settings (user_id, course_id)
+        VALUES ('usr_prototype_01', 'no-such-course')`)
+    ).toThrow(/FOREIGN KEY constraint failed/)
+  })
+
+  it("goes with the learner", () => {
+    db.exec(row("", ""))
+    db.exec("DELETE FROM users")
+
+    expect(count("course_settings")).toBe(0)
+  })
+
+  it("goes with the course", () => {
+    db.exec(row("", ""))
+    db.exec("DELETE FROM courses")
+
+    expect(count("course_settings")).toBe(0)
   })
 })

@@ -55,7 +55,7 @@ test.describe("sign in", () => {
 
   test("opens the dashboard after a good sign-in", async ({ page }) => {
     await fillSignIn(page)
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(page).toHaveURL(/\/dashboard$/)
   })
@@ -63,7 +63,7 @@ test.describe("sign in", () => {
   test("sends the email and password as JSON", async ({ page }) => {
     const request = page.waitForRequest("**/api/auth/sign-in/email")
     await fillSignIn(page)
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     expect((await request).postDataJSON()).toEqual({
       email: "ana@example.com",
@@ -76,7 +76,7 @@ test.describe("sign in", () => {
   test("names each field that needs fixing, and moves to the first", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(page.getByText("Enter a valid email address.")).toBeVisible()
     await expect(
@@ -89,7 +89,7 @@ test.describe("sign in", () => {
   test("clears a field's error once the learner types in it", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
     await page.getByLabel("Email address").fill("a")
 
     await expect(page.getByText("Enter a valid email address.")).toBeHidden()
@@ -104,7 +104,7 @@ test.describe("sign in", () => {
         window.localStorage.setItem("theme", next)
       }, theme)
       await page.reload({ waitUntil: "networkidle" })
-      await page.getByRole("button", { name: "Sign in" }).click()
+      await page.getByRole("button", { name: "Sign in", exact: true }).click()
       await expect(page.getByLabel("Email address")).toBeFocused()
 
       await expectNoViolations(page)
@@ -123,7 +123,7 @@ test.describe("a refused sign-in", () => {
   test("says one thing, and never which part was wrong", async ({ page }) => {
     await page.goto("/signin", { waitUntil: "networkidle" })
     await fillSignIn(page)
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(page.getByRole("alert")).toHaveText(
       "That email or password isn't right."
@@ -142,7 +142,7 @@ test.describe("too many tries", () => {
   test("asks the learner to wait", async ({ page }) => {
     await page.goto("/signin", { waitUntil: "networkidle" })
     await fillSignIn(page)
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(page.getByRole("alert")).toHaveText(
       "Too many tries. Wait a moment, then try again."
@@ -463,7 +463,7 @@ test.describe("pages that need a learner", () => {
       await expect(page).toHaveURL(/\/signin\?redirect=/)
 
       await fillSignIn(page)
-      await page.getByRole("button", { name: "Sign in" }).click()
+      await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
       await expect(page).toHaveURL(
         (url) => `${url.pathname}${url.search}` === path
@@ -505,7 +505,7 @@ test.describe("pages that need a learner", () => {
       waitUntil: "networkidle",
     })
     await fillSignIn(page)
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(page).toHaveURL(/localhost|127\.0\.0\.1/)
     await expect(page).toHaveURL(/\/dashboard$/)

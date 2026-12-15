@@ -50,16 +50,18 @@ export function reviewTimes(reviewedAt: readonly string[], now: Date): Date[] {
 }
 
 /**
- * Applies reviews oldest first, scheduling from saved progress: a client reports
- * outcomes, never a schedule. Response times are capped again, never trusted.
+ * Applies reviews oldest first, scheduling from saved progress: a client reports outcomes, never a schedule.
+ * Response times are capped again, never trusted. `options` may differ per card: each course's own goal (#315).
  */
 export function applyReviews(
   saved: readonly CardProgress[],
   reviews: readonly ReviewSubmission[],
   now: Date,
-  options: ScheduleOptions = {},
+  options: ScheduleOptions | ((cardId: string) => ScheduleOptions) = {},
   savedSpelling: readonly CardProgress[] = []
 ): AppliedReviews {
+  const optionsFor =
+    typeof options === "function" ? options : (): ScheduleOptions => options
   const progress = new Map(saved.map((card) => [card.cardId, card]))
   const spelling = new Map(savedSpelling.map((card) => [card.cardId, card]))
   const spelled = new Set<string>()
@@ -72,7 +74,12 @@ export function applyReviews(
     const at = times[index] ?? now
     const before =
       progress.get(review.cardId) ?? createProgress(review.cardId, at)
-    const after = applyOutcome(before, review.outcome, at, options)
+    const after = applyOutcome(
+      before,
+      review.outcome,
+      at,
+      optionsFor(review.cardId)
+    )
     progress.set(review.cardId, after.progress)
     // Spelling only means something for the word typed in the learning language.
     const checked = checksSpelling(review.exercise) ? review.spelling : null
@@ -83,7 +90,8 @@ export function applyReviews(
         spelling.get(review.cardId) ?? createProgress(review.cardId, at)
       spelling.set(
         review.cardId,
-        applyOutcome(track, spellingRated, at, options).progress
+        applyOutcome(track, spellingRated, at, optionsFor(review.cardId))
+          .progress
       )
       spelled.add(review.cardId)
     }

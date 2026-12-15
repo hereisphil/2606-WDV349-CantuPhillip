@@ -86,6 +86,8 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `POST /api/feedback`                       | Saves a beta tester's note with the page and, in a session, the word (#243)              | `@workspace/schemas/api/feedback`                 |
 | `GET /api/settings`                        | The viewer's Learning Settings, or the defaults (#249)                                   | `@workspace/schemas/api/settings`                 |
 | `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                             | `@workspace/schemas/api/settings`                 |
+| `GET /api/courses/:courseId/settings`      | What the viewer changed for one course, `null` for each setting they didn't (#315)       | `@workspace/schemas/api/course-settings`          |
+| `PUT /api/courses/:courseId/settings`      | Saves the viewer's settings for one course and answers them (#315)                       | `@workspace/schemas/api/course-settings`          |
 | `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                               | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
 
 `/api/health` is a liveness check: the Worker is up and routing. It does not touch the database.
@@ -222,7 +224,7 @@ A sample word is the word and its meanings, without the example sentence or the 
 
 `GET /api/courses`, `GET /api/courses/:courseId/study` and `GET /api/history` take `?timeZone=`, an IANA zone like `America/Mexico_City` (default `UTC`). The web app sends the browser's. "Today", "this week" and "this month" are the learner's calendar days, not the server's: a review at 9 pm in Mexico City is on that day, though it is already tomorrow in UTC.
 
-The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
+The daily limit of new words is the learner's own (`newWordsPerDay` from `GET /api/settings`, 10 unless they changed it), or the course's if they changed it there (#315). It subtracts the words already met for the first time today, there. So `newAvailable` and a `learn` session shrink as the learner learns, and the dashboard count still matches the session.
 
 ### `GET /api/history`
 
@@ -371,9 +373,25 @@ The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAU
 - **`desiredRetention`** is 0.85, 0.9 or 0.95 (`DESIRED_RETENTION_CHOICES`, #133): FSRS's target chance of remembering a word when it comes due. `POST /api/reviews` schedules with it, so a change applies from the next answer saved. Cards already scheduled keep their due dates until their next review.
 - **`showFsrsNames`** is `true` or `false` (#133): whether the outcome buttons read FSRS's Again, Hard, Good and Easy instead of LingoBlack's own words.
 - Migration 0023 added the three grading settings, with the defaults every learner had before.
-- **`strictSpelling`** lists the languages the learner spells strictly in (#147), as language subtags (`es`, never `es-419`), each once, 20 at most. Strict spelling holds a word typed in that language to how it is written, accents, capitals and punctuation included (`packages/core/README.md`, "Strict spelling"). It is per language, so a polyglot can be strict in Spanish and forgiving in Korean, and it is never worked out from `uiLocale`. Migration 0024 added it, empty for every learner: a JSON array, whose entries triggers check.
+- **`strictSpelling`** lists the languages the learner spells strictly in (#147), as language subtags (`es`, never `es-419`), each once, 20 at most. Strict spelling holds a word typed in that language to how it is written, accents, capitals and punctuation included (`packages/core/README.md`, "Strict spelling"). It is per language, so a polyglot can be strict in Spanish and forgiving in Korean, and it is never worked out from `uiLocale`. Migration 0026 added it, empty for every learner: a JSON array, whose entries triggers check.
 - **Signed in only**, and the learner is the session's. A body with another value, a setting left out, or any other key answers `INVALID_REQUEST` and saves nothing. A page still open from an older version sends fewer settings, so its next change is refused until it reloads, rather than resetting the settings it doesn't know.
 - `PUT` allows 30 a minute per learner and 600 per address (`SETTINGS_LIMITS`). `GET` shares `limitReads` with the other reads.
+- A course can change three of them for itself: see the next section.
+
+### `GET` and `PUT /api/courses/:courseId/settings`
+
+```json
+{ "newWordsPerDay": 20, "autoPlay": null, "desiredRetention": 0.95 }
+```
+
+What the viewer changed for one course (#315). Each setting is `null` until they change it there, and `null` follows their Learning Settings. `withCourseSettings` in `@workspace/schemas/api/course-settings` lays one over the other, and every reader uses it, so they agree.
+
+- **`newWordsPerDay`**: `GET /api/courses` and a `learn` session count this course's new words against it.
+- **`desiredRetention`**: `POST /api/reviews` schedules each card with its own course's goal, so one request may use two.
+- **`autoPlay`** is the app's alone: a session starts its sound from it. The study page reads both settings before its first card.
+
+- `PUT` takes all three, `null` included, and answers what it saved. With all three `null` the row is deleted, so table `course_settings` holds only courses that differ. A course the viewer can't study (a draft they never added, or none at all) answers `NOT_FOUND`.
+- `PUT` allows 30 a minute per learner and 600 per address (`COURSE_SETTINGS_LIMITS`). `GET` shares `limitReads`.
 
 ### `/api/auth/*`: sign-in (#108)
 
@@ -387,6 +405,10 @@ The viewer's Learning Settings (#249, #134, #133). `GET` answers them, or `DEFAU
 | `POST /api/auth/sign-out`        | Deletes the session on the server and clears the cookie                                                                                                               |
 | `POST /api/auth/update-user`     | Renames the signed-in learner. The body is `{ name }` and nothing else (#244)                                                                                         |
 | `POST /api/auth/change-password` | Sets a new password from `currentPassword` and `newPassword`, and signs out every other device (#244)                                                                 |
+
+Passkeys (#107, "Passkeys" below) add six: `GET /api/auth/passkey/generate-authenticate-options` and `POST /api/auth/passkey/verify-authentication` to sign in, `GET /api/auth/passkey/generate-register-options` and `POST /api/auth/passkey/verify-registration` to add one, `GET /api/auth/passkey/list-user-passkeys` and `POST /api/auth/passkey/delete-passkey`. `GET /api/auth/sign-in-methods` answers `{ "google": true }` or `false`, so the web app knows which buttons to show. Its name starts with `/sign-in`, so it needs its own rate limit: Better Auth's ordinary 100 in 10 seconds, not sign-in's 3.
+
+Where Google's keys are set (#107, "Google sign-in" below), four more answer: `POST /api/auth/sign-in/social` (the trip to Google), `GET /api/auth/callback/google` (the way back), `POST /api/auth/link-social` (connect Google from the profile) and `GET /api/auth/list-accounts` (which ways a learner signs in).
 
 With account emails on (#175, "Account emails" below), five more answer: `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email` (the confirmation link), `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token` (the reset link, which opens the web app's `/reset-password`) and `POST /api/auth/reset-password`.
 
@@ -413,12 +435,13 @@ The web app will call these through Better Auth's client, not by hand.
 - **Writes must come from the app's own origin.** A `POST` carrying a cookie, or sent by a page on another site, answers `403` unless its `Origin` is `BETTER_AUTH_URL`. Better Auth turns this check off by itself under a test runner, so `auth.ts` sets it on by name and the tests run against the real thing.
 - **Errors here are Better Auth's shape**, `{ "code": "…", "message": "…" }`, not the `{ "error": { "code" } }` of LingoBlack's own routes. The web app maps the `code` to copy and never shows the English `message`.
 
-Two settings come from the environment, checked by `apiEnvSchema` in `@workspace/schemas/env/api`:
+These settings come from the environment, checked by `apiEnvSchema` in `@workspace/schemas/env/api`:
 
 | Name                 | What                                                                                       | Where it is set                                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET` | Signs session cookies. At least 32 characters, and not the `.dev.vars.example` placeholder | `.dev.vars` locally; `wrangler secret put BETTER_AUTH_SECRET --env staging` (or `--env production`) on Cloudflare, a different value in each. Never in the repo |
 | `BETTER_AUTH_URL`    | The origin learners see, with no path. The only origin sign-in trusts                      | `vars` in [`wrangler.jsonc`](./wrangler.jsonc), one per environment                                                                                             |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (#107). Both or neither: without them Google is off | `.dev.vars` locally; `wrangler secret bulk` on Cloudflare, both at once. See "Google sign-in" |
 
 Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Worker's port, because the browser reaches the API through the Vite proxy. With a missing or short secret, every `/api/auth/*` request answers `INTERNAL_ERROR` and the reason is in the log.
 
@@ -430,6 +453,41 @@ Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Wor
 - **Mail goes through the `EMAIL` binding** (Cloudflare Email Service), from `no-reply@lingoblack.com` only. [`src/email/send.ts`](./src/email/send.ts) sends after the answer, on `waitUntil`, so no answer waits for or depends on a send. A failure is logged by its code, never the address.
 - **The copy** is in [`src/email/messages.ts`](./src/email/messages.ts), by locale, and [`src/email/render.ts`](./src/email/render.ts) turns it into text and HTML.
 - **Tests** never send: `startTestApi` swaps in a stand-in, with `api.emails` to read what went out, `api.settle()` to wait for it, and `api.failSends(code)` to fail like Email Service. `api.env` has account emails off, as production does; spread it with `ACCOUNT_EMAILS: "on"` to test them (`src/lib/account-emails.test.ts`).
+
+### Google sign-in (#107)
+
+Off until Google's keys are set. Why each setting is what it is: `docs/security.md`, "Google OAuth".
+
+- **Sign-in never makes an account.** `/signin`'s "Continue with Google" finds an account by Google's ID, or joins one whose email Google and LingoBlack have both verified. Otherwise it lands back on `/signin` with `?error=signup_disabled` or `account_not_linked`.
+- **A trip to Google has 5 minutes**, Better Auth's limit for its state cookie. A slower one lands back with `?error=state_mismatch`: "That took too long at Google. Try again."
+- **Sign-up needs the invite and the Terms**, as email sign-up does. `/signup`'s "Sign up with Google" sends both with `requestSignUp`. `hooks.before` checks them before the trip, and the callback claims the invite. The code never leaves the request: its hash rides in the OAuth state's `serverContext`.
+- **Nothing of Google's is kept** but the account's ID, in `accounts.account_id`. Tokens are stripped before the row is written, and the picture's link is dropped.
+- **A learner whose email isn't verified here** (production, until account emails are on) connects Google from their profile, signed in, with `/link-social`. Google's email must match theirs.
+- **Tests** stand in for Google's token endpoint (`src/lib/google-sign-in.test.ts`). Spread `api.env` with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to turn Google on.
+
+**Setting it up.** Done on 2026-12-14 in the Google Cloud project `lingoblack`: one consent screen, one client per environment. To redo it:
+
+1. Open **Google Auth Platform** and fill in **Branding**: app name LingoBlack, a support email, the home, privacy and terms links on `lingoblack.com`, and `lingoblack.com` and `thereisphil.workers.dev` under authorized domains. LingoBlack asks only for `openid`, `email` and `profile`, which need no review by Google.
+2. Under **Audience**, choose External. While the app is in Testing, only the test users listed there can sign in. Publish it before inviting others.
+3. Under **Clients**, make a **Web application** client with exactly one authorized redirect URI. No wildcards:
+   - Local: `http://localhost:5173/api/auth/callback/google`
+   - Staging: `https://lingoblack-staging.thereisphil.workers.dev/api/auth/callback/google`
+   - Production: `https://lingoblack.com/api/auth/callback/google`
+4. Copy the client ID and secret right away: Google shows the secret only once. Lost it? Add a new secret on the client, then delete the old one.
+5. Locally, put both in `.dev.vars` and restart `wrangler dev`.
+6. On Cloudflare, open the Worker (`lingoblack-api-staging` or `lingoblack-api-production`), then **Settings → Variables and secrets**. Add both as type **Secret**. They survive later deploys.
+
+A client of its own per environment keeps a leaked staging secret away from production. To turn Google off again, delete both secrets.
+
+### Passkeys (#107)
+
+Better Auth's passkey plugin ([`@better-auth/passkey`](https://www.better-auth.com/docs/plugins/passkey)). Why each setting is what it is: `docs/security.md`, "Passkeys".
+
+- **One relying party per environment**, from `BETTER_AUTH_URL`: its host is the RP ID, its origin the only origin. Nothing to set.
+- **Adding one** needs a session less than a day old. The password manager names it by the learner's email. The row keeps the public key, never anything private.
+- **Signing in** needs no email: passkeys are discoverable, and `/signin`'s email field offers them (`autocomplete="email webauthn"`). 3 tries in 10 seconds, like email sign-in.
+- **Locally** passkeys work at `http://localhost:5173`, not at `127.0.0.1` and not from a phone over the network: WebAuthn needs a secure context and a domain name.
+- **Tests** add a passkey and sign in with it through a software authenticator ([`src/lib/test-passkey.ts`](./src/lib/test-passkey.ts)).
 
 ### Invite codes (#191)
 
@@ -542,23 +600,24 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | --------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`               | learner                             | Better Auth's core `user` fields, plus `ui_locale`. See below                                                                                                                                                              |
 | `sessions`            | signed-in browser                   | Better Auth's `session`. `token` is what the cookie carries; sign out deletes the row                                                                                                                                      |
-| `accounts`            | way a learner signs in              | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash                                                                                                                  |
+| `accounts`            | way a learner signs in              | Better Auth's `account`. For email sign-in, `provider_id` is `credential` and `password` is a scrypt hash. For Google, only Google's account ID: no tokens (#107). One row per provider account                            |
+| `passkeys`            | passkey a learner added             | Better Auth's `passkey` (#107): the public key, its counter, and which password manager made it, when its AAGUID says                                                                                                      |
 | `verifications`       | short-lived token                   | Better Auth's `verification`, for things like a password reset                                                                                                                                                             |
 | `rate_limits`         | client address and path             | Better Auth's `rateLimit`: how many tries, and when the last one was (#169). Better Auth deletes rows older than its own longest window                                                                                    |
 | `request_counts`      | route and learner or address        | LingoBlack's own limits, per address or per learner, and the daily review budget (#182). Apart from `rate_limits` so Better Auth's pruning can't reset them (#185)                                                         |
 | `invites`             | beta invite code                    | Only the code's SHA-256 hash, when it was made, and when and by whom it was claimed or revoked (#191). See "Invite codes"                                                                                                  |
 | `courses`             | course                              | `learning_language` and `answer_language`, never one `language`. Catalog details below                                                                                                                                     |
 | `enrollments`         | learner and course they added       | What their dashboard lists, and `added_at` (#174). Removing a course deletes this row only, so progress stays                                                                                                              |
-| `cards`               | word in a course                    | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248); `ignore_case` when capitals don't matter for the word (#147, migration 0024)              |
+| `cards`               | word in a course                    | `position` orders new words; `answers` is a JSON array; `meaning_image_src` and `meaning_image_alt` as a pair, or neither (#248); `ignore_case` when capitals don't matter for the word (#147, migration 0026)              |
 | `mnemonics`           | memory hook on a card               | `story` is JSON parts, never markup; `content_locale`; `author_id` goes `null` if the author leaves                                                                                                                        |
 | `user_progress`       | learner and card                    | Core's `CardProgress`, one column per field. No row means never seen                                                                                                                                                       |
-| `spelling_progress`   | learner and card spelled strictly   | The spelling track (#147, migration 0024): the same columns as `user_progress`, rated only by strict spelling checks. No row means never spelled strictly                                                                  |
+| `spelling_progress`   | learner and card spelled strictly   | The spelling track (#147, migration 0026): the same columns as `user_progress`, rated only by strict spelling checks. No row means never spelled strictly                                                                  |
 | `reviews`             | review                              | The review log: outcome, rating, response time, and the card before the review. Never changed                                                                                                                              |
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner                                                                                        |
 | `feedback`            | note a beta tester sent             | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days                                                                       |
-| `learner_settings`    | learner who changed a setting       | New words a day (5, 10, 15 or 20) and auto-play (#249), Classroom mode (#134, migration 0022), grading mode, desired retention and FSRS names (#133, migration 0023), and strict spelling's languages (#147, migration 0024). No row means the defaults. Gone with the learner |
+| `learner_settings`    | learner who changed a setting       | New words a day (5, 10, 15 or 20) and auto-play (#249), Classroom mode (#134, migration 0022), grading mode, desired retention and FSRS names (#133, migration 0023), and strict spelling's languages (#147, migration 0026). No row means the defaults. Gone with the learner |
 
-Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
+Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, passkeys, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
 Migration `0006` enrolled every learner who already had progress in a course in that course, so no one's courses disappeared when enrollments arrived.
 
@@ -639,7 +698,7 @@ A test lists every column whose name contains `language` or `locale` and fails i
 
 `users` has exactly Better Auth's core user fields (`id`, `name`, `email`, `emailVerified`, `image`, `createdAt`, `updatedAt`), so sign-in needed no change to it. `uiLocale` is declared under `user.additionalFields` in [`src/lib/auth.ts`](./src/lib/auth.ts).
 
-`sessions`, `accounts`, `verifications` and `rate_limits` are Better Auth's other models, written by hand in `src/db/schema.ts` like every other table, so Drizzle stays the one source of migrations. The Drizzle adapter's `usePlural` maps Better Auth's `user`, `session`, `account`, `verification` and `rateLimit` to these plural names. Better Auth checks its models against the schema the first time it runs, so a missing column fails loudly.
+`sessions`, `accounts`, `verifications`, `rate_limits` and `passkeys` are Better Auth's other models, written by hand in `src/db/schema.ts` like every other table, so Drizzle stays the one source of migrations. The Drizzle adapter's `usePlural` maps Better Auth's `user`, `session`, `account`, `verification` and `rateLimit` to these plural names. Better Auth checks its models against the schema the first time it runs, so a missing column fails loudly.
 
 When a Better Auth plugin needs a new table or column (passkeys in #107, say), add it to `src/db/schema.ts` and to the `schema` handed to the adapter, then `bun run db:generate`.
 

@@ -27,6 +27,7 @@
     "./api/feedback": "./src/api/feedback.ts",
     "./api/health": "./src/api/health.ts",
     "./api/settings": "./src/api/settings.ts",
+    "./api/course-settings": "./src/api/course-settings.ts",
     "./api/history": "./src/api/history.ts",
     "./api/study": "./src/api/study.ts",
     "./auth/account-email": "./src/auth/account-email.ts",

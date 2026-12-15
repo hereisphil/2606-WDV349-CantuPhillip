@@ -22,7 +22,11 @@ import { confirmedPath, rememberAddress } from "@/lib/confirm-email"
 import { addFirstCourse } from "@/lib/first-course"
 import { useFormatters } from "@/lib/formatters"
 import { forgetInvite, keepInvite, keptInvite } from "@/lib/invite"
-import { catalogCourseQuery, sessionQuery } from "@/lib/queries"
+import {
+  catalogCourseQuery,
+  sessionQuery,
+  signInMethodsQuery,
+} from "@/lib/queries"
 import {
   courseIdOf,
   HOME_PATH,
@@ -33,6 +37,7 @@ import {
 import { AuthFrame, authLinkClass } from "./-components/AuthFrame"
 import { AuthPreviewSwitcher } from "./-components/AuthPreviewSwitcher"
 import { ConsentField } from "./-components/ConsentField"
+import { SignInMethods } from "./-components/SignInMethods"
 import {
   neverAnswers,
   previewState,
@@ -53,6 +58,15 @@ type AuthSearch = {
   invite?: string | undefined
   /** A development-only snapshot of the form (`auth-previews.ts`). */
   preview?: SignUpPreviewName | undefined
+  /** Why Google sign-up failed, from Google's way back (#107). */
+  error?: string | undefined
+}
+
+/** This page again, keeping the course: where a failed Google sign-up lands. */
+function signUpPath(redirect: string | undefined): string {
+  return redirect === undefined
+    ? "/signup"
+    : `/signup?${new URLSearchParams({ redirect }).toString()}`
 }
 
 export const Route = createFileRoute("/_auth/signup")({
@@ -67,6 +81,7 @@ export const Route = createFileRoute("/_auth/signup")({
       isPreviewName(signUpPreviewNames, search.preview)
         ? search.preview
         : undefined,
+    error: typeof search.error === "string" ? search.error : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
   beforeLoad: async (args) => {
@@ -76,6 +91,12 @@ export const Route = createFileRoute("/_auth/signup")({
     await redirectViewer(args, args.search.redirect)
     await requireCourse(args.context.queryClient, args.search.redirect)
   },
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  // A preview never asks the API anything, so it skips this too.
+  loader: ({ context, deps }) =>
+    deps.preview === undefined
+      ? context.queryClient.prefetchQuery(signInMethodsQuery)
+      : undefined,
   component: SignUp,
 })
 
@@ -207,7 +228,7 @@ function SignUpForm({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { rich } = useFormatters()
-  const { redirect, invite } = Route.useSearch()
+  const { redirect, invite, error } = Route.useSearch()
   // The course sign-up leads to (#198), cached by the guard in `beforeLoad`.
   const courseId = courseIdOf(redirect)
   const { data: course } = useQuery({
@@ -338,6 +359,30 @@ function SignUpForm({
           {busy ? messages.submitting : messages.submit}
         </Button>
       </form>
+
+      {seeded === undefined ? (
+        <SignInMethods
+          mode="signUp"
+          paths={{
+            // A Google account that already has one just signs in.
+            callbackURL: redirect ?? HOME_PATH,
+            newUserCallbackURL: confirmedPath(redirect),
+            errorCallbackURL: signUpPath(redirect),
+          }}
+          signUpFields={() => {
+            const { inviteCode, acceptedTermsVersion } = state.fields
+            if (inviteCode.trim() === "") return { missing: "INVITE_REQUIRED" }
+            if (acceptedTermsVersion !== TERMS_VERSION) {
+              return { missing: "TERMS_NOT_ACCEPTED" }
+            }
+            // Back from Google with a refusal, the field fills in again.
+            keepInvite(inviteCode)
+            return { inviteCode, acceptedTermsVersion }
+          }}
+          googleError={error}
+          disabled={busy}
+        />
+      ) : null}
 
       {/* Links inside a sentence stay inline: only the page switch is a target. */}
       <p className="mt-5 text-center text-base text-muted-foreground">

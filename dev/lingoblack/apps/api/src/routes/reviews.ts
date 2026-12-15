@@ -3,6 +3,7 @@ import {
   type ReviewBudget,
   type SubmitReviewsResponse,
 } from "@workspace/schemas/srs/review"
+import { withCourseSettings } from "@workspace/schemas/api/course-settings"
 import { Hono } from "hono"
 
 import { database, type Database } from "../db/client"
@@ -10,6 +11,7 @@ import { studyableCourseIdsByCard } from "../db/content"
 import { progressForCards } from "../db/progress"
 import { spellingProgress } from "../db/schema"
 import { recordedReviewIds, saveReviews } from "../db/reviews"
+import { courseSettingsByCourse } from "../db/course-settings"
 import { readSettings } from "../db/settings"
 import type { AppEnv } from "../env"
 import { errorResponse } from "../lib/errors"
@@ -89,7 +91,7 @@ reviewRoutes.post(
           .map((review) => review.cardId)
       ),
     ]
-    const [courseOf, saved, recorded, settings, savedSpelling] =
+    const [courseOf, saved, recorded, settings, settingsFor, savedSpelling] =
       await Promise.all([
         studyableCourseIdsByCard(db, userId, cardIds),
         progressForCards(db, userId, cardIds),
@@ -99,6 +101,7 @@ reviewRoutes.post(
           reviews.map((review) => review.reviewId)
         ),
         readSettings(db, userId),
+        courseSettingsByCourse(db, userId),
         strictlySpelled.length === 0
           ? []
           : progressForCards(db, userId, strictlySpelled, spellingProgress),
@@ -131,12 +134,21 @@ reviewRoutes.post(
       if (refused !== null) return refused
     }
 
-    // Scheduled for the learner's desired retention when it arrives (#133).
+    // Scheduled for the desired retention when it arrives (#133): the card's course's own, if changed (#315).
+    // The spelling track uses the same goal.
     const applied = applyReviews(
       saved,
       fresh,
       now,
-      { desiredRetention: settings.desiredRetention },
+      (cardId) => {
+        const courseId = courseOf.get(cardId)
+        return {
+          desiredRetention: (courseId === undefined
+            ? settings
+            : withCourseSettings(settings, settingsFor(courseId))
+          ).desiredRetention,
+        }
+      },
       savedSpelling
     )
     // Studying a course adds it to the dashboard. Only fresh reviews count,

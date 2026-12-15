@@ -24,6 +24,8 @@ const messages = {
   allDone: "All done for today",
   dashboard: "Go to dashboard",
   remove: "Remove from my courses",
+  // #315: new words a day, sound and the review goal, for this course alone.
+  settings: "Settings for this course",
   added: "Added to your dashboard.",
   removed: "Removed from your dashboard. Your progress is kept.",
   failed: "That didn't save. Check your connection, then try again.",
@@ -181,16 +183,28 @@ export function OverviewActions({
         </div>
       )}
       {message}
-      <Button
-        variant="ghost"
-        size="touch"
-        // Text lines up with the page; the hover background still has its padding.
-        className="-ms-4 self-start text-muted-foreground"
-        disabled={pending}
-        onClick={onRemove}
-      >
-        {messages.remove}
-      </Button>
+      {/* Two quiet ones, side by side while they fit. Text lines up with the page; the hover background keeps its padding. */}
+      <div className="-ms-4 flex flex-wrap gap-x-2">
+        <Link
+          to="/settings/$courseId"
+          params={{ courseId }}
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "touch" }),
+            "text-muted-foreground"
+          )}
+        >
+          {messages.settings}
+        </Link>
+        <Button
+          variant="ghost"
+          size="touch"
+          className="text-muted-foreground"
+          disabled={pending}
+          onClick={onRemove}
+        >
+          {messages.remove}
+        </Button>
+      </div>
     </div>
   )
 }
