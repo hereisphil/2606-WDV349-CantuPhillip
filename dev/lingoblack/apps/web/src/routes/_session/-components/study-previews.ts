@@ -321,6 +321,19 @@ const oeuf: PreviewCard = {
 
 const french = { learning: "fr", answer: "en" } as const
 
+const coracao: PreviewCard = {
+  cardId: "preview-coracao",
+  term: "coração",
+  partOfSpeech: "noun",
+  gender: "masculine",
+  answers: ["heart"],
+  phonetic: "/ko.ɾaˈsɐ̃w̃/",
+  example: {
+    text: "Meu coração bate rápido.",
+    translation: "My heart beats fast.",
+  },
+}
+
 const strasse: PreviewCard = {
   cardId: "preview-strasse",
   term: "Straße",
@@ -684,6 +697,13 @@ export const studyPreviews = {
     description: "A German word, with the German accent bar and ß",
     cards: () => [strasse],
     languages: { learning: "de", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-portuguese": {
+    group: "exercise",
+    description: "A Brazilian Portuguese word, with the Portuguese accent bar",
+    cards: () => [coracao],
+    languages: { learning: "pt-BR", answer: "en" },
     exercises: ["term-typed"],
   },
   "production-ligature": {
