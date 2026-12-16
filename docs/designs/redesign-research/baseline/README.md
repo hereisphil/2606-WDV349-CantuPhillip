@@ -122,4 +122,4 @@ Anything else they said:
 
 ## When it is done
 
-Fill in [results.md](./results.md), then check the phase 0 task on [#151](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/151). If three of four people do not choose "course", raise it before phase 3, because that is where the words change.
+Fill in [results.md](./results.md), then check the phase 0 task on [#151](https://github.com/hereisphil/lingoblack/issues/151). If three of four people do not choose "course", raise it before phase 3, because that is where the words change.

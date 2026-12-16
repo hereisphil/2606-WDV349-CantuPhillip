@@ -4,9 +4,14 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "dev/lingoblack/**"
-      - ".github/workflows/*.yml"
+    # Everything deploys except what never reaches a Worker. A new file or
+    # folder at the root deploys by default, so a deploy is never skipped by
+    # a list someone forgot to extend (#336).
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - ".cursor/**"
+      - ".claude/**"
   workflow_dispatch:
 
 permissions:
@@ -30,10 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
-    # Force the runner container to execute commands directly inside the monorepo subfolder
-    defaults:
-      run:
-        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout Repository Code
@@ -43,7 +44,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: dev/lingoblack/.nvmrc
+          node-version-file: .nvmrc
 
       - name: Install Bun Toolchain
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -60,13 +61,13 @@ jobs:
       # it, and lingoblack-api-production before the gate Worker, whose API binding
       # needs it. The token needs Workers Scripts Edit and D1 Edit.
       - name: Apply D1 Migrations (lingoblack-production)
-        working-directory: dev/lingoblack/apps/api
+        working-directory: apps/api
         run: bun run db:migrate:production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Deploy API Worker (lingoblack-api-production)
-        working-directory: dev/lingoblack/apps/api
+        working-directory: apps/api
         run: bun run deploy:production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

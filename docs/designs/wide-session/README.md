@@ -2,7 +2,7 @@
 
 **Status:** approved by Phil on 2026-12-10, with two changes: the meet dock stays centered, and the word card's move on reveal is animated. The answers to the open questions are at the end. The pictures show the layout as first proposed. **Built** on 2026-12-10 on branch `223-291-web-memli_cleanup_wide_study`. One change from the pictures: beside its answer the word card has no minimum height, so a typed answer's verdict still fits at 1280 × 800.
 
-**Issue:** [#291](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/291). **Related:** #290 (focus mode).
+**Issue:** [#291](https://github.com/hereisphil/lingoblack/issues/291). **Related:** #290 (focus mode).
 
 On a desktop screen, a study session should use the width it has. Meeting a new word shows the word, its meaning, its example and its mnemonic on one screen, side by side, with no scrolling. After a reveal, the answer, its mnemonic and the outcome buttons share one screen too.
 

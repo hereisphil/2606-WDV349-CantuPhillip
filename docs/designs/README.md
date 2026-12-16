@@ -1,21 +1,24 @@
 # Designs
 
-This folder is for structure and design work. Use this README as a log of updates made to your design. Link to your Figma work below and only add images to this folder when your design work is complete.
+Structure and design work for LingoBlack, and a log of how the design changed.
 
-## Links
+## What is here
 
-Add links to your design work here.
+| Folder or file | What it holds |
+| --- | --- |
+| [identity/](./identity/README.md) | The black diamond mark, the wordmark, the favicon, the app icon, the link-preview image, the palette, and [Klopo's character brief](./identity/klopo.md) |
+| [REDESIGN.md](./REDESIGN.md) | The dashboard redesign: the plan, the layout rules and the color tokens (#151). [redesign-research/](./redesign-research/README.md) is the evidence behind it, and [PROMPT.md](./PROMPT.md) is how it was asked for |
+| [dashboards/](./dashboards/README.md) | The five example dashboards people voted on, and the first plan that came from them |
+| [homepage/](./homepage/README.md) | Mockups for the homepage redesign (#292), with the fuller version that was built |
+| [signup-split/](./signup-split/README.md) | Mockups for the sign-up redesign (#293) |
+| [wide-session/](./wide-session/README.md) | Mockups for the wide desktop study session (#291) |
+| [wires/](./wires/wireframe.md) | The first low-fidelity wireframes, from Visily |
+| [prototypes/](./prototypes/prototype.md) | The high-fidelity Figma prototype |
+| [style-tile/](./style-tile/StyleTile.md) | The first style tile: typography, color and UI primitives |
 
-* [Style Tile](https://www.someaddress.com/full/url/)
-* [Design](https://www.someaddress.com/full/url/)  
-* Additional Links...
+The wireframes, the prototype and the style tile were drawn while the product was called StickyMem, Mnemno and then Memli. They keep the name they were drawn under.
 
 ## Log ...🚀
-
-Follow this format for your log entries:  
-
-Date: [ Add Log Entry Date Here ]
-Update: [ Add a brief description of any changes made to design work in progress ]  
 
 Date: 2026-11-28
 Update: The product is being renamed LingoBlack (#215), and it has an identity: a black diamond mark, a two-weight wordmark, a favicon, an app icon and a link-preview image, and a near-black palette in place of navy. Klopo, the blacksmith mascot, has a character brief and no art yet. Everything is in [identity/](./identity/README.md). [REDESIGN.md](./REDESIGN.md) still describes the dashboard's layout and rules; where it says navy, the surface is now black.

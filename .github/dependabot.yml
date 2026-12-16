@@ -1,6 +1,6 @@
 # Keeps the commit-SHA pins in .github/workflows/ current (#171).
 # GitHub Actions only: bun.lock has its own weekly update
-# (workflows/dependency-update.yml, dev/lingoblack/docs/dependencies.md).
+# (workflows/dependency-update.yml, docs/dependencies.md).
 #
 # Each pin is `owner/action@<full SHA> # vX.Y.Z`; an update PR moves the SHA and
 # the comment together. Minor and patch releases share one PR; a new major gets
