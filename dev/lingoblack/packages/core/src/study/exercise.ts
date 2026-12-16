@@ -45,6 +45,14 @@ export function exerciseAsks(exercise: Exercise): ExerciseAsks {
   return ASKS[exercise]
 }
 
+/**
+ * Whether the learner types the word itself, in the learning language: the only answer whose
+ * spelling is checked and tracked (#147). A meaning is typed in their own language.
+ */
+export function checksSpelling(exercise: Exercise): boolean {
+  return exerciseKind(exercise) === "typed" && exerciseAsks(exercise) === "term"
+}
+
 /** A course's two languages, as BCP 47 tags. */
 export type CourseLanguages = {
   /** The terms'. */
@@ -75,6 +83,8 @@ export type ExerciseCard = {
   readonly answers: readonly string[]
   /** Other words with the first meaning, like estar for ser: the API's `sameMeaning` (#247). */
   readonly sameMeaning?: readonly string[] | undefined
+  /** The author says capitals don't matter for this word, even in strict spelling (#147). */
+  readonly ignoreCase?: boolean | undefined
 }
 
 /**
@@ -99,11 +109,26 @@ export type ExerciseMaterials = {
   readonly audio: boolean
   /** The card has a picture of its meaning, never the mnemonic's (#248). */
   readonly meaningPicture: boolean
+  /** The learner spells strictly and the word's spelling track is due (`spellingDue`, #147). */
+  readonly spellingDue?: boolean | undefined
 }
 
 /**
- * How to test a word this session. A word not yet in review is tested as it
- * always was; one in review gets any exercise it has, picked at random.
+ * Whether a word's spelling should be tested now, under strict spelling (#147): its spelling
+ * track is due, or it has none yet. A word not yet in review is tested for its meaning first.
+ */
+export function spellingDue(
+  progress: CardProgress,
+  spelling: CardProgress | undefined,
+  now: Date
+): boolean {
+  if (progress.state !== "review") return false
+  return spelling === undefined || Date.parse(spelling.due) <= now.getTime()
+}
+
+/**
+ * How to test a word this session: packages/core/README.md, "Exercises". A word
+ * in review gets any exercise it has at random, or is typed when its spelling is due.
  */
 export function pickExercise(
   progress: CardProgress,
@@ -111,6 +136,8 @@ export function pickExercise(
   random: () => number
 ): Exercise {
   if (progress.state !== "review") return "meaning-typed"
+  // Strict spelling is graded only on the word typed in its language.
+  if (materials.spellingDue === true) return "term-typed"
   const offered = EXERCISES.filter((exercise) => {
     switch (exercise) {
       case "meaning-typed":

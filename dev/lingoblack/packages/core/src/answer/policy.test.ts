@@ -97,7 +97,15 @@ describe("evaluateAnswer with a policy", () => {
     })
     expect(
       evaluateAnswer("canción", "cancion", { policy: strictSpelling })
-    ).toEqual({ verdict: "near", matched: "canción", reason: "typo", typos: 1 })
+    ).toEqual({
+      verdict: "near",
+      matched: "canción",
+      reason: "typo",
+      typos: 1,
+      differences: [
+        { kind: "accent", at: 5, expected: "ó", typedAt: 5, typed: "o" },
+      ],
+    })
     expect(
       evaluateAnswer("canción", "canción", { policy: strictSpelling }).verdict
     ).toBe("exact")

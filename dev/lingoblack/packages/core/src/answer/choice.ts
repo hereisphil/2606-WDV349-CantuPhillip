@@ -34,5 +34,11 @@ export function evaluateChoice(
   const other = options.otherWords?.find(same)
   return other === undefined
     ? { verdict: "wrong" }
-    : { verdict: "near", matched: other, reason: "other-word", typos: 0 }
+    : {
+        verdict: "near",
+        matched: other,
+        reason: "other-word",
+        typos: 0,
+        differences: [],
+      }
 }

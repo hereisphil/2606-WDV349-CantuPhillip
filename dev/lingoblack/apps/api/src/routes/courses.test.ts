@@ -7,6 +7,7 @@ import {
   studySessionSchema,
 } from "@workspace/schemas/api/study"
 import { eq } from "drizzle-orm"
+import { runTogether } from "../db/client"
 import {
   afterAll,
   afterEach,
@@ -18,10 +19,12 @@ import {
   vi,
 } from "vitest"
 
+import { progressUpserts } from "../db/progress"
 import {
   cards as cardsTable,
   courseSettings,
   learnerSettings,
+  spellingProgress,
   users,
 } from "../db/schema"
 import {
@@ -497,6 +500,44 @@ describe("GET /api/courses/:courseId/study", () => {
       // tiempo accepts "time", not "hour", the meaning hora shows.
       { term: "hora", sameMeaning: undefined },
       { term: "tiempo", sameMeaning: ["hora"] },
+    ])
+  })
+})
+
+describe("strict spelling (#147)", () => {
+  it("sends a word in review its spelling track, and a card's ignoreCase", async () => {
+    const cardIds = await addPublishedCourse(api.db, "spanish", 3)
+    const [first = "", second = "", third = ""] = cardIds
+    await addProgress(api.db, [
+      reviewed(first, 300, "easy"),
+      reviewed(second, 300, "easy"),
+    ])
+    const track = reviewed(first, 300, "missed")
+    await runTogether(
+      api.db,
+      progressUpserts(api.db, VIEWER_ID, [track], now, spellingProgress)
+    )
+    await api.db
+      .update(cardsTable)
+      .set({ ignoreCase: true })
+      .where(eq(cardsTable.id, second))
+
+    const { cards } = await getStudy("spanish/study?mode=review")
+
+    expect(
+      cards.map(({ cardId, spelling, ignoreCase }) => ({
+        cardId,
+        spelling,
+        ignoreCase,
+      }))
+    ).toEqual([
+      { cardId: first, spelling: track, ignoreCase: undefined },
+      { cardId: second, spelling: undefined, ignoreCase: true },
+    ])
+    // A new word is never asked for by its meaning, so it has no spelling to send.
+    const learn = await getStudy("spanish/study?mode=learn")
+    expect(learn.cards.map((card) => [card.cardId, card.spelling])).toEqual([
+      [third, undefined],
     ])
   })
 })

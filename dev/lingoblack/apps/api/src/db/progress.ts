@@ -2,10 +2,14 @@ import type { CardProgress } from "@workspace/core/srs/progress"
 import { and, eq, inArray } from "drizzle-orm"
 
 import { idGroups, type Database, type Statement } from "./client"
+import type { spellingProgress } from "./schema"
 import { cards, userProgress } from "./schema"
 
 export type UserProgressRow = typeof userProgress.$inferSelect
 type NewUserProgressRow = typeof userProgress.$inferInsert
+
+/** Recall's track, or spelling's (#147): the same columns, so the same code reads and writes both. */
+type ProgressTable = typeof userProgress | typeof spellingProgress
 
 /**
  * A `user_progress` row as core's `CardProgress`. D1's `Date` and core's ISO
@@ -84,46 +88,46 @@ export async function courseProgress(
   return rows.map(({ progress }) => progressFromRow(progress))
 }
 
-/** One learner's saved progress on these cards. Unseen cards have none. */
+/**
+ * One learner's saved progress on these cards: recall's, or with `spellingProgress` the
+ * spelling track's (#147). Unseen cards have none.
+ */
 export async function progressForCards(
   db: Database,
   userId: string,
-  cardIds: readonly string[]
+  cardIds: readonly string[],
+  table: ProgressTable = userProgress
 ): Promise<CardProgress[]> {
   const groups = await Promise.all(
     idGroups(cardIds).map((ids) =>
       db
         .select()
-        .from(userProgress)
-        .where(
-          and(
-            eq(userProgress.userId, userId),
-            inArray(userProgress.cardId, ids)
-          )
-        )
+        .from(table)
+        .where(and(eq(table.userId, userId), inArray(table.cardId, ids)))
     )
   )
   return groups.flat().map(progressFromRow)
 }
 
 /**
- * One upsert per card on the `(user_id, card_id)` key, saving a learner's
- * progress. Built here, run by `runTogether`.
+ * One upsert per card on the `(user_id, card_id)` key, saving a learner's progress: recall's,
+ * or with `spellingProgress` the spelling track's. Built here, run by `runTogether`.
  */
 export function progressUpserts(
   db: Database,
   userId: string,
   progress: readonly CardProgress[],
-  now: Date
+  now: Date,
+  table: ProgressTable = userProgress
 ): Statement[] {
   return progress.map((cardProgress) => {
     const row = progressToRow(userId, cardProgress, now)
     const { userId: _userId, cardId: _cardId, ...changes } = row
     return db
-      .insert(userProgress)
+      .insert(table)
       .values(row)
       .onConflictDoUpdate({
-        target: [userProgress.userId, userProgress.cardId],
+        target: [table.userId, table.cardId],
         set: changes,
       })
   })

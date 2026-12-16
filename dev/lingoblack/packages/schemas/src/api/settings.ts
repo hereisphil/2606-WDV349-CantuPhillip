@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { languageSubtagSchema } from "../locale/language-tag"
+
 /** The new words a day a learner may pick in Learning Settings (#249). */
 export const NEW_WORDS_PER_DAY_CHOICES = [5, 10, 15, 20] as const
 
@@ -27,6 +29,20 @@ export type DesiredRetention = (typeof DESIRED_RETENTION_CHOICES)[number]
 
 export const desiredRetentionSchema = z.literal(DESIRED_RETENTION_CHOICES)
 
+/** More than anyone studies at once, so the list stays a short JSON column. */
+export const MAX_STRICT_SPELLING_LANGUAGES = 20
+
+/**
+ * The languages a learner spells strictly in (#147), as subtags (`es`), each once. Strict is
+ * per language: a polyglot can be strict in Spanish and forgiving in Korean. Never from `uiLocale`.
+ */
+export const strictSpellingSchema = z
+  .array(languageSubtagSchema)
+  .max(MAX_STRICT_SPELLING_LANGUAGES)
+  .refine((languages) => new Set(languages).size === languages.length, {
+    error: "Each language once",
+  })
+
 /**
  * One learner's Learning Settings, the defaults if never saved. `autoPlay`: words play on their own (#239).
  * `classroomMode`: leaving the window pauses a session (#134). `showFsrsNames`: Again, Hard, Good, Easy (#133).
@@ -38,6 +54,7 @@ export const learnerSettingsSchema = z.object({
   desiredRetention: desiredRetentionSchema,
   showFsrsNames: z.boolean(),
   classroomMode: z.boolean(),
+  strictSpelling: strictSpellingSchema,
 })
 
 export type LearnerSettings = z.infer<typeof learnerSettingsSchema>
@@ -50,6 +67,7 @@ export const DEFAULT_LEARNER_SETTINGS = {
   desiredRetention: 0.9,
   showFsrsNames: false,
   classroomMode: false,
+  strictSpelling: [],
 } as const satisfies LearnerSettings
 
 /**

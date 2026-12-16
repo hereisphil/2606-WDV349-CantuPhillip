@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
-import { evaluateAnswer, type Evaluation } from "./evaluate"
+import { evaluateAnswer, type Evaluation, type NearReason } from "./evaluate"
 
 /** What a fixture expects: a verdict, and for `near` its reason and typos. */
 type Expected =
-  "exact" | "wrong" | "accent" | "other-word" | { readonly typo: number }
+  "exact" | "wrong" | Exclude<NearReason, "typo"> | { readonly typo: number }
 
 type Fixture = readonly [expected: string, typed: string, outcome: Expected]
 

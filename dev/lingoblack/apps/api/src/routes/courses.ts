@@ -39,7 +39,12 @@ import {
   listAddedCourses,
 } from "../db/content"
 import { addToDashboard, removeFromDashboard } from "../db/enrollments"
-import { courseProgress, progressByCourse } from "../db/progress"
+import {
+  courseProgress,
+  progressByCourse,
+  progressForCards,
+} from "../db/progress"
+import { spellingProgress } from "../db/schema"
 import { firstSightingsSince } from "../db/reviews"
 import { courseSettingsByCourse } from "../db/course-settings"
 import { readSettings } from "../db/settings"
@@ -160,10 +165,20 @@ courseRoutes.get(
       // Learn is already bounded by the daily limit and `extra`.
     ).slice(0, learning ? undefined : MAX_SESSION_CARDS)
 
-    const content = await cardsById(
-      db,
-      chosen.map(({ progress }) => progress.cardId)
-    )
+    // Only a word in review can be asked for by its meaning, so only its spelling matters (#147).
+    const inReview = chosen
+      .filter(({ progress }) => progress.state === "review")
+      .map(({ progress }) => progress.cardId)
+    const [content, spelled] = await Promise.all([
+      cardsById(
+        db,
+        chosen.map(({ progress }) => progress.cardId)
+      ),
+      inReview.length === 0
+        ? []
+        : progressForCards(db, userId, inReview, spellingProgress),
+    ])
+    const spellingByCard = new Map(spelled.map((card) => [card.cardId, card]))
     // Words a card asking for the word also accepts: estar on ser's "to be".
     const sameMeaning = sameMeaningTerms(meanings)
     const unseen = learning
@@ -177,6 +192,7 @@ courseRoutes.get(
         const card = content.get(progress.cardId)
         if (card === undefined) return []
         const others = sameMeaning.get(progress.cardId) ?? []
+        const spelling = spellingByCard.get(progress.cardId)
         return [
           {
             ...card,
@@ -184,6 +200,7 @@ courseRoutes.get(
             ...(others.length > 0 && {
               sameMeaning: others.slice(0, CARD_TEXT_LIMITS.answers),
             }),
+            ...(spelling !== undefined && { spelling }),
           },
         ]
       }),

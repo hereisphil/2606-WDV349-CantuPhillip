@@ -57,7 +57,11 @@ async function changeAll(page: Page): Promise<void> {
     .getByRole("group", { name: "Review goal" })
     .getByText("Exam prep", { exact: true })
     .click()
-  await expect(page.getByRole("status")).toHaveText(Array(5).fill("Saved"))
+  await page
+    .getByRole("region", { name: "Strict spelling" })
+    .getByRole("switch", { name: "Spanish" })
+    .click()
+  await expect(page.getByRole("status")).toHaveText(Array(6).fill("Saved"))
 }
 
 test.describe("settings axe (WCAG 2.2 AA)", () => {

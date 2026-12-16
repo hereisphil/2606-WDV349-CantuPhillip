@@ -8,7 +8,7 @@ The web app, the Hono API (`apps/api`, #106) and the future mobile app call the 
 
 LingoBlack is for everyday learners and schools. Beginners shouldn't have to pick among cryptic `Again / Hard / Good / Easy` buttons. The default is **assistive grading**: the app checks typed answers, tells a typo from a struggle, and nudges (never punishes) based on response time. FSRS does the scheduling math; this package is the **human interface** to it.
 
-Power-user modes, Speed Review, classroom strict mode and exact-spelling strict mode are Going Beyond work (#133–#137, #147).
+Power-user modes, Speed Review and classroom mode are Going Beyond work (#133–#137). Strict spelling (#147) is opt-in, one language at a time: see "Strict spelling" below.
 
 ## Pipeline
 
@@ -16,7 +16,7 @@ Power-user modes, Speed Review, classroom strict mode and exact-spelling strict 
 typed answer + elapsedMs (measured by the app, paused while the tab is hidden)
         │
         ▼
-  Evaluator ─────────────► exact | near (accent / typo) | wrong
+  Evaluator ─────────────► exact | near (accent / typo / …) | wrong, with the differences
         │
         ▼
   outcomeChoices ────────► what the learner may pick   ◄── suggestOutcome (timing nudge)
@@ -34,17 +34,21 @@ The session reducer runs the whole loop for a queue of cards.
 
 | Import                                      | What it gives you                                                                                                                                                                      |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@workspace/core/answer/evaluate`           | `evaluateAnswer` and the `Evaluation` type                                                                                                                                             |
+| `@workspace/core/answer/evaluate`           | `evaluateAnswer`, the `Evaluation` type, `recallVerdict` and `spellingCheck` (#147)                                                                                                    |
+| `@workspace/core/answer/spelling`           | `spellingDifferences`, `markDifferences`, `strictForm` and the `SpellingDifferenceKind` codes (#147)                                                                                    |
 | `@workspace/core/answer/choice`             | `evaluateChoice`: a multiple-choice pick, as an `Evaluation` (#135) |
 | `@workspace/core/answer/listening`          | `evaluateDictation`: a heard word typed back, homophones near (#135) |
 | `@workspace/core/answer/policy`             | `answerPolicy`, `AnswerPolicy`, `DEFAULT_POLICY`, `typosAllowed`: per-language leniency (#135)                                                                                         |
+| `@workspace/core/keyboard/answer-field-reducer` | `answerFieldReducer`, `startAnswerField`, `AnswerFieldState`, `AnswerFieldEvent`: the answer field with its on-screen keys (#147) |
+| `@workspace/core/keyboard/hangul`           | `typeJamo`, `deleteJamo`: the on-screen keyboard's Korean syllable composition (#147)                                                                                                  |
 | `@workspace/core/answer/same-meaning`       | `sameMeaningTerms`: each word's other words in the course with the same shown meaning (ser and estar)                                                                                  |
-| `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`                                                                                       |
+| `@workspace/core/srs/outcome`               | `ReviewOutcome`, `GradingMode`, `Grading`, `outcomeChoices`, `applyOutcome`, `previewOutcomeDue`, `spellingOutcome`                                                                    |
 | `@workspace/core/srs/progress`              | `CardProgress`, `createProgress`, `isDue`, plus rating-level `applyRating` / `previewDue`                                                                                              |
 | `@workspace/core/study/timing`              | `capElapsedMs`, `suggestOutcome`, `suggestFlipOutcome`, `defaultOutcome`, `attemptChoices`, `Attempt`, `speedReviewMs`, `TIME_UP_CHOICES`, `MAX_INFORMATIVE_MS`, `MAX_SPEED_REVIEW_MS` |
-| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `exerciseLanguage`, `pickExercise`, `ExerciseMaterials`                                               |
+| `@workspace/core/study/exercise`            | `Exercise`, `EXERCISES`, `exerciseKind`, `exerciseAsks`, `exerciseAnswers`, `exerciseOtherWords`, `exerciseLanguage`, `pickExercise`, `spellingDue`, `checksSpelling`, `ExerciseMaterials`                                               |
 | `@workspace/core/random/seeded-random`      | `seededRandom`: a repeatable `Math.random` for tests and previews                                                                                                                      |
 | `@workspace/core/study/course-progress`     | `summarizeCourseProgress`, `sessionCards`, `extraNewCards`, `StudyMode`, `isSeen`, `isMastered`, `isTricky` and their thresholds                                                       |
+| `@workspace/core/study/spelling-stats`      | `summarizeSpelling`, `SpellingStats`, `SpellingCheckCount` |
 | `@workspace/core/study/history`             | `summarizeHistory`, `historyWindows`, `daysOfStudy`, `newWordsStartedOn`, `todayWindowStart`, `retentionStart`, `localDate`, `shiftDate`, `DAILY_GOAL_WORDS`                           |
 | `@workspace/core/study/session-reducer`     | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `PausableState`, `SessionEvent`, `SessionReview`            |
 | `@workspace/core/study/summary`             | `summarizeSession`: what a finished session adds up to, for the summary screen                                                                                                         |
@@ -80,8 +84,10 @@ What every caller, the web app today and the mobile app later, can rely on. Chan
 | `options.otherWords` | `readonly string[]`         | Words right for the prompt but not the card's (`exerciseOtherWords`). Default none.                                                |
 | `options.language`   | BCP 47 tag                  | The answer's language (`exerciseLanguage`). Left out, the default policy applies, as before #135.                                 |
 | `options.policy`     | `AnswerPolicy`              | Replaces the language's policy whole, for a setting or a strict mode. Spread `answerPolicy(language)` to change one knob.           |
+| `options.strictness` | `"assistive" \| "strict"`   | `strict` holds the answer to how it is written: see "Strict spelling" below (#147). Default `assistive`.                            |
+| `options.caseMatters` | `boolean`                  | Strict only: whether capitals count. Default true; false for a card marked `ignoreCase`.                                           |
 
-**Out**: an `Evaluation`, one of `exact`, `near` (`accent`, `typo` or `other-word`) or `wrong`.
+**Out**: an `Evaluation`, one of `exact`, `near` (`accent`, `typo` or `other-word`, and with strict spelling `case`, `punctuation` or `spacing`) or `wrong`. A `near` lists its `differences`, empty for `other-word`.
 
 - **Pure.** No I/O, no clock, no randomness, no locale of the device: the same arguments give the same result on every platform.
 - **Blank is wrong.** An answer that normalizes to nothing (spaces, punctuation) is `wrong`, whatever the options.
@@ -97,6 +103,22 @@ What every caller, the web app today and the mobile app later, can rely on. Chan
 - Pass the course's `learningLanguage` and `answerLanguage` from the API with every answer; the policy is picked here, so no app keeps language rules of its own.
 - The verdict copy is the app's: key it on `verdict` and `reason`, as `AnswerVerdict.tsx` does. A new `reason` would be a breaking change, since every app's copy has to handle it.
 - The engine needs `String.prototype.normalize` and Unicode property escapes in regular expressions (`/\p{L}/u`). `Intl.Segmenter` is used when present. Without it, letters are code points, which gives the same verdicts for every fixture but Hindi, where a word's length in letters, and so the typos forgiven, can differ; a vowel sign is still never an accent. `languages.test.ts` runs every fixture both ways.
+
+A `near` answer also lists its `differences` (`answer/spelling`): each slip's kind (`letters`, `accent`, `case`, `punctuation`, `spacing`), where it is in the accepted answer and in the typed one, and what was typed there, so the app can highlight the missing accent rather than only say "almost". A swap of neighbouring letters is one slip, and œ, æ or ß spelled out is an accent slip. The forgiving check lists only the accents and letters it counted. `markDifferences(answer, differences)` cuts the accepted answer into stretches with the slips in each, for highlighting. Something the learner added isn't in the accepted answer, so `markAdditions(typed, differences)` marks it in the typed one.
+
+#### Strict spelling
+
+`evaluateAnswer(expected, typed, { strictness: "strict", caseMatters })` holds the answer to how it is written (#147). Only what nobody can see is removed (`strictForm`): the Unicode form, so a composed and a decomposed ñ are the same answer, spaces at either end, and a run of spaces, which reads as one.
+
+- **`exact`** only as written: `Canción` for `Canción`.
+- **`near`** for anything the forgiving check accepts. Its reason is the forgiving one (`accent`, `typo`), or, for an answer that check calls exact, `case`, `punctuation` or `spacing`. Every slip is in `differences`.
+- **`caseMatters`** is true unless the card's author marked capitals as not mattering for that word (`ignoreCase` in the course file).
+
+Recalling a word and spelling it exactly are different skills, so they are graded apart. **Recall** goes by `recallVerdict(evaluation)`, which counts a `case`, `punctuation` or `spacing` slip as exact: strict spelling never makes a recalled word harder to schedule, and `outcomeChoices` and the timing nudges use it. **Spelling** goes to its own FSRS track per card: `spellingCheck(evaluation, strictness)` says which kinds of slip a recalled word had (`null` for a wrong answer, another right word, or nothing typed), and `spellingOutcome(check)` rates the track `got_it` when it was written exactly and `missed` when not. Every check goes in the review log, strict or not, so spelling accuracy by kind can be counted per language.
+
+The forgiving check runs with the language's policy, so strict holds what the policy forgives to how it is written: `oclock` for `o'clock` is a `punctuation` slip in English. Where the policy leaves accents out of everyday writing (`accentMiss: "ignored"`, Arabic's vowel points), strict leaves them out too.
+
+Only words typed in the learning language are held to strict spelling. A meaning, typed in the learner's own language, is always checked the forgiving way, and has no spelling tracked. The session reducer's `SUBMIT` takes `strictness`, and records each review's `spelling`.
 
 ### Answer policy — `answer/policy`
 
@@ -231,6 +253,7 @@ When the meaning is the prompt, another word can be right too: "to be" is ser an
 
 - A word not in `review` is tested as `meaning-typed`, as it always was. That is a new word, and one in learning or relearning: the learner has not answered it right since they last missed it.
 - A word in `review` gets any exercise it has, each as likely: `meaning-typed` and `term-typed` always, `listening-flip` with `audio`, `picture-flip` with `meaningPicture`, which the web app sets for a card with a `meaningImage`.
+- Under strict spelling, a word in `review` whose spelling is due is `term-typed`: the only exercise that checks spelling. `spellingDue(progress, spelling, now)` says so when the spelling track is due, or the word has none yet (#147).
 - `random` is like `Math.random`. Pass `seededRandom(seed)` so tests and previews pick the same way every time.
 
 ### Study session — `study/session-reducer`
@@ -267,6 +290,16 @@ meet / prompt / answered ──PAUSE──▶ paused ──RESUME──▶ the s
 - `reviews` keeps every review (including each miss) with its `durationMs` and `exercise`, ready for `POST /api/reviews`.
 - Derive, don't store: the current card is `queue[0]`, and choices and suggestions are computed from `evaluation` during render.
 - Any other `status × event` pair leaves the state unchanged; the tests cover every pair.
+
+### Keyboard — `keyboard/answer-field-reducer`, `keyboard/hangul`
+
+The answer field with its on-screen keys (#147): `answerFieldReducer` holds what is typed, where the caret goes next, the full keyboard's state (`hidden`, `lower`, `upper`) and a held key's variants. Every event that edits carries the input's selection as it happens, so a key replaces a selection and goes in at the caret.
+
+- `CHANGE` follows typing in the field itself. `INSERT` is an on-screen key; with `compose`, Korean jamo join into syllables (`typeJamo`). `BACKSPACE` deletes a selection, or one character (a whole code point), or while composing one jamo (`deleteJamo`).
+- `HOLD` opens a repeating desktop key's variants; a repeat of the same key changes nothing. `CHOOSE` replaces the held key typed just before the caret with the variant, or inserts it if the learner has moved. `RELEASE` closes them.
+- `SHIFT` lasts one key, as on a phone. `TOGGLE_KEYBOARD` shows or hides the full keyboard.
+
+`typeJamo(before, jamo)` and `deleteJamo(before)` compose Hangul by Unicode syllable arithmetic, as a Korean input method does: a final consonant moves to the next syllable when a vowel follows (ㅇㅣㄹㄱㅓ is 일거), and pairs like ㄺ and ㅘ combine.
 
 ### A form sent to a server: `form/form-reducer`
 
@@ -328,6 +361,10 @@ What the dashboard shows about past study, from the review log. Days are calenda
 - `summarizeHistory({ seen, firstSightings, recalls, studyDates, now, timeZone })` gives the last 7 days (different words per day, from `seen`), days of study, retention (from `recalls`: reviews of words already met that were not missed, since `retentionStart(now)`, 30 days; `null` before any) and new words this month (from `firstSightings`). The API sends each card once per quarter hour, never once per review (#182). `historyWindows(now)` says where each of the three inputs must start.
 - `newWordsStartedOn(firstSightings, date, timeZone)` counts first sightings on a date, by course, for the daily limit. Its first sightings start at `todayWindowStart(now)`.
 - `DAILY_GOAL_WORDS` is 50, one goal for everyone until learners can set their own.
+
+#### Spelling stats — `study/spelling-stats`
+
+`summarizeSpelling(counts)` turns review log rows, counted by language and the slips they had (#147), into each language's spelling: words checked, how many with no slip, and checks with each kind of slip. A check with an accent and a case slip counts in both. Regional courses join their language (`es-419` under `es`), and the most checked language comes first. A forgiving check logs only accent and letter slips, the ones it can see, so case, punctuation and spacing come from strict checks alone.
 
 ## Development
 

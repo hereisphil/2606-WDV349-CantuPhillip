@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { languageTagSchema } from "../locale/language-tag"
 import { timeZoneSchema } from "../locale/time-zone"
 import { reviewBudgetSchema } from "../srs/review"
 
@@ -12,6 +13,28 @@ export type HistoryQuery = z.infer<typeof historyQuerySchema>
 
 const calendarDate = z.iso.date()
 const count = z.int().nonnegative()
+
+/** Checks with each kind of slip: core's `SpellingDifferenceKind` codes. */
+const spellingSlipsSchema = z.object({
+  letters: count,
+  accent: count,
+  case: count,
+  punctuation: count,
+  spacing: count,
+})
+
+/** How the viewer spells one language (#147): core's `SpellingStats`, last 30 days. */
+export const spellingStatsSchema = z.object({
+  /** The learning language's subtag, a tag of its own: `es` for `es` and `es-419` courses alike. */
+  learningLanguage: languageTagSchema,
+  /** Words typed in the language, recalled, and checked. */
+  checked: count,
+  /** Of those, with no slip the check could see. */
+  exact: count,
+  slips: spellingSlipsSchema,
+})
+
+export type SpellingStatsData = z.infer<typeof spellingStatsSchema>
 
 /**
  * `GET /api/history`: the viewer's study history from their review log, in
@@ -39,6 +62,8 @@ export const studyHistorySchema = z.object({
   newWordsThisMonth: count,
   /** Reviews left to save today, so the dashboard can warn near the end (#231). */
   reviewBudget: reviewBudgetSchema,
+  /** Spelling by language, most checked first (#147). Empty before any word is typed in its language. */
+  spelling: z.array(spellingStatsSchema).readonly().default([]),
 })
 
 export type StudyHistoryData = z.infer<typeof studyHistorySchema>

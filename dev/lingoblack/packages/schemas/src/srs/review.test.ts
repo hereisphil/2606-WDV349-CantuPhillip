@@ -9,6 +9,7 @@ const review = {
   exercise: "meaning-typed",
   reviewedAt: "2026-11-14T20:00:00.000Z",
   durationMs: 2_400,
+  spelling: null,
 }
 
 describe("submitReviewsRequestSchema", () => {
@@ -55,11 +56,36 @@ describe("submitReviewsRequestSchema", () => {
   })
 
   it("reads a review with no exercise, from a client before #245, as meaning-typed", () => {
-    const { exercise: _exercise, ...older } = review
+    const { exercise: _exercise, spelling: _spelling, ...older } = review
 
     expect(
       submitReviewsRequestSchema.parse({ reviews: [older] }).reviews[0]
-    ).toEqual({ ...older, exercise: "meaning-typed" })
+    ).toEqual({ ...older, exercise: "meaning-typed", spelling: null })
+  })
+
+  it("reads a review with no spelling, from a client before #147, as unchecked", () => {
+    const { spelling: _spelling, ...older } = review
+    expect(
+      submitReviewsRequestSchema.parse({ reviews: [older] }).reviews[0]
+    ).toMatchObject({ spelling: null })
+  })
+
+  it("accepts how a word was spelled, each kind of slip once (#147)", () => {
+    const spelled = {
+      ...review,
+      exercise: "term-typed",
+      spelling: { strict: true, errors: ["accent", "case"] },
+    }
+    expect(
+      submitReviewsRequestSchema.parse({ reviews: [spelled] }).reviews[0]
+    ).toEqual(spelled)
+    for (const errors of [["accent", "accent"], ["capitals"]]) {
+      expect(
+        submitReviewsRequestSchema.safeParse({
+          reviews: [{ ...spelled, spelling: { strict: true, errors } }],
+        }).success
+      ).toBe(false)
+    }
   })
 
   it("rejects an exercise core does not know", () => {

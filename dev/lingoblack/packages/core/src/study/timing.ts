@@ -1,4 +1,4 @@
-import type { Evaluation } from "../answer/evaluate"
+import { recallVerdict, type Evaluation } from "../answer/evaluate"
 import { normalizeAnswer } from "../answer/normalize"
 import {
   outcomeChoices,
@@ -47,7 +47,7 @@ export function suggestOutcome({
   if (elapsedMs === null || elapsedMs >= MAX_INFORMATIVE_MS) return null
 
   const quick = quickMs(evaluation.matched)
-  if (evaluation.verdict === "exact") {
+  if (recallVerdict(evaluation) === "exact") {
     return elapsedMs <= quick && progress.state !== "new" ? "easy" : null
   }
   if (elapsedMs <= quick) return "got_it"
@@ -137,7 +137,7 @@ function assistiveDefault(
   const suggested = suggestOutcome({ evaluation, elapsedMs, progress })
   if (suggested !== null) return suggested
   if (evaluation === null) return "missed"
-  switch (evaluation.verdict) {
+  switch (recallVerdict(evaluation)) {
     case "exact":
       return "got_it"
     case "near":

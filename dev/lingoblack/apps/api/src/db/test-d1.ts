@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { join } from "node:path"
 import type { CardProgress } from "@workspace/core/srs/progress"
+import type { SpellingErrorData } from "@workspace/schemas/srs/review"
 import { eq } from "drizzle-orm"
 import { getPlatformProxy, unstable_splitSqlQuery } from "wrangler"
 
@@ -382,6 +383,8 @@ export async function addReviewLog(
     at: string
     outcome?: "missed" | "tough" | "got_it" | "easy"
     priorState?: "new" | "learning" | "review" | "relearning"
+    /** How the word was spelled (#147): logged only for a word typed in its language. */
+    spelling?: { strict: boolean; errors: readonly SpellingErrorData[] }
   }[]
 ): Promise<void> {
   await runTogether(
@@ -403,6 +406,11 @@ export async function addReviewLog(
         priorDifficulty: 5,
         priorLearningStep: 0,
         priorScheduledDays: 1,
+        ...(entry.spelling && {
+          exercise: "term-typed" as const,
+          spellingStrict: entry.spelling.strict,
+          spellingErrors: entry.spelling.errors,
+        }),
       })
     )
   )
