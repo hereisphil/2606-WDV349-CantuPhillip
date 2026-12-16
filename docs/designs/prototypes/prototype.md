@@ -6,7 +6,7 @@
 
 ## The Prototype
 
-This file is to explain how I converted my [Wireframe](./wireframe.md) into a working prototype.
+This file is to explain how I converted my [Wireframe](../wires/wireframe.md) into a working prototype.
 
 Below I put links to both the interactive prototype as well as the designs within Figma.
 

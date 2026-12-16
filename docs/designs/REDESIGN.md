@@ -6,7 +6,7 @@ A plan to redesign the Memli dashboard (`/dashboard`) so that one thing leads th
 
 This document replaces the layout and visual decisions in [dashboards/PLAN.md](./dashboards/PLAN.md) (issue #47). The data contract, the model functions and the preview states from that plan stay.
 
-**Tracking issue:** [#151](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/151). The issue's task list breaks this plan into one commit per task.
+**Tracking issue:** [#151](https://github.com/hereisphil/lingoblack/issues/151). The issue's task list breaks this plan into one commit per task.
 
 **Status:** decisions settled (section 16), nothing built yet. Every size is arithmetic and every contrast number was computed by script, not measured on the redesigned page. Three reviewers checked this document against the measurements and the code. Section 17 lists what is still unverified.
 
@@ -1143,13 +1143,13 @@ Each phase leaves the app working, with typecheck, lint, Knip and the axe specs 
 | 3 | **The hero.** Merge Today and Continue learning. `todayState` change. Greeting. The new words, including the five session strings. | The biggest visible change. Show it to the four respondents before going further. |
 | 4 | **The rest of the page.** This week, the course list and Studying menu, the tip card, the progress disclosure, the new grid, the page title. | Depends on the hero's final size. |
 | 5 | **Phone pass.** 44 px top-bar buttons, the first-screen budget at 320 to 422 px, a 375 px Playwright project for the axe specs. | Phones get their own pass. The desktop-only axe run never sees the phone top bar today. |
-| 6 | **Verification and docs.** axe in both themes for all states (and once with "Your progress" open), pseudo-localization, the people tests again. Update `dev/lingoblack/docs/roadmap.md` and `docs/changelog.md`, and add a pointer at the top of `PLAN.md`. | Closes the loop. |
+| 6 | **Verification and docs.** axe in both themes for all states (and once with "Your progress" open), pseudo-localization, the people tests again. Update `docs/roadmap.md` and `CHANGELOG.md`, and add a pointer at the top of `PLAN.md`. | Closes the loop. |
 
 The decisions are settled, so every phase can go ahead in order. Phase 0 still runs the baseline tests, so there is something to compare the redesign with.
 
 How this fits the repo's workflow:
 
-- The work is tracked in [#151](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/151). Each task in its checklist is one commit, and its box is checked in the same turn as the commit.
+- The work is tracked in [#151](https://github.com/hereisphil/lingoblack/issues/151). Each task in its checklist is one commit, and its box is checked in the same turn as the commit.
 - Work happens on a branch named for the issue (for example `151-web-dashboard_redesign`), cut from a fresh `dev`. A phase can get its own branch and pull request if that keeps reviews small.
 - Commits are tagged `[ui]` for `packages/ui` and `[web]` for the app, with `Refs #151`.
 - Amber is a brand change. The architecture rules ask that brand changes be coordinated, so say so in the phase 1 issue, and plan the study session and marketing buttons as follow-ups.
@@ -1363,10 +1363,10 @@ The build (14 November 2026, branch `151-web-dashboard_redesign`) followed this 
 **Project files**
 
 - [dashboards/README.md](./dashboards/README.md), [dashboards/PLAN.md](./dashboards/PLAN.md) and the five example images
-- `dev/lingoblack/packages/ui/src/styles/globals.css`
-- `dev/lingoblack/apps/web/src/routes/_app/dashboard.tsx` and `-components/`
-- `dev/lingoblack/apps/web/src/components/theme-provider.tsx`
-- `dev/lingoblack/docs/i18n.md`, `mobile.md`, `product-ux.md`
+- `packages/ui/src/styles/globals.css`
+- `apps/web/src/routes/_app/dashboard.tsx` and `-components/`
+- `apps/web/src/components/theme-provider.tsx`
+- `docs/i18n.md`, `mobile.md`, `product-ux.md`
 
 ---
 
