@@ -2,7 +2,7 @@
 
 The LingoBlack backend: a [Hono](https://hono.dev/) app that runs on Cloudflare Workers. The web app talks to it today, and the mobile app will later ([`docs/architecture.md`](../../docs/architecture.md)).
 
-So far: a health check, the error format, and a local D1 database with the tables for courses, cards, mnemonics, FSRS progress (#106) and the review log (#112). It is seeded with a learner and four starter courses, and three routes list courses, hand out a study session and save reviews (#112).
+It holds everything behind the website: sign-up and sign-in, the public course catalog, study sessions, saved reviews and their FSRS schedule, progress, settings and beta feedback. Staging and production each run their own copy, with their own D1 database. Running the live one (backups, invites, rollbacks, deleting an account) is in the [maintenance plan](../../docs/maintenance-plan.md).
 
 ## Run it locally
 
@@ -18,6 +18,8 @@ Put your own value in it (`openssl rand -base64 32`). Then, the first time and a
 bun run db:setup
 ```
 
+That adds a few sample words. For the two real courses, see "Importing a course".
+
 Sign-up needs an invite code (see "Invite codes"). Make one for yourself, and open the link it prints once the apps are running:
 
 ```bash
@@ -29,6 +31,8 @@ Then, from the repository root:
 ```bash
 bun run dev
 ```
+
+**Signing up locally:** after the form, the page says "Check your inbox", but nothing is sent. `wrangler dev` prints the path of a text file with the confirmation link in it. Open it while the server runs: stopping the server deletes it. See "Account emails".
 
 Turbo starts both apps:
 
@@ -88,6 +92,7 @@ It answers `{"status":"ok"}`. A `502` from that address means Vite is up but the
 | `PUT /api/settings`                        | Saves the viewer's Learning Settings and answers them (#249)                             | `@workspace/schemas/api/settings`                 |
 | `GET /api/courses/:courseId/settings`      | What the viewer changed for one course, `null` for each setting they didn't (#315)       | `@workspace/schemas/api/course-settings`          |
 | `PUT /api/courses/:courseId/settings`      | Saves the viewer's settings for one course and answers them (#315)                       | `@workspace/schemas/api/course-settings`          |
+| `/api/pulse/*`                             | Forwards anonymous analytics to PostHog, without cookies (#211). No session, no database | None: PostHog's own format. See [`docs/analytics.md`](../../docs/analytics.md) |
 | `GET`, `POST /api/auth/*`                  | Sign-up, sign-in, the session and sign out, by Better Auth                               | `@workspace/schemas/auth/sign-up`, `auth/sign-in` |
 
 `/api/health` is a liveness check: the Worker is up and routing. It does not touch the database.
@@ -412,7 +417,7 @@ Where Google's keys are set (#107, "Google sign-in" below), four more answer: `P
 
 With account emails on (#175, "Account emails" below), five more answer: `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email` (the confirmation link), `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token` (the reset link, which opens the web app's `/reset-password`) and `POST /api/auth/reset-password`.
 
-The web app will call these through Better Auth's client, not by hand.
+The web app calls these through Better Auth's client, not by hand.
 
 **Every other route Better Auth registers answers `404`** (#184): `verify-password`, `change-email`, `delete-user`, the session and account lists, and the rest. `UNUSED_AUTH_PATHS` in `src/lib/auth.ts` turns them off, and a test in `src/lib/auth.test.ts` walks every registered route against its own list of the routes in use, so a Better Auth upgrade that adds one fails CI until it is placed. Turn a route back on only with the feature that needs it, as `EMAIL_AUTH_PATHS` does for account emails.
 
@@ -449,7 +454,7 @@ Locally `BETTER_AUTH_URL` is the web app's `http://localhost:5173`, not this Wor
 
 `ACCOUNT_EMAILS` in [`wrangler.jsonc`](./wrangler.jsonc) turns on email confirmation, password reset and the welcome email: `on` locally and on staging, `off` on production until Workers Paid. Why, and what each email does: `docs/security.md`, "Account emails".
 
-- **Locally nothing is sent.** `wrangler dev` prints each email's subject and saves its text and HTML under `.wrangler/tmp/email/`. Open the text file for the link. It points at `BETTER_AUTH_URL`, so it opens the web app on port 5173.
+- **Locally nothing is sent.** `wrangler dev` prints each email's subject and saves its text and HTML under `.wrangler/tmp/email/`. Open the text file for the link. It points at `BETTER_AUTH_URL`, so it opens the web app on port 5173. The files are gone once `wrangler dev` stops.
 - **Mail goes through the `EMAIL` binding** (Cloudflare Email Service), from `no-reply@lingoblack.com` only. [`src/email/send.ts`](./src/email/send.ts) sends after the answer, on `waitUntil`, so no answer waits for or depends on a send. A failure is logged by its code, never the address.
 - **The copy** is in [`src/email/messages.ts`](./src/email/messages.ts), by locale, and [`src/email/render.ts`](./src/email/render.ts) turns it into text and HTML.
 - **Tests** never send: `startTestApi` swaps in a stand-in, with `api.emails` to read what went out, `api.settle()` to wait for it, and `api.failSends(code)` to fail like Email Service. `api.env` has account emails off, as production does; spread it with `ACCOUNT_EMAILS: "on"` to test them (`src/lib/account-emails.test.ts`).
@@ -616,6 +621,7 @@ src/db/schema.ts ──(bun run db:generate)──► drizzle/migrations/*.sql �
 | `study_quarter_hours` | learner and quarter hour studied in | Filled by a trigger on `reviews` (#182), so days of study never reads the log. Kept when a course is deleted, gone with the learner                                                                                        |
 | `feedback`            | note a beta tester sent             | The message, the face they picked, the page, and in a session the course and card (#243). Plain ids, so a note keeps its word. Deleted after 30 days                                                                       |
 | `learner_settings`    | learner who changed a setting       | New words a day (5, 10, 15 or 20) and auto-play (#249), Classroom mode (#134, migration 0022), grading mode, desired retention and FSRS names (#133, migration 0023), and strict spelling's languages (#147, migration 0026). No row means the defaults. Gone with the learner |
+| `course_settings` | learner and course they changed a setting for | New words a day, auto-play and desired retention for one course (#315, migration 0024). `null` means the learner's own setting. No row means nothing was changed. Gone with the learner or the course |
 
 Deleting a course removes its cards, their mnemonics, its enrollments, and everyone's progress and reviews on them. Deleting a learner removes their sessions, accounts, passkeys, enrollments, progress, reviews, settings and feedback, and keeps their mnemonics without an author.
 
@@ -784,6 +790,16 @@ The server's clock is faked in these tests (`vi.useFakeTimers({ toFake: ["Date"]
 
 To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 
+### Backing up and restoring
+
+`wrangler d1 export` writes a database to one SQL file, but that file does not load as it comes: it fills each table right after making it, so the first row that points at a later table fails with `no such table`. `db:order-export` puts every table first, then the rows parents first ([`src/import/order-export.ts`](./src/import/order-export.ts)):
+
+```bash
+bun run db:order-export <export.sql> <ordered.sql>
+```
+
+Load the ordered file into an **empty** database with `wrangler d1 execute --file`, before any deploy runs the migrations on it. The full steps, the practice run and Cloudflare's Time Travel are in the [maintenance plan](../../docs/maintenance-plan.md#63-back-up-the-database). An export holds learners' accounts: keep it outside the repository, and for 30 days at most.
+
 ## Layout
 
 | File                           | Purpose                                                                                                                                      |
@@ -793,30 +809,43 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `src/routes/courses.ts`        | `GET /api/courses`, `GET /api/courses/:courseId/study`, and adding or removing a course (`/enrollment`).                                     |
 | `src/routes/reviews.ts`        | `POST /api/reviews`.                                                                                                                         |
 | `src/routes/history.ts`        | `GET /api/history`.                                                                                                                          |
+| `src/routes/settings.ts`       | `GET` and `PUT /api/settings`.                                                                                                               |
+| `src/routes/course-settings.ts` | `GET` and `PUT /api/courses/:courseId/settings` (#315).                                                                                     |
+| `src/routes/feedback.ts`       | `POST /api/feedback`.                                                                                                                        |
+| `src/routes/pulse.ts`          | `/api/pulse/*`: the first-party proxy to PostHog (#211).                                                                                     |
 | `src/lib/errors.ts`            | `errorResponse`, plus the app-wide not-found and error handlers.                                                                             |
 | `src/lib/validate.ts`          | `validate`: checks a body or query string against a schema.                                                                                  |
 | `src/lib/viewer.ts`            | `requireViewer`, which needs a session, and `viewerId`, who is asking.                                                                       |
 | `src/lib/same-origin.ts`       | `requireSameOrigin`: a write must come from the app's own origin.                                                                            |
 | `src/lib/rate-limit.ts`        | `limitRequests`, `limitLearner`, `limitReads` and `consume`: LingoBlack's own rate limits and the daily review budget, counted in D1.        |
 | `src/lib/auth.ts`              | Better Auth's configuration: sign-up, sign-in and sessions under `/api/auth/*`.                                                              |
+| `src/lib/invites.ts`           | Beta invite codes: making, checking and hashing one (#191).                                                                                  |
+| `src/lib/cleanup.ts`           | `deleteExpiredRows`: the daily cleanup the Privacy Policy promises. The cron in `wrangler.jsonc` runs it at 04:00 UTC.                       |
 | `src/lib/background.ts`        | `later`: work that finishes after the answer, on the request's `waitUntil`.                                                                  |
 | `src/email/`                   | Account emails (#175): the copy by locale, rendering, and `sendLater`.                                                                       |
 | `src/test-setup.ts`            | Runs before every test. Stands in for the breached-password service.                                                                         |
 | `src/lib/review-batch.ts`      | Pure: reported reviews to new progress, on the server's clock.                                                                               |
-| `src/env.ts`                   | What Cloudflare passes the Worker (`DB`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`), and what middleware passes a route (`viewerId`).          |
+| `src/env.ts`                   | What Cloudflare passes the Worker (the bindings, vars and secrets), and what middleware passes a route (`viewerId`).          |
 | `src/db/client.ts`             | Drizzle around the D1 binding, `runTogether` (one transaction) and `idGroups`.                                                               |
 | `src/db/schema.ts`             | The tables, in Drizzle.                                                                                                                      |
 | `src/db/content.ts`            | Reads courses, cards and mnemonics as `@workspace/schemas` shapes.                                                                           |
 | `src/import/course-import.ts`  | Turns a course file into import SQL, and the checks to run first.                                                                            |
+| `src/import/order-export.ts`   | Reorders a D1 export so it loads into an empty database.                                                                                     |
+| `src/invites/invite-admin.ts`  | The SQL and the report behind the two invite scripts.                                                                                        |
+| `src/scripts/d1.ts`            | What the `db:*` scripts share: which database, and how to reach it.                                                                          |
+| `src/scripts/create-invites.ts`, `src/scripts/invites.ts` | `bun run db:create-invites` and `bun run db:invites`.                                                             |
+| `src/scripts/order-export.ts`  | `bun run db:order-export`.                                                                                                                   |
 | `src/scripts/import-course.ts` | `bun run db:import-course`: checks, confirms and imports a course file through Wrangler.                                                     |
 | `src/db/progress.ts`           | Reads and saves `user_progress` as core's `CardProgress`.                                                                                    |
 | `src/db/enrollments.ts`        | Which courses a learner added to their dashboard: read, add and remove.                                                                      |
+| `src/db/settings.ts`, `src/db/course-settings.ts` | A learner's settings, and what they changed for one course.                                                               |
+| `src/db/feedback.ts`           | Saves a note only while the learner is under every cap.                                                                                      |
 | `src/db/reviews.ts`            | Writes the review log with progress; reads it back for history and the daily limit.                                                          |
 | `drizzle/migrations/`          | Generated SQL migrations. Never edited by hand.                                                                                              |
 | `seed/prototype.sql`           | Local data: the prototype learner, starter courses, cards and mnemonics.                                                                     |
 | `src/db/test-database.ts`      | For tests: an in-memory SQLite database from the real migrations and seed.                                                                   |
 | `src/db/test-d1.ts`            | For route and migration tests: a real in-memory D1, plus rows to fill it.                                                                    |
-| `src/index.ts`                 | The Worker entry. It only exports the app.                                                                                                   |
+| `src/index.ts`                 | The Worker entry: the app, and the daily cleanup on its cron.                                                                                |
 | `src/**/*.test.ts`             | Vitest. `app.request("/api/...")` calls a route with no server running.                                                                      |
 | `wrangler.jsonc`               | Worker name, entry, compatibility date and flags, D1 binding, `BETTER_AUTH_URL`, required secrets, dev port.                                 |
 | `.dev.vars.example`            | The local secrets to copy into `.dev.vars`.                                                                                                  |
@@ -842,6 +871,7 @@ To start over locally, delete `.wrangler/state` and run `bun run db:setup`.
 | `bun run db:create-invites --count <n>` | Make invite codes in the local database, or `--target staging --yes`. Prints each once. See "Invite codes"                        |
 | `bun run db:invites`                    | Count the invite codes left, list who claimed which, or `--revoke <code>`. See "Invite codes"                                     |
 | `bun run db:import-course <file>`       | Import a course file into the local database, or `--target staging --yes` / `--target production --yes`. See "Importing a course" |
+| `bun run db:order-export <in> <out>`    | Reorder a D1 export so it loads into an empty database. See "Backing up and restoring"                                            |
 | `bun run deploy:staging`                | Deploy `lingoblack-api-staging`. The staging deploy runs it before the gate Worker                                                |
 | `bun run deploy:production`             | Deploy `lingoblack-api-production`. The production deploy runs it before the gate Worker                                          |
 
