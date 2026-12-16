@@ -812,6 +812,15 @@ export const studyPreviews = {
     events: () => submit("que tal"),
     grading: strict,
   },
+  "strict-extra": {
+    group: "spelling",
+    description: "Strict spelling: Café. with a capital and a full stop added",
+    cards: () => [cafe],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("Café."),
+    grading: strict,
+  },
   picture: {
     group: "exercise",
     description: "Picture card: see the meaning, think of the word, flip",

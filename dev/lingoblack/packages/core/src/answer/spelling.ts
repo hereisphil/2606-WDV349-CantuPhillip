@@ -24,6 +24,8 @@ export type SpellingDifference = {
   readonly at: number
   /** The accepted answer's characters there; empty when something was added. */
   readonly expected: string
+  /** Where it is in what the learner typed, end exclusive. */
+  readonly typedAt: number
   /** What the learner typed there; empty when something was left out. */
   readonly typed: string
 }
@@ -108,6 +110,8 @@ type Edit = {
   /** Position in the accepted answer before this edit. */
   readonly at: number
   readonly expected: string
+  /** Position in the typed answer before this edit. */
+  readonly typedAt: number
   readonly typed: string
 }
 
@@ -160,6 +164,7 @@ function align(
         kinds: ["letters"],
         at: i - 2,
         expected: pair,
+        typedAt: j - 2,
         typed: typed.slice(j - 2, j).join(""),
       })
       i -= 2
@@ -168,7 +173,13 @@ function align(
     }
     // Walking back, an addition is taken first on a tie: "manzanna" adds its n after the n.
     if (j > 0 && near(here, (cost[i * cols + j - 1] ?? 0) + gapCost(b))) {
-      edits.push({ kinds: [gapKind(b)], at: i, expected: "", typed: b })
+      edits.push({
+        kinds: [gapKind(b)],
+        at: i,
+        expected: "",
+        typedAt: j - 1,
+        typed: b,
+      })
       j--
       continue
     }
@@ -180,13 +191,19 @@ function align(
           (cost[(i - 1) * cols + j - 1] ?? 0) + substitutionCost(kinds)
         )
       ) {
-        edits.push({ kinds, at: i - 1, expected: a, typed: b })
+        edits.push({ kinds, at: i - 1, expected: a, typedAt: j - 1, typed: b })
         i--
         j--
         continue
       }
     }
-    edits.push({ kinds: [gapKind(a)], at: i - 1, expected: a, typed: "" })
+    edits.push({
+      kinds: [gapKind(a)],
+      at: i - 1,
+      expected: a,
+      typedAt: j,
+      typed: "",
+    })
     i--
   }
   return edits.reverse()
@@ -215,7 +232,7 @@ export function spellingDifferences(
   )
   const differences: SpellingDifference[] = []
   for (const kind of SPELLING_DIFFERENCE_KINDS) {
-    let open: { at: number; expected: string; typed: string } | null = null
+    let open: Omit<SpellingDifference, "kind"> | null = null
     const close = (): void => {
       if (open !== null) {
         const merged = open
@@ -234,10 +251,16 @@ export function spellingDifferences(
       }
       open =
         open === null
-          ? { at: edit.at, expected: edit.expected, typed: edit.typed }
+          ? {
+              at: edit.at,
+              expected: edit.expected,
+              typedAt: edit.typedAt,
+              typed: edit.typed,
+            }
           : {
               at: open.at,
               expected: open.expected + edit.expected,
+              typedAt: open.typedAt,
               typed: open.typed + edit.typed,
             }
     }
@@ -251,30 +274,57 @@ export function spellingDifferences(
   )
 }
 
-/** A stretch of an accepted answer, and the slips the learner made in it, if any. */
+/** A stretch of an answer, and the slips the learner made in it, if any. */
 export type MarkedText = {
   readonly text: string
   readonly kinds: readonly SpellingDifferenceKind[]
 }
 
+/** Whether the learner added something the accepted answer doesn't have. */
+export function isAddition(difference: SpellingDifference): boolean {
+  return difference.expected === ""
+}
+
 /**
  * The accepted answer in stretches, each with the kinds of slip in it, so an app can highlight
- * the missing accent or comma. Something added marks the character before it (after, at the start).
+ * the missing accent or comma. Something added isn't in it: `markAdditions` marks that.
  */
 export function markDifferences(
   expected: string,
   differences: readonly SpellingDifference[]
 ): readonly MarkedText[] {
-  const characters = Array.from(strictForm(expected))
+  return mark(
+    expected,
+    differences.map(({ kind, at, expected: text }) => ({ kind, at, text }))
+  )
+}
+
+/** The typed answer in stretches, with only what the learner added marked: the full stop in "gare.". */
+export function markAdditions(
+  typed: string,
+  differences: readonly SpellingDifference[]
+): readonly MarkedText[] {
+  return mark(
+    typed,
+    differences
+      .filter(isAddition)
+      .map(({ kind, typedAt, typed: text }) => ({ kind, at: typedAt, text }))
+  )
+}
+
+function mark(
+  answer: string,
+  slips: readonly {
+    readonly kind: SpellingDifferenceKind
+    readonly at: number
+    readonly text: string
+  }[]
+): readonly MarkedText[] {
+  const characters = Array.from(strictForm(answer))
   const kindsAt = characters.map(() => new Set<SpellingDifferenceKind>())
-  for (const difference of differences) {
-    const length = Array.from(difference.expected).length
-    if (length === 0) {
-      kindsAt[Math.max(0, difference.at - 1)]?.add(difference.kind)
-    }
-    for (let k = difference.at; k < difference.at + length; k++) {
-      kindsAt[k]?.add(difference.kind)
-    }
+  for (const { kind, at, text } of slips) {
+    const end = at + Array.from(text).length
+    for (let k = at; k < end; k++) kindsAt[k]?.add(kind)
   }
   const marked: { text: string; kinds: SpellingDifferenceKind[] }[] = []
   characters.forEach((character, k) => {

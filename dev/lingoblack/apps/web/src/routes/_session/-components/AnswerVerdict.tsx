@@ -2,8 +2,11 @@ import type { JSX } from "react"
 import { CircleAlert, CircleCheck, CircleX, TimerOff } from "lucide-react"
 import type { Evaluation, NearReason } from "@workspace/core/answer/evaluate"
 import {
+  isAddition,
+  markAdditions,
   markDifferences,
   type MarkedText,
+  type SpellingDifference,
 } from "@workspace/core/answer/spelling"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
@@ -30,6 +33,14 @@ const messages = {
     case: "check the capitals",
     punctuation: "check the punctuation",
     spacing: "check the spaces",
+  },
+  // Read for something the learner added: nothing in the accepted answer to check, only what to take out.
+  additions: {
+    letters: "remove the extra letters: {text}",
+    accent: "remove the extra accent",
+    case: "check the capitals",
+    punctuation: "remove the extra punctuation: {text}",
+    spacing: "remove the extra space",
   },
   // Speed Review (#134): the card ran out of time, so its answer shows. The dock says it comes back.
   timeUp: "Time's up!",
@@ -99,6 +110,8 @@ export function AnswerVerdict({
   const { rich } = useFormatters()
   const { title, tone } = verdictOf(evaluation)
   const { box, text, Icon } = tones[tone]
+  const differences =
+    evaluation.verdict === "near" ? evaluation.differences : []
 
   return (
     <div
@@ -117,14 +130,21 @@ export function AnswerVerdict({
                   lang={answerLanguage}
                   className="font-medium wrap-break-word text-foreground"
                 >
-                  {text}
+                  {differences.some(isAddition) ? (
+                    <>
+                      <Marked parts={markAdditions(answer, differences)} />
+                      <span className="sr-only">{text}</span>
+                    </>
+                  ) : (
+                    text
+                  )}
                 </span>
               ),
             },
             { answer }
           )}
         </p>
-        {evaluation.verdict === "near" && evaluation.differences.length > 0 ? (
+        {evaluation.verdict === "near" && differences.length > 0 ? (
           <p className={cn("mt-1 text-base", text)}>
             {rich(
               messages.spelled,
@@ -132,10 +152,8 @@ export function AnswerVerdict({
                 // The template's plain text is replaced by the highlighted answer.
                 answer: () => (
                   <Written
-                    parts={markDifferences(
-                      evaluation.matched,
-                      evaluation.differences
-                    )}
+                    answer={evaluation.matched}
+                    differences={differences}
                     language={answerLanguage}
                   />
                 ),
@@ -150,41 +168,59 @@ export function AnswerVerdict({
 }
 
 /**
- * The accepted answer with what differed highlighted. A screen reader hears the
- * whole word, then what to check where, never a word broken at each highlight.
+ * The accepted answer with what the learner missed highlighted. A screen reader hears the
+ * whole word, then what to check or take out, never a word broken at each highlight.
  */
 function Written({
-  parts,
+  answer,
+  differences,
   language,
 }: {
-  parts: readonly MarkedText[]
+  answer: string
+  differences: readonly SpellingDifference[]
   language: string
 }): JSX.Element {
-  const slips = parts
-    .filter((part) => part.kinds.length > 0)
-    .flatMap((part) =>
+  const { format } = useFormatters()
+  const parts = markDifferences(answer, differences)
+  const slips = [
+    ...parts.flatMap((part) =>
       part.kinds.map((kind) => `${messages.slips[kind]}: ${part.text}`)
-    )
+    ),
+    ...differences
+      .filter(isAddition)
+      .map(({ kind, typed }) =>
+        format(messages.additions[kind], { text: typed })
+      ),
+  ]
   return (
     <span className="text-lg font-semibold wrap-break-word text-foreground">
-      <span aria-hidden="true" lang={language}>
-        {parts.map((part, index) =>
-          part.kinds.length === 0 ? (
-            part.text
-          ) : (
-            <mark
-              key={index}
-              className="mx-px rounded-sm bg-warning box-decoration-clone px-0.5 text-background underline decoration-2 underline-offset-4"
-            >
-              {part.text}
-            </mark>
-          )
-        )}
+      <span lang={language}>
+        <Marked parts={parts} />
       </span>
       <span className="sr-only">
         <span lang={language}>{parts.map((part) => part.text).join("")}</span>
         {` (${slips.join(", ")})`}
       </span>
+    </span>
+  )
+}
+
+/** An answer with its slips highlighted, for the eye only: say it whole beside this. */
+function Marked({ parts }: { parts: readonly MarkedText[] }): JSX.Element {
+  return (
+    <span aria-hidden="true">
+      {parts.map((part, index) =>
+        part.kinds.length === 0 ? (
+          part.text
+        ) : (
+          <mark
+            key={index}
+            className="mx-px rounded-sm bg-warning box-decoration-clone px-0.5 text-background underline decoration-2 underline-offset-4"
+          >
+            {part.text}
+          </mark>
+        )
+      )}
     </span>
   )
 }

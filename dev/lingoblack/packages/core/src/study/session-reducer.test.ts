@@ -116,7 +116,9 @@ describe("prompt", () => {
         matched: "gato",
         reason: "typo",
         typos: 1,
-        differences: [{ kind: "letters", at: 2, expected: "to", typed: "ot" }],
+        differences: [
+          { kind: "letters", at: 2, expected: "to", typedAt: 2, typed: "ot" },
+        ],
       },
       // A meaning is typed in the learner's own language: no spelling to track.
       spelling: null,

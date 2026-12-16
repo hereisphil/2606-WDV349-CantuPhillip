@@ -45,7 +45,9 @@ describe("evaluateAnswer", () => {
       matched: "año",
       reason: "accent",
       typos: 0,
-      differences: [{ kind: "accent", at: 1, expected: "ñ", typed: "n" }],
+      differences: [
+        { kind: "accent", at: 1, expected: "ñ", typedAt: 1, typed: "n" },
+      ],
     })
     expect(evaluateAnswer("café", "cafè").verdict).toBe("near")
     expect(evaluateAnswer("¿Qué tal?", "que tal")).toMatchObject({
@@ -60,7 +62,9 @@ describe("evaluateAnswer", () => {
       matched: "œuf",
       reason: "accent",
       typos: 0,
-      differences: [{ kind: "accent", at: 0, expected: "œ", typed: "oe" }],
+      differences: [
+        { kind: "accent", at: 0, expected: "œ", typedAt: 0, typed: "oe" },
+      ],
     })
     expect(evaluateAnswer("sœur", "soeur")).toMatchObject({
       verdict: "near",
@@ -102,8 +106,8 @@ describe("evaluateAnswer", () => {
       reason: "typo",
       typos: 1,
       differences: [
-        { kind: "accent", at: 1, expected: "œ", typed: "oe" },
-        { kind: "letters", at: 3, expected: "r", typed: "t" },
+        { kind: "accent", at: 1, expected: "œ", typedAt: 1, typed: "oe" },
+        { kind: "letters", at: 3, expected: "r", typedAt: 4, typed: "t" },
       ],
     })
   })
@@ -114,7 +118,9 @@ describe("evaluateAnswer", () => {
       matched: "manzana",
       reason: "typo",
       typos: 1,
-      differences: [{ kind: "letters", at: 6, expected: "", typed: "n" }],
+      differences: [
+        { kind: "letters", at: 6, expected: "", typedAt: 6, typed: "n" },
+      ],
     })
     expect(evaluateAnswer("gracias", "garcias")).toMatchObject({
       verdict: "near",
@@ -237,7 +243,9 @@ describe("evaluateAnswer, strict (#147)", () => {
       matched: "Canción",
       reason: "case",
       typos: 0,
-      differences: [{ kind: "case", at: 0, expected: "C", typed: "c" }],
+      differences: [
+        { kind: "case", at: 0, expected: "C", typedAt: 0, typed: "c" },
+      ],
     })
     expect(evaluateAnswer("¿Qué?", "Qué", strict)).toMatchObject({
       verdict: "near",

@@ -102,7 +102,9 @@ describe("evaluateAnswer with a policy", () => {
       matched: "canción",
       reason: "typo",
       typos: 1,
-      differences: [{ kind: "accent", at: 5, expected: "ó", typed: "o" }],
+      differences: [
+        { kind: "accent", at: 5, expected: "ó", typedAt: 5, typed: "o" },
+      ],
     })
     expect(
       evaluateAnswer("canción", "canción", { policy: strictSpelling }).verdict

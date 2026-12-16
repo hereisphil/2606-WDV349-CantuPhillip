@@ -103,4 +103,21 @@ test.describe("strict spelling", () => {
       "¿Qué tal? (check the punctuation: ¿, check the capitals: Q, check the accent: é, check the punctuation: ?)"
     )
   })
+
+  test("something added is highlighted where it was typed, never a right letter", async ({
+    page,
+  }) => {
+    await page.goto(`${review}&preview=strict-extra`, {
+      waitUntil: "networkidle",
+    })
+    await expect(
+      verdict(page).locator("p", { hasText: "You answered" }).locator("mark")
+    ).toHaveText(["."])
+    await expect(
+      verdict(page).locator("p", { hasText: "It's written" }).locator("mark")
+    ).toHaveText(["c"])
+    await expect(spoken(page)).toHaveText(
+      "café (check the capitals: c, remove the extra punctuation: .)"
+    )
+  })
 })
