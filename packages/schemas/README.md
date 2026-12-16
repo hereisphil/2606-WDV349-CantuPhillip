@@ -9,6 +9,7 @@ Use this package for validation at API boundaries, forms, and env parsing. **Do 
 | Import | Use for |
 |--------|---------|
 | `@workspace/schemas/api/catalog` | `GET /api/catalog` and `GET /api/catalog/:courseId`: published courses, and one course's overview with sample words |
+| `@workspace/schemas/api/course-settings` | `GET` and `PUT /api/courses/:courseId/settings`: what the learner changed for one course, `null` for each setting they didn't (#315), and `withCourseSettings`, which lays it over their Learning Settings |
 | `@workspace/schemas/api/courses` | `GET /api/courses` response: `CourseSummary`, a course plus the viewer's counts in it |
 | `@workspace/schemas/api/enrollment` | `PUT` and `DELETE /api/courses/:courseId/enrollment`: whether the course is on the viewer's dashboard |
 | `@workspace/schemas/api/error` | The API's error body and its stable error codes |
@@ -17,6 +18,7 @@ Use this package for validation at API boundaries, forms, and env parsing. **Do 
 | `@workspace/schemas/api/history` | `GET /api/history`: its `timeZone` query and `StudyHistoryData` (the week, days of study, retention, new words, reviews left today) |
 | `@workspace/schemas/api/settings` | `GET` and `PUT /api/settings`: `LearnerSettings`, its defaults and the new words a day a learner may pick |
 | `@workspace/schemas/api/study` | `GET /api/courses/:courseId/study`: the `mode` and `extra` query (`extra` up to `MAX_EXTRA_NEW_CARDS`), and `StudySession` (cards with progress) |
+| `@workspace/schemas/auth/account-email` | The "Forgot password?" and "Send a new link" form, and the new password form (#175) |
 | `@workspace/schemas/auth/display-name` | `displayNameSchema`, and the tidying and reserved-name checks the API runs too |
 | `@workspace/schemas/auth/invite` | A beta invite code: its shape, and the form that is hashed |
 | `@workspace/schemas/auth/profile` | The profile page's rename and password forms |
@@ -34,8 +36,8 @@ Use this package for validation at API boundaries, forms, and env parsing. **Do 
 | `@workspace/schemas/locale/accent-characters` | `accentCharacters(tag)`: the letters an accent bar offers for a language (German, Spanish, French and Portuguese so far), `heldCharacters(tag)`, which key each is held down from, and `heldVariants(tag, key)`, what a held key offers, as capitals under Shift (#147) |
 | `@workspace/schemas/locale/keyboard-layouts` | `keyboardLayout(tag)`: the full on-screen keyboard for a language whose alphabet an English keyboard lacks (Greek, Korean, Russian and Ukrainian so far), with what Shift types (#147) |
 | `@workspace/schemas/locale/language-tag` | A canonical BCP 47 tag, used by every language field |
-| `@workspace/schemas/env/api` | `apps/api` settings: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` |
-| `@workspace/schemas/env/web` | Vite `import.meta.env` validation |
+| `@workspace/schemas/env/api` | `apps/api` settings: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ACCOUNT_EMAILS` (off unless set) and Google's two keys (both or neither) |
+| `@workspace/schemas/env/web` | Vite `import.meta.env` validation, with the optional `VITE_POSTHOG_KEY` |
 
 Each file exports the schema (`cardSchema`) and its type (`Card`). Import the type alone with `import type` when you only need the shape: it costs nothing at runtime.
 

@@ -7,7 +7,7 @@ LingoBlack began as my Web Development capstone at Full Sail University, across 
 - They keep the product name of their day: StickyMem and Mnemno at first, then Memli, and LingoBlack from 2026-11-28 (#215). The rename is documented in [`docs/rebranding/`](../rebranding/README.md).
 - They keep the folder names of their day too. Until 2026-12-15 the app sat in `dev/lingoblack/` (before that `dev/memli/`), these documents sat in `docs/` at the root, and the repository was named `2606-WDV349-CantuPhillip` (#336). Links were updated when things moved, so every link here works. A path written in a sentence may be the old one.
 
-For how LingoBlack works today, read [`docs/`](../README.md), not this folder.
+For how LingoBlack works today, read [`docs/`](../README.md), not this folder. The final week's two deliverables are living documents, so they are there too: the [maintenance plan](../maintenance-plan.md) and the [installation plan](../installation-plan.md).
 
 ## The plan and its change orders
 

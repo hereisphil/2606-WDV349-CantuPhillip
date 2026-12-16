@@ -1,6 +1,6 @@
 # Homepage redesign, fuller version: mockups (#292)
 
-**Status:** approved by Phil on 2026-12-11 and built in #292, on branch `292-marketing-ui-homepage_redesign`. The answers are under each question at the end. "Built", at the end, says where the code differs from these pictures.
+**Status:** approved by Phil on 2026-12-11 and **built** in #292, merged on 2026-12-13. It is the homepage at [lingoblack.com](https://lingoblack.com/) today. The answers are under each question at the end. "Built", at the end, says where the code differs from these pictures.
 
 **Builds on:** [the approved mockups](../README.md). The hero and the demo card are the ones approved there, with one addition: a status pill above the mark.
 

@@ -2,11 +2,9 @@
 
 **Related:** [roadmap.md](../roadmap.md) · [seo.md](../seo.md) · [aeo.md](../aeo.md) · [marketing.md](../marketing.md) · [architecture.md](../architecture.md) · issue #215 · issue #175
 
-**Status:** decided 2026-11-28, and the domain was bought the same day. **Live since 2026-11-29:** https://lingoblack.com serves production, staging moved to its new address, and the old `memli` Workers and databases were deleted on 2026-12-10 (#223). Left: telling the beta learners, the off-site work in Stage 6, and Klopo's art.
+**Status:** decided 2026-11-28, and the domain was bought the same day. **Live since 2026-11-29:** https://lingoblack.com serves production, staging moved to its new address, and the old `memli` Workers and databases were deleted on 2026-12-10 (#223). Left: telling the beta learners, the off-site work in Stage 6 (#224), and Klopo's art (#225).
 
-The product's name changes from Memli to **LingoBlack**. Its mascot is **Klopodo**, "Klopo" for short, a blacksmith. This folder holds the research behind that choice, the decision itself, and the plan to carry it through the app, the code, Cloudflare and the docs.
-
-On the `215-branding-lingoblack_rebrand` branch, everything a learner sees says LingoBlack. The code's internal names, the Cloudflare Workers and the addresses still say Memli until Stages 4 and 5, and the live beta keeps the old name until this work is deployed.
+The product's name changed from Memli to **LingoBlack**. Its mascot is **Klopodo**, "Klopo" for short, a blacksmith. This folder holds the research behind that choice, the decision itself, and the plan that carried it through the app, the code, Cloudflare and the docs. Stages 1 to 5 are done: the app, the code, the Workers, the databases and the address all say LingoBlack. The repository was the last to change, to `hereisphil/lingoblack` on 2026-12-15 (#336).
 
 ---
 
@@ -41,6 +39,6 @@ On the `215-branding-lingoblack_rebrand` branch, everything a learner sees says 
 
 ## Reading order
 
-1. **Deciding or explaining the name:** [decision.md](./decision.md), then [research.md](./research.md) for the evidence.
-2. **Doing the work:** [plan.md](./plan.md), then the stage's tasks in #215.
+1. **Explaining the name:** [decision.md](./decision.md), then [research.md](./research.md) for the evidence.
+2. **Seeing how it was done, or moving the databases again:** [plan.md](./plan.md). Its Stage 5 is the one complete record of setting up Cloudflare from nothing.
 3. **Writing copy or drawing anything:** the naming rules and the mascot rules in [decision.md](./decision.md).

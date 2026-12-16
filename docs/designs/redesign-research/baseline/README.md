@@ -10,7 +10,7 @@ The scripts come from [REDESIGN.md section 14.2](../../REDESIGN.md). This page a
 | --- | --- |
 | Five-second test, on a phone | [phone-light.png](./phone-light.png) or [phone-dark.png](./phone-dark.png) |
 | Five-second test, on a laptop | [desktop-light.png](./desktop-light.png) or [desktop-dark.png](./desktop-dark.png) |
-| First-click test | The live page. On your network, open `http://<your computer's IP>:5173/dashboard` on their phone, or `localhost` on your laptop. The dev server already listens on the network. |
+| First-click test | The live page. On your network, open `http://<your computer's IP>:5173/dashboard` on their phone, or `localhost` on your laptop. The dev server listens on this computer only since #185, so start it with `bun run dev:lan` in `apps/web` for the phone. |
 | Reference only | The `-full.png` files show the whole page, scrolled. Do not use them for the five-second test. |
 
 The images were captured on 14 November 2026 from `dev` at commit `e353db2`, in headless Brave, at 390 x 844 (phone) and 1440 x 900 (desktop), with the developer tools hidden. Measured at capture: 218 words in `main`, "Start review" ending at y 625 on the phone, and a 2,658 px tall phone page.
