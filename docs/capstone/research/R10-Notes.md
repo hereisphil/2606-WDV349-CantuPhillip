@@ -100,7 +100,7 @@ I also looked at [Vite Plus](https://viteplus.dev/), which pulls Vite, Vitest, a
 
 The Bulldog Job article and GitHub's own README docs say pretty much the same thing: say what the project is, show it, and tell someone how to run it. I went and looked at a few repos I actually use (`ts-fsrs`, Hono, Better Auth) and the pattern is the same: one sentence on what it is, links, install, then deeper docs somewhere else.
 
-The root [`README.md`](../../README.md) already has the live URLs (staging and production), the docs, the repo layout, and the branch strategy. The app's own [`dev/lingoblack/README.md`](../../dev/lingoblack/README.md) has setup, every script, and how the git hooks work. What I noticed doing this research is the part a stranger would trip on: you need `bun run db:setup` in `apps/api` before `bun run dev` works, and right now that's one line inside a table. _Update: fixed with #115._ The README now walks through first-time setup step by step (including the local secrets file and an invite code), lists every research note, and has a short "Try the beta" section on how to sign in and review.
+The root [`README.md`](../../../README.md) already has the live URLs (staging and production), the docs, the repo layout, and the branch strategy. The app's own [`README.md`](../../../README.md) has setup, every script, and how the git hooks work. What I noticed doing this research is the part a stranger would trip on: you need `bun run db:setup` in `apps/api` before `bun run dev` works, and right now that's one line inside a table. _Update: fixed with #115._ The README now walks through first-time setup step by step (including the local secrets file and an invite code), lists every research note, and has a short "Try the beta" section on how to sign in and review.
 
 ---
 
@@ -181,12 +181,12 @@ That whole API half came from a real bug (#165). At first, staging only deployed
 Here's how the actual beta went on Nov 22:
 
 1. Feature work merged into `dev` all week (sign-in, the catalog, invite codes, every sign-up starting from a course).
-2. [PR #201](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/201) promoted `dev` → `stage`. Staging deployed and I checked it.
-3. [PR #202](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/202), `stage` → `main`... **conflicted**. In `README.md`, `.gitignore`, `verify.yml`, and `changelog.md`.
+2. [PR #201](https://github.com/hereisphil/lingoblack/pull/201) promoted `dev` → `stage`. Staging deployed and I checked it.
+3. [PR #202](https://github.com/hereisphil/lingoblack/pull/202), `stage` → `main`... **conflicted**. In `README.md`, `.gitignore`, `verify.yml`, and `changelog.md`.
 
 What happened: back in October, the "Public Repo Prep" release (#118) went into `main` as a **squash** merge. A squash makes one brand-new commit, so `main` had content that `stage` had never seen as history, even though `stage` had newer versions of the same files. A month later, Git didn't know which one won.
 
-The fix was [PR #203](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/203): merge `main` back into `stage`, keeping `stage`'s files exactly (I checked every line `main` had that `stage` didn't, and each one was just an older version). After that, #202 merged cleanly and kicked off the production deploy.
+The fix was [PR #203](https://github.com/hereisphil/lingoblack/pull/203): merge `main` back into `stage`, keeping `stage`'s files exactly (I checked every line `main` had that `stage` didn't, and each one was just an older version). After that, #202 merged cleanly and kicked off the production deploy.
 
 Lesson learned, and it's going in the postmortem: **promotion PRs use a merge commit, never a squash.** Squash is fine for a feature branch going into `dev`. Between long-lived branches, it plants a conflict that shows up a month later at the worst possible time.
 
@@ -198,11 +198,11 @@ Per the 4.4 steps, here's where things stand. Unlike R8 and R9, these issues alr
 
 - [x] Beta clean-up branches with PRs into `dev` (#113 audit, #114 staging verification, plus the fixes above)
 - [x] ESLint, Prettier, and the style rules pass on every PR
-- [x] Promote `dev` → `stage` and verify on staging ([PR #201](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/201))
-- [x] Promote `stage` → `main` ([PR #202](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/202))
-- [x] Check the production deploy and the live site after the release ([run 45109624875](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/45109624875) passed. `/courses` opens signed out on production, and staging still asks for its password)
+- [x] Promote `dev` → `stage` and verify on staging ([PR #201](https://github.com/hereisphil/lingoblack/pull/201))
+- [x] Promote `stage` → `main` ([PR #202](https://github.com/hereisphil/lingoblack/pull/202))
+- [x] Check the production deploy and the live site after the release ([run 45109624875](https://github.com/hereisphil/lingoblack/actions/runs/45109624875) passed. `/courses` opens signed out on production, and staging still asks for its password)
 - [x] #115: the [postmortem](../Postmortem.md), changelog, README refresh, and the `359 MS 4` milestone description
-- [ ] Still open from the audit: security headers and a CSP ([#168](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/168)), pinning Actions to commit SHAs ([#171](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/171)), and registering a DMCA agent before sign-up opens to everyone
+- [ ] Still open from the audit: security headers and a CSP ([#168](https://github.com/hereisphil/lingoblack/issues/168)), pinning Actions to commit SHAs ([#171](https://github.com/hereisphil/lingoblack/issues/171)), and registering a DMCA agent before sign-up opens to everyone
 
 ---
 
@@ -216,7 +216,7 @@ Per the 4.4 steps, here's where things stand. Unlike R8 and R9, these issues alr
 
 **GitHub Docs**<br />[Linking a pull request to an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue#linking-a-pull-request-to-an-issue-using-a-keyword) · [About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) · [About merge methods](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github)
 
-**Memli Internal Documentation**<br />[Beta Release Audit](../BetaReleaseAudit.md) · [Staging Verification](../StagingVerification.md) · [Changelog](../changelog.md) · [R9: Innovation, Compliance & Security](./R9-Notes.md) · [R1: Feature Branch Workflow](./R1-Notes.md)
+**Memli Internal Documentation**<br />[Beta Release Audit](../BetaReleaseAudit.md) · [Staging Verification](../StagingVerification.md) · [Changelog](../../../CHANGELOG.md) · [R9: Innovation, Compliance & Security](./R9-Notes.md) · [R1: Feature Branch Workflow](./R1-Notes.md)
 
 ---
 
@@ -234,4 +234,4 @@ None of these are fancy. They're all short YAML files. But stacked together, the
 
 The one thing I'd add to R1 if I wrote it again is the merge-method lesson from this week. Pick how each branch merges (squash into `dev` is fine, merge commits between `dev`, `stage`, and `main`) and write it down _before_ the first release, not after the first conflict.
 
-**Note:**<br />The production deploy for the beta ([run 45109624875](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/45109624875)) was still running when I first wrote this. It passed, and the beta is live at [memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/).
+**Note:**<br />The production deploy for the beta ([run 45109624875](https://github.com/hereisphil/lingoblack/actions/runs/45109624875)) was still running when I first wrote this. It passed, and the beta is live at [memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/).

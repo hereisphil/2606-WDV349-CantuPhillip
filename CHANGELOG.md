@@ -1,4 +1,4 @@
-# Changelog: 2606-WDV349-CantuPhillip 🚀
+# Changelog 🚀
 
 ## Project & Portfolio
 
@@ -14,52 +14,52 @@ Each week, and/or each major change, I will update this file by summarizing acti
 
 The product has a new name: **LingoBlack**, with **Klopodo** ("Klopo"), a blacksmith, as its mascot. "Black" is the black diamond, the sign for an expert run on a ski trail. FluentVine, the earlier planned name, is dropped. Nothing in the app has changed yet: the beta still says Memli until the rename ships.
 
-* The research, the decision record and the six-stage plan are in [`dev/lingoblack/docs/rebranding/`](../dev/lingoblack/docs/rebranding/README.md)
+* The research, the decision record and the six-stage plan are in [`docs/rebranding/`](./docs/rebranding/README.md)
 * Not checked yet: trademarks and social handles. The domain is not bought
-* Refs [#215](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/215)
+* Refs [#215](https://github.com/hereisphil/lingoblack/issues/215)
 
 ## 23 November 2026
 
 ### `RELEASE` The Memli beta is live
 
-[memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/) runs the beta: the public course catalog, sign-up and sign-in, the study loop with FSRS scheduling and mnemonics, and the dashboard. It is the first production release since October. The production deploy ([run 45109624875](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/45109624875)) passed `validate`, migrated `memli-production`, deployed `memli-api-production`, then the gate Worker. Afterwards `/courses` and a course overview opened signed out on production, and staging still answered 401 without its password.
+[memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/) runs the beta: the public course catalog, sign-up and sign-in, the study loop with FSRS scheduling and mnemonics, and the dashboard. It is the first production release since October. The production deploy ([run 45109624875](https://github.com/hereisphil/lingoblack/actions/runs/45109624875)) passed `validate`, migrated `memli-production`, deployed `memli-api-production`, then the gate Worker. Afterwards `/courses` and a course overview opened signed out on production, and staging still answered 401 without its password.
 
-* `dev` → `stage` in **[PR #201](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/201)**, then `stage` → `main` in **[PR #202](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/202)**
-* #202 first conflicted in four files, because `main` took October's release (#118) as a squash commit. **[PR #203](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/203)** merged `main` into `stage` with stage's files kept exactly. Promotion PRs use merge commits from now on.
-* Refs [#114](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/114)
+* `dev` → `stage` in **[PR #201](https://github.com/hereisphil/lingoblack/pull/201)**, then `stage` → `main` in **[PR #202](https://github.com/hereisphil/lingoblack/pull/202)**
+* #202 first conflicted in four files, because `main` took October's release (#118) as a squash commit. **[PR #203](https://github.com/hereisphil/lingoblack/pull/203)** merged `main` into `stage` with stage's files kept exactly. Promotion PRs use merge commits from now on.
+* Refs [#114](https://github.com/hereisphil/lingoblack/issues/114)
 
 ### `FEATURE` Sign-in and sign-up
 
 `usr_prototype_01` is gone. Better Auth handles email and password sign-up, sign-in and sign-out, and every data route reads the learner from the session.
 
-* Passwords have rules and a breached-password check. Sign-in, sign-up and `POST /api/reviews` are rate limited, and Memli's own writes check the `Origin` header. See merged **[PR #181](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/181)** — Refs [#108](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/108), [#169](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/169)
-* Measured the password hash on staging: about 120 ms of CPU per sign-up or sign-in, where Workers Free lists 10 ms. Nothing failed, but it's the reason the beta is invite-only until Workers Paid (#175). See merged **[PR #192](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/192)** — Refs [#176](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/176)
-* **Invite-only.** Sign-up needs a single-use invite code. Only its SHA-256 hash is stored, two sign-ups racing one code make exactly one account, and a bad code always answers `INVITE_INVALID`. Staging and production have their own codes. See merged **[PR #199](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/199)** and **[PR #204](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/204)** — Refs [#191](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/191)
+* Passwords have rules and a breached-password check. Sign-in, sign-up and `POST /api/reviews` are rate limited, and Memli's own writes check the `Origin` header. See merged **[PR #181](https://github.com/hereisphil/lingoblack/pull/181)** — Refs [#108](https://github.com/hereisphil/lingoblack/issues/108), [#169](https://github.com/hereisphil/lingoblack/issues/169)
+* Measured the password hash on staging: about 120 ms of CPU per sign-up or sign-in, where Workers Free lists 10 ms. Nothing failed, but it's the reason the beta is invite-only until Workers Paid (#175). See merged **[PR #192](https://github.com/hereisphil/lingoblack/pull/192)** — Refs [#176](https://github.com/hereisphil/lingoblack/issues/176)
+* **Invite-only.** Sign-up needs a single-use invite code. Only its SHA-256 hash is stored, two sign-ups racing one code make exactly one account, and a bad code always answers `INVITE_INVALID`. Staging and production have their own codes. See merged **[PR #199](https://github.com/hereisphil/lingoblack/pull/199)** and **[PR #204](https://github.com/hereisphil/lingoblack/pull/204)** — Refs [#191](https://github.com/hereisphil/lingoblack/issues/191)
 
 ### `FEATURE` Course catalog, and every sign-up starts from a course
 
-* `/courses` and each course overview are public. A learner adds or removes courses, and the dashboard shows only the ones they added. Courses are JSON files loaded with `db:import-course`, and Spanish Starter (130 words) and French Starter (128 words) are live on staging and production. See merged **[PR #181](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/181)** and **[PR #196](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/196)** — Refs [#174](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/174)
-* The home page's one main action is **Pick your first course**. Sign-up opens from a course, and adds that course before the first session, so a new learner never lands on an empty dashboard. An invite link still works: it keeps the code for the form and sends the visitor to the catalog. See merged **[PR #200](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/200)** — Refs [#198](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/198)
+* `/courses` and each course overview are public. A learner adds or removes courses, and the dashboard shows only the ones they added. Courses are JSON files loaded with `db:import-course`, and Spanish Starter (130 words) and French Starter (128 words) are live on staging and production. See merged **[PR #181](https://github.com/hereisphil/lingoblack/pull/181)** and **[PR #196](https://github.com/hereisphil/lingoblack/pull/196)** — Refs [#174](https://github.com/hereisphil/lingoblack/issues/174)
+* The home page's one main action is **Pick your first course**. Sign-up opens from a course, and adds that course before the first session, so a new learner never lands on an empty dashboard. An invite link still works: it keeps the code for the form and sends the visitor to the catalog. See merged **[PR #200](https://github.com/hereisphil/lingoblack/pull/200)** — Refs [#198](https://github.com/hereisphil/lingoblack/issues/198)
 
 ### `COMPLIANCE` Terms, Privacy Policy and Code of Conduct
 
 "Coming Soon" is gone. The Terms (13+, the license for shared mnemonics, DMCA notices), the Privacy Policy (what Memli keeps, for how long, and how to ask for a copy or a deletion) and a Community Code of Conduct are live and linked from the footer. Sign-up asks the learner to accept the Terms, and the API records which version. A daily cleanup deletes idle rate-limit rows and expired sessions, so the Privacy Policy's retention promises hold.
 
-* See merged **[PR #188](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/188)** — Refs [#170](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/170)
+* See merged **[PR #188](https://github.com/hereisphil/lingoblack/pull/188)** — Refs [#170](https://github.com/hereisphil/lingoblack/issues/170)
 * Still open on #170: registering a DMCA designated agent with the US Copyright Office.
 
 ### `DX` Beta Release audit and staging verification
 
-* **Audit.** A dev-only guard fails `vite build` if preview fixtures or the router devtools reach the production bundle, a keyboard walk Tabs through every page, and a test fails CI if an API route is added without the session guard. Written up in [`docs/BetaReleaseAudit.md`](./BetaReleaseAudit.md). See merged **[PR #194](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/194)** — Refs [#113](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/113)
-* **Staging verification.** The signed-in loop and the signed-out catalog → sign-up → course path both pass on staging. One wording bug fixed: "1 of 50 words today". Written up in [`docs/StagingVerification.md`](./StagingVerification.md). See merged **[PR #196](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/196)** — Refs [#114](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/114)
-* **CI under its cap.** `validate` ran past 15 minutes once the browser suite reached 881 tests. It now runs 4 Playwright workers. See merged **[PR #190](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/190)**
-* **Board sync.** A `stage` merge no longer closes an issue with unchecked boxes. It had closed #187 and three others by mistake. See merged **[PR #199](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/199)**
+* **Audit.** A dev-only guard fails `vite build` if preview fixtures or the router devtools reach the production bundle, a keyboard walk Tabs through every page, and a test fails CI if an API route is added without the session guard. Written up in [`docs/BetaReleaseAudit.md`](./docs/capstone/BetaReleaseAudit.md). See merged **[PR #194](https://github.com/hereisphil/lingoblack/pull/194)** — Refs [#113](https://github.com/hereisphil/lingoblack/issues/113)
+* **Staging verification.** The signed-in loop and the signed-out catalog → sign-up → course path both pass on staging. One wording bug fixed: "1 of 50 words today". Written up in [`docs/StagingVerification.md`](./docs/capstone/StagingVerification.md). See merged **[PR #196](https://github.com/hereisphil/lingoblack/pull/196)** — Refs [#114](https://github.com/hereisphil/lingoblack/issues/114)
+* **CI under its cap.** `validate` ran past 15 minutes once the browser suite reached 881 tests. It now runs 4 Playwright workers. See merged **[PR #190](https://github.com/hereisphil/lingoblack/pull/190)**
+* **Board sync.** A `stage` merge no longer closes an issue with unchecked boxes. It had closed #187 and three others by mistake. See merged **[PR #199](https://github.com/hereisphil/lingoblack/pull/199)**
 
 ### `DOCUMENTATION` Research, postmortem and milestone summary
 
-* [R10: Beta Release, Staging & Clean Code](./research/R10-Notes.md): the four screen states, comments and CSS organization, linters, READMEs, and how Memli really ships.
-* [Postmortem](./Postmortem.md): what held up, what was tight, what was cut on purpose, and what comes after the beta.
-* The `359 MS 4` description now says what shipped. Refs [#115](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/115)
+* [R10: Beta Release, Staging & Clean Code](./docs/capstone/research/R10-Notes.md): the four screen states, comments and CSS organization, linters, READMEs, and how Memli really ships.
+* [Postmortem](./docs/capstone/Postmortem.md): what held up, what was tight, what was cut on purpose, and what comes after the beta.
+* The `359 MS 4` description now says what shipped. Refs [#115](https://github.com/hereisphil/lingoblack/issues/115)
 
 ### `MONTH IN REVIEW` Project & Portfolio V (28 October to 23 November 2026)
 
@@ -72,7 +72,7 @@ The month started with a Change Order that put the learning loop first and pushe
 | 3 | `359 MS 3` | The full study loop, FSRS-7 in `@workspace/core`, the Hono API on D1, saved reviews, the dashboard redesign and the API on staging |
 | 4 | `359 MS 4` | Real sign-in, the course catalog, the legal pages, the Beta Release audit, staging verification and the production release |
 
-35 pull requests merged into `dev` this month, and `validate` grew to over 1,000 unit tests and more than 900 browser checks, run on every pull request and before every deploy. Next steps are in the [Postmortem](./Postmortem.md#whats-next).
+35 pull requests merged into `dev` this month, and `validate` grew to over 1,000 unit tests and more than 900 browser checks, run on every pull request and before every deploy. Next steps are in the [Postmortem](./docs/capstone/Postmortem.md#whats-next).
 
 ***
 
@@ -82,10 +82,10 @@ The month started with a Change Order that put the learning loop first and pushe
 
 `/study/$courseId` is a full study loop. A learner sees a word, types the answer or reveals it, sees a mnemonic, says how it went, and moves on until the session ends.
 
-* **Session layout.** Study sessions drop the app sidebar. A sticky header holds Exit (and Escape), the course title, words left, a progress bar and the Theme menu. Refs [#48](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/48) via [PR #145](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/145)
-* **Study card.** The term with its part of speech and a pronunciation button, a typed answer checked for typos and missing accents (Correct, typo, accent, Not quite), and a Reveal answer path on Space. Response time pauses while the tab is hidden. Refs [#49](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/49) via [PR #150](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/150)
-* **Mnemonic frame.** Under the revealed answer: a 4:3 picture with a fallback, the story with the term and its sound-alike keyword highlighted, the author and upvotes, and arrows through each word's community mnemonics. Stories are stored as typed parts, never parsed markup. Refs [#50](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/50) via [PR #155](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/155)
-* **Outcome dock and summary.** Plain, first-person choices instead of Anki grade names, each saying when the word comes back ("Back in 5 days"). Enter confirms the default and 1 to 4 pick by position. The session ends with "All done!", words studied, the share remembered the first time, active minutes and the next review. Refs [#51](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/51) via [PR #159](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/159)
+* **Session layout.** Study sessions drop the app sidebar. A sticky header holds Exit (and Escape), the course title, words left, a progress bar and the Theme menu. Refs [#48](https://github.com/hereisphil/lingoblack/issues/48) via [PR #145](https://github.com/hereisphil/lingoblack/pull/145)
+* **Study card.** The term with its part of speech and a pronunciation button, a typed answer checked for typos and missing accents (Correct, typo, accent, Not quite), and a Reveal answer path on Space. Response time pauses while the tab is hidden. Refs [#49](https://github.com/hereisphil/lingoblack/issues/49) via [PR #150](https://github.com/hereisphil/lingoblack/pull/150)
+* **Mnemonic frame.** Under the revealed answer: a 4:3 picture with a fallback, the story with the term and its sound-alike keyword highlighted, the author and upvotes, and arrows through each word's community mnemonics. Stories are stored as typed parts, never parsed markup. Refs [#50](https://github.com/hereisphil/lingoblack/issues/50) via [PR #155](https://github.com/hereisphil/lingoblack/pull/155)
+* **Outcome dock and summary.** Plain, first-person choices instead of Anki grade names, each saying when the word comes back ("Back in 5 days"). Enter confirms the default and 1 to 4 pick by position. The session ends with "All done!", words studied, the share remembered the first time, active minutes and the next review. Refs [#51](https://github.com/hereisphil/lingoblack/issues/51) via [PR #159](https://github.com/hereisphil/lingoblack/pull/159)
 
 ### `FEATURE` FSRS scheduling in `@workspace/core`
 
@@ -94,7 +94,7 @@ The month started with a Change Order that put the learning loop first and pushe
 * The Evaluator rates a typed answer exact, near or wrong. The Rating Mapper turns Memli's outcomes (missed, tough, got it, easy) into FSRS ratings. Scheduling is FSRS-7 through `ts-fsrs`, seeded so the same review always gives the same schedule. A pure session reducer sends a missed word to the back of the queue until it sticks.
 * Response time only ever nudges silently and never lowers a grade. A lint rule keeps `ts-fsrs` out of `apps/web`.
 * Node 26 LTS is pinned locally and in CI, because `ts-fsrs` v6 needs Node 24 or later.
-* See merged **[PR #149](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/149)** — Refs [#132](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/132)
+* See merged **[PR #149](https://github.com/hereisphil/lingoblack/pull/149)** — Refs [#132](https://github.com/hereisphil/lingoblack/issues/132)
 
 ### `FEATURE` Hono API and saved reviews
 
@@ -105,37 +105,37 @@ Progress now survives a refresh. `apps/api` is a Hono app on a Cloudflare Worker
 * The dashboard's week, days of study, reviews remembered and new words this month come from real history in the learner's time zone. No prototype data is left on the live dashboard.
 * "Deck" is now "course" in code, schemas, tables and docs, matching the UI.
 * CI fails when the Drizzle schema changes without a migration, and a test guards against D1's cascade delete when a table is rebuilt.
-* See merged **[PR #160](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/160)** and **[PR #161](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/161)** — Refs [#106](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/106), [#112](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/112)
+* See merged **[PR #160](https://github.com/hereisphil/lingoblack/pull/160)** and **[PR #161](https://github.com/hereisphil/lingoblack/pull/161)** — Refs [#106](https://github.com/hereisphil/lingoblack/issues/106), [#112](https://github.com/hereisphil/lingoblack/issues/112)
 
 ### `ANNOUNCEMENT` Staging runs the API
 
 [memli-staging.thereisphil.workers.dev](https://memli-staging.thereisphil.workers.dev/) now serves the whole Week 3 build. The gate Worker checks basic auth, then sends `/api/*` to `memli-api-staging` through a service binding, so the API has no public URL. The staging deploy applies D1 migrations, deploys the API, then deploys the gate. Production has no API yet and answers `/api/*` with a JSON 503.
 
-* See merged **[PR #164](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/164)**, **[PR #166](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/166)** and **[PR #167](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/167)** — Refs [#165](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/165)
+* See merged **[PR #164](https://github.com/hereisphil/lingoblack/pull/164)**, **[PR #166](https://github.com/hereisphil/lingoblack/pull/166)** and **[PR #167](https://github.com/hereisphil/lingoblack/pull/167)** — Refs [#165](https://github.com/hereisphil/lingoblack/issues/165)
 
 ### `DX` Guardrails and upkeep
 
-* **Accessibility and i18n in CI.** jsx-a11y rules, a ban on hard-coded UI strings and on formatting outside `Intl`, and Playwright + axe (WCAG 2.2 AA) on every preview in both themes. See merged **[PR #142](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/142)**
-* **Design floors.** Lint rules block text under 14 px, physical direction classes, CSS `order`, raw colors, buttons under 44 px and em dashes in UI copy. Specs check rendered sizes and retired words on every preview. See merged **[PR #157](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/157)** — Refs [#156](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/156)
-* **Typecheck that checks.** `bun run typecheck` in `apps/web` had been checking no files. It now checks both of its projects. See merged **[PR #154](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/154)** — Refs [#153](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/153)
-* **Shorter comments.** A lint rule caps comments at two lines, and every `useEffect` was reviewed. See merged **[PR #162](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/162)** — Refs [#146](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/146)
-* **Dependencies.** Everything in range is updated, Worker types come from `wrangler types` (CI fails when they're stale), and a weekly workflow opens one update PR into `dev`. See merged **[PR #163](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/163)** — Refs [#148](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/148)
+* **Accessibility and i18n in CI.** jsx-a11y rules, a ban on hard-coded UI strings and on formatting outside `Intl`, and Playwright + axe (WCAG 2.2 AA) on every preview in both themes. See merged **[PR #142](https://github.com/hereisphil/lingoblack/pull/142)**
+* **Design floors.** Lint rules block text under 14 px, physical direction classes, CSS `order`, raw colors, buttons under 44 px and em dashes in UI copy. Specs check rendered sizes and retired words on every preview. See merged **[PR #157](https://github.com/hereisphil/lingoblack/pull/157)** — Refs [#156](https://github.com/hereisphil/lingoblack/issues/156)
+* **Typecheck that checks.** `bun run typecheck` in `apps/web` had been checking no files. It now checks both of its projects. See merged **[PR #154](https://github.com/hereisphil/lingoblack/pull/154)** — Refs [#153](https://github.com/hereisphil/lingoblack/issues/153)
+* **Shorter comments.** A lint rule caps comments at two lines, and every `useEffect` was reviewed. See merged **[PR #162](https://github.com/hereisphil/lingoblack/pull/162)** — Refs [#146](https://github.com/hereisphil/lingoblack/issues/146)
+* **Dependencies.** Everything in range is updated, Worker types come from `wrangler types` (CI fails when they're stale), and a weekly workflow opens one update PR into `dev`. See merged **[PR #163](https://github.com/hereisphil/lingoblack/pull/163)** — Refs [#148](https://github.com/hereisphil/lingoblack/issues/148)
 
 ### `SECURITY` Module 3 compliance and security audit
 
-Audited the API against the OWASP Top 10 and wrote down what it enforces in [`dev/lingoblack/docs/security.md`](../dev/lingoblack/docs/security.md). Research notes: [`docs/research/R9-Notes.md`](./research/R9-Notes.md).
+Audited the API against the OWASP Top 10 and wrote down what it enforces in [`docs/security.md`](./docs/security.md). Research notes: [`docs/research/R9-Notes.md`](./docs/capstone/research/R9-Notes.md).
 
 * **Tighter input checks.** JSON bodies must be sent as `application/json`, which a cross-site form can't do. The `:courseId` path param goes through a schema too, and every id is capped at 64 characters.
 * **Safer mnemonics.** Story parts, alt text and names have max lengths, and a picture must be a path on Memli's own origin, so `javascript:`, `data:` and other hosts are refused.
 * **Sign-in checklist for Week 4.** Secrets, cookie and session rules, CSRF, rate limiting tuned for Workers (D1 storage, Cloudflare's client IP header), passwords, Google OAuth and passkeys, each to be proved by a test in #108 and #107.
-* **Filed what's left:** security headers and a CSP ([#168](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/168)), rate limiting and CSRF guards before sign-in ([#169](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/169)), Terms, Privacy and a Code of Conduct ([#170](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/170)), and pinned GitHub Actions ([#171](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/171)).
-* Refs [#111](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/111)
+* **Filed what's left:** security headers and a CSP ([#168](https://github.com/hereisphil/lingoblack/issues/168)), rate limiting and CSRF guards before sign-in ([#169](https://github.com/hereisphil/lingoblack/issues/169)), Terms, Privacy and a Code of Conduct ([#170](https://github.com/hereisphil/lingoblack/issues/170)), and pinned GitHub Actions ([#171](https://github.com/hereisphil/lingoblack/issues/171)).
+* Refs [#111](https://github.com/hereisphil/lingoblack/issues/111)
 
 ### `DOCUMENTATION` Week 3 milestone summary
 
 Replaced the `359 MS 3` plan with a summary of what landed. Both items that slipped from Week 2, the session layout (#48) and the study card (#49), shipped first. The mnemonic frame (#50), outcome dock (#51), FSRS core (#132), Hono API and D1 (#106) and saved reviews (#112) all shipped, and staging runs the API (#165). The Module 3 innovation research, the API compliance and security audit, and the security checklist for Week 4's sign-in are all done (below), which completes #111.
 
-* Refs [#111](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/111)
+* Refs [#111](https://github.com/hereisphil/lingoblack/issues/111)
 
 ***
 
@@ -150,7 +150,7 @@ Replaced the `359 MS 3` plan with a summary of what landed. Both items that slip
 * **Plain words.** Course, words, to review, learned and Dashboard replace deck, cards, due, mastered and Decks. The greeting is one line. About 84 words in the main area, down from 217.
 * **Calmer page.** This week shows seven day marks (a check for a goal day, a ring for a partial day, an empty circle for no study) and "12 days of study", which forgives one day off ("never miss twice"). Other courses are compact rows with one status line and a 44 px Review or Learn link, five at a time; a Studying menu filters them when there are many. One warm tip card offers to practice the tricky words. "Your progress" is a closed disclosure with a table.
 * **Built for everyone.** Links are links, every target is 44 px, a skip link comes first, the page title is "Dashboard · Memli", the hero fits a phone's first screen, and a DEV-only `?pseudo=long|cjk|rtl` switch checks layouts for translation. axe runs on every preview state in both themes at desktop and 375 px.
-* Plan and research: [`docs/designs/REDESIGN.md`](./designs/REDESIGN.md) and [`docs/designs/redesign-research/`](./designs/redesign-research/README.md). See merged **[PR #152](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/152)** — Refs [#151](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/151)
+* Plan and research: [`docs/designs/REDESIGN.md`](./docs/designs/REDESIGN.md) and [`docs/designs/redesign-research/`](./docs/designs/redesign-research/README.md). See merged **[PR #152](https://github.com/hereisphil/lingoblack/pull/152)** — Refs [#151](https://github.com/hereisphil/lingoblack/issues/151)
 
 ***
 
@@ -163,14 +163,14 @@ Replaced the `359 MS 3` plan with a summary of what landed. Both items that slip
 * The daily goal counts new cards as well as reviews, and finishing everything scheduled counts as meeting it, so a learner who remembers well isn't penalized when FSRS schedules fewer reviews. A caught-up learner can opt into 10 more new words or tricky-word practice.
 * Strings are whole-sentence templates formatted through `Intl` (numbers, plurals, durations, relative times, weekday names), ready for an i18n library.
 * Checked with axe in light and dark themes, a keyboard walk, 320 px and 200% zoom, and reduced motion. Dark muted text and the Pro badge now meet 4.5:1 contrast.
-* The plan and a DEV-only `?preview=` switcher for each edge state live in [`docs/designs/dashboards/PLAN.md`](./designs/dashboards/PLAN.md). The data stays a typed prototype seed until the API lands (#112).
-* See merged **[PR #140](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/140)** — Refs [#47](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/47)
+* The plan and a DEV-only `?preview=` switcher for each edge state live in [`docs/designs/dashboards/PLAN.md`](./docs/designs/dashboards/PLAN.md). The data stays a typed prototype seed until the API lands (#112).
+* See merged **[PR #140](https://github.com/hereisphil/lingoblack/pull/140)** — Refs [#47](https://github.com/hereisphil/lingoblack/issues/47)
 
 ### `DOCUMENTATION` Week 2 milestone progress
 
-Recorded what `359 MS 2` actually shipped versus what slipped. The week landed the prioritized learner dashboard (#47 via PR #140) and the earlier FSRS plan reset in `@workspace/core` (#130). Dashboard metrics (#46) already closed under `359 MS 1`. Session layout (#48) and core study card display (#49) moved to `359 MS 3`; `/study/$courseId` stays a mode-aware placeholder (`review` / `learn` / `practice`) until those land. Module 2 business-case and product-metrics notes remain under [#109](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/109).
+Recorded what `359 MS 2` actually shipped versus what slipped. The week landed the prioritized learner dashboard (#47 via PR #140) and the earlier FSRS plan reset in `@workspace/core` (#130). Dashboard metrics (#46) already closed under `359 MS 1`. Session layout (#48) and core study card display (#49) moved to `359 MS 3`; `/study/$courseId` stays a mode-aware placeholder (`review` / `learn` / `practice`) until those land. Module 2 business-case and product-metrics notes remain under [#109](https://github.com/hereisphil/lingoblack/issues/109).
 
-* Refs [#109](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/109)
+* Refs [#109](https://github.com/hereisphil/lingoblack/issues/109)
 
 ***
 
@@ -180,13 +180,13 @@ Recorded what `359 MS 2` actually shipped versus what slipped. The week landed t
 
 `/dashboard` shows how many cards are due, terms learned, the daily goal, and progress for consistency, retention, new cards, and rank. Those counts stay a typed prototype seed until the API lands (#112). This work now sits in `359 MS 1`.
 
-* See merged **[PR #128](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/128)** — Refs [#46](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/46)
+* See merged **[PR #128](https://github.com/hereisphil/lingoblack/pull/128)** — Refs [#46](https://github.com/hereisphil/lingoblack/issues/46)
 
 ### `DOCUMENTATION` Week 1 milestone summary
 
 Replaced the `359 MS 1` plan with a short summary of what landed: `Section`, `Heading`, and `Text` (#105), the prototype sign-in bypass (#110), the dashboard shell and metrics overview (#45, #46), and the Change Order (#104).
 
-* Refs [#104](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/104)
+* Refs [#104](https://github.com/hereisphil/lingoblack/issues/104)
 
 ***
 
@@ -194,9 +194,9 @@ Replaced the `359 MS 1` plan with a short summary of what landed: `Section`, `He
 
 ### `DX` Reset `@workspace/core`; adopt FSRS (`ts-fsrs`)
 
-Cleared premature hand-rolled SM-2 scaffolding from `packages/core` (nothing in `apps/web` imported it yet). Left a plan-only README: wrap [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) inside `@workspace/core` when MS 3 needs grading. Aligned `dev/lingoblack/docs/`, root course docs, and Cursor rules.
+Cleared premature hand-rolled SM-2 scaffolding from `packages/core` (nothing in `apps/web` imported it yet). Left a plan-only README: wrap [`ts-fsrs`](https://github.com/open-spaced-repetition/ts-fsrs) inside `@workspace/core` when MS 3 needs grading. Aligned `docs/`, root course docs, and Cursor rules.
 
-* Refs [#130](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/130)
+* Refs [#130](https://github.com/hereisphil/lingoblack/issues/130)
 
 ***
 
@@ -204,11 +204,11 @@ Cleared premature hand-rolled SM-2 scaffolding from `packages/core` (nothing in 
 
 ### `DOCUMENTATION` WDV359 Change Order & Prototype-First Roadmap
 
-Added `## Change Order` sections to [`docs/ProjectProposal.md`](./ProjectProposal.md) and [`docs/TechStack.md`](./TechStack.md) for Project & Portfolio V (`1.4 Requirements - Change Order`), and aligned the 4 weekly milestones (`359 MS 1`–`359 MS 4`) around a **Prototype-First** sequence:
+Added `## Change Order` sections to [`docs/ProjectProposal.md`](./docs/capstone/ProjectProposal.md) and [`docs/TechStack.md`](./docs/capstone/TechStack.md) for Project & Portfolio V (`1.4 Requirements - Change Order`), and aligned the 4 weekly milestones (`359 MS 1`–`359 MS 4`) around a **Prototype-First** sequence:
 
 * **Weeks 1–3 (`359 MS 1`–`359 MS 3`)** focus entirely on the core language-learning prototype: reusable `<Section>`, `<Heading>`, and `<Text>` primitives in `@workspace/ui` (#105), a temporary `/signin` Prototype Mode bypass with a seeded test user (`usr_prototype_01`) via `useViewer()` (#110), the `/dashboard` shell and deck grid (#45–#47), the `/study/$courseId` flashcard & mnemonic session UI (#48–#51), and persistent FSRS review tracking via Hono + Drizzle + Cloudflare D1 (#106, #112) — SRS scheduler decision later recorded as `ts-fsrs` in `@workspace/core` (#130).
 * **Week 4 (`359 MS 4`)** replaces the prototype bypass with real Better Auth Email/Password (#108) and Google OAuth / Passkeys (#107), gates `TanStackRouterDevtools` to development only (#113), and promotes the verified Beta release (`dev → stage → main`, #114–#115).
-* Removed unused WDV349 boilerplate directories (`dev/portfolio/` and `.github/ISSUE_TEMPLATE/`) and updated repository and monorepo documentation (`README.md`, `dev/lingoblack/docs/`, `.cursor/rules/`).
+* Removed unused WDV349 boilerplate directories (`dev/portfolio/` and `.github/ISSUE_TEMPLATE/`) and updated repository and monorepo documentation (`README.md`, `docs/`, `.cursor/rules/`).
 
 ***
 
@@ -223,7 +223,7 @@ Pull requests into `dev`, `stage`, and `main` now run a `validate` check (`.gith
 
 ### `SECURITY` Ready for a public repo
 
-The root README now leads with Memli and no longer includes a student number. Staging basic-auth credentials stay in Cloudflare only: `dev/lingoblack/.cf` is untracked and gitignored, and this changelog no longer points at it.
+The root README now leads with Memli and no longer includes a student number. Staging basic-auth credentials stay in Cloudflare only: `.cf` is untracked and gitignored, and this changelog no longer points at it.
 
 ***
 
@@ -233,7 +233,7 @@ The root README now leads with Memli and no longer includes a student number. St
 
 Ignored `.vite`. Vite writes that directory beside the app only when it cannot find `node_modules`. The optimizer cache already lives under `node_modules`.
 
-* See merged **[PR #99](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/99)**
+* See merged **[PR #99](https://github.com/hereisphil/lingoblack/pull/99)**
 
 ***
 
@@ -243,17 +243,17 @@ Ignored `.vite`. Vite writes that directory beside the app only when it cannot f
 
 Brought the hero to eye level, enlarged the type, added a secondary call to action and Why Memli cards, and softened the page surface.
 
-* See merged **[PR #96](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/96)** — Closes [#95](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/95)
+* See merged **[PR #96](https://github.com/hereisphil/lingoblack/pull/96)** — Closes [#95](https://github.com/hereisphil/lingoblack/issues/95)
 
 ### `DOCUMENTATION` Product decisions written down
 
-Added roadmap, architecture, product UX, i18n, and mobile notes under `dev/lingoblack/docs/`, plus short Cursor rules so later work follows those decisions instead of re-deciding them in chat.
+Added roadmap, architecture, product UX, i18n, and mobile notes under `docs/`, plus short Cursor rules so later work follows those decisions instead of re-deciding them in chat.
 
 ### `DX` Merged branches delete themselves
 
 A workflow deletes a feature branch after its pull request merges, and leaves `main`, `dev`, `stage`, `research`, `changelog`, and `portfolio` alone.
 
-* See merged **[PR #97](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/97)** — Closes [#94](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/94)
+* See merged **[PR #97](https://github.com/hereisphil/lingoblack/pull/97)** — Closes [#94](https://github.com/hereisphil/lingoblack/issues/94)
 
 ***
 
@@ -263,13 +263,13 @@ A workflow deletes a feature branch after its pull request merges, and leaves `m
 
 Added `@workspace/schemas` with the sign-in schema and web environment validation, so those contracts are not copied into the UI package.
 
-* Closes [#83](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/83)
+* Closes [#83](https://github.com/hereisphil/lingoblack/issues/83)
 
 ### `DX` Spaced-repetition tests
 
 Added `@workspace/core` and Vitest. The first tests cover SM-2 card grading. Domain logic stays out of React so a later API or mobile client can reuse it.
 
-* Closes [#84](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/84)
+* Closes [#84](https://github.com/hereisphil/lingoblack/issues/84)
 
 ***
 
@@ -279,7 +279,7 @@ Added `@workspace/core` and Vitest. The first tests cover SM-2 card grading. Dom
 
 Added Knip to flag unused files, exports, and dependencies, and removed unused UI packages (`zod`, `geist`, `lucide-react`, and a few tooling deps that did not belong in `@workspace/ui`). CI runs it now; it is still not a local git hook.
 
-* Closes [#82](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/82)
+* Closes [#82](https://github.com/hereisphil/lingoblack/issues/82)
 
 ***
 
@@ -287,9 +287,9 @@ Added Knip to flag unused files, exports, and dependencies, and removed unused U
 
 ### `DX` One TypeScript config, format, and git hooks
 
-* `@workspace/typescript-config` is the strict base that `web`, `ui`, and the Worker extend. Closes [#79](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/79).
-* Prettier has an ignore file and `format:check`. ESLint stays compatible with it. Closes [#80](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/80).
-* Lefthook formats and lints staged Memli files before commit, and typechecks before push. Hooks live at the repo root because Git hooks are repo-scoped. Closes [#81](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/81).
+* `@workspace/typescript-config` is the strict base that `web`, `ui`, and the Worker extend. Closes [#79](https://github.com/hereisphil/lingoblack/issues/79).
+* Prettier has an ignore file and `format:check`. ESLint stays compatible with it. Closes [#80](https://github.com/hereisphil/lingoblack/issues/80).
+* Lefthook formats and lints staged Memli files before commit, and typechecks before push. Hooks live at the repo root because Git hooks are repo-scoped. Closes [#81](https://github.com/hereisphil/lingoblack/issues/81).
 
 ***
 
@@ -303,7 +303,7 @@ Rebuilt the marketing nav with scroll-to-top and an accessible hamburger menu (a
 
 Added `@workspace/eslint-config` and applied it to `web` and `ui`, including explicit return types. Added Cursor rules for this repo: branch names, commit messages, and no commit or push unless asked. Documented which GitHub account can access this repo.
 
-* Closes [#78](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/78)
+* Closes [#78](https://github.com/hereisphil/lingoblack/issues/78)
 
 ***
 
@@ -313,7 +313,7 @@ Added `@workspace/eslint-config` and applied it to `web` and `ui`, including exp
 
 Added HTTP Basic Auth in front of the **staging** environment so pre-release builds stay private. Production is unaffected and remains publicly accessible.
 
-* Added a zero-dependency Cloudflare Worker guard at `dev/lingoblack/src/index.ts` that intercepts staging requests and prompts for credentials before serving the Vite build.
+* Added a zero-dependency Cloudflare Worker guard at `src/index.ts` that intercepts staging requests and prompts for credentials before serving the Vite build.
 * Updated `wrangler.jsonc` to register the Worker entrypoint, add the `ASSETS` binding, and scope `run_worker_first: true` to the staging environment so the guard runs *before* static assets are served (the default serves assets first and would bypass the gate).
 * Credentials live only as Cloudflare secrets (`BASIC_AUTH_USER` / `BASIC_AUTH_PASS`). They are not stored in the repository.
 
@@ -334,13 +334,13 @@ Rebranded the entire web app from **Mnemno** to **Memli**. The name change had b
 
 Built out the sign-in screen using shadcn/ui Card, Input, and Label components. Added a Back to Home link and wired up a shared footer nav.
 
-* See merged **[PR #64](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/64)** (*Sign-in page*) — Closes [#44](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/44)
+* See merged **[PR #64](https://github.com/hereisphil/lingoblack/pull/64)** (*Sign-in page*) — Closes [#44](https://github.com/hereisphil/lingoblack/issues/44)
 
 ### `FEATURE` Landing Page Sections
 
 Finished the marketing landing page with Hero, Why Mnemonics, and Features sections in prototype order. Added a static FlashcardDemo component and updated Nav/Footer to use hash links instead of buttons.
 
-* See merged **[PR #63](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/63)** (*Hero component*) — Closes [#43](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/43)
+* See merged **[PR #63](https://github.com/hereisphil/lingoblack/pull/63)** (*Hero component*) — Closes [#43](https://github.com/hereisphil/lingoblack/issues/43)
 
 ### `REFACTOR` Shared Footer Nav
 
@@ -361,7 +361,7 @@ Set up Wrangler and GitHub Actions for automatic deploys to Cloudflare Workers.
 
 Built the marketing navbar with logo, main nav links, and a Get Started CTA. Scaffolded the footer with about, community, pricing, privacy, and terms links. Also stubbed out `/contact` and `/faq` routes to keep the build clean.
 
-* See merged **[PR #58](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/58)** (*Nav component*) — Closes [#42](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/42)
+* See merged **[PR #58](https://github.com/hereisphil/lingoblack/pull/58)** (*Nav component*) — Closes [#42](https://github.com/hereisphil/lingoblack/issues/42)
 
 ### `FEATURE` Hero Section (WIP)
 
@@ -371,7 +371,7 @@ Completed the main heading, subtext, and CTA for the Hero. Slight variation from
 
 Updated the repo README with live app URLs and deployment info.
 
-* Closes [#52](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/52)
+* Closes [#52](https://github.com/hereisphil/lingoblack/issues/52)
 
 ***
 
@@ -381,13 +381,13 @@ Updated the repo README with live app URLs and deployment info.
 
 Installed and configured TanStack Router with pathless layouts for marketing, auth, and app sections. Created the root layout wrapper and basic static routes. Set the app to default to light theme.
 
-* See merged **[PR #55](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/55)** (*TanStack Router*) — Closes [#41](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/41)
+* See merged **[PR #55](https://github.com/hereisphil/lingoblack/pull/55)** (*TanStack Router*) — Closes [#41](https://github.com/hereisphil/lingoblack/issues/41)
 
 ### `DOCUMENTATION` R6 Research Notes
 
 Finished notes on ESLint, Husky, and Git hooks.
 
-* See merged **[PR #54](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/54)** (*R6-Notes*)
+* See merged **[PR #54](https://github.com/hereisphil/lingoblack/pull/54)** (*R6-Notes*)
 
 ***
 
@@ -408,7 +408,7 @@ I successfully launched the core project codebase architecture for Mnemno, boots
 * Deployed `dev/mnemno` structural repository.
 * Updated the `globals.css` to match my prototype's style tile.
 * All other configeration came pre-configured through the shadcn/ui installation.
-  * See merged **[PR #39](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/39)** (*Issue32 shadcnui scaffold*)
+  * See merged **[PR #39](https://github.com/hereisphil/lingoblack/pull/39)** (*Issue32 shadcnui scaffold*)
 
 ### `DOCUMENTATION` Milestone 3 Planning Backlog Published
 
@@ -421,7 +421,7 @@ I mapped out the front-end core features directly to GitHub Issues.
   * `Page #36`: Responsive user decks dashboard and statistics widgets.
   * `State #37`: Client identity session state wrapping Better Auth hooks.
   * `State #38`: Optimistic UI card caching filters using TanStack Query.
-* See Milestone: [Front-end I](https://github.com/hereisphil/2606-WDV349-CantuPhillip/milestone/6), and Milestone: [Front-end II](https://github.com/hereisphil/2606-WDV349-CantuPhillip/milestone/7).
+* See Milestone: [Front-end I](https://github.com/hereisphil/lingoblack/milestone/6), and Milestone: [Front-end II](https://github.com/hereisphil/lingoblack/milestone/7).
 
 ***
 
@@ -433,7 +433,7 @@ I finalized and compiled the deep structural research files exploring product de
 
 * **Design Heuristics (R4-Notes.md):** Documented visual safety parameters targeting the mitigation of coercive dark design patterns, integration rules for accessible focus-trapped dialog modals, and the application of Laws of UX (Miller's and Fitts's Laws).
 * **Plans for Production (R5-Notes.md):** Synthesized structural REST API mapping patterns, task scaling metrics using GitHub Issues, and modular layout rules matching Atomic Web Design configurations.
-  * See merged **[PR #30](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/30)** (*Research*) — Successfully resolves and **Closes [#23](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/23) and [#25**](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/25).
+  * See merged **[PR #30](https://github.com/hereisphil/lingoblack/pull/30)** (*Research*) — Successfully resolves and **Closes [#23](https://github.com/hereisphil/lingoblack/issues/23) and [#25**](https://github.com/hereisphil/lingoblack/issues/25).
 
 ***
 
@@ -444,7 +444,7 @@ I finalized and compiled the deep structural research files exploring product de
 I cleaned up of the project repository's design folder tree and created an interactive Figma Prototype of the Mnemo app.
 
 * **Prototype Files:** Added 8 high-fidelity layout screens mapping core workspace views (`01 - Landing page.png` through `08 - Style Tile.png`) into a clean repository folder structure located at `docs/designs/prototypes/images/`.
-  * See merged **[PR #29](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/29)** (*Designs*).
+  * See merged **[PR #29](https://github.com/hereisphil/lingoblack/pull/29)** (*Designs*).
 
 ***
 
@@ -457,7 +457,7 @@ Finalized and merged the academic technical research files into the dev branch.
 * **Structure & UI Flow (R2-Notes):** Data regarding low-fidelity wireframing strategies, anti-patterns within the "Greybox" philosophy, and responsive website constraints.
 * **Style & Identity Systems (R3-Notes):** Documented visual design principles analyzing Style Tiles, brand font selection psychology, color symbolism, and background textures.
 * **Workflow Verification:** Successfully reviewed and merged via following FBWF principles.
-  * See merged [PR #16](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/16) (*Merge R2/R3-Notes.md*)
+  * See merged [PR #16](https://github.com/hereisphil/lingoblack/pull/16) (*Merge R2/R3-Notes.md*)
 
 ### `DESIGN` Low-Fidelity Interactive Wireframes Deployed
 
@@ -465,7 +465,7 @@ Successfully mapped out the UI/UX for the Mnemno core application interfaces.
 
 * **Assets:** Generated and uploaded the Markdown file (`wireframe.md`), AI-prompt source (`prompt.txt`), and images (`.webp`).
 * **Location Mapping:** Files are committed directly into the designated project directory at `docs/wires/`.
-  * See merged [PR #17](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/17) (*Added wireframe.md, prompt.txt, and webp files*)
+  * See merged [PR #17](https://github.com/hereisphil/lingoblack/pull/17) (*Added wireframe.md, prompt.txt, and webp files*)
 
 ### `DESIGN` Brand Style Tile
 
@@ -473,13 +473,13 @@ Published the initial style tile with the intended look-and-feel.
 
 * **Brand Kit Publication:** Generated `StyleTile.md` and included an image (`StyleTile.png`) to establish baseline color typography hierarchies, UI components, and theme states.
 * **Directory:** All documentation and assets are stored within `/docs/designs/style-tile`.
-  * See merged [PR #18](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/18) (*Style Tile*)
+  * See merged [PR #18](https://github.com/hereisphil/lingoblack/pull/18) (*Style Tile*)
 
 ### `ANNOUNCEMENT` GFiletree Schema Updated
 
 Updated our repository file tree map to preserve strict tracking with the newly introduced design, style, and wireframe assets.
 
-* See merged [PR #21](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/21) (*Update Filetree*)
+* See merged [PR #21](https://github.com/hereisphil/lingoblack/pull/21) (*Update Filetree*)
 
 ***
 
@@ -498,12 +498,12 @@ Updated our repository file tree map to preserve strict tracking with the newly 
   * `changelog`: Current active branch hosting system modifications and historical engineering tracking records (`docs/changelog.md`).
   * `filetree`: Tracking the entire ecosystem of the repo's file direcotry (`docs/file.tree`).
 * **Docs: Tech Stack Defined:** formally outlined the modern, edge-native technical architecture for Mnemno
-  * See closed [PR #6](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/6)
-  * See [docs/TechStack.md](./docs/TechStack.md) for full details.
+  * See closed [PR #6](https://github.com/hereisphil/lingoblack/pull/6)
+  * See [docs/TechStack.md](./docs/capstone/TechStack.md) for full details.
 * **Docs: Project Proposal Published:** formalized the directional scope, user metrics, and baseline requirements for the community-driven mnemonic language platform.
-  * See closed [PR #6](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/6)
-  * See [docs/TechStack.md](./docs/TechStack.md) for full details.
+  * See closed [PR #6](https://github.com/hereisphil/lingoblack/pull/6)
+  * See [docs/TechStack.md](./docs/capstone/TechStack.md) for full details.
 * **Docs: Assigned and Personal Research Completed:** documented reserach on Feature Branch Workflow (FBWF) and Minimum Release Age in Bun Runtime.
-  * See [docs/research/R1-Notes.md](./docs/research/R#-Notes.md) for full details, on the `research` and `dev` branches.
+  * See [docs/research/R1-Notes.md](./docs/capstone/research/R1-Notes.md) for full details, on the `research` and `dev` branches.
 * **Docs: Changelog created:** formulally documented weekly changes.
-  * See [docs/changelog.md](./docs/changelog.md) for full details, on the `changelog` branch and `dev` branches.
+  * See [docs/changelog.md](./CHANGELOG.md) for full details, on the `changelog` branch and `dev` branches.

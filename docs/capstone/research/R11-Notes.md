@@ -10,7 +10,7 @@ Last week in `R10-Notes.md`, the beta went live. Memli has real sign-in, a publi
 
 There's a funny callback here. Back in `R8-Notes.md` I wrote that I wanted to track real learning metrics "instead of vanity metrics like total page views." I still believe that. But R8 was answering _does Memli work for a learner?_ This week's question is different: _do learners find Memli in the first place?_ And for that question, page views and traffic sources are exactly the thing.
 
-I want to be honest about where this sits. **Nothing is tracking anything yet.** The assignment this week is the research and a written plan, and the integration happens after it's approved. The plan lives in [`dev/lingoblack/docs/analytics.md`](../../dev/lingoblack/docs/analytics.md) and the work is filed as [#211](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/211). These notes are the research that got me there, including the part where my first pick was wrong for me.
+I want to be honest about where this sits. **Nothing is tracking anything yet.** The assignment this week is the research and a written plan, and the integration happens after it's approved. The plan lives in [`docs/analytics.md`](../../analytics.md) and the work is filed as [#211](https://github.com/hereisphil/lingoblack/issues/211). These notes are the research that got me there, including the part where my first pick was wrong for me.
 
 ---
 
@@ -144,11 +144,11 @@ And the most "locally integrated" tool turned out to be the one I already have. 
 
 ### How the Tool Gets Implemented
 
-The full plan is in [`analytics.md`](../../dev/lingoblack/docs/analytics.md). The short version:
+The full plan is in [`analytics.md`](../../analytics.md). The short version:
 
 1. **One file knows about PostHog.** A small `analytics.ts` module in the web app is the only place that imports `posthog-js`. Everything else calls its `track()` function. If I ever switch to Plausible, I rewrite that one file and the proxy below.
 2. **It loads late.** The script is imported after the first paint, so it never slows down the page a visitor is waiting for.
-3. **The browser only talks to Memli.** Events go to a route on my own API, which forwards them to PostHog. The browser never contacts a PostHog address. That keeps my future Content Security Policy simple ([#168](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/168)), and ad blockers don't eat the data.
+3. **The browser only talks to Memli.** Events go to a route on my own API, which forwards them to PostHog. The browser never contacts a PostHog address. That keeps my future Content Security Policy simple ([#168](https://github.com/hereisphil/lingoblack/issues/168)), and ad blockers don't eat the data.
 4. **Production only.** The project key is only given to the production build. No key means the module does nothing, so local work, CI, and staging never send a thing.
 5. **The Privacy Policy changes in the same commit.** Right now it says "We do not use analytics or tracking tools." That line has to go the moment this ships, and PostHog gets named under "Who else sees it."
 
@@ -186,7 +186,7 @@ That one wasn't in any tool's setup guide. It only came up because I looked at h
 
 I was hoping one tool would cover both. It doesn't, really. Analytics tells me what people do once they arrive. SEO is about whether they can find me at all, and the source of truth for that is Google Search Console, which is free and separate.
 
-Memli's real SEO gaps aren't something an analytics tool can fix either. The public pages are rendered in the browser, and there's no `sitemap.xml` or `robots.txt` yet. That's already its own research issue ([#178](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/178)), and Search Console needs a real domain first ([#175](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/175)). So SEO is written into the plan as "next," not "now."
+Memli's real SEO gaps aren't something an analytics tool can fix either. The public pages are rendered in the browser, and there's no `sitemap.xml` or `robots.txt` yet. That's already its own research issue ([#178](https://github.com/hereisphil/lingoblack/issues/178)), and Search Console needs a real domain first ([#175](https://github.com/hereisphil/lingoblack/issues/175)). So SEO is written into the plan as "next," not "now."
 
 ---
 
@@ -194,8 +194,8 @@ Memli's real SEO gaps aren't something an analytics tool can fix either. The pub
 
 - [x] Research several tools, not just Google Analytics
 - [x] Pick one and write down why, including what I'm giving up
-- [x] Write the plan: [`dev/lingoblack/docs/analytics.md`](../../dev/lingoblack/docs/analytics.md) (methodology, privacy rules, and implementation)
-- [x] File the work: [#211](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/211), with 20 tasks
+- [x] Write the plan: [`docs/analytics.md`](../../analytics.md) (methodology, privacy rules, and implementation)
+- [x] File the work: [#211](https://github.com/hereisphil/lingoblack/issues/211), with 20 tasks
 - [ ] Turn the plan into the branded PDF and submit it
 - [ ] After approval: build it, update the Privacy Policy, and verify on production
 
@@ -221,7 +221,7 @@ A few things I found that are worth sharing with the class:
 
 **Privacy & Cookies**<br />[Cookies, the GDPR, and the ePrivacy Directive (GDPR.eu)](https://gdpr.eu/cookies/)
 
-**Memli Internal Documentation**<br />[Analytics plan](../../dev/lingoblack/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R8: Metrics, Analysis & Making the Business Case](./R8-Notes.md) · [R9: Innovation, Compliance & Security](./R9-Notes.md) · [R10: Beta Release, Staging & Clean Code](./R10-Notes.md)
+**Memli Internal Documentation**<br />[Analytics plan](../../analytics.md) · [Project Proposal](../ProjectProposal.md) · [R8: Metrics, Analysis & Making the Business Case](./R8-Notes.md) · [R9: Innovation, Compliance & Security](./R9-Notes.md) · [R10: Beta Release, Staging & Clean Code](./R10-Notes.md)
 
 ---
 

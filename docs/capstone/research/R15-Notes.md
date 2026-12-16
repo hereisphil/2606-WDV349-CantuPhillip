@@ -6,13 +6,13 @@
 
 ## Main Topic - Rendering: Real HTML for Every Public Page, in Every Language
 
-Three earlier notes ended on the same sentence. R12 (SEO), R13 (marketing) and R14 (AEO) all said the fix that matters most is real HTML for the public pages, and all three pointed at [#178](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/178). This is that research.
+Three earlier notes ended on the same sentence. R12 (SEO), R13 (marketing) and R14 (AEO) all said the fix that matters most is real HTML for the public pages, and all three pointed at [#178](https://github.com/hereisphil/lingoblack/issues/178). This is that research.
 
 LingoBlack today is one React app. Every page, the landing page included, is an empty `<div>` until JavaScript runs. My roadmap has said for months that Phase 3 fixes this with a second app built in Astro. Then I asked Gemini how the same thing would work if I stayed in React, and it gave me a tidy plan: prerender the static pages, render the dynamic ones on the Worker, hydrate in the browser.
 
 So now there are two plans. To pick one I gave myself a harder version of the question: **imagine LingoBlack is popular worldwide, with its interface in several major languages.** Which plan still holds up then, and which one can one person at $0 actually build now?
 
-Same deal as the last four notes: **nothing is built yet.** This note is the first task of #178. The decision gets written into [`architecture.md`](../../dev/lingoblack/docs/architecture.md) and [`roadmap.md`](../../dev/lingoblack/docs/roadmap.md) next.
+Same deal as the last four notes: **nothing is built yet.** This note is the first task of #178. The decision gets written into [`architecture.md`](../../architecture.md) and [`roadmap.md`](../../roadmap.md) next.
 
 ---
 

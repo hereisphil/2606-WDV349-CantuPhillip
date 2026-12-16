@@ -30,7 +30,7 @@ bun install
 
 ## Git hooks (Lefthook)
 
-Config lives at the **repository root** ([`lefthook.yml`](../../lefthook.yml)) because Git hooks are always repo-scoped; commands are limited to `dev/lingoblack/` (and ESLint runs from `apps/web`, `apps/api`, `packages/ui` and `packages/core` so each flat config resolves).
+Config lives at the **repository root** ([`lefthook.yml`](./lefthook.yml)) because Git hooks are always repo-scoped; commands are limited to `dev/lingoblack/` (and ESLint runs from `apps/web`, `apps/api`, `packages/ui` and `packages/core` so each flat config resolves).
 
 | Hook | What runs |
 |------|-----------|

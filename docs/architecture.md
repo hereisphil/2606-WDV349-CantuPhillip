@@ -129,7 +129,7 @@ Until then, keep route groups and invest in the product.
 
 ## What gets server-rendered (decided, #178)
 
-**Decided 2026-12-11**, as if LingoBlack were popular worldwide with its interface in several major languages. Research, measurements and sources: [R15-Notes.md](../../../docs/research/R15-Notes.md).
+**Decided 2026-12-11**, as if LingoBlack were popular worldwide with its interface in several major languages. Research, measurements and sources: [R15-Notes.md](./capstone/research/R15-Notes.md).
 
 Every page a visitor can open without signing in arrives as real HTML. From the sign-in page on, it is the client-rendered web app.
 

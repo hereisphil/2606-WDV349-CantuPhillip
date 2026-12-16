@@ -16,7 +16,7 @@ On the `215-branding-lingoblack_rebrand` branch, everything a learner sees says 
 | --- | --- |
 | Product name | **LingoBlack**. One word, capital L and capital B. Short form "LB" |
 | What "Black" means | The black diamond: the sign for an expert run on a ski trail. Green is the easy run |
-| The mark | A black diamond, drawn and in the app. The identity is documented in [`docs/designs/identity/`](../../../../docs/designs/identity/README.md) |
+| The mark | A black diamond, drawn and in the app. The identity is documented in [`docs/designs/identity/`](../designs/identity/README.md) |
 | Mascot | **Klopodo**, "Klopo". A blacksmith. *Klopodo* is Esperanto for effort |
 | Easter egg | Zamenhof's proverb "Forĝu feron dum ĝi estas varmega": forge the iron while it is hot |
 | Who it is for | Serious learners who accept that recall is hard work. The name sets the standard, Klopo makes it welcoming |

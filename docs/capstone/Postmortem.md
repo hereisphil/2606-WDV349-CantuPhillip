@@ -4,13 +4,13 @@
 * **Project & Portfolio V, Module 4 (`359 MS 4`)**
 * **Written:** 23 November 2026, the day after the beta went live
 
-This is my honest look back at the month: what I got done, what fought back, what I'd tell the next person, and where Memli goes from here. I set it up around the four RISE levels (Reflect, Inquire, Suggest, Elevate), one per postmortem question. It's issue [#115](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/115), and the week-by-week play-by-play lives in the [Changelog](./changelog.md).
+This is my honest look back at the month: what I got done, what fought back, what I'd tell the next person, and where Memli goes from here. I set it up around the four RISE levels (Reflect, Inquire, Suggest, Elevate), one per postmortem question. It's issue [#115](https://github.com/hereisphil/lingoblack/issues/115), and the week-by-week play-by-play lives in the [Changelog](../../CHANGELOG.md).
 
 **Want to poke at it?**
 
 * **The beta (production):** [memli.thereisphil.workers.dev](https://memli.thereisphil.workers.dev/)
 * **Staging (password protected):** [memli-staging.thereisphil.workers.dev](https://memli-staging.thereisphil.workers.dev/)
-* **Repo:** [github.com/hereisphil/2606-WDV349-CantuPhillip](https://github.com/hereisphil/2606-WDV349-CantuPhillip)
+* **Repo:** [github.com/hereisphil/lingoblack](https://github.com/hereisphil/lingoblack)
 * **Project board:** [Capstone](https://github.com/users/hereisphil/projects/1/views/1)
 
 Anyone can open **Courses** and browse Spanish Starter and French Starter without an account. To actually study, you'll need an invite code from me (the reason is a fun story, see below). Once you're in, you see a word, type what it means, and Memli checks it. It can tell a typo or a missing accent from a real miss. If you miss one, a mnemonic pops up and the word comes back later in the same session. Then you say how it went in plain words ("Yes, I knew it"), and FSRS schedules the word on the server. Refresh the page and your progress is still there.
@@ -118,21 +118,21 @@ Two smaller changes I'd add to that:
 
 * **Add a "platform limits" check to the start of each new phase.** Before the Expo app or picture uploads, measure the expensive thing first (CPU, storage, bandwidth) so it can't surprise me in the last week again.
 * **Make "what got cut" its own deliverable.** Everything I cut already has an issue in the **Going Beyond** milestone, so nothing is lost:
-  * Google sign-in and passkeys ([#107](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/107)): email and password was enough to prove the loop.
-  * Learners writing their own mnemonics with picture uploads ([#187](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/187)): needs storage, moderation, and a DMCA agent. Seeded mnemonics have to prove they help first.
-  * Email verification and password reset ([#175](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/175)): needs an email service and a domain.
-  * Security headers and a CSP ([#168](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/168)): worth doing carefully, not during release week.
-  * Pinning GitHub Actions to commit SHAs ([#171](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/171)): small, but it touches every workflow.
-  * Power-user grading, Again / Hard / Good / Easy ([#133](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/133)): the plain-language buttons are fine for the beta.
+  * Google sign-in and passkeys ([#107](https://github.com/hereisphil/lingoblack/issues/107)): email and password was enough to prove the loop.
+  * Learners writing their own mnemonics with picture uploads ([#187](https://github.com/hereisphil/lingoblack/issues/187)): needs storage, moderation, and a DMCA agent. Seeded mnemonics have to prove they help first.
+  * Email verification and password reset ([#175](https://github.com/hereisphil/lingoblack/issues/175)): needs an email service and a domain.
+  * Security headers and a CSP ([#168](https://github.com/hereisphil/lingoblack/issues/168)): worth doing carefully, not during release week.
+  * Pinning GitHub Actions to commit SHAs ([#171](https://github.com/hereisphil/lingoblack/issues/171)): small, but it touches every workflow.
+  * Power-user grading, Again / Hard / Good / Easy ([#133](https://github.com/hereisphil/lingoblack/issues/133)): the plain-language buttons are fine for the beta.
   * A real `/settings` page: theme and sign-out already live in the sidebar.
 
 ### How I'll keep moving forward
 
-None of this is started yet. It's the order I'd go in after Full Sail, from [`dev/lingoblack/docs/roadmap.md`](../dev/lingoblack/docs/roadmap.md).
+None of this is started yet. It's the order I'd go in after Full Sail, from [`docs/roadmap.md`](../roadmap.md).
 
-1. **Finish the beta.** Workers Paid with email verification and password reset (#175), then open sign-up. Also security headers and a CSP (#168), pinned Actions (#171), and registering a DMCA agent and naming it in the Terms (the last box on [#170](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/170)).
+1. **Finish the beta.** Workers Paid with email verification and password reset (#175), then open sign-up. Also security headers and a CSP (#168), pinned Actions (#171), and registering a DMCA agent and naming it in the Terms (the last box on [#170](https://github.com/hereisphil/lingoblack/issues/170)).
 2. **Latin American Spanish UI (`es-419`).** All the UI text is already whole sentences formatted through `Intl`, and a lint rule blocks hard-coded text, so this is splitting messages by language, not a rewrite. The language of the UI and the language you're learning stay separate settings.
-3. **Decide which pages are server-rendered.** Research first ([#178](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/178)). My guess is every public page (home, legal, the catalog, each course page) should be server-rendered or static, so a shared course link opens as real HTML. Everything after sign-in stays the React app.
+3. **Decide which pages are server-rendered.** Research first ([#178](https://github.com/hereisphil/lingoblack/issues/178)). My guess is every public page (home, legal, the catalog, each course page) should be server-rendered or static, so a shared course link opens as real HTML. Everything after sign-in stays the React app.
 4. **An Expo app.** A React Native app that shares `packages/core` and `packages/schemas` and talks to the same API. The grading and scheduling on your phone would be the exact same tested code as the web.
 5. **Community mnemonics (#187).** Learners writing and sharing their own, with pictures. That's the original idea behind Memli, and it's why the schemas already store stories in typed parts and limit where pictures can come from.
 

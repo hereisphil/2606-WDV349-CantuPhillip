@@ -22,7 +22,7 @@ This document is the **hub**. It sequences work and points at deeper docs. It do
 
 | Area | Reality today |
 | --- | --- |
-| Monorepo | Turborepo + Bun under `dev/lingoblack/` |
+| Monorepo | Turborepo + Bun, at the repository root (in `dev/lingoblack/` until #336) |
 | Web | Single Vite + React app: `apps/web` |
 | Shared packages | `packages/core` (Evaluator, Rating Mapper, FSRS-7 via `ts-fsrs`, session reducer), `packages/schemas` (Zod contracts), `packages/ui` (shadcn/Base UI web components) |
 | Routing | TanStack Router route groups: `_marketing`, `_auth`, `_catalog`, `_app`, `_session` |
@@ -108,12 +108,12 @@ To guarantee the core learning loop ships first without getting blocked on authe
    - Disable the `/signin` form inputs, add a **"Skip & Continue to Prototype →"** button to `/dashboard`, and provide a seeded test learner (`usr_prototype_01`) via a typed `SessionContext` / `useViewer()` hook (#110).
    - Build the `/dashboard` authenticated application shell (#45).
 2. **`359 MS 2` (Week 2 — Dashboard Decks + Study Session & Card UI):**
-   - Build the `/dashboard` User Metrics Banner (#46) and the study dashboard (#47): a Today panel with the next action, a focus course, compact rows for the other courses, a This week aside, and a learning-language filter, all linking to `/study/$courseId`. Plan: [`docs/designs/dashboards/PLAN.md`](../../../docs/designs/dashboards/PLAN.md).
+   - Build the `/dashboard` User Metrics Banner (#46) and the study dashboard (#47): a Today panel with the next action, a focus course, compact rows for the other courses, a This week aside, and a learning-language filter, all linking to `/study/$courseId`. Plan: [`docs/designs/dashboards/PLAN.md`](./designs/dashboards/PLAN.md).
    - Build the `/study/$courseId` Session Layout (#48) and interactive Core Study Card Display (#49).
 3. **`359 MS 3` (Week 3 — Mnemonic Engine + Persistent SRS Loop):**
    - Restore `@workspace/core` as a real package wrapping `ts-fsrs` (see `packages/core/README.md` / #130); build the Mnemonic Caption & Image Overlay Frame (#50) and Session Grading Controls Dock (#51) against that API.
-   - Scaffold `apps/api` (Hono + Drizzle ORM + Cloudflare D1/SQLite) and shared course/review schemas in `@workspace/schemas` (#106), persisting seeded mnemonic courses and FSRS card state for `usr_prototype_01` (#112). The streak count follows the "days of study" rule in [`REDESIGN.md` section 5.7](../../../docs/designs/REDESIGN.md): any study counts, and one day off is forgiven.
-   - Redesign `/dashboard` around one focal point (#151): a navy study hero with one amber button, a visible Match my device / Light / Dark theme control with real dark mode, three-tier OKLCH color tokens checked against WCAG 2.2 and APCA, plain words (course, words, to review), and a calmer This week, course list, tip card and "Your progress". Plan: [`docs/designs/REDESIGN.md`](../../../docs/designs/REDESIGN.md).
+   - Scaffold `apps/api` (Hono + Drizzle ORM + Cloudflare D1/SQLite) and shared course/review schemas in `@workspace/schemas` (#106), persisting seeded mnemonic courses and FSRS card state for `usr_prototype_01` (#112). The streak count follows the "days of study" rule in [`REDESIGN.md` section 5.7](./designs/REDESIGN.md): any study counts, and one day off is forgiven.
+   - Redesign `/dashboard` around one focal point (#151): a navy study hero with one amber button, a visible Match my device / Light / Dark theme control with real dark mode, three-tier OKLCH color tokens checked against WCAG 2.2 and APCA, plain words (course, words, to review), and a calmer This week, course list, tip card and "Your progress". Plan: [`docs/designs/REDESIGN.md`](./designs/REDESIGN.md).
 4. **`359 MS 4` (Week 4 — MVP Polish, Auth Integration & Beta Showcase):**
    - Replace the `/signin` prototype bypass with real Better Auth Email/Password (#108) by swapping the inside of `useViewer()`, with route guards on `/dashboard` and `/study/$courseId`. Google OAuth and passkeys (#107) moved to Going Beyond.
    - Gate `TanStackRouterDevtools` to `import.meta.env.DEV` (#113) and promote `dev → stage → main` (#114).
@@ -196,7 +196,7 @@ Deep dive: [i18n.md](./i18n.md).
 
 **Goal:** Every page a visitor can open without signing in arrives as real HTML, in each language, **without** changing the consumer URL mental model and without a second frontend.
 
-**Decided in #178 (2026-12-11).** `apps/web` moves to TanStack Start and builds every public page to a static file. Until then this phase planned a second app in Astro; Astro is now the fallback. The decision, its reasons and what would change it are in [architecture.md](./architecture.md), "What gets server-rendered". The research is [R15-Notes.md](../../../docs/research/R15-Notes.md).
+**Decided in #178 (2026-12-11).** `apps/web` moves to TanStack Start and builds every public page to a static file. Until then this phase planned a second app in Astro; Astro is now the fallback. The decision, its reasons and what would change it are in [architecture.md](./architecture.md), "What gets server-rendered". The research is [R15-Notes.md](./capstone/research/R15-Notes.md).
 
 ### Target UX (unchanged from Phase 1)
 
@@ -292,7 +292,7 @@ Deep dive: [dx-tooling.md](./dx-tooling.md).
 ## Suggested monorepo shape (target)
 
 ```text
-dev/lingoblack/   # becomes dev/lingoblack/ in #215, Stage 4
+lingoblack/       # the repository root since #336
   apps/
     web/           # React app (exists today; builds public pages to static HTML in Phase 3, #178)
     api/           # Phase 1 — Hono
@@ -318,7 +318,7 @@ Today `apps/web` and `apps/api` exist among the apps; that is expected.
 | Marketing vs app URLs | Same hostname, path-based | `app.{brand}.com` for humans | Non-technical users should not manage subdomains |
 | API hostname | `api.{brand}.com` OK | Forcing everything same-origin forever | API subdomain is invisible to learners; fine for CORS/cookies design |
 | Homepage when logged in | `/` remains marketing (or soft welcome + CTA) | Hard redirect `/` → dashboard always | Avoid Vercel-style “can’t see marketing without logout” |
-| Public page rendering | Static HTML built from the one React app, through TanStack Start. Nothing rendered per request on the free plan (#178, 2026-12-11) | A second app in Astro (the plan until then, now the fallback), React rendering wired by hand, HTML from the API, keeping a heavy SPA forever for marketing | A course page is read by a visitor and used by a learner, so two apps would draw it twice in every language. One app keeps the i18n lint rule, the formatters and the pseudo-locale checks on public pages, and has no seam at sign-up. It starts with a trial. Detail: [architecture.md](./architecture.md), [R15](../../../docs/research/R15-Notes.md) |
+| Public page rendering | Static HTML built from the one React app, through TanStack Start. Nothing rendered per request on the free plan (#178, 2026-12-11) | A second app in Astro (the plan until then, now the fallback), React rendering wired by hand, HTML from the API, keeping a heavy SPA forever for marketing | A course page is read by a visitor and used by a learner, so two apps would draw it twice in every language. One app keeps the i18n lint rule, the formatters and the pseudo-locale checks on public pages, and has no seam at sign-up. It starts with a trial. Detail: [architecture.md](./architecture.md), [R15](./capstone/research/R15-Notes.md) |
 | Course catalog access | Public: anyone can browse courses and read an overview (#174) | Catalog only after sign-in | A visitor should see what they can learn before making an account. Adding and studying still need a session |
 | Way into sign-up | Only from a course: `/signup` without one goes to the catalog welcome, and sign-up adds the course (#198, 2026-11-22) | Sign-up from anywhere, then pick a course on the dashboard | A new learner should land in a session, never on an empty dashboard |
 | Which pages are static | Every public page, the catalog and course overviews included. The web app starts at sign-in and stays client-rendered (#178, 2026-12-11) | Marketing pages only; rendering the catalog per request | A shared course link should show the course. Server rendering typically needs 10 to 20 ms of CPU where the free plan allows 10, and a static file is free. The catalog is rebuilt when a course is imported |

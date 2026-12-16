@@ -1,6 +1,6 @@
 # Staging Verification: Beta Release
 
-Module 4 (`359 MS 4`), issue [#114](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/114). Checked on 21 November 2026 in Google Chrome, on the build the Beta Release audit ([#113](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/113)) signed off.
+Module 4 (`359 MS 4`), issue [#114](https://github.com/hereisphil/lingoblack/issues/114). Checked on 21 November 2026 in Google Chrome, on the build the Beta Release audit ([#113](https://github.com/hereisphil/lingoblack/issues/113)) signed off.
 
 **Result: staging shows the beta loop.** A learner can find a course signed out, sign up, land in that course, study, and keep their progress after a refresh. One small wording bug was found and fixed.
 
@@ -8,14 +8,14 @@ Module 4 (`359 MS 4`), issue [#114](https://github.com/hereisphil/2606-WDV349-Ca
 
 | What | Where |
 | --- | --- |
-| Promotion PR, `dev` → `stage` | [PR #195](https://github.com/hereisphil/2606-WDV349-CantuPhillip/pull/195). `validate` passed in 10 minutes. Merged as `e25f8a6`. |
-| Staging deploy | [Run 44959338996](https://github.com/hereisphil/2606-WDV349-CantuPhillip/actions/runs/44959338996). `validate` and `deploy-to-staging` both passed: D1 migrations, then `memli-api-staging`, then the gate Worker. |
+| Promotion PR, `dev` → `stage` | [PR #195](https://github.com/hereisphil/lingoblack/pull/195). `validate` passed in 10 minutes. Merged as `e25f8a6`. |
+| Staging deploy | [Run 44959338996](https://github.com/hereisphil/lingoblack/actions/runs/44959338996). `validate` and `deploy-to-staging` both passed: D1 migrations, then `memli-api-staging`, then the gate Worker. |
 | Staging site | [memli-staging.thereisphil.workers.dev](https://memli-staging.thereisphil.workers.dev/), behind HTTP basic auth |
 | New build is live | The home page's main button reads **Browse courses** (it read **Claim Your Username** before the deploy). |
 
 ## Launch courses
 
-Staging's catalog was empty after the deploy ("No courses yet"), so there was nothing to study. Both launch courses were imported from `dev/lingoblack/apps/api`:
+Staging's catalog was empty after the deploy ("No courses yet"), so there was nothing to study. Both launch courses were imported from `apps/api`:
 
 ```bash
 bun run db:import-course courses/spanish-starter.json --target staging --yes
@@ -55,7 +55,7 @@ Signed out in Chrome, past the staging gate.
 | Fill in display name, email, password, tick the age and Terms box, **Create account** | → `/study/french-starter?mode=learn` | ✅ Landed in French Starter: "bonjour", 10 words left |
 | Open the dashboard | `/dashboard` | ✅ "Welcome to Memli, Beta Signup Test". The course is listed after its first saved review or **Add to my courses**, as designed. |
 
-The new test learner uses an `example.com` address. Its details are kept out of the repository, in the untracked `dev/lingoblack/.staging-test-learners.local`.
+The new test learner uses an `example.com` address. Its details are kept out of the repository, in the untracked `.staging-test-learners.local`.
 
 ## Fixed
 

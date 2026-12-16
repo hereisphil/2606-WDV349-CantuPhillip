@@ -4,7 +4,7 @@
 
 **Status:** planned 2026-11-28. The owner answered the open questions and bought the domain the same day. Stages 1 to 5 are done, apart from Klopo's art: LingoBlack has been live on https://lingoblack.com since 2026-11-29, and the old Workers and databases were deleted on 2026-12-10 (#223). Stage 6 is under way. The tasks are in #215.
 
-How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to `dev/lingoblack/`, which this plan renames to `dev/lingoblack/` in Stage 4.
+How Memli becomes LingoBlack everywhere: what carries the old name today, what the owner still has to decide, the six stages, the cutover, and how to go back if it fails. Paths are relative to the app folder. It was `dev/memli/` when this was written, became `dev/lingoblack/` in Stage 4, and moved to the repository root in #336, which also moved the course documents to `docs/capstone/` and the changelog to `CHANGELOG.md`. The stages below are a record and keep the paths of their day.
 
 ---
 
@@ -52,7 +52,7 @@ Counted on 2026-11-28 with `git grep -i memli`: **998 matches in 164 files**. "F
 | `packages/core`, `ui`, `typescript-config` | 8 | 10 | 4 |
 | Root config: `package.json`, `wrangler.jsonc`, `worker-configuration.d.ts`, `src/index.ts` | 4 | 9 | 4, 5 |
 | `.cursor/rules` and `.cursor/skills` | 11 | 20 | 4 |
-| `dev/lingoblack/docs` (these plans) | 16 | 219 | 1 (the decision), 3 (the name) |
+| `docs` (these plans) | 16 | 219 | 1 (the decision), 3 (the name) |
 | `.github/workflows` | 4 | 27 | 4 (paths), 5 (Worker names) |
 | `lefthook.yml`, `.gitignore`, root and `dev/` READMEs, both `CLAUDE.md` | 6 | 34 | 4 |
 | `docs/` at the repository root (course documents) | 34 | 397 | Not rewritten. See below |
@@ -80,7 +80,7 @@ Counted on 2026-11-28 with `git grep -i memli`: **998 matches in 164 files**. "F
 
 ### What does not change
 
-- **The GitHub repository,** `hereisphil/2606-WDV349-CantuPhillip`.
+- **The GitHub repository,** `hereisphil/2606-WDV349-CantuPhillip`. It was renamed `lingoblack` later, in #336.
 - **The `@workspace/*` packages** and the `web` and `api` app names. None carries the brand.
 - **Doc file names.** `seo.md` stays `seo.md`, so links and issues don't rot.
 - **Course documents at the repository root:** `docs/research/` (R1 to R14), `docs/designs/`, `Postmortem.md`, `BetaReleaseAudit.md`, `StagingVerification.md`, `TechStack.md`, `ProjectProposal.md` and `changelog.md`. They are a dated record. `docs/README.md` gets one line saying the product was called Memli when they were written.
@@ -140,7 +140,7 @@ Exit: no doc calls FluentVine the planned brand, and each one that touches the b
 6. **Klopo's art.** At least one pose that works small.
 7. **Write it down.** Update `.cursor/rules/ui-design.mdc` and add the identity to `docs/designs/`.
 
-Exit: the mark, the icons and the palette decision exist. Klopo's art can follow later, because nothing ships with a placeholder character. Reached 2026-11-28. The result is documented in [`docs/designs/identity/`](../../../../docs/designs/identity/README.md).
+Exit: the mark, the icons and the palette decision exist. Klopo's art can follow later, because nothing ships with a placeholder character. Reached 2026-11-28. The result is documented in [`docs/designs/identity/`](../designs/identity/README.md).
 
 Stage 2 and Stage 3 can run side by side, because the rename ships on today's colours (decision 4).
 
@@ -164,7 +164,7 @@ Exit: a learner sees "LingoBlack" on every screen, in the tab title and in the l
 One pull request, opened when no other feature branch is in flight, because it moves every file.
 
 1. **Remove the stale worktree** under `.claude/worktrees/`.
-2. **Move the folder:** `git mv dev/lingoblack dev/lingoblack`. Untracked local files move with it: `.cf/` (the invite lists), `.wrangler/`, `.staging-test-learners.local` and `node_modules`.
+2. **Move the folder:** `git mv dev/memli dev/lingoblack`. Untracked local files move with it: `.cf/` (the invite lists), `.wrangler/`, `.staging-test-learners.local` and `node_modules`.
 3. **Fix the paths:** `verify.yml`, `staging.yml`, `production.yml`, `dependency-update.yml`, `lefthook.yml`, `.gitignore`, the root `CLAUDE.md`, `dev/README.md`, the root `README.md`, and the links from `docs/` into the app folder.
 4. **Rename** the root package, `eslint-plugin-memli` and its six rules (with every `eslint-disable` that names one), and `.cursor/rules/memli-stack.mdc` with its import in `CLAUDE.md`.
 5. **Rename the mechanical strings:** test fixture domains, the two storage keys, the Vite plugin name `memli:dev-only-guard`, and the import script's temp folder prefix.
@@ -214,7 +214,7 @@ Three things the plan didn't foresee:
 
 1. **Workers.** The gate is `lingoblack` and `lingoblack-staging`, bound to `lingoblack-api-production` and `lingoblack-api-staging`. Production answers only on `lingoblack.com`, a custom domain in `wrangler.jsonc`, with no `workers.dev` address, so sign-in has one origin. Staging stays at `lingoblack-staging.thereisphil.workers.dev`.
 2. **Databases.** `lingoblack-staging` (`9116d13f-…`) and `lingoblack-production` (`14ca7463-…`) were made with `wrangler d1 create --location enam`, the old databases' region, and are in `apps/api/wrangler.jsonc` with the new `BETTER_AUTH_URL` values. The local database is `lingoblack`, on the same local state, so nothing local is lost.
-3. **Everything that names them:** the workflow steps, the `db:*` scripts, `src/scripts/d1.ts`, the Worker types, a test, the READMEs and the docs. [`src/old-address/`](../../src/old-address/index.ts) is a small Worker that stands in for the old addresses: a "moving" page that also stops writes, then a permanent redirect that keeps the path. Each `wrangler deploy --dry-run` passes.
+3. **Everything that names them:** the workflow steps, the `db:*` scripts, `src/scripts/d1.ts`, the Worker types, a test, the READMEs and the docs. `src/old-address/` (deleted once the old addresses were gone) was a small Worker that stands in for the old addresses: a "moving" page that also stops writes, then a permanent redirect that keeps the path. Each `wrangler deploy --dry-run` passes.
 
 **Before the first deploy (owner)**
 
@@ -230,7 +230,7 @@ Steps 4 to 7 were done on 2026-11-28: 19 users, 12 accounts, 274 cards, 26 mnemo
    From the repository root, in any shell (fish included). Each asks for the value at a hidden prompt, then whether to create the Worker: yes, it holds the secret until the first deploy replaces it.
 
    ```bash
-   cd dev/lingoblack/apps/api
+   cd apps/api
    bunx wrangler secret put BETTER_AUTH_SECRET --env staging
    cd ../..
    bunx wrangler secret put BASIC_AUTH_USER --env staging
@@ -239,7 +239,7 @@ Steps 4 to 7 were done on 2026-11-28: 19 users, 12 accounts, 274 cards, 26 mnemo
 
    Production's `BETTER_AUTH_SECRET` (step 13) can go on at the same time, from `apps/api` with `--env production`: a placeholder Worker changes nothing live.
 
-5. **Export** the old database, from `dev/lingoblack/apps/api`, to a folder outside the repository, because the file holds accounts: `bunx wrangler d1 export memli-staging --remote --output=<outside>/staging.sql`.
+5. **Export** the old database, from `apps/api`, to a folder outside the repository, because the file holds accounts: `bunx wrangler d1 export memli-staging --remote --output=<outside>/staging.sql`.
 6. **Reorder, then import** into the empty new one:
 
    ```bash
@@ -257,7 +257,7 @@ Steps 4 to 7 were done on 2026-11-28: 19 users, 12 accounts, 274 cards, 26 mnemo
 
 11. **Stop writes.** `bunx wrangler deploy -c src/old-address/wrangler.jsonc` puts the "moving" page on the old `memli` Worker. From here no learner can change the old database.
 12. **Copy the data** as in steps 5 to 7: export `memli-production`, reorder it with `db:order-export`, import into `lingoblack-production`, compare. Delete the export files after: they hold accounts.
-13. **Production's secret:** `bunx wrangler secret put BETTER_AUTH_SECRET --env production`, from `dev/lingoblack/apps/api`.
+13. **Production's secret:** `bunx wrangler secret put BETTER_AUTH_SECRET --env production`, from `apps/api`.
 14. **Merge to `main`.** CI applies `0011`, deploys `lingoblack-api-production`, then `lingoblack` with `lingoblack.com` attached. Verify with a real account: sign in, see the dashboard's numbers, finish a session.
 15. **Redirect the old address:** `bunx wrangler deploy -c src/old-address/wrangler.jsonc --env redirect`. Every old link lands on the same page at `lingoblack.com`.
 16. **Re-import the two starter courses** on production, as in step 9. The import refuses to overwrite a mnemonic whose author is not `usr_klopo`, so it only works after `0011`.

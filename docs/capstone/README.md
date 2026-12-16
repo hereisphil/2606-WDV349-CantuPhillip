@@ -2,7 +2,7 @@
 
 This folder is for miscellaneous documentation.
 
-These documents were written while the product was called Memli (and, at first, Mnemno). It was renamed LingoBlack on 2026-11-28 (#215). They are a dated record, so they keep the name they were written under. The rename is documented in [`dev/lingoblack/docs/rebranding/`](../dev/lingoblack/docs/rebranding/README.md).
+These documents were written while the product was called Memli (and, at first, Mnemno). It was renamed LingoBlack on 2026-11-28 (#215). They are a dated record, so they keep the name they were written under. The rename is documented in [`docs/rebranding/`](../rebranding/README.md).
 
 Use it for the following:
 
@@ -26,6 +26,6 @@ Use it for the following:
 
 ### Weekly
 
-- Maintain a weekly changelog file: **[changelog.md](./changelog.md)**
-- Regularly update design documentation as work develops: See **[designs/README.md](./designs/README.md)**
+- Maintain a weekly changelog file: **[changelog.md](../../CHANGELOG.md)**
+- Regularly update design documentation as work develops: See **[designs/README.md](../designs/README.md)**
 - Research: A `R#-Notes.md` file is maintained in **[research/](./research/)** for weekly class-assigned and independent research.

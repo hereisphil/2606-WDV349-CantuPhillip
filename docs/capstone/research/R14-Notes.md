@@ -12,7 +12,7 @@ That's **Answer Engine Optimization**, or AEO. Some people call it GEO, for "gen
 
 Two things pushed me to do it now. Cloudflare, which hosts Memli, announced a feature three days ago called Search for Agents. And a company that sells AEO software posted a 63-line list on X of everything you'd have to do to handle AEO yourself, ending with a price: $144 a month. My budget is $0. I wanted to know how much of that list survives.
 
-Same deal as the last three weeks: **nothing is built yet.** The plan lives in [`dev/lingoblack/docs/aeo.md`](../../dev/lingoblack/docs/aeo.md) and the work is filed as [#214](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/214).
+Same deal as the last three weeks: **nothing is built yet.** The plan lives in [`docs/aeo.md`](../../aeo.md) and the work is filed as [#214](https://github.com/hereisphil/lingoblack/issues/214).
 
 ---
 
@@ -83,7 +83,7 @@ The post is from Jam (@spreadjam), and it opens with "yeah we can handle AEO our
 | Share of voice against every competitor. Find competitors you weren't tracking | **Shrink.** One column: "who got recommended instead" |
 | Save every URL the AI cites. Find the domains that dominate. Get into the "best X" articles and email the authors | **Do the saving now.** The emailing waits until people can sign up |
 | Check G2, Capterra and GitHub for outdated information. Keep your description consistent. Catch the AI confusing you with another company | **Do.** This one found a real problem. More below |
-| Check robots.txt and Cloudflare for blocked crawlers. Make content work without JavaScript. Fix canonicals and dead URLs | **Already planned** in R12 ([#212](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/212) and [#178](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/178)) |
+| Check robots.txt and Cloudflare for blocked crawlers. Make content work without JavaScript. Fix canonicals and dead URLs | **Already planned** in R12 ([#212](https://github.com/hereisphil/lingoblack/issues/212) and [#178](https://github.com/hereisphil/lingoblack/issues/178)) |
 | Inspect server logs for AI bot activity | **Do,** once my Worker handles page requests. Today it can't see them |
 | Make pricing and limits readable. Build pages around real questions. Write honest comparisons | **Mostly planned** in R12. I'm adding one "at a glance" facts table |
 | Trace wrong AI claims to their source and get them corrected | **Do,** when it happens |
@@ -173,7 +173,7 @@ I had one question going in: is it on the free plan? I assumed it wouldn't be.
 | Which agents look for those tags? | Not stated |
 | Is `/.well-known/search` a standard? | Not stated |
 
-So I had the wrong worry. **The plan isn't what blocks it. The domain is.** That's the same answer I got for Search Console's Domain property in R12 and for printed cards in R13. The domain in [#175](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/175) keeps turning out to be the first real purchase.
+So I had the wrong worry. **The plan isn't what blocks it. The domain is.** That's the same answer I got for Search Console's Domain property in R12 and for printed cards in R13. The domain in [#175](https://github.com/hereisphil/lingoblack/issues/175) keeps turning out to be the first real purchase.
 
 I also checked the neighbors. Markdown for Agents, which serves any page as Markdown, needs the Pro plan, and it works by converting the HTML you already serve. Mine is empty, so it would convert nothing. AI Crawl Control, which shows which AI bots visit, is on every plan, but it needs a domain too.
 
@@ -211,8 +211,8 @@ My targets are small on purpose. First, get the baseline, which I expect to be z
 - [x] Write the 20 questions, each with the page that answers it
 - [x] Find out whether Cloudflare's Search for Agents is on the free plan (it is, and that wasn't the catch)
 - [x] Measure what an AI agent gets from production today
-- [x] Write the plan: [`dev/lingoblack/docs/aeo.md`](../../dev/lingoblack/docs/aeo.md)
-- [x] File the work: [#214](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/214)
+- [x] Write the plan: [`docs/aeo.md`](../../aeo.md)
+- [x] File the work: [#214](https://github.com/hereisphil/lingoblack/issues/214)
 - [ ] Run the baseline: 100 answers, by hand
 - [ ] Fix my own README (see below)
 - [ ] After the SEO work ships: the facts table, the bot count, and the domain
@@ -221,7 +221,7 @@ Three things in the way:
 
 * **Everything R12 named.** The empty first response, the domain, the invite-only sign-up. AEO inherits all three.
 * **The name.** If "Memli" already means something else, an assistant will describe that something else, confidently. I still haven't checked.
-* **My own README.** This is the one I didn't expect. The checklist says to check GitHub for outdated information. My repository is public, and its first paragraph says learners "write and share their own mnemonics." They can't yet. That feature is [#187](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/187). In R12 I caught my landing page claiming things that weren't true. I never thought to check the README, because I didn't think of it as marketing. To a crawler, it's just another page about Memli.
+* **My own README.** This is the one I didn't expect. The checklist says to check GitHub for outdated information. My repository is public, and its first paragraph says learners "write and share their own mnemonics." They can't yet. That feature is [#187](https://github.com/hereisphil/lingoblack/issues/187). In R12 I caught my landing page claiming things that weren't true. I never thought to check the README, because I didn't think of it as marketing. To a crawler, it's just another page about Memli.
 
 A few things worth sharing with the class:
 
@@ -246,7 +246,7 @@ A few things worth sharing with the class:
 
 **The Vendor**<br />[Jam](https://www.spreadjam.com/) · [Pricing](https://www.spreadjam.com/pricing) · [Docs](https://docs.spreadjam.com/) · [Concepts](https://docs.spreadjam.com/get-started/concepts.md) · [Plans and credits](https://docs.spreadjam.com/billing/plans-and-credits.md)
 
-**Memli Internal Documentation**<br />[AEO plan](../../dev/lingoblack/docs/aeo.md) · [SEO plan](../../dev/lingoblack/docs/seo.md) · [Marketing plan](../../dev/lingoblack/docs/marketing.md) · [Analytics plan](../../dev/lingoblack/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md) · [R12: SEO](./R12-Notes.md) · [R13: Marketing](./R13-Notes.md)
+**Memli Internal Documentation**<br />[AEO plan](../../aeo.md) · [SEO plan](../../seo.md) · [Marketing plan](../../marketing.md) · [Analytics plan](../../analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md) · [R12: SEO](./R12-Notes.md) · [R13: Marketing](./R13-Notes.md)
 
 ---
 
@@ -330,7 +330,7 @@ Smallest first, like last week:
 2. **With the SEO work:** one "at a glance" table of facts on the About page, in real text. Price, platforms, courses, and a row for what isn't built yet.
 3. **When the Worker handles page requests:** count which AI bots visit, and whether anything asks for `/llms.txt` or `/.well-known/search`. That tells me if either is worth building before I build it.
 4. **When the domain exists:** turn on Search for Agents and AI Crawl Control. Both free.
-5. **Later:** real HTML for the public pages ([#178](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/178)). This is still the fix that matters most, and now it has a third reason behind it.
+5. **Later:** real HTML for the public pages ([#178](https://github.com/hereisphil/lingoblack/issues/178)). This is still the fix that matters most, and now it has a third reason behind it.
 
 ### Reference Links
 

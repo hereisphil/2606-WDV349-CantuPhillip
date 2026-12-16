@@ -101,7 +101,7 @@ The cost, stated plainly: CC BY asks for credit, and a model's answer usually gi
 
 ### 1. Start from the same four searchers
 
-[seo.md](./seo.md) found four kinds of searcher from the [Project Proposal](../../../docs/ProjectProposal.md): the old-Memrise learner, the frustrated Anki user, the method seeker and the beginner. The same four people ask assistants. What changes is how they ask: a keyword is three or four words, and a prompt is a sentence or two with the reason in it.
+[seo.md](./seo.md) found four kinds of searcher from the [Project Proposal](./capstone/ProjectProposal.md): the old-Memrise learner, the frustrated Anki user, the method seeker and the beginner. The same four people ask assistants. What changes is how they ask: a keyword is three or four words, and a prompt is a sentence or two with the reason in it.
 
 ### 2. Write prompts the way a learner talks
 
@@ -329,7 +329,7 @@ Rules that keep the runs comparable:
 
 ### The log
 
-One row per answer, in `dev/lingoblack/docs/aeo-log.md` once Stage 0 starts.
+One row per answer, in `docs/aeo-log.md` once Stage 0 starts.
 
 | Month | Engine | Prompt # | Mentioned | Cited | Recommended | Position | Who was recommended | URLs cited | Wrong claims |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

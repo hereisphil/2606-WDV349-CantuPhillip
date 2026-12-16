@@ -10,7 +10,7 @@ In `R11-Notes.md` I picked an analytics tool and wrote that SEO was "next, not n
 
 The honest starting point isn't great. I ran one command against production this week and found out that every page on Memli, including `/robots.txt`, `/sitemap.xml` and pages that don't exist, sends back the exact same 4,249 bytes. Same title ("Memli"), no description, empty body. JavaScript fills everything in afterwards. Google will wait for that. Almost nothing else will. That's the Personal Research section at the bottom, and it shaped the whole plan.
 
-Same deal as last week: **nothing is built yet.** The assignment is the research and a written plan, and the keywords and metadata go in after it's approved. The plan lives in [`dev/lingoblack/docs/seo.md`](../../dev/lingoblack/docs/seo.md) and the work is filed as [#212](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/212). These notes are how I got there.
+Same deal as last week: **nothing is built yet.** The assignment is the research and a written plan, and the keywords and metadata go in after it's approved. The plan lives in [`docs/seo.md`](../../seo.md) and the work is filed as [#212](https://github.com/hereisphil/lingoblack/issues/212). These notes are how I got there.
 
 ---
 
@@ -199,8 +199,8 @@ One correction to last week: in R11 I wrote that Search Console "needs a real do
 - [x] Research how several search engines build their results, not just Google
 - [x] Pick specific keywords and write down why, with what each engine suggested
 - [x] Write the actual titles and descriptions
-- [x] Write the plan: [`dev/lingoblack/docs/seo.md`](../../dev/lingoblack/docs/seo.md) (methodology, keywords and metadata, content updates)
-- [x] File the work: [#212](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/212)
+- [x] Write the plan: [`docs/seo.md`](../../seo.md) (methodology, keywords and metadata, content updates)
+- [x] File the work: [#212](https://github.com/hereisphil/lingoblack/issues/212)
 - [ ] Turn the plan into the branded PDF and submit it
 - [ ] After approval: add the metadata, fix the landing page copy, and verify with Search Console
 
@@ -208,7 +208,7 @@ Three things still in the way, and I'd rather name them than hide them:
 
 * **The domain.** I can get indexed on `memli.thereisphil.workers.dev`, but that isn't the address to promote. Every link I earn there has to be redirected later.
 * **Sign-up is invite-only.** Someone who finds Memli on Google can browse the courses but can't join without a code. For now the goal of SEO is to get indexed and learn which keywords work.
-* **How pages are rendered.** That's its own research issue ([#178](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/178)), and it's what the section below is about.
+* **How pages are rendered.** That's its own research issue ([#178](https://github.com/hereisphil/lingoblack/issues/178)), and it's what the section below is about.
 
 A few things worth sharing with the class:
 
@@ -231,7 +231,7 @@ A few things worth sharing with the class:
 
 **Competitors I Read**<br />[Anki](https://apps.ankiweb.net/) · [Memrise](https://www.memrise.com/) · [Duolingo](https://www.duolingo.com/) · [WaniKani](https://www.wanikani.com/) · [Clozemaster](https://www.clozemaster.com/) · [Lingvist](https://lingvist.com/) · [Mochi](https://mochi.cards/) · [Brainscape](https://www.brainscape.com/) · [Linkword](https://www.linkwordlanguages.com/) · [Drops](https://languagedrops.com/)
 
-**Memli Internal Documentation**<br />[SEO plan](../../dev/lingoblack/docs/seo.md) · [Analytics plan](../../dev/lingoblack/docs/analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md)
+**Memli Internal Documentation**<br />[SEO plan](../../seo.md) · [Analytics plan](../../analytics.md) · [Project Proposal](../ProjectProposal.md) · [R11: Analytics](./R11-Notes.md)
 
 ---
 
@@ -295,7 +295,7 @@ In three steps, smallest first:
 
 1. **Now:** real `robots.txt` and favicon files, a title and description on every page, and `noindex` on the error screens. This makes Google right.
 2. **Next:** the small Worker that already sits in front of Memli writes each page's title, description and preview tags into the HTML before it leaves, and answers a real 404 for pages that don't exist. This makes Bing, Discord and iMessage right, at least for the metadata.
-3. **Later:** the public pages arrive as real HTML with their content in them. That's the decision in [#178](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/178), and now I have a much better reason for it than "SEO."
+3. **Later:** the public pages arrive as real HTML with their content in them. That's the decision in [#178](https://github.com/hereisphil/lingoblack/issues/178), and now I have a much better reason for it than "SEO."
 
 ### Reference Links
 

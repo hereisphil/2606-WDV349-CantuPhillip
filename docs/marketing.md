@@ -46,7 +46,7 @@ So marketing starts quietly. Posts that stand on their own can begin now. Posts 
 
 ### A. Learners (primary)
 
-The [Project Proposal](../../../docs/ProjectProposal.md) names them: motivated, independent adult language learners, polyglots and exam students, 18 to 35, tech-literate, many of them students or young professionals in tech and international business. Its persona, Alex, is a 26 year old junior software engineer who loved old Memrise's mems, finds Duolingo too slow and Anki complicated and boring.
+The [Project Proposal](./capstone/ProjectProposal.md) names them: motivated, independent adult language learners, polyglots and exam students, 18 to 35, tech-literate, many of them students or young professionals in tech and international business. Its persona, Alex, is a 26 year old junior software engineer who loved old Memrise's mems, finds Duolingo too slow and Anki complicated and boring.
 
 Why LingoBlack appeals to them: it puts a mnemonic on every word and schedules reviews with FSRS, in a browser, with nothing to set up. [seo.md](./seo.md) found that people still search for exactly this ("app like old memrise", "anki alternative for language learning").
 
@@ -410,7 +410,7 @@ Small on purpose. LingoBlack is invite-only, and the first goal is to learn whic
 | 90 days into Stage 1 | 100 visits with a known source. 25 sign-ups. 10 learners who finished a session. One channel named as the best by learners per hour |
 | 30 days into Stage 2 | 100 cards given out and at least 10 scans. One class pack accepted. The AlternativeTo listing submitted |
 
-Followers are not a target. A follower who never opens LingoBlack is a vanity number, the same kind [R8](../../../docs/research/R8-Notes.md) set aside.
+Followers are not a target. A follower who never opens LingoBlack is a vanity number, the same kind [R8](./capstone/research/R8-Notes.md) set aside.
 
 ### Review
 

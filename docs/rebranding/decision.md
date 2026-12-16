@@ -73,7 +73,7 @@ Rules:
 
 ## Klopo: the rules so far
 
-The full character brief is [`docs/designs/identity/klopo.md`](../../../../docs/designs/identity/klopo.md). The short version:
+The full character brief is [`docs/designs/identity/klopo.md`](../designs/identity/klopo.md). The short version:
 
 - **He is a blacksmith.** Not an animal, not an anvil with a face.
 - **He is on the learner's side.** He never mocks a wrong answer, a missed day or another app's users.
@@ -118,7 +118,7 @@ The full list, with availability, is in [research.md](./research.md).
 | --- | --- | --- |
 | Is LingoBlack too close to one of the live LINGO marks to register as a trademark? A search can't answer that | A trademark attorney, if and when the owner wants to register the name. It costs money and is not planned | Registering the name. Not using it |
 | Can five people read "LingoBlack" and "Klopodo" aloud, cold, and get them right? | Owner | Nothing, but Mnemno failed this test |
-| Who draws Klopo, and when? He has a [character brief](../../../../docs/designs/identity/klopo.md) and no art. The brief recommends hiring an illustrator when there is a budget | Owner | Klopo appearing anywhere |
+| Who draws Klopo, and when? He has a [character brief](../designs/identity/klopo.md) and no art. The brief recommends hiring an illustrator when there is a budget | Owner | Klopo appearing anywhere |
 
 ---
 
@@ -173,7 +173,7 @@ USPTO Trademark Search (`tmsearch.uspto.gov`), filtered to classes 009 (software
 | --- | --- |
 | The domain | `lingoblack.com`, bought through Cloudflare Registrar in the account that runs the Workers. 11.17 USD a year, renews 2027-11-28. `klopodo.com` and `lingoblack.app` were not bought |
 | Does the app go black? | Yes, where it was navy. The hero is black in both themes and the dark theme runs on a near-black ramp. The light theme's page stays light, amber stays the one main action, and blue stays for links and progress. Done 2026-11-28 |
-| Who draws the mark? | It is drawn in SVG, in the repository. The brief: luxury, premium, and it should feel difficult. Done 2026-11-28: [`docs/designs/identity/`](../../../../docs/designs/identity/README.md) |
+| Who draws the mark? | It is drawn in SVG, in the repository. The brief: luxury, premium, and it should feel difficult. Done 2026-11-28: [`docs/designs/identity/`](../designs/identity/README.md) |
 | Where is the proverb? | On the 404 page, with a link to its source |
 | Who are the starter mnemonics credited to? | Klopo, and the author's id becomes `usr_klopo` |
 | Where does "Memli" remain when this is done? | Only in git history and a few dated documents that record how the product evolved. Not in the app, the code, the data or Cloudflare. The owner: the domain is bought, the name is settled, and there are no plans to pivot |

@@ -1,6 +1,6 @@
 # State management
 
-**Status:** decided (2026-10, [#121](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/121)).  
+**Status:** decided (2026-10, [#121](https://github.com/hereisphil/lingoblack/issues/121)).  
 **Related:** [roadmap.md](./roadmap.md) · [architecture.md](./architecture.md) · [mobile.md](./mobile.md) · [dx-tooling.md](./dx-tooling.md)  
 **Enforced by:** `.cursor/rules/react-state.mdc` (agent guidance) and `lingoblack/no-use-state-sprawl` in `@workspace/eslint-config/react` (lint, runs in Lefthook and `verify.yml`).
 
@@ -47,7 +47,7 @@ A reducer separates *what happened* (`{ type: "GRADE", grade: "pass" }`) from *h
 - **SRS grading is a pure transition.** `@workspace/core`'s `applyOutcome(progress, outcome, now)` wraps `ts-fsrs` as a pure `CardProgress → CardProgress` transition with Vitest coverage. The study-session reducer is the same idea one level up, and its `RESOLVE` branch calls it — never raw `ts-fsrs` from UI.
 - **The study flow is a state machine.** The Figma prototype already enumerates the states: prompt → typing/listening test → answer reveal → graded → next card or session complete. Issues #48, #49, #51 build exactly this. Deciding the shape *before* those land is far cheaper than refactoring after.
 - **Shareable with mobile.** [architecture.md](./architecture.md) says *share domain, not DOM*. A pure session reducer in `packages/core` is reusable by the Phase 4 React Native app and by the API. `useState` scattered across web components is not.
-- **The other owners already exist.** TanStack Query and Router search params are in [TechStack.md](../../../docs/TechStack.md). This decision does not add a state library; it writes down which existing tool owns what.
+- **The other owners already exist.** TanStack Query and Router search params are in [TechStack.md](./capstone/TechStack.md). This decision does not add a state library; it writes down which existing tool owns what.
 
 ### Why lint, not only a rule
 

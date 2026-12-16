@@ -67,7 +67,7 @@ Google can see LingoBlack today. Almost nothing else can. A link to a course pas
 
 ### 1. Start from the learner, not the product
 
-The [Project Proposal](../../../docs/ProjectProposal.md) names the audience: motivated, independent adult learners, polyglots and exam students, 18 to 35, on Reddit and Discord. Its persona used to love old Memrise for the community "mems", finds Duolingo too slow and Anki "complicated and boring".
+The [Project Proposal](./capstone/ProjectProposal.md) names the audience: motivated, independent adult learners, polyglots and exam students, 18 to 35, on Reddit and Discord. Its persona used to love old Memrise for the community "mems", finds Duolingo too slow and Anki "complicated and boring".
 
 That gives four kinds of searcher, each with a different intent:
 
@@ -382,7 +382,7 @@ After Stage 1, Google sees a correct title and description on every page once it
 
 ### Stage 2: metadata in the first response (gate Worker)
 
-The gate Worker (`dev/lingoblack/src/index.ts`) already sits in front of every request. Run it first for page requests too, and have it:
+The gate Worker (`src/index.ts`) already sits in front of every request. Run it first for page requests too, and have it:
 
 - **Write the page's own tags into the shell** with `HTMLRewriter` before it leaves: title, description, canonical, `og:title`, `og:description`, `og:url`, and the JSON-LD. It reads the same table the web app does, so the two can't disagree. For a course page it asks the API (the `API` binding it already has) for the title, description and word count.
 - **Answer a real 404** for a path that matches no route, and for a course that doesn't exist. The body is still the app, so the visitor sees the same "Page not found" screen.

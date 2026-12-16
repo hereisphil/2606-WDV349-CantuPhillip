@@ -1,8 +1,8 @@
 # Beta Release Internal Audit
 
-Module 4 (`359 MS 4`), issue [#113](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/113). Audited on 21 November 2026 on branch `113-dx-beta_release_audit`, after the course catalog (#174) and the legal pages (#170) merged into `dev`.
+Module 4 (`359 MS 4`), issue [#113](https://github.com/hereisphil/lingoblack/issues/113). Audited on 21 November 2026 on branch `113-dx-beta_release_audit`, after the course catalog (#174) and the legal pages (#170) merged into `dev`.
 
-**Result: ready for the staging verification in [#114](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/114)**, with the open items at the end. Two problems were found and fixed in this audit. Everything else passed as built.
+**Result: ready for the staging verification in [#114](https://github.com/hereisphil/lingoblack/issues/114)**, with the open items at the end. Two problems were found and fixed in this audit. Everything else passed as built.
 
 ## How it was checked
 
@@ -81,7 +81,7 @@ Scheduling itself (FSRS-7 through `ts-fsrs`, the rating mapper, response time th
 
 ## 6. Pages against the Style Tile
 
-The [Style Tile](./designs/style-tile/StyleTile.md) was the starting direction. The dashboard redesign (#151, [`designs/REDESIGN.md`](./designs/REDESIGN.md)) changed some of it on purpose: "The current brand colors were a direction, not a commitment."
+The [Style Tile](../designs/style-tile/StyleTile.md) was the starting direction. The dashboard redesign (#151, [`designs/REDESIGN.md`](../designs/REDESIGN.md)) changed some of it on purpose: "The current brand colors were a direction, not a commitment."
 
 | Style Tile | Today | Verdict |
 | --- | --- | --- |
@@ -123,10 +123,10 @@ Not fixed here: each needs its own decision or issue.
 
 | Item | Why it matters | Where |
 | --- | --- | --- |
-| Invite-only sign-up | The plan for the Free Workers tier until #175 (`docs/security.md`, #176). Needed before #114 opens sign-up on production. | [#191](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/191) |
-| Register a DMCA designated agent | The Terms describe DMCA notices, but the safe harbor needs a registered agent before sign-up opens. | `dev/lingoblack/docs/security.md` |
-| Security headers and a CSP | Raised on #113. Moved to Going Beyond on 20 November 2026. Built on 2 December 2026: the gate Worker sends a strict `Content-Security-Policy` (theme script by hash), `frame-ancestors 'none'` and `X-Frame-Options`, `nosniff`, `Referrer-Policy` and HSTS on every answer, production's pages and files included. The audit doesn't need repeating: CI checks the headers (`dev/lingoblack/src/index.test.ts`, `security-headers.test.ts`). Left: one pass on staging, since the e2e suite runs on the Vite dev server and never sees the policy. Signed out, `/`, `/courses` and a course overview; then sign-up and one study session with a mnemonic picture, with no CSP errors in the console. | [#168](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/168) |
-| Pin GitHub Actions to commit SHAs | Raised on #113. The production deploy holds the Cloudflare token. Built on 9 December 2026: every `uses:` names a full commit SHA with its release in a comment, the same commits the tags pointed at, so CI runs unchanged code. A `verify.yml` step fails any action used by tag or branch, and Dependabot opens weekly update PRs into `dev` (`.github/dependabot.yml`). The audit doesn't need repeating. Done on 9 December 2026: `validate` passed with the pinned actions (#276), staging and production deployed with them (#277, #279, #280), and Dependabot opened its first update PRs into `dev` as soon as the config reached `main` (#281, #282). | [#171](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/171) |
+| Invite-only sign-up | The plan for the Free Workers tier until #175 (`docs/security.md`, #176). Needed before #114 opens sign-up on production. | [#191](https://github.com/hereisphil/lingoblack/issues/191) |
+| Register a DMCA designated agent | The Terms describe DMCA notices, but the safe harbor needs a registered agent before sign-up opens. | `docs/security.md` |
+| Security headers and a CSP | Raised on #113. Moved to Going Beyond on 20 November 2026. Built on 2 December 2026: the gate Worker sends a strict `Content-Security-Policy` (theme script by hash), `frame-ancestors 'none'` and `X-Frame-Options`, `nosniff`, `Referrer-Policy` and HSTS on every answer, production's pages and files included. The audit doesn't need repeating: CI checks the headers (`src/index.test.ts`, `security-headers.test.ts`). Left: one pass on staging, since the e2e suite runs on the Vite dev server and never sees the policy. Signed out, `/`, `/courses` and a course overview; then sign-up and one study session with a mnemonic picture, with no CSP errors in the console. | [#168](https://github.com/hereisphil/lingoblack/issues/168) |
+| Pin GitHub Actions to commit SHAs | Raised on #113. The production deploy holds the Cloudflare token. Built on 9 December 2026: every `uses:` names a full commit SHA with its release in a comment, the same commits the tags pointed at, so CI runs unchanged code. A `verify.yml` step fails any action used by tag or branch, and Dependabot opens weekly update PRs into `dev` (`.github/dependabot.yml`). The audit doesn't need repeating. Done on 9 December 2026: `validate` passed with the pinned actions (#276), staging and production deployed with them (#277, #279, #280), and Dependabot opened its first update PRs into `dev` as soon as the config reached `main` (#281, #282). | [#171](https://github.com/hereisphil/lingoblack/issues/171) |
 | `/settings` is a placeholder | One sentence and no controls. The Theme menu and Sign out live in the sidebar, so nothing is missing for the beta. | `apps/web/src/routes/_app/settings.tsx` |
 | Marketing copy is in Title Case | The app uses sentence case. Marketing copy is frozen until its design pass. One exception, fixed after this audit: the home page's main button said "Claim Your Username" and opened `/signin`. It now says "Browse courses" and opens `/courses`. | `apps/web/src/routes/_marketing/` |
 | Sign-up asked for a "Name" with `autoComplete="name"` | Fixed after this audit. The name is shown next to shared mnemonics, so the field is now "Display name" with `autoComplete="nickname"`, and browsers stop offering a full legal name. | `apps/web/src/routes/_auth/signup.tsx` |

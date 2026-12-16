@@ -20,7 +20,7 @@ How LingoBlack keeps its packages current, and which upgrades are on hold and wh
 
 ## Weekly update (automatic)
 
-[`.github/workflows/dependency-update.yml`](../../../.github/workflows/dependency-update.yml) runs every Monday at 13:00 UTC, and on demand from the Actions tab. It runs `bun run deps:update` on a fresh `dev` and opens or refreshes one PR, **[DX] Weekly dependency update**, from `dx-weekly_dependency_update` into `dev`.
+[`.github/workflows/dependency-update.yml`](../.github/workflows/dependency-update.yml) runs every Monday at 13:00 UTC, and on demand from the Actions tab. It runs `bun run deps:update` on a fresh `dev` and opens or refreshes one PR, **[DX] Weekly dependency update**, from `dx-weekly_dependency_update` into `dev`.
 
 `bun run deps:update` ([`scripts/update-deps.sh`](../scripts/update-deps.sh)):
 
@@ -58,9 +58,9 @@ Every `uses:` in `.github/workflows/` names a full commit SHA, with the release 
 uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 ```
 
-A tag such as `v4` can be moved to point at other code, so a hijacked action would run inside CI, including the deploys that hold `CLOUDFLARE_API_TOKEN`. A commit SHA can't move (#171). The "Actions Pinned to SHAs" step in [`verify.yml`](../../../.github/workflows/verify.yml) fails a PR that uses an action by tag or branch. Local `./` actions and `docker://` images are exempt.
+A tag such as `v4` can be moved to point at other code, so a hijacked action would run inside CI, including the deploys that hold `CLOUDFLARE_API_TOKEN`. A commit SHA can't move (#171). The "Actions Pinned to SHAs" step in [`verify.yml`](../.github/workflows/verify.yml) fails a PR that uses an action by tag or branch. Local `./` actions and `docker://` images are exempt.
 
-**Keeping them current.** [`.github/dependabot.yml`](../../../.github/dependabot.yml) checks for newer releases every Monday at 13:00 UTC and opens PRs into `dev`, labelled `dx`, that move the SHA and its comment together. Minor and patch releases share one PR. Each new major gets its own, since it can change an action's inputs or the Node it runs on. It covers GitHub Actions only: `bun.lock` stays with the weekly update above. Like that workflow, it starts once the file is on `main`, because Dependabot reads its config from the default branch.
+**Keeping them current.** [`.github/dependabot.yml`](../.github/dependabot.yml) checks for newer releases every Monday at 13:00 UTC and opens PRs into `dev`, labelled `dx`, that move the SHA and its comment together. Minor and patch releases share one PR. Each new major gets its own, since it can change an action's inputs or the Node it runs on. It covers GitHub Actions only: `bun.lock` stays with the weekly update above. Like that workflow, it starts once the file is on `main`, because Dependabot reads its config from the default branch.
 
 **Reviewing a Dependabot PR.** Read the action's release notes for changed inputs or a new Node runtime, and merge once `validate` is green. These PRs skip the project board: they link no issue, and the runs Dependabot starts get no `PROJECT_TOKEN` (`project-board-sync.yml`).
 
@@ -89,8 +89,9 @@ When it fails, move the package to a fixed version: `bun update <name>` if its r
 
 ### In range, now
 
+From the repository root:
+
 ```bash
-cd dev/lingoblack
 bun run deps:update
 ```
 
@@ -100,7 +101,7 @@ It refuses to run with uncommitted `package.json` or `bun.lock` changes, since s
 
 ### Playwright and the CI image
 
-The `axe` and `e2e` jobs in [`verify.yml`](../../../.github/workflows/verify.yml) run inside Microsoft's Playwright image, `mcr.microsoft.com/playwright:v<version>-noble`. It comes with Chromium, its system libraries and the CJK fonts `pseudo.spec.ts` needs, so those jobs install no Ubuntu packages and download no browser. Before #264, each job ran `playwright install --with-deps chromium`, about 35 MB from Ubuntu's mirror, and a slow mirror could stall it past the job's 15 minutes.
+The `axe` and `e2e` jobs in [`verify.yml`](../.github/workflows/verify.yml) run inside Microsoft's Playwright image, `mcr.microsoft.com/playwright:v<version>-noble`. It comes with Chromium, its system libraries and the CJK fonts `pseudo.spec.ts` needs, so those jobs install no Ubuntu packages and download no browser. Before #264, each job ran `playwright install --with-deps chromium`, about 35 MB from Ubuntu's mirror, and a slow mirror could stall it past the job's 15 minutes.
 
 **The version rule.** Each Playwright release expects its own browser build, so the image must match the Playwright in `bun.lock`. Nobody writes the tag by hand. The `playwright image` job runs [`scripts/playwright-image.sh`](../scripts/playwright-image.sh), which reads the version from `bun.lock`, and the browser jobs run in the image it prints. Bumping `@playwright/test`, by hand or through `bun run deps:update`, moves the image with it. (The weekly update couldn't edit a tag in `verify.yml`: it pushes with `GITHUB_TOKEN`, which GitHub doesn't allow to change workflow files.)
 

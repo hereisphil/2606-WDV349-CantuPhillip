@@ -1,10 +1,10 @@
 # LingoBlack
 
-> **Memli is now LingoBlack**, with Klopo the blacksmith as its mascot. The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./dev/lingoblack/docs/rebranding/README.md) (#215). The old `memli` addresses redirect to the new ones.
+> **Memli is now LingoBlack**, with Klopo the blacksmith as its mascot. The research, the decision and the plan are in [`dev/lingoblack/docs/rebranding/`](./docs/rebranding/README.md) (#215). The old `memli` addresses redirect to the new ones.
 
 **LingoBlack** is the language-learning app I am building. It brings back crowd-sourced, association-based study: learners write and share their own mnemonics (images, stories, and jokes) instead of drilling a fixed card deck. A spaced-repetition system (SRS) decides what comes back up and when.
 
-I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/lingoblack/`](./dev/lingoblack/).
+I started this as my Full Sail University Web Development capstone. Research and early prototypes live in [`docs/`](./docs/). The app itself is the monorepo in [`dev/lingoblack/`](./).
 
 
 ---
@@ -24,7 +24,7 @@ Open **Courses** on [production](https://lingoblack.com/courses) to browse Spani
 
 In a session you see a word, type what it means, and press Enter. LingoBlack tells a typo apart from a miss, shows a community mnemonic when you need one, and asks how it went in plain words. FSRS decides when each word comes back, and your progress waits on the dashboard.
 
-**Repository:** [github.com/hereisphil/2606-WDV349-CantuPhillip](https://github.com/hereisphil/2606-WDV349-CantuPhillip)
+**Repository:** [github.com/hereisphil/lingoblack](https://github.com/hereisphil/lingoblack)
 
 ---
 
@@ -32,15 +32,15 @@ In a session you see a word, type what it means, and press Enter. LingoBlack tel
 
 ### Planning & Architecture
 
-* **[Project Proposal](./docs/ProjectProposal.md)** — Application definition, target market, user persona, use cases, problem/solution statements, competition analysis, and feature scope.
-* **[Tech Stack](./docs/TechStack.md)** — Edge-native architecture: React + Vite, TanStack Router/Query, Hono, Cloudflare D1, Drizzle ORM, Backblaze B2, Better Auth, and Bun/Turborepo monorepo tooling.
-* **[Changelog](./docs/changelog.md)** — Weekly progress log and source of truth for major changes to the app (called Memli until 2026-11-28).
-* **[Postmortem](./docs/Postmortem.md)** — The beta: what held up, what was tight, what was cut on purpose, and what's next.
+* **[Project Proposal](./docs/capstone/ProjectProposal.md)** — Application definition, target market, user persona, use cases, problem/solution statements, competition analysis, and feature scope.
+* **[Tech Stack](./docs/capstone/TechStack.md)** — Edge-native architecture: React + Vite, TanStack Router/Query, Hono, Cloudflare D1, Drizzle ORM, Backblaze B2, Better Auth, and Bun/Turborepo monorepo tooling.
+* **[Changelog](./CHANGELOG.md)** — Weekly progress log and source of truth for major changes to the app (called Memli until 2026-11-28).
+* **[Postmortem](./docs/capstone/Postmortem.md)** — The beta: what held up, what was tight, what was cut on purpose, and what's next.
 
 ### Release Checks
 
-* **[Beta Release Audit](./docs/BetaReleaseAudit.md)** — The production build, keyboard and focus, who can open what, every API route, and every quality gate before the beta.
-* **[Staging Verification](./docs/StagingVerification.md)** — The beta loop checked on the deployed staging site, signed in and signed out.
+* **[Beta Release Audit](./docs/capstone/BetaReleaseAudit.md)** — The production build, keyboard and focus, who can open what, every API route, and every quality gate before the beta.
+* **[Staging Verification](./docs/capstone/StagingVerification.md)** — The beta loop checked on the deployed staging site, signed in and signed out.
 
 ### Design
 
@@ -52,20 +52,20 @@ In a session you see a word, type what it means, and press Enter. LingoBlack tel
 
 Weekly research notes covering class assignments and independent study:
 
-* [R1 — Feature Branch Workflow](./docs/research/R1-Notes.md)
-* [R2 — Application Structure & Lo-Fi Wireframing](./docs/research/R2-Notes.md)
-* [R3 — Style, Branding & Visual Identity](./docs/research/R3-Notes.md)
-* [R4 — Design Theory & UX Engineering](./docs/research/R4-Notes.md)
-* [R5 — Production Planning, APIs & Components](./docs/research/R5-Notes.md)
-* [R6 — Preparing for Alpha (Component Mapping & Issue Tracking)](./docs/research/R6-Notes.md)
-* [R7 — Project Clarification & Kick Off](./docs/research/R7-Notes.md)
-* [R8 — Metrics, Analysis & Making the Business Case](./docs/research/R8-Notes.md)
-* [R9 — Innovation, Compliance & Security](./docs/research/R9-Notes.md)
-* [R10 — Beta Release, Staging & Clean Code](./docs/research/R10-Notes.md)
-* [R11 — Analytics: Picking a Tool Without a Cookie Banner](./docs/research/R11-Notes.md)
-* [R12 — SEO: Specific Keywords for a Site Search Engines Can Barely Read](./docs/research/R12-Notes.md)
-* [R13 — Marketing: Getting the Word Out When I'm Not a Marketer](./docs/research/R13-Notes.md)
-* [R14 — AEO: Getting Named by an Answer Engine at $0](./docs/research/R14-Notes.md)
+* [R1 — Feature Branch Workflow](./docs/capstone/research/R1-Notes.md)
+* [R2 — Application Structure & Lo-Fi Wireframing](./docs/capstone/research/R2-Notes.md)
+* [R3 — Style, Branding & Visual Identity](./docs/capstone/research/R3-Notes.md)
+* [R4 — Design Theory & UX Engineering](./docs/capstone/research/R4-Notes.md)
+* [R5 — Production Planning, APIs & Components](./docs/capstone/research/R5-Notes.md)
+* [R6 — Preparing for Alpha (Component Mapping & Issue Tracking)](./docs/capstone/research/R6-Notes.md)
+* [R7 — Project Clarification & Kick Off](./docs/capstone/research/R7-Notes.md)
+* [R8 — Metrics, Analysis & Making the Business Case](./docs/capstone/research/R8-Notes.md)
+* [R9 — Innovation, Compliance & Security](./docs/capstone/research/R9-Notes.md)
+* [R10 — Beta Release, Staging & Clean Code](./docs/capstone/research/R10-Notes.md)
+* [R11 — Analytics: Picking a Tool Without a Cookie Banner](./docs/capstone/research/R11-Notes.md)
+* [R12 — SEO: Specific Keywords for a Site Search Engines Can Barely Read](./docs/capstone/research/R12-Notes.md)
+* [R13 — Marketing: Getting the Word Out When I'm Not a Marketer](./docs/capstone/research/R13-Notes.md)
+* [R14 — AEO: Getting Named by an Answer Engine at $0](./docs/capstone/research/R14-Notes.md)
 
 ---
 
@@ -94,9 +94,9 @@ Weekly research notes covering class assignments and independent study:
 
 ## Local Development
 
-The web app lives in [`dev/lingoblack/`](./dev/lingoblack/) — a Turborepo monorepo managed with Bun.
+The web app lives in [`dev/lingoblack/`](./) — a Turborepo monorepo managed with Bun.
 
-**Prerequisites:** [Bun](https://bun.com/) 1.3+ and Node.js 26 LTS. CI reads the version from [`dev/lingoblack/.nvmrc`](./dev/lingoblack/.nvmrc); locally, Vite+ or nvm pick it up from that file or from `engines.node`.
+**Prerequisites:** [Bun](https://bun.com/) 1.3+ and Node.js 26 LTS. CI reads the version from [`dev/lingoblack/.nvmrc`](.nvmrc); locally, Vite+ or nvm pick it up from that file or from `engines.node`.
 
 **First run:**
 
@@ -131,7 +131,7 @@ The web app lives in [`dev/lingoblack/`](./dev/lingoblack/) — a Turborepo mono
    bun run dev
    ```
 
-The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The API's [README](./dev/lingoblack/apps/api/README.md) covers secrets, importing courses, and invite codes in detail.
+The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The API's [README](./apps/api/README.md) covers secrets, importing courses, and invite codes in detail.
 
 **Checks** (the same ones CI runs):
 
@@ -161,7 +161,7 @@ bun run preview    # Serve the production build on http://localhost:4173
 | `stage` | Pre-flight staging area for integration verification |
 | `dev` | Central sandbox where features are combined and sanity-checked |
 
-Feature work branches off `dev` and merges back through pull requests following the Feature Branch Workflow documented in [R1-Notes](./docs/research/R1-Notes.md).
+Feature work branches off `dev` and merges back through pull requests following the Feature Branch Workflow documented in [R1-Notes](./docs/capstone/research/R1-Notes.md).
 
 ---
 
@@ -169,7 +169,7 @@ Feature work branches off `dev` and merges back through pull requests following 
 
 Work is tracked on the public [project board](https://github.com/users/hereisphil/projects/1/views/1) (titled Capstone on GitHub). The default view is the **Issue Board**: backlog of issues and features, what is ready to pick up, what is in progress, and what is in review. The **Roadmap** view on that same project is the estimated timeline.
 
-The [Changelog](./docs/changelog.md) is the week-by-week record of what already shipped.
+The [Changelog](./CHANGELOG.md) is the week-by-week record of what already shipped.
 
 ---
 
