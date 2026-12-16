@@ -96,7 +96,7 @@ test.describe("confirming an email", () => {
     await page.goto("/signin", { waitUntil: "networkidle" })
     await page.getByLabel("Email address").fill("ana@example.com")
     await page.getByLabel("Password").fill("Correct-horse-battery")
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(page).toHaveURL((url) => url.pathname === "/check-inbox")
     await expect(page.getByText("ana@example.com")).toBeVisible()

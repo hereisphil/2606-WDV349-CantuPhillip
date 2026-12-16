@@ -314,6 +314,7 @@ describe("POST /api/reviews", () => {
       exercise: "meaning-typed",
       reviewedAt: new Date().toISOString(),
       durationMs: 3_000,
+      spelling: null,
     }
   }
 
@@ -502,6 +503,7 @@ describe("every route with a learner's data", () => {
     "enrollment",
     "feedback",
     "settings",
+    "course-settings",
   ]
 
   const learnerRoutes = [
@@ -538,6 +540,8 @@ describe("every route with a learner's data", () => {
         "POST /api/feedback",
         "GET /api/settings",
         "PUT /api/settings",
+        "GET /api/courses/spanish/settings",
+        "PUT /api/courses/spanish/settings",
       ])
     )
   })
@@ -553,6 +557,7 @@ describe("every route with a learner's data", () => {
         exercise: "meaning-typed",
         reviewedAt: new Date().toISOString(),
         durationMs: 3_000,
+        spelling: null,
       }
       const res = await api.request(
         path,

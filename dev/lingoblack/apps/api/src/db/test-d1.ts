@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { join } from "node:path"
 import type { CardProgress } from "@workspace/core/srs/progress"
+import type { SpellingErrorData } from "@workspace/schemas/srs/review"
 import { eq } from "drizzle-orm"
 import { getPlatformProxy, unstable_splitSqlQuery } from "wrangler"
 
@@ -126,10 +127,15 @@ export async function startTestApi(): Promise<TestApi> {
     props: {},
   } as unknown as ExecutionContext
 
-  // Set here, never read from a developer's .dev.vars, so CI runs the same.
-  // Account emails off, as in production until Workers Paid (#175).
+  // Set here, never from a developer's .dev.vars, so CI runs the same. Account
+  // emails off, as in production (#175). Google off unless a test adds keys (#107).
+  const {
+    GOOGLE_CLIENT_ID: _googleId,
+    GOOGLE_CLIENT_SECRET: _googleSecret,
+    ...platformEnv
+  } = env
   const testEnv: Env = {
-    ...env,
+    ...platformEnv,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     BETTER_AUTH_URL: TEST_ORIGIN,
     ACCOUNT_EMAILS: "off",
@@ -377,6 +383,8 @@ export async function addReviewLog(
     at: string
     outcome?: "missed" | "tough" | "got_it" | "easy"
     priorState?: "new" | "learning" | "review" | "relearning"
+    /** How the word was spelled (#147): logged only for a word typed in its language. */
+    spelling?: { strict: boolean; errors: readonly SpellingErrorData[] }
   }[]
 ): Promise<void> {
   await runTogether(
@@ -398,6 +406,11 @@ export async function addReviewLog(
         priorDifficulty: 5,
         priorLearningStep: 0,
         priorScheduledDays: 1,
+        ...(entry.spelling && {
+          exercise: "term-typed" as const,
+          spellingStrict: entry.spelling.strict,
+          spellingErrors: entry.spelling.errors,
+        }),
       })
     )
   )

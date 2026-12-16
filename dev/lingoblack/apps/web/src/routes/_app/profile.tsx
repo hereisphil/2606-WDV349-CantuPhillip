@@ -4,13 +4,23 @@ import { Heading } from "@workspace/ui/components/heading"
 import { BRAND } from "@workspace/schemas/brand"
 import { useViewer } from "@/components/session-provider"
 import { useFormatters } from "@/lib/formatters"
-import type { ViewerPlan } from "@/lib/queries"
+import {
+  passkeysQuery,
+  signInAccountsQuery,
+  signInMethodsQuery,
+  type ViewerPlan,
+} from "@/lib/queries"
 import {
   accountCardClass as cardClass,
   accountPageClass as pageClass,
 } from "./-components/account-layout"
 import { NameSection } from "./-components/NameForm"
 import { PasswordSection } from "./-components/PasswordForm"
+import {
+  GoogleSection,
+  PasskeySection,
+  useHasPassword,
+} from "./-components/SignInSections"
 
 const messages = {
   title: `Profile · ${BRAND.name}`,
@@ -27,19 +37,43 @@ const messages = {
   joined: "Joined",
 } as const
 
+type ProfileSearch = {
+  /** Why connecting Google failed, from Google's way back (#107). */
+  error?: string | undefined
+}
+
 export const Route = createFileRoute("/_app/profile")({
   head: () => ({ meta: [{ title: messages.title }] }),
+  validateSearch: (search: Record<string, unknown>): ProfileSearch => ({
+    error: typeof search.error === "string" ? search.error : undefined,
+  }),
+  // Loaded first, so the Password and Passkeys cards never pop in (#107).
+  loader: async ({ context: { queryClient } }) => {
+    await Promise.all([
+      queryClient.prefetchQuery(signInMethodsQuery),
+      queryClient.prefetchQuery(passkeysQuery),
+    ])
+    if (queryClient.getQueryData(signInMethodsQuery.queryKey)?.google) {
+      await queryClient.prefetchQuery(signInAccountsQuery)
+    }
+  },
   component: Profile,
 })
 
 /** The learner's account: who they are here, and what they can change (#244). */
 function Profile(): JSX.Element {
+  const { error } = Route.useSearch()
+  // A learner who signed up with Google has no password to change (#107).
+  const hasPassword = useHasPassword()
+
   return (
     <div className={pageClass}>
       <Heading>{messages.heading}</Heading>
       <AccountDetails />
       <NameSection className={cardClass} />
-      <PasswordSection className={cardClass} />
+      {hasPassword === true ? <PasswordSection className={cardClass} /> : null}
+      <PasskeySection className={cardClass} />
+      <GoogleSection className={cardClass} googleError={error} />
     </div>
   )
 }

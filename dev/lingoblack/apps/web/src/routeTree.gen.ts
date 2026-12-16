@@ -32,6 +32,7 @@ import { Route as MarketingContactRouteImport } from './routes/_marketing/contac
 import { Route as MarketingPricingRouteImport } from './routes/_marketing/pricing'
 import { Route as MarketingPrivacyRouteImport } from './routes/_marketing/privacy'
 import { Route as MarketingTermsRouteImport } from './routes/_marketing/terms'
+import { Route as AppSettingsCourseIdRouteImport } from './routes/_app/settings_.$courseId'
 import { Route as CatalogCoursesIndexRouteImport } from './routes/_catalog/courses/index'
 import { Route as CatalogCoursesCourseIdRouteImport } from './routes/_catalog/courses/$courseId'
 import { Route as SessionStudyCourseIdRouteImport } from './routes/_session/study.$courseId'
@@ -146,6 +147,11 @@ const MarketingTermsRoute = MarketingTermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => MarketingRoute,
 } as any)
+const AppSettingsCourseIdRoute = AppSettingsCourseIdRouteImport.update({
+  id: '/settings_/$courseId',
+  path: '/settings/$courseId',
+  getParentRoute: () => AppRoute,
+} as any)
 const CatalogCoursesIndexRoute = CatalogCoursesIndexRouteImport.update({
   id: '/courses/',
   path: '/courses/',
@@ -181,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
   '/terms': typeof MarketingTermsRoute
+  '/settings/$courseId': typeof AppSettingsCourseIdRoute
   '/courses/$courseId': typeof CatalogCoursesCourseIdRoute
   '/study/$courseId': typeof SessionStudyCourseIdRoute
   '/courses/': typeof CatalogCoursesIndexRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof MarketingPricingRoute
   '/privacy': typeof MarketingPrivacyRoute
   '/terms': typeof MarketingTermsRoute
+  '/settings/$courseId': typeof AppSettingsCourseIdRoute
   '/courses/$courseId': typeof CatalogCoursesCourseIdRoute
   '/study/$courseId': typeof SessionStudyCourseIdRoute
   '/courses': typeof CatalogCoursesIndexRoute
@@ -233,6 +241,7 @@ export interface FileRoutesById {
   '/_marketing/privacy': typeof MarketingPrivacyRoute
   '/_marketing/terms': typeof MarketingTermsRoute
   '/_marketing/': typeof MarketingIndexRoute
+  '/_app/settings_/$courseId': typeof AppSettingsCourseIdRoute
   '/_catalog/courses/$courseId': typeof CatalogCoursesCourseIdRoute
   '/_session/study/$courseId': typeof SessionStudyCourseIdRoute
   '/_catalog/courses/': typeof CatalogCoursesIndexRoute
@@ -258,6 +267,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/terms'
+    | '/settings/$courseId'
     | '/courses/$courseId'
     | '/study/$courseId'
     | '/courses/'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/terms'
+    | '/settings/$courseId'
     | '/courses/$courseId'
     | '/study/$courseId'
     | '/courses'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/_marketing/privacy'
     | '/_marketing/terms'
     | '/_marketing/'
+    | '/_app/settings_/$courseId'
     | '/_catalog/courses/$courseId'
     | '/_session/study/$courseId'
     | '/_catalog/courses/'
@@ -485,6 +497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketingTermsRouteImport
       parentRoute: typeof MarketingRoute
     }
+    '/_app/settings_/$courseId': {
+      id: '/_app/settings_/$courseId'
+      path: '/settings/$courseId'
+      fullPath: '/settings/$courseId'
+      preLoaderRoute: typeof AppSettingsCourseIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_catalog/courses/': {
       id: '/_catalog/courses/'
       path: '/courses'
@@ -513,12 +532,14 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSettingsCourseIdRoute: typeof AppSettingsCourseIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppProfileRoute: AppProfileRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSettingsCourseIdRoute: AppSettingsCourseIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

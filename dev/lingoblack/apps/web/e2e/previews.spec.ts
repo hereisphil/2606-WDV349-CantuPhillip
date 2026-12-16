@@ -190,7 +190,7 @@ test.describe("signed in, auth previews", () => {
       waitUntil: "networkidle",
     })
 
-    await page.getByRole("button", { name: "Sign in" }).click()
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(
       page.getByRole("button", { name: "Signing in…" })

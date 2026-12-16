@@ -76,6 +76,7 @@ export const studyPreviewGroups = {
   answer: "Answer",
   grading: "Grading",
   exercise: "Exercise",
+  spelling: "Strict spelling",
   mnemonic: "Mnemonic",
   focus: "Focus mode",
   pause: "Pause and Speed Review",
@@ -319,6 +320,90 @@ const oeuf: PreviewCard = {
 }
 
 const french = { learning: "fr", answer: "en" } as const
+
+const coracao: PreviewCard = {
+  cardId: "preview-coracao",
+  term: "coração",
+  partOfSpeech: "noun",
+  gender: "masculine",
+  answers: ["heart"],
+  phonetic: "/ko.ɾaˈsɐ̃w̃/",
+  example: {
+    text: "Meu coração bate rápido.",
+    translation: "My heart beats fast.",
+  },
+}
+
+const strasse: PreviewCard = {
+  cardId: "preview-strasse",
+  term: "Straße",
+  partOfSpeech: "noun",
+  gender: "feminine",
+  answers: ["street"],
+  phonetic: "/ˈʃtʁaːsə/",
+  example: { text: "Die Straße ist lang.", translation: "The street is long." },
+}
+
+// Strict spelling (#147): a capital, and punctuation that a forgiving check ignores.
+const espana: PreviewCard = {
+  cardId: "preview-espana",
+  term: "España",
+  partOfSpeech: "noun",
+  answers: ["Spain"],
+  phonetic: "/esˈpaɲa/",
+  example: { text: "Vivo en España.", translation: "I live in Spain." },
+}
+
+const queTal: PreviewCard = {
+  cardId: "preview-que-tal",
+  term: "¿Qué tal?",
+  partOfSpeech: "phrase",
+  answers: ["how are you", "how's it going"],
+  phonetic: "/ke ˈtal/",
+  example: { text: "Hola, ¿qué tal?", translation: "Hi, how are you?" },
+}
+
+const strict = { strictness: "strict" } as const
+
+// Alphabets an English keyboard lacks (#147): each gets the full keyboard on screen.
+const koshka: PreviewCard = {
+  cardId: "preview-koshka",
+  term: "кошка",
+  partOfSpeech: "noun",
+  gender: "feminine",
+  answers: ["cat"],
+  phonetic: "/ˈkoʂkə/",
+  example: { text: "Кошка спит.", translation: "The cat is sleeping." },
+}
+
+const yizhak: PreviewCard = {
+  cardId: "preview-yizhak",
+  term: "їжак",
+  partOfSpeech: "noun",
+  gender: "masculine",
+  answers: ["hedgehog"],
+  phonetic: "/jiˈʒɑk/",
+  example: { text: "Їжак спить.", translation: "The hedgehog is sleeping." },
+}
+
+const goyangi: PreviewCard = {
+  cardId: "preview-goyangi",
+  term: "고양이",
+  partOfSpeech: "noun",
+  answers: ["cat"],
+  phonetic: "/ko.jaŋ.i/",
+  example: { text: "고양이가 자요.", translation: "The cat is sleeping." },
+}
+
+const gata: PreviewCard = {
+  cardId: "preview-gata",
+  term: "γάτα",
+  partOfSpeech: "noun",
+  gender: "feminine",
+  answers: ["cat"],
+  phonetic: "/ˈɣata/",
+  example: { text: "Η γάτα κοιμάται.", translation: "The cat is sleeping." },
+}
 
 function submit(answer: string): SessionEvent[] {
   return [{ type: "SUBMIT", answer, elapsedMs: null }]
@@ -617,6 +702,20 @@ export const studyPreviews = {
     languages: french,
     exercises: ["term-typed"],
   },
+  "production-german": {
+    group: "exercise",
+    description: "A German word, with the German accent bar and ß",
+    cards: () => [strasse],
+    languages: { learning: "de", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-portuguese": {
+    group: "exercise",
+    description: "A Brazilian Portuguese word, with the Portuguese accent bar",
+    cards: () => [coracao],
+    languages: { learning: "pt-BR", answer: "en" },
+    exercises: ["term-typed"],
+  },
   "production-ligature": {
     group: "exercise",
     description: "œuf, ready to type: oeuf counts like a missing accent",
@@ -647,6 +746,80 @@ export const studyPreviews = {
     languages: spanish,
     exercises: ["term-typed"],
     events: () => submit("estar"),
+  },
+  "production-russian": {
+    group: "exercise",
+    description: "A Russian word, typed on the on-screen Russian keyboard",
+    cards: () => [koshka],
+    languages: { learning: "ru", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-ukrainian": {
+    group: "exercise",
+    description:
+      "A Ukrainian word, with ї, є, і and ґ on the Ukrainian keyboard",
+    cards: () => [yizhak],
+    languages: { learning: "uk", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-korean": {
+    group: "exercise",
+    description: "A Korean word: jamo join into syllables as they are typed",
+    cards: () => [goyangi],
+    languages: { learning: "ko", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "production-greek": {
+    group: "exercise",
+    description: "A Greek word, with its accented vowels on their own row",
+    cards: () => [gata],
+    languages: { learning: "el", answer: "en" },
+    exercises: ["term-typed"],
+  },
+  "strict-correct": {
+    group: "spelling",
+    description: "Strict spelling: written exactly, so it counts",
+    cards: () => [cafe],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("café"),
+    grading: strict,
+  },
+  "strict-accent": {
+    group: "spelling",
+    description: "Strict spelling: cafe, with the missing accent highlighted",
+    cards: () => [cafe],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("cafe"),
+    grading: strict,
+  },
+  "strict-case": {
+    group: "spelling",
+    description: "Strict spelling: españa needs a capital, still recalled",
+    cards: () => [espana],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("españa"),
+    grading: strict,
+  },
+  "strict-punctuation": {
+    group: "spelling",
+    description: "Strict spelling: que tal, missing ¿ ? and an accent",
+    cards: () => [queTal],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("que tal"),
+    grading: strict,
+  },
+  "strict-extra": {
+    group: "spelling",
+    description: "Strict spelling: Café. with a capital and a full stop added",
+    cards: () => [cafe],
+    languages: spanish,
+    exercises: ["term-typed"],
+    events: () => submit("Café."),
+    grading: strict,
   },
   picture: {
     group: "exercise",
@@ -835,6 +1008,9 @@ export function previewInputs(
   const preview: StudyPreview = studyPreviews[name]
   const real = loadedInputs(loaded, { ...grading, ...preview.grading })
   const learningLanguage = preview.languages?.learning ?? real.learningLanguage
+  const answerLanguage = preview.languages?.answer ?? real.answerLanguage
+  // Scripted answers are checked with the preview's language rules (#135), as typed ones are.
+  const languages = { learning: learningLanguage, answer: answerLanguage }
   return {
     start: () => {
       const own = preview.cards?.(loaded.cards)
@@ -860,13 +1036,16 @@ export function previewInputs(
       const first = learn
         ? startLearnSession(cards, { random: keepOrder })
         : startSession(cards)
-      return (preview.events?.(cards) ?? []).reduce(
-        sessionReducer<SessionStudyCard>,
-        first
-      )
+      // Each answer is checked as the session's grading says, strictly or not (#147).
+      const { strictness } = real.grading
+      return (preview.events?.(cards) ?? [])
+        .map((event) =>
+          event.type === "SUBMIT" ? { strictness, ...event, languages } : event
+        )
+        .reduce(sessionReducer<SessionStudyCard>, first)
     },
     learningLanguage,
-    answerLanguage: preview.languages?.answer ?? real.answerLanguage,
+    answerLanguage,
     newLeft: preview.newLeft ?? real.newLeft,
     reviews:
       preview.saveFailed === true

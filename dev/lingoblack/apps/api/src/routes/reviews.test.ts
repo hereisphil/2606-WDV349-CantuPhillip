@@ -1,5 +1,5 @@
 import { applyOutcome } from "@workspace/core/srs/outcome"
-import { createProgress } from "@workspace/core/srs/progress"
+import { createProgress, type CardProgress } from "@workspace/core/srs/progress"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import { apiErrorSchema } from "@workspace/schemas/api/error"
 import { studyHistorySchema } from "@workspace/schemas/api/history"
@@ -25,8 +25,10 @@ import { progressFromRow } from "../db/progress"
 import { saveReviews } from "../db/reviews"
 import {
   enrollments,
+  courseSettings,
   learnerSettings,
   reviews as reviewLog,
+  spellingProgress,
   userProgress,
 } from "../db/schema"
 import { applyReviews } from "../lib/review-batch"
@@ -78,6 +80,7 @@ function review(
     exercise: "meaning-typed",
     reviewedAt: reviewedAt.toISOString(),
     durationMs: 4_000,
+    spelling: null,
   }
 }
 
@@ -161,6 +164,33 @@ describe("POST /api/reviews", () => {
 
     expect(progress).toEqual(strict)
     expect(progress).not.toEqual(applyOutcome(fresh, "got_it", now).progress)
+  })
+
+  it("schedules each card for its own course's desired retention (#315)", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    await addPublishedCourse(api.db, "korean", 1)
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: VIEWER_ID, desiredRetention: 0.95 })
+    await api.db.insert(courseSettings).values({
+      userId: VIEWER_ID,
+      courseId: "spanish",
+      desiredRetention: 0.85,
+    })
+    const scheduled = (
+      cardId: string,
+      desiredRetention: number
+    ): CardProgress =>
+      applyOutcome(createProgress(cardId, now), "got_it", now, {
+        desiredRetention,
+      }).progress
+
+    const progress = await submit([review("spanish-1"), review("korean-1")])
+
+    expect(progress).toEqual([
+      scheduled("spanish-1", 0.85),
+      scheduled("korean-1", 0.95),
+    ])
   })
 
   it("applies a missed word's two reviews in order, minutes apart", async () => {
@@ -434,6 +464,8 @@ describe("the review log", () => {
         priorDifficulty: 0,
         priorLearningStep: 0,
         priorScheduledDays: 0,
+        spellingStrict: null,
+        spellingErrors: null,
       },
       {
         id: gotIt.reviewId,
@@ -452,6 +484,8 @@ describe("the review log", () => {
         priorDifficulty: afterMiss.difficulty,
         priorLearningStep: afterMiss.learningStep,
         priorScheduledDays: afterMiss.scheduledDays,
+        spellingStrict: null,
+        spellingErrors: null,
       },
     ])
   })
@@ -539,6 +573,123 @@ describe("the review log", () => {
     )
     expect(durations.get("spanish-1")).toBe(30_000)
     expect(durations.get("spanish-2")).toBeNull()
+  })
+})
+
+describe("spelling (#147)", () => {
+  const spelled = (
+    cardId: string,
+    spelling: ReviewSubmission["spelling"],
+    reviewedAt: Date = now
+  ): ReviewSubmission => ({
+    ...review(cardId, "got_it", reviewedAt),
+    exercise: "term-typed",
+    spelling,
+  })
+
+  it("logs how each word was spelled, strict or not", async () => {
+    await addPublishedCourse(api.db, "spanish", 3)
+
+    await submit([
+      spelled("spanish-1", { strict: true, errors: ["accent", "case"] }),
+      spelled("spanish-2", { strict: false, errors: [] }),
+      review("spanish-3"),
+    ])
+
+    const rows = await loggedRows()
+    expect(
+      rows.map(({ cardId, spellingStrict, spellingErrors }) => ({
+        cardId,
+        spellingStrict,
+        spellingErrors,
+      }))
+    ).toEqual(
+      expect.arrayContaining([
+        {
+          cardId: "spanish-1",
+          spellingStrict: true,
+          spellingErrors: ["accent", "case"],
+        },
+        { cardId: "spanish-2", spellingStrict: false, spellingErrors: [] },
+        { cardId: "spanish-3", spellingStrict: null, spellingErrors: null },
+      ])
+    )
+  })
+
+  it("rates the spelling track apart from recall, only from a strict check", async () => {
+    await addPublishedCourse(api.db, "spanish", 2)
+
+    await submit([
+      spelled("spanish-1", { strict: true, errors: ["accent"] }),
+      spelled("spanish-2", { strict: false, errors: ["accent"] }),
+    ])
+
+    // Recall saw a recalled word: got it, on both.
+    expect((await savedRows()).map((row) => row.reps)).toEqual([1, 1])
+    const tracks = await api.db.select().from(spellingProgress)
+    expect(tracks.map(progressFromRow)).toEqual([
+      applyOutcome(createProgress("spanish-1", now), "missed", now).progress,
+    ])
+  })
+
+  it("schedules the spelling track at the learner's desired retention, from where it was", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+    await api.db.insert(learnerSettings).values({
+      userId: VIEWER_ID,
+      desiredRetention: 0.95,
+      updatedAt: now,
+    })
+    const later = new Date(now.getTime() + 10 * minute)
+
+    await submit([spelled("spanish-1", { strict: true, errors: [] })])
+    vi.setSystemTime(later)
+    await submit([spelled("spanish-1", { strict: true, errors: [] }, later)])
+
+    const first = applyOutcome(
+      createProgress("spanish-1", now),
+      "got_it",
+      now,
+      {
+        desiredRetention: 0.95,
+      }
+    ).progress
+    const [track] = await api.db.select().from(spellingProgress)
+    expect(track === undefined ? null : progressFromRow(track)).toEqual(
+      applyOutcome(first, "got_it", later, { desiredRetention: 0.95 }).progress
+    )
+  })
+
+  it("ignores spelling on a review that wasn't the word typed", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+
+    await submit([
+      {
+        ...review("spanish-1"),
+        exercise: "meaning-typed",
+        spelling: { strict: true, errors: ["case"] },
+      },
+    ])
+
+    expect(await loggedRows()).toMatchObject([
+      { spellingStrict: null, spellingErrors: null },
+    ])
+    expect(await api.db.select().from(spellingProgress)).toEqual([])
+  })
+
+  it("refuses a slip kind core doesn't know, and saves nothing", async () => {
+    await addPublishedCourse(api.db, "spanish", 1)
+
+    const res = await post({
+      reviews: [
+        {
+          ...spelled("spanish-1", { strict: true, errors: [] }),
+          spelling: { strict: true, errors: ["capitals"] },
+        },
+      ],
+    })
+
+    expect(res.status).toBe(400)
+    expect(await loggedRows()).toEqual([])
   })
 })
 

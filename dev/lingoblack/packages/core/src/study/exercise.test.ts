@@ -3,11 +3,14 @@ import { seededRandom } from "../random/seeded-random"
 import { applyOutcome } from "../srs/outcome"
 import { createProgress, type CardProgress } from "../srs/progress"
 import {
+  checksSpelling,
   EXERCISES,
   exerciseAnswers,
   exerciseKind,
+  exerciseLanguage,
   exerciseOtherWords,
   pickExercise,
+  spellingDue,
   type Exercise,
   type ExerciseMaterials,
 } from "./exercise"
@@ -56,6 +59,20 @@ describe("exerciseOtherWords", () => {
     expect(otherWordsFor("meaning-typed")).toEqual([])
     expect(otherWordsFor("listening-flip")).toEqual([])
     expect(exerciseOtherWords({ ...casa, exercise: "term-typed" })).toEqual([])
+  })
+})
+
+describe("exerciseLanguage", () => {
+  const languages = { learning: "fr", answer: "en" }
+
+  it("is the learning language when the word is asked", () => {
+    expect(exerciseLanguage("term-typed", languages)).toBe("fr")
+    expect(exerciseLanguage("picture-flip", languages)).toBe("fr")
+  })
+
+  it("is the answer language when the meaning is asked", () => {
+    expect(exerciseLanguage("meaning-typed", languages)).toBe("en")
+    expect(exerciseLanguage("listening-flip", languages)).toBe("en")
   })
 })
 
@@ -126,5 +143,38 @@ describe("pickExercise", () => {
 
   it("survives a random source that returns 1", () => {
     expect(pickExercise(inReview, nothing, () => 1)).toBe("term-typed")
+  })
+
+  it("asks for the word in its language when its spelling is due (#147)", () => {
+    const strict = { ...everything, spellingDue: true }
+    expect(picks(inReview, strict)).toEqual(new Set(["term-typed"]))
+    expect(picks(learning, strict)).toEqual(new Set(["meaning-typed"]))
+  })
+})
+
+describe("spellingDue (#147)", () => {
+  const now = new Date("2026-11-10T15:00:00.000Z")
+  const later = new Date("2026-11-20T15:00:00.000Z")
+  const fresh = createProgress("card_casa", now)
+  const inReview = applyOutcome(fresh, "got_it", now).progress
+  const spelled = applyOutcome(fresh, "got_it", now).progress
+
+  it("is due for a word in review with no spelling track yet", () => {
+    expect(spellingDue(inReview, undefined, now)).toBe(true)
+  })
+
+  it("follows the spelling track's own due date", () => {
+    expect(spellingDue(inReview, spelled, now)).toBe(false)
+    expect(spellingDue(inReview, spelled, later)).toBe(true)
+  })
+
+  it("waits until the word's meaning is learned", () => {
+    expect(spellingDue(fresh, undefined, now)).toBe(false)
+  })
+})
+
+describe("checksSpelling (#147)", () => {
+  it("checks only the word typed in the learning language", () => {
+    expect(EXERCISES.filter(checksSpelling)).toEqual(["term-typed"])
   })
 })

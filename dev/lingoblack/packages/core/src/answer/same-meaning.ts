@@ -18,7 +18,9 @@ export function sameMeaningTerms(
 ): ReadonlyMap<string, readonly string[]> {
   const byMeaning = new Map<string, MeaningCard[]>()
   for (const card of cards) {
-    for (const meaning of new Set(card.answers.map(normalizeAnswer))) {
+    for (const meaning of new Set(
+      card.answers.map((answer) => normalizeAnswer(answer))
+    )) {
       if (meaning === "") continue
       const list = byMeaning.get(meaning) ?? []
       list.push(card)

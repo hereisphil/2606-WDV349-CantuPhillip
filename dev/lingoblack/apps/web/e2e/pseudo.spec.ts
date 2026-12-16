@@ -57,6 +57,9 @@ const studySizes = [
 /** From here the session is two columns, and its main action must be on the first screen. */
 const WIDE_PX = 1280
 
+/** All of it, give or take a rounded pixel: Chromium 160 moves the sticky dock by whole pixels, so it can sit 0.4 px low. */
+const ON_SCREEN = 0.99
+
 test.describe("study session pseudo-localization", () => {
   test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
 
@@ -91,7 +94,7 @@ test.describe("study session pseudo-localization", () => {
           await expect(
             action,
             "main action off the first screen"
-          ).toBeInViewport({ ratio: 1 })
+          ).toBeInViewport({ ratio: ON_SCREEN })
         })
       }
     }
@@ -293,6 +296,41 @@ test.describe("settings pseudo-localization", () => {
             page.locator(`section[aria-labelledby=${heading}] [role=status]`)
           ).not.toBeEmpty()
         }
+
+        const pageWidth = await page.evaluate(
+          () => document.documentElement.scrollWidth
+        )
+        expect(pageWidth, "the page scrolls sideways").toBeLessThanOrEqual(
+          width
+        )
+      })
+    }
+  }
+})
+
+test.describe("course settings pseudo-localization (#315)", () => {
+  test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
+  test.use({
+    api: {
+      courseSettings: {
+        // The longest copy: every card its own, with a reset button beside its note.
+        "spanish-core-1000": {
+          newWordsPerDay: 20,
+          autoPlay: false,
+          desiredRetention: 0.95,
+        },
+      },
+    },
+  })
+
+  for (const mode of modes) {
+    for (const { width, height } of sizes) {
+      test(`${mode} ${width}x${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto(`/settings/spanish-core-1000?pseudo=${mode}`, {
+          waitUntil: "load",
+        })
+        await expect(page.locator("#retention-source")).not.toBeEmpty()
 
         const pageWidth = await page.evaluate(
           () => document.documentElement.scrollWidth

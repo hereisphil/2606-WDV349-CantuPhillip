@@ -35,6 +35,7 @@ const status = (
     | "Classroom mode"
     | "How you grade words"
     | "Review goal"
+    | "Strict spelling"
 ): Locator => page.getByRole("region", { name: card }).getByRole("status")
 
 test.describe("Learning Settings", () => {
@@ -166,6 +167,46 @@ test.describe("Learning Settings", () => {
     ])
   })
 
+  test("quick changes on three cards keep each other, saved in order", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    // The first save is slow: sent alongside, the later ones would land first and be undone by it.
+    let held = false
+    await page.route("**/api/settings", async (route) => {
+      if (route.request().method() === "PUT" && !held) {
+        held = true
+        await new Promise((resolve) => setTimeout(resolve, 800))
+      }
+      await route.fallback()
+    })
+    // No waiting between them: each change starts from the one before.
+    await choose(page, "20")
+    await autoPlay(page).click()
+    await page
+      .getByRole("group", { name: "Review goal" })
+      .getByText("Exam prep", { exact: true })
+      .click()
+
+    await expect(status(page, "New words a day")).toHaveText("Saved")
+    await expect(status(page, "Play words automatically")).toHaveText("Saved")
+    await expect(status(page, "Review goal")).toHaveText("Saved")
+    await expect(page.getByRole("radio", { name: "20" })).toBeChecked()
+    await expect(autoPlay(page)).not.toBeChecked()
+    await expect(page.getByRole("radio", { name: "Exam prep" })).toBeChecked()
+    expect(sentSettings).toEqual([
+      { ...defaults, newWordsPerDay: 20 },
+      { ...defaults, newWordsPerDay: 20, autoPlay: false },
+      {
+        ...defaults,
+        newWordsPerDay: 20,
+        autoPlay: false,
+        desiredRetention: 0.95,
+      },
+    ])
+  })
+
   test("each choice is described in plain words, never FSRS's grade names", async ({
     page,
   }) => {
@@ -181,6 +222,39 @@ test.describe("Learning Settings", () => {
     ).toHaveAccessibleDescription(
       "Remember about 85% Far fewer reviews. More words slip away between them."
     )
+  })
+
+  test("strict spelling is off, and chosen for each language studied (#147)", async ({
+    page,
+    sentSettings,
+  }) => {
+    await openSettings(page)
+    const strict = page.getByRole("region", { name: "Strict spelling" })
+    // One switch per learning language of the learner's courses, all off.
+    const switches = strict.getByRole("switch")
+    await expect(switches).toHaveCount(4)
+    for (const name of ["Spanish", "Japanese", "French", "Portuguese"]) {
+      await expect(strict.getByRole("switch", { name })).not.toBeChecked()
+    }
+    await expect(
+      strict.getByRole("switch", { name: "Spanish" })
+    ).toHaveAccessibleDescription(
+      /^Words you type must be written exactly\. Accents, capitals and punctuation all count\./
+    )
+
+    await strict.getByRole("switch", { name: "French" }).click()
+    await expect(strict.getByRole("switch", { name: "French" })).toBeChecked()
+    await expect(status(page, "Strict spelling")).toHaveText("Saved")
+    await strict.getByRole("switch", { name: "Spanish" }).click()
+    await expect(status(page, "Strict spelling")).toHaveText("Saved")
+    await strict.getByRole("switch", { name: "French" }).click()
+    await expect(status(page, "Strict spelling")).toHaveText("Saved")
+
+    expect(sentSettings.map((sent) => sent.strictSpelling)).toEqual([
+      ["fr"],
+      ["fr", "es"],
+      ["es"],
+    ])
   })
 
   test("the dashboard follows a new number at once", async ({ page }) => {

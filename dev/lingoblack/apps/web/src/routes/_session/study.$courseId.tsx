@@ -21,7 +21,7 @@ import {
 } from "@workspace/core/study/course-progress"
 import {
   exerciseAnswers,
-  exerciseAsks,
+  exerciseLanguage,
   exerciseKind,
 } from "@workspace/core/study/exercise"
 import {
@@ -33,6 +33,10 @@ import {
   type SessionState,
 } from "@workspace/core/study/session-reducer"
 import { speedReviewMs } from "@workspace/core/study/timing"
+import {
+  NO_COURSE_SETTINGS,
+  withCourseSettings,
+} from "@workspace/schemas/api/course-settings"
 import { DEFAULT_LEARNER_SETTINGS } from "@workspace/schemas/api/settings"
 import {
   MAX_EXTRA_NEW_CARDS,
@@ -45,7 +49,12 @@ import { Text } from "@workspace/ui/components/text"
 import { ApiError } from "@/lib/api"
 import { isPreviewName } from "@/lib/preview-name"
 import { track } from "@/lib/analytics"
-import { sessionQuery, settingsQuery, studySessionQuery } from "@/lib/queries"
+import {
+  courseSettingsQuery,
+  sessionQuery,
+  settingsQuery,
+  studySessionQuery,
+} from "@/lib/queries"
 import { AnswerBreakdown } from "./-components/AnswerBreakdown"
 import { AnswerForm } from "./-components/AnswerForm"
 import { AnswerVerdict, TimeUpVerdict } from "./-components/AnswerVerdict"
@@ -166,7 +175,10 @@ export const Route = createFileRoute("/_session/study/$courseId")({
           await import("./-components/study-fixture")
         const session = spanishLearnSession()
         const { autoPlay, classroomMode } = DEFAULT_LEARNER_SETTINGS
-        const grading = gradingOf(DEFAULT_LEARNER_SETTINGS)
+        const grading = gradingOf(
+          DEFAULT_LEARNER_SETTINGS,
+          session.course.learningLanguage
+        )
         return deps.mode === "learn"
           ? { ...session, autoPlay, classroomMode, grading }
           : {
@@ -180,7 +192,7 @@ export const Route = createFileRoute("/_session/study/$courseId")({
       }
     }
     try {
-      const [session, settings] = await Promise.all([
+      const [session, learner, course] = await Promise.all([
         context.queryClient.fetchQuery(
           studySessionQuery({ courseId: params.courseId, ...deps })
         ),
@@ -189,13 +201,18 @@ export const Route = createFileRoute("/_session/study/$courseId")({
         context.queryClient
           .ensureQueryData(settingsQuery)
           .catch(() => DEFAULT_LEARNER_SETTINGS),
+        // This course's own, over the learner's (#315). Failing, the session still runs on theirs.
+        context.queryClient
+          .ensureQueryData(courseSettingsQuery(params.courseId))
+          .catch(() => NO_COURSE_SETTINGS),
         voices,
       ])
+      const settings = withCourseSettings(learner, course)
       return {
         ...session,
         autoPlay: settings.autoPlay,
         classroomMode: settings.classroomMode,
-        grading: gradingOf(settings),
+        grading: gradingOf(settings, session.course.learningLanguage),
       }
     } catch (error) {
       if (error instanceof ApiError && error.code === "NOT_FOUND") {
@@ -484,11 +501,11 @@ function SessionWorkspace({
   })
 
   // A card that asks for the word (#247) is answered in the learning language.
+  const languages = { learning: learningLanguage, answer: answerLanguage }
   const typedLanguage =
-    session.status !== "complete" &&
-    exerciseAsks(session.queue[0].exercise) === "term"
-      ? learningLanguage
-      : answerLanguage
+    session.status === "complete"
+      ? answerLanguage
+      : exerciseLanguage(session.queue[0].exercise, languages)
 
   const startedRef = useRef(false)
   const completedRef = useRef(false)
@@ -573,6 +590,7 @@ function SessionWorkspace({
               learningLanguage={learningLanguage}
               onRestart={onRestart}
               learnMore={learnMore}
+              courseId={course.courseId}
             />
           ) : (
             // While paused the card stays mounted, so a half-typed answer and the mnemonic picked survive, but it is
@@ -662,6 +680,8 @@ function SessionWorkspace({
                             type: "SUBMIT",
                             answer,
                             elapsedMs: think.elapsedMs(),
+                            strictness: inputs.grading.strictness,
+                            languages,
                           })
                         }}
                       />

@@ -68,6 +68,31 @@ Learning Settings lets a learner choose how they grade and how much they review.
 - **Never FSRS's grade names** (Again, Hard, Good, Easy) in copy, unless the learner turned on "Use classic flashcard button names". Never "FSRS" in customer copy.
 - **The review goal is FSRS desired retention**, 0.85, 0.9 (default) or 0.95. The API schedules with the saved value, and the session uses the same one for its due hints, so the two agree.
 
+## Strict spelling (#147)
+
+A learner can ask that words they type in a language be written exactly. Detail: `docs/product-ux.md`, "Strict spelling".
+
+- **Off by default, chosen per language** (`strictSpelling`, language subtags like `es`), in Learning Settings. Never worked out from the interface language.
+- **Only the word typed in its own language** (`checksSpelling`) is held to it. Meanings typed in the learner's language stay forgiving.
+- **Recall and spelling are graded apart.** A word recalled with a slip in capitals, punctuation or spacing counts as recalled (`recallVerdict`); its spelling has its own track, rated by `spellingOutcome`.
+- **Teach, don't scold.** A near answer shows the accepted one with each slip highlighted, and a screen reader hears the whole word, then what to check.
+
+## On-screen keyboard (#247, #147)
+
+Detail: `docs/product-ux.md`, "On-screen keyboard".
+
+- **Never take focus from the answer field.** Keys prevent the mousedown that would move it, so a phone's keyboard stays up and the caret stays put.
+- **Character data lives in `@workspace/schemas`** (`accentCharacters`, `heldVariants`, `keyboardLayout`); the field's state in core (`answerFieldReducer`); only the components are web.
+- **Every key has an accessible name:** a learning-language letter is read in its language (`lang`), an icon key is named in the interface language.
+
+## Course settings (#315)
+
+A course can change new words a day, auto-play and the review goal for itself. Detail: `docs/product-ux.md`, "Course settings".
+
+- **Per course, falling back to Learning Settings.** `null` follows the learner's value. Never copy the learner's values into a course: changing Learning Settings later must move every course that didn't change that setting.
+- **One merge:** `withCourseSettings` in `@workspace/schemas/api/course-settings`. The API (daily new words, review scheduling) and the study page both use it, never their own.
+- **Only those three.** Classroom mode, grading mode and classic button names stay per learner, and strict spelling per language (#147). A new per-course setting joins `courseSettingsSchema`, the table and the page together.
+
 ## When unsure
 
 Prefer `docs/product-ux.md` over copying another product’s subdomain or “logged-in homepage hijack” pattern.

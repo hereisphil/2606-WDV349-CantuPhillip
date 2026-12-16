@@ -120,6 +120,7 @@ export function useSaveReviews(reviews: readonly SessionReview[]): SaveReviews {
       exercise: review.exercise,
       reviewedAt: review.reviewedAt,
       durationMs: review.durationMs,
+      spelling: review.spelling,
     }))
     if (head === undefined) return
     const finish = (): void => {

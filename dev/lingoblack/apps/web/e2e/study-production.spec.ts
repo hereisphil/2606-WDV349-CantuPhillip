@@ -203,8 +203,30 @@ test.describe("production card", () => {
       "ü",
       "ÿ",
       "œ",
+      "«",
+      "»",
     ])
     await expect(answerField(page)).toHaveAttribute("lang", "fr")
+  })
+
+  test("a regional course gets its language's bar, and a placeholder that fits", async ({
+    page,
+  }) => {
+    await page.goto(`${study}&preview=production-portuguese`, {
+      waitUntil: "networkidle",
+    })
+    await expect(
+      page.getByRole("group", { name: "Accented letters" }).getByRole("button")
+    ).toHaveCount(12)
+    await expect(answerField(page)).toHaveAttribute("lang", "pt-BR")
+    // The question names the region; on a phone, the field has room for the language alone.
+    await expect(
+      page.getByText("How do you say this in Brazilian Portuguese?")
+    ).toBeVisible()
+    await expect(answerField(page)).toHaveAttribute(
+      "placeholder",
+      "Type in Portuguese…"
+    )
   })
 
   test("oeuf for œuf counts as the word, with the œ shown (#288)", async ({

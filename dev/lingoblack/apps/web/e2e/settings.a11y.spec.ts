@@ -57,7 +57,11 @@ async function changeAll(page: Page): Promise<void> {
     .getByRole("group", { name: "Review goal" })
     .getByText("Exam prep", { exact: true })
     .click()
-  await expect(page.getByRole("status")).toHaveText(Array(5).fill("Saved"))
+  await page
+    .getByRole("region", { name: "Strict spelling" })
+    .getByRole("switch", { name: "Spanish" })
+    .click()
+  await expect(page.getByRole("status")).toHaveText(Array(6).fill("Saved"))
 }
 
 test.describe("settings axe (WCAG 2.2 AA)", () => {
@@ -82,6 +86,66 @@ test.describe("settings axe (WCAG 2.2 AA)", () => {
     for (const theme of themes) {
       test(`${theme} /settings with a failed save`, async ({ page }) => {
         await openSettings(page, theme)
+        await page
+          .getByRole("group", { name: "New words a day" })
+          .getByText("5", { exact: true })
+          .click()
+        await expect(page.getByRole("alert")).toBeVisible()
+        await expectNoViolations(page)
+      })
+    }
+  })
+})
+
+async function openCourseSettings(page: Page, theme: Theme): Promise<void> {
+  await page.addInitScript((nextTheme) => {
+    window.localStorage.setItem("theme", nextTheme)
+  }, theme)
+  await page.goto("/settings/spanish-core-1000", { waitUntil: "load" })
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Course settings" })
+  ).toBeVisible()
+}
+
+test.describe("course settings axe (WCAG 2.2 AA, #315)", () => {
+  for (const theme of themes) {
+    test(`${theme} /settings/spanish-core-1000`, async ({ page }) => {
+      await openCourseSettings(page, theme)
+      await expectNoViolations(page)
+    })
+
+    test(`${theme} /settings/spanish-core-1000 with every setting its own`, async ({
+      page,
+    }) => {
+      await openCourseSettings(page, theme)
+      await page
+        .getByRole("group", { name: "New words a day" })
+        .getByText("20", { exact: true })
+        .click()
+      await page
+        .getByRole("switch", { name: "Play words automatically" })
+        .focus()
+      await page.keyboard.press("Space")
+      await page
+        .getByRole("group", { name: "Review goal" })
+        .getByText("Exam prep", { exact: true })
+        .click()
+      await expect(page.getByRole("status")).toHaveText(Array(3).fill("Saved"))
+      await expect(
+        page.getByRole("button", { name: /^Use Learning Settings/ })
+      ).toHaveCount(3)
+      await expectNoViolations(page)
+    })
+  }
+
+  test.describe("refused by the server", () => {
+    test.use({ api: { courseSettingsFail: true } })
+
+    for (const theme of themes) {
+      test(`${theme} /settings/spanish-core-1000 with a failed save`, async ({
+        page,
+      }) => {
+        await openCourseSettings(page, theme)
         await page
           .getByRole("group", { name: "New words a day" })
           .getByText("5", { exact: true })

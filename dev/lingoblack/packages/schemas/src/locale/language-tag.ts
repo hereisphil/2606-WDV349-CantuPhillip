@@ -23,3 +23,16 @@ function isCanonicalLanguageTag(tag: string): boolean {
     return false
   }
 }
+
+/**
+ * A tag's language alone, as `es` in `es-419`, for what holds across a language's regions,
+ * like strict spelling (#147). Lowercase, 2 or 3 letters.
+ */
+export const languageSubtagSchema = z
+  .string()
+  .regex(/^[a-z]{2,3}$/u, { error: "Expected a language subtag, like es" })
+
+/** `es` for `es-419`. */
+export function languageSubtag(tag: string): string {
+  return (tag.split("-")[0] ?? "").toLowerCase()
+}

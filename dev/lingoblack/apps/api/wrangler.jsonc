@@ -26,9 +26,14 @@
       "allowed_sender_addresses": ["no-reply@lingoblack.com"],
     },
   ],
-  // Locally in .dev.vars (see .dev.vars.example). Listed so `wrangler types` types it.
+  // Locally in .dev.vars (see .dev.vars.example). wrangler dev reads only the
+  // names listed here. Without Google's two it warns, and Google stays off (#107).
   "secrets": {
-    "required": ["BETTER_AUTH_SECRET"],
+    "required": [
+      "BETTER_AUTH_SECRET",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+    ],
   },
   // Local D1 lives in .wrangler/state (gitignored), so this one has no real
   // database_id. Staging's and production's real databases are under env below.

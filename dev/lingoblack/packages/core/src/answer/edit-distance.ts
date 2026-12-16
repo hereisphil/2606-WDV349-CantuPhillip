@@ -1,10 +1,13 @@
 /**
- * Damerau–Levenshtein (optimal string alignment) over code points: a swap of
- * neighbours is one edit, so "teh" is one from "the".
+ * Damerau–Levenshtein (optimal string alignment): a swap of neighbours is one edit, so "teh" is one from
+ * "the". Strings compare by code point; pass arrays for other units, such as the Evaluator's `letters`.
  */
-export function damerauLevenshtein(a: string, b: string): number {
-  const source = Array.from(a)
-  const target = Array.from(b)
+export function damerauLevenshtein(
+  a: string | readonly string[],
+  b: string | readonly string[]
+): number {
+  const source = typeof a === "string" ? Array.from(a) : a
+  const target = typeof b === "string" ? Array.from(b) : b
   if (source.length === 0) return target.length
   if (target.length === 0) return source.length
 

@@ -1,5 +1,6 @@
 import { useId, type JSX } from "react"
 import { ChevronDown } from "lucide-react"
+import type { SpellingStatsData } from "@workspace/schemas/api/history"
 import { cn } from "@workspace/ui/lib/utils"
 import { useFormatters } from "@/lib/formatters"
 import type { DashboardCourse, ProgressTrendsData } from "./dashboard-metrics"
@@ -17,6 +18,22 @@ const messages = {
   learnedColumn: "Learned",
   learning: "Still learning",
   notStarted: "Not started",
+  // #147: only for a learner who has typed words in the language they learn.
+  spelling: {
+    caption: "Spelling in the last 30 days",
+    language: "Language",
+    checked: "Words typed",
+    exact: "Written exactly",
+    mostSlips: "Most slips",
+    none: "None",
+    slips: {
+      letters: "Letters",
+      accent: "Accents",
+      case: "Capitals",
+      punctuation: "Punctuation",
+      spacing: "Spaces",
+    },
+  },
 } as const
 
 // Same surface as the course list, so the page has one kind of card.
@@ -51,9 +68,10 @@ function Stat({ label, value }: { label: string; value: string }): JSX.Element {
 export function ProgressDisclosure({
   retentionPercent,
   newCardsThisMonth,
+  spelling,
   wordsLearned,
   courses,
-}: Pick<ProgressTrendsData, "retentionPercent" | "newCardsThisMonth"> & {
+}: ProgressTrendsData & {
   wordsLearned: number
   courses: readonly DashboardCourse[]
 }): JSX.Element {
@@ -160,8 +178,101 @@ export function ProgressDisclosure({
               </tbody>
             </table>
           </div>
+          {spelling.length === 0 ? null : <SpellingTable spelling={spelling} />}
         </div>
       </details>
     </section>
+  )
+}
+
+/** The kind of slip made most, or `null` with none. Ties go to the first in the list. */
+function mostSlips(
+  stats: SpellingStatsData
+): keyof typeof messages.spelling.slips | null {
+  let most: keyof typeof messages.spelling.slips | null = null
+  for (const kind of Object.keys(
+    messages.spelling.slips
+  ) as (keyof typeof messages.spelling.slips)[]) {
+    if (stats.slips[kind] > (most === null ? 0 : stats.slips[most])) most = kind
+  }
+  return most
+}
+
+/** Spelling by language (#147): words typed, how many exactly, and the slip made most. */
+function SpellingTable({
+  spelling,
+}: {
+  spelling: readonly SpellingStatsData[]
+}): JSX.Element {
+  const { number, percent, languageName } = useFormatters()
+  const captionId = useId()
+  return (
+    <div
+      role="region"
+      aria-labelledby={captionId}
+      // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrollable region must take focus so keyboard users can scroll it (axe scrollable-region-focusable)
+      tabIndex={0}
+      className={cn(cardClass, "overflow-x-auto")}
+    >
+      <table className="w-full border-collapse text-base text-foreground">
+        <caption
+          id={captionId}
+          className="px-4 pt-4 pb-1 text-start font-heading font-semibold text-foreground-strong"
+        >
+          {messages.spelling.caption}
+        </caption>
+        <thead>
+          <tr className="border-b border-border-strong text-sm font-semibold">
+            <th
+              scope="col"
+              className={cn(courseCellClass, "text-start align-bottom")}
+            >
+              {messages.spelling.language}
+            </th>
+            <th scope="col" className={numberHeadClass}>
+              {messages.spelling.checked}
+            </th>
+            <th scope="col" className={numberHeadClass}>
+              {messages.spelling.exact}
+            </th>
+            <th scope="col" className={numberHeadClass}>
+              {messages.spelling.mostSlips}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {spelling.map((stats) => {
+            const most = mostSlips(stats)
+            return (
+              <tr
+                key={stats.learningLanguage}
+                className="border-b border-border last:border-b-0"
+              >
+                <th
+                  scope="row"
+                  className={cn(
+                    courseCellClass,
+                    "min-w-24 text-start align-top font-semibold text-foreground-strong"
+                  )}
+                >
+                  {languageName(stats.learningLanguage)}
+                </th>
+                <td className={numberCellClass}>{number(stats.checked)}</td>
+                <td className={numberCellClass}>
+                  {percent(
+                    stats.checked === 0 ? 0 : stats.exact / stats.checked
+                  )}
+                </td>
+                <td className={cn(numberCellPadding, "text-end align-top")}>
+                  {most === null
+                    ? messages.spelling.none
+                    : messages.spelling.slips[most]}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }

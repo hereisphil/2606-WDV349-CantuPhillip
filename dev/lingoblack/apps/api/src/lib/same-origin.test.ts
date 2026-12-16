@@ -45,6 +45,7 @@ function body(): string {
     exercise: "meaning-typed",
     reviewedAt: new Date().toISOString(),
     durationMs: 3_000,
+    spelling: null,
   }
   return JSON.stringify({ reviews: [review] })
 }
