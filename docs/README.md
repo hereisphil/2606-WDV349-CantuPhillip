@@ -4,7 +4,16 @@ This folder is the **source of truth** for long-lived product and architecture d
 
 GitHub milestones and issues track *when* and *what* to build next. These docs track *why* and *how the system should work*. Cursor rules under `.cursor/rules/` encode only the constraints that must hold **while writing code today**.
 
+## Running the site
+
+| Doc | Purpose |
+| --- | --- |
+| [maintenance-plan.md](./maintenance-plan.md) | What keeps lingoblack.com healthy: the weekly, monthly and yearly tasks for content and technology, backups, releases, what to do when something breaks, the known gaps, and the handover checklist |
+| [installation-plan.md](./installation-plan.md) | Installing LingoBlack with no developer experience: on your own computer, then on your own Cloudflare account |
+
 ## Start here
+
+For product and architecture work:
 
 1. **[Roadmap](./roadmap.md)** — phased plan; hub that links to every topic below.
 2. Skim the deep-dives for any area you are about to implement.
@@ -50,15 +59,16 @@ The dated record of what shipped is [CHANGELOG.md](../CHANGELOG.md), at the repo
 
 | Concern | Where it lives instead |
 | --- | --- |
-| Getting the app running | The root [README.md](../README.md) |
+| Getting the app running, for developers | The root [README.md](../README.md#getting-started). Without a developer: [installation-plan.md](./installation-plan.md) |
 | Day-to-day stack conventions (TanStack Router, shadcn, Bun) | `.cursor/rules/lingoblack-stack.mdc` |
 | Branches, commits, checks and deploys | [CONTRIBUTING.md](../CONTRIBUTING.md), and `.cursor/rules/*` for the agents |
 | Reporting a vulnerability | [SECURITY.md](../SECURITY.md) |
-| Executable work items | GitHub issues & milestones (to be linked from the roadmap) |
+| Executable work items | GitHub [issues](https://github.com/hereisphil/lingoblack/issues) and milestones, on the [project board](https://github.com/users/hereisphil/projects/1/views/1) |
 | The API's routes, errors, tables and scripts | [`apps/api/README.md`](../apps/api/README.md) |
 
 ## Maintenance
 
+- When the way the site is run changes (a new service, secret, scheduled job or limit), update [maintenance-plan.md](./maintenance-plan.md) in the same pull request.
 - Prefer **editing these files** when a decision changes; do not leave contradictory guidance only in a closed PR or chat.
 - Keep docs **decisive**: state the chosen default, then note rejected alternatives briefly.
 - Avoid duplicating the full roadmap into Cursor rules—rules should stay short and always-applicable.

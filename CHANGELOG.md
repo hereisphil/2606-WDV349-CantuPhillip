@@ -85,7 +85,7 @@ The month started with a Change Order that put the learning loop first and pushe
 | 3 | `359 MS 3` | The full study loop, FSRS-7 in `@workspace/core`, the Hono API on D1, saved reviews, the dashboard redesign and the API on staging |
 | 4 | `359 MS 4` | Real sign-in, the course catalog, the legal pages, the Beta Release audit, staging verification and the production release |
 
-35 pull requests merged into `dev` this month, and `validate` grew to over 1,000 unit tests and more than 900 browser checks, run on every pull request and before every deploy. Next steps are in the [Postmortem](./docs/capstone/Postmortem.md#whats-next).
+35 pull requests merged into `dev` this month, and `validate` grew to over 1,000 unit tests and more than 900 browser checks, run on every pull request and before every deploy. Next steps are in the [Postmortem](./docs/capstone/Postmortem.md#4-change-order-and-next-steps-elevate).
 
 ***
 

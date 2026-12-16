@@ -8,7 +8,7 @@ The web app, the Hono API (`apps/api`, #106) and the future mobile app call the 
 
 LingoBlack is for everyday learners and schools. Beginners shouldn't have to pick among cryptic `Again / Hard / Good / Easy` buttons. The default is **assistive grading**: the app checks typed answers, tells a typo from a struggle, and nudges (never punishes) based on response time. FSRS does the scheduling math; this package is the **human interface** to it.
 
-Power-user modes, Speed Review and classroom mode are Going Beyond work (#133–#137). Strict spelling (#147) is opt-in, one language at a time: see "Strict spelling" below.
+The grading modes (#133), and Speed Review and Classroom mode (#134), are built. More exercise types (#137) and the school pack (#136) are still Going Beyond work. Strict spelling (#147) is opt-in, one language at a time: see "Strict spelling" below.
 
 ## Pipeline
 
@@ -53,6 +53,9 @@ The session reducer runs the whole loop for a queue of cards.
 | `@workspace/core/study/session-reducer`     | `startSession`, `startLearnSession`, `sessionReducer`, `sessionCounts`, `LEARN_BATCH_SIZE`, `SessionCard`, `SessionState`, `PausableState`, `SessionEvent`, `SessionReview`            |
 | `@workspace/core/study/summary`             | `summarizeSession`: what a finished session adds up to, for the summary screen                                                                                                         |
 | `@workspace/core/form/form-reducer`         | `createFormReducer`, `startForm`, `FormState`, `FormEvent`, `FieldErrors`, `Validate`                                                                                                  |
+| `@workspace/core/form/sign-in-method-reducer` | `signInMethodReducer`, `startSignInMethod`, `idleSignInMethod`, `SignInMethod`, `SignInMethodState`: a sign-in without the form, Google or a passkey, one at a time (#107) |
+| `@workspace/core/menu/menu-reducer` | `menuReducer`, `startMenu`, `MenuState`, `MenuEvent`: a menu that fades out before it leaves the page (#123) |
+| `@workspace/core/study/word-demo-reducer` | `wordDemoReducer`, `startWordDemo`, `WordDemoState`, `WordDemoEvent`: the homepage's one-word demo (#292) |
 | `@workspace/core/form/saved-notice-reducer` | `savedNoticeReducer`, `startSavedNotice`: the "saved" notice of a form that is saved again and again (#244)                                                                            |
 
 Apps should schedule through **outcomes** (`applyOutcome`), not ratings. The rating-level helpers stay exported for `srs/outcome` and tests.

@@ -1,6 +1,6 @@
 # Homepage redesign: mockups (#292)
 
-**Status:** approved by Phil on 2026-12-11, as proposed: every open question takes the recommended answer. Phil then asked for a fuller version of the page below the hero, with more information and marketing, drawn from his own Hgraph redesign. That version is in [fuller/](./fuller/README.md). It keeps this hero and demo card, adds a status pill above the mark, and replaces everything below the hero. No app code has changed.
+**Status:** approved by Phil on 2026-12-11, as proposed: every open question takes the recommended answer. Phil then asked for a fuller version of the page below the hero, with more information and marketing, drawn from his own Hgraph redesign. That version is in [fuller/](./fuller/README.md). It keeps this hero and demo card, adds a status pill above the mark, and replaces everything below the hero. **Built** from the fuller version, and merged on 2026-12-13.
 
 **Issue:** [#292](https://github.com/hereisphil/lingoblack/issues/292). **Related:** #212 and #214 (search and answer engines see the headline), #225 (Klopo's art), #293 (the sign-up hero this one matches).
 

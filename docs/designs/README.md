@@ -9,14 +9,16 @@ Structure and design work for LingoBlack, and a log of how the design changed.
 | [identity/](./identity/README.md) | The black diamond mark, the wordmark, the favicon, the app icon, the link-preview image, the palette, and [Klopo's character brief](./identity/klopo.md) |
 | [REDESIGN.md](./REDESIGN.md) | The dashboard redesign: the plan, the layout rules and the color tokens (#151). [redesign-research/](./redesign-research/README.md) is the evidence behind it, and [PROMPT.md](./PROMPT.md) is how it was asked for |
 | [dashboards/](./dashboards/README.md) | The five example dashboards people voted on, and the first plan that came from them |
-| [homepage/](./homepage/README.md) | Mockups for the homepage redesign (#292), with the fuller version that was built |
-| [signup-split/](./signup-split/README.md) | Mockups for the sign-up redesign (#293) |
-| [wide-session/](./wide-session/README.md) | Mockups for the wide desktop study session (#291) |
+| [homepage/](./homepage/README.md) | Mockups for the homepage redesign (#292), with the [fuller version](./homepage/fuller/README.md) that was built. Live |
+| [signup-split/](./signup-split/README.md) | Mockups for the sign-up redesign (#293). Live |
+| [wide-session/](./wide-session/README.md) | Mockups for the wide desktop study session (#291). Live |
 | [wires/](./wires/wireframe.md) | The first low-fidelity wireframes, from Visily |
 | [prototypes/](./prototypes/prototype.md) | The high-fidelity Figma prototype |
 | [style-tile/](./style-tile/StyleTile.md) | The first style tile: typography, color and UI primitives |
 
 The wireframes, the prototype and the style tile were drawn while the product was called StickyMem, Mnemno and then Memli. They keep the name they were drawn under.
+
+The log below is dated, and kept as written. An entry that says "waiting for approval" was true that day.
 
 ## Log ...🚀
 
@@ -37,3 +39,6 @@ Update: The homepage mockups (#292) were approved as proposed. Phil then asked f
 
 Date: 2026-12-11
 Update: The fuller homepage (#292) was approved with Phil's answers and is built on its branch, not merged yet. It follows [homepage/fuller/](./homepage/fuller/README.md), whose "Built" section lists the four places the code differs from the pictures. The page now meets the learner floors, and `ui-design.mdc` lists it.
+
+Date: 2026-12-16
+Update: The three December designs are all live on lingoblack.com: the wide study session (#291), the sign-up page (#293) and the fuller homepage (#292). Still open: Klopo's first art (#225).

@@ -1,6 +1,6 @@
 # Research Notes
 
-A running log of weekly research for the Project & Portfolio IV course. Each file covers the main assignment topic plus any personal deep-dives that came up along the way.
+A running log of weekly research for the Project & Portfolio courses: IV (R1 to R6) and V (R7 to R15). Each file covers the main assignment topic plus any personal deep-dives that came up along the way.
 
 ---
 
