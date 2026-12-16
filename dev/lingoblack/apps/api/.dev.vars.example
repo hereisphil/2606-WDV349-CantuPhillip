@@ -5,3 +5,10 @@
 # Then replace the value below with your own: `openssl rand -base64 32`.
 # Staging and production get theirs from `wrangler secret put`, never a file.
 BETTER_AUTH_SECRET=replace-me-with-openssl-rand-base64-32
+
+# Google sign-in (#107). Leave both out and /signin shows no Google button.
+# Make a Web client in Google Cloud (Google Auth Platform, Clients) with
+# http://localhost:5173/api/auth/callback/google as its redirect URI, then
+# uncomment both lines. Set both or neither: one alone fails every sign-in.
+# GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+# GOOGLE_CLIENT_SECRET=GOCSPX-replace-me

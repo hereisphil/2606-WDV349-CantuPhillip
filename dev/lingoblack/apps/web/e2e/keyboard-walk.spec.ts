@@ -67,8 +67,8 @@ async function stop(page: Page): Promise<Stop | null> {
   return { label, named: summary || /^[\w-]+ "[^"]+"/.test(label), ...seen }
 }
 
-/** Tabs through the whole page once, from the top, until focus leaves it. */
-async function walk(page: Page, limit = 80): Promise<Stop[]> {
+/** Tabs through the whole page once, from the top, until focus leaves it. A study preview's switcher alone is over 80 stops. */
+async function walk(page: Page, limit = 120): Promise<Stop[]> {
   // A revealed card moves focus mid-page. Tab past the end first, so the walk starts at the top.
   for (let presses = 0; (await stop(page)) !== null; presses += 1) {
     if (presses === limit) throw new Error("Tab never left the page")

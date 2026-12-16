@@ -7,6 +7,7 @@ import {
   studySessionSchema,
 } from "@workspace/schemas/api/study"
 import { eq } from "drizzle-orm"
+import { runTogether } from "../db/client"
 import {
   afterAll,
   afterEach,
@@ -18,7 +19,14 @@ import {
   vi,
 } from "vitest"
 
-import { cards as cardsTable, learnerSettings, users } from "../db/schema"
+import { progressUpserts } from "../db/progress"
+import {
+  cards as cardsTable,
+  courseSettings,
+  learnerSettings,
+  spellingProgress,
+  users,
+} from "../db/schema"
 import {
   AUTHOR_ID,
   addCourse,
@@ -496,6 +504,44 @@ describe("GET /api/courses/:courseId/study", () => {
   })
 })
 
+describe("strict spelling (#147)", () => {
+  it("sends a word in review its spelling track, and a card's ignoreCase", async () => {
+    const cardIds = await addPublishedCourse(api.db, "spanish", 3)
+    const [first = "", second = "", third = ""] = cardIds
+    await addProgress(api.db, [
+      reviewed(first, 300, "easy"),
+      reviewed(second, 300, "easy"),
+    ])
+    const track = reviewed(first, 300, "missed")
+    await runTogether(
+      api.db,
+      progressUpserts(api.db, VIEWER_ID, [track], now, spellingProgress)
+    )
+    await api.db
+      .update(cardsTable)
+      .set({ ignoreCase: true })
+      .where(eq(cardsTable.id, second))
+
+    const { cards } = await getStudy("spanish/study?mode=review")
+
+    expect(
+      cards.map(({ cardId, spelling, ignoreCase }) => ({
+        cardId,
+        spelling,
+        ignoreCase,
+      }))
+    ).toEqual([
+      { cardId: first, spelling: track, ignoreCase: undefined },
+      { cardId: second, spelling: undefined, ignoreCase: true },
+    ])
+    // A new word is never asked for by its meaning, so it has no spelling to send.
+    const learn = await getStudy("spanish/study?mode=learn")
+    expect(learn.cards.map((card) => [card.cardId, card.spelling])).toEqual([
+      [third, undefined],
+    ])
+  })
+})
+
 describe("with the seeded database", () => {
   beforeEach(async () => {
     await api.reset()
@@ -600,6 +646,52 @@ describe("the daily new-word limit", () => {
     await api.db
       .insert(learnerSettings)
       .values({ userId: AUTHOR_ID, newWordsPerDay: 20 })
+
+    const [course] = await getCourses()
+
+    expect(course?.newAvailable).toBe(10)
+  })
+
+  it("follows a course's own new words a day, and the learner's in the others (#315)", async () => {
+    await addAddedCourse("spanish", 30)
+    await addAddedCourse("korean", 30)
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: VIEWER_ID, newWordsPerDay: 5 })
+    await api.db
+      .insert(courseSettings)
+      .values({ userId: VIEWER_ID, courseId: "spanish", newWordsPerDay: 20 })
+
+    const courses = await getCourses()
+    const spanish = await getStudy("spanish/study?mode=learn")
+    const korean = await getStudy("korean/study?mode=learn")
+
+    expect(
+      Object.fromEntries(courses.map((c) => [c.courseId, c.newAvailable]))
+    ).toEqual({ spanish: 20, korean: 5 })
+    expect(spanish.cards).toHaveLength(20)
+    expect(korean.cards).toHaveLength(5)
+  })
+
+  it("follows the learner's number in a course that changed only another setting (#315)", async () => {
+    await addAddedCourse("spanish", 30)
+    await api.db
+      .insert(learnerSettings)
+      .values({ userId: VIEWER_ID, newWordsPerDay: 15 })
+    await api.db
+      .insert(courseSettings)
+      .values({ userId: VIEWER_ID, courseId: "spanish", autoPlay: false })
+
+    const [course] = await getCourses()
+
+    expect(course?.newAvailable).toBe(15)
+  })
+
+  it("never follows another learner's course settings (#315)", async () => {
+    await addAddedCourse("spanish", 30)
+    await api.db
+      .insert(courseSettings)
+      .values({ userId: AUTHOR_ID, courseId: "spanish", newWordsPerDay: 20 })
 
     const [course] = await getCourses()
 

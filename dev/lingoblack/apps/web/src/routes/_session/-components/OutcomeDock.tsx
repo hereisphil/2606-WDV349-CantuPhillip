@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type JSX } from "react"
-import type { Evaluation } from "@workspace/core/answer/evaluate"
+import { recallVerdict, type Evaluation } from "@workspace/core/answer/evaluate"
 import {
   previewOutcomeDue,
   type AnswerOutcome,
@@ -110,7 +110,7 @@ function copyOf(attempt: Attempt, mode: GradingMode): DockCopy {
 /** Simple grading's pass and fail (#133). A near answer's two say which it was, as in assistive. */
 function simpleCopy(evaluation: Evaluation | null): DockCopy {
   const copy = assistiveCopy(evaluation)
-  if (evaluation?.verdict !== "near") return copy
+  if (evaluation === null || recallVerdict(evaluation) !== "near") return copy
   return {
     ...copy,
     labels: { missed: copy.labels.tough, got_it: copy.labels.got_it },
@@ -127,34 +127,34 @@ function assistiveCopy(evaluation: Evaluation | null): DockCopy {
       labels: messages.revealed,
     }
   }
-  switch (evaluation.verdict) {
-    case "exact":
-      return {
-        label: messages.label,
-        showLabel: false,
-        hint: null,
-        labels: messages.exact,
-      }
-    case "near":
-      // "So close! Just a typo." above already asks it, so the phone keeps the room for the meaning.
-      return {
-        label: messages.question,
-        showLabel: false,
-        hint: null,
-        labels:
-          evaluation.reason === "other-word"
-            ? messages.otherWord
-            : evaluation.reason === "accent"
-              ? messages.accent
-              : messages.typo,
-      }
-    case "wrong":
-      return {
-        label: messages.label,
-        showLabel: false,
-        hint: messages.missedHint,
-        labels: messages.wrong,
-      }
+  if (evaluation.verdict === "wrong") {
+    return {
+      label: messages.label,
+      showLabel: false,
+      hint: messages.missedHint,
+      labels: messages.wrong,
+    }
+  }
+  // A word recalled but not written exactly (#147) is graded as recalled: its spelling has its own track.
+  if (recallVerdict(evaluation) === "exact") {
+    return {
+      label: messages.label,
+      showLabel: false,
+      hint: null,
+      labels: messages.exact,
+    }
+  }
+  // "So close! Just a typo." above already asks it, so the phone keeps the room for the meaning.
+  return {
+    label: messages.question,
+    showLabel: false,
+    hint: null,
+    labels:
+      evaluation.verdict === "near" && evaluation.reason === "other-word"
+        ? messages.otherWord
+        : evaluation.verdict === "near" && evaluation.reason === "accent"
+          ? messages.accent
+          : messages.typo,
   }
 }
 

@@ -31,6 +31,7 @@ const paths = [
   ),
   "/profile",
   "/settings",
+  "/settings/spanish-core-1000",
 ]
 
 /** Sign-up and sign-in since their design pass (#293), as a visitor sees them. */

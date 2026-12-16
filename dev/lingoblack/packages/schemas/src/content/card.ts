@@ -87,6 +87,11 @@ export const cardSchema = z.object({
   mnemonics: z.array(mnemonicSchema).optional(),
   /** A picture of the meaning, for words that have a clear one. Absent for the rest. */
   meaningImage: meaningImageSchema.optional(),
+  /**
+   * Capitals don't matter for this word, even to a learner who spells strictly (#147). Absent means
+   * they do, as for German nouns and names.
+   */
+  ignoreCase: z.boolean().optional(),
 })
 
 export type Card = z.infer<typeof cardSchema>

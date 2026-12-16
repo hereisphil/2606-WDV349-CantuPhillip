@@ -17,6 +17,10 @@ import {
   enrollmentSchema,
   type Enrollment,
 } from "@workspace/schemas/api/enrollment"
+import {
+  courseSettingsSchema,
+  type CourseSettings,
+} from "@workspace/schemas/api/course-settings"
 import { coursesResponseSchema } from "@workspace/schemas/api/courses"
 import {
   submitFeedbackResponseSchema,
@@ -29,6 +33,11 @@ import {
   type LearnerSettings,
 } from "@workspace/schemas/api/settings"
 import { sessionResponseSchema } from "@workspace/schemas/auth/session"
+import {
+  passkeyListSchema,
+  signInAccountListSchema,
+  signInMethodsSchema,
+} from "@workspace/schemas/auth/sign-in"
 import {
   studySessionSchema,
   type StudySession,
@@ -108,6 +117,40 @@ export const sessionQuery = queryOptions({
     }
   },
   staleTime: 5 * 60_000,
+})
+
+/**
+ * `GET /api/auth/sign-in-methods`: whether Google is set up here (#107).
+ * Fixed for a deploy, so fetched once per visit.
+ */
+export const signInMethodsQuery = queryOptions({
+  queryKey: ["sign-in-methods"],
+  queryFn: () => apiRequest("/api/auth/sign-in-methods", signInMethodsSchema),
+  staleTime: Infinity,
+})
+
+/** `GET /api/auth/passkey/list-user-passkeys`: the viewer's passkeys (#107). */
+export const passkeysQuery = queryOptions({
+  queryKey: ["passkeys"],
+  queryFn: () =>
+    apiRequest("/api/auth/passkey/list-user-passkeys", passkeyListSchema),
+  staleTime: Infinity,
+})
+
+/**
+ * `GET /api/auth/list-accounts`: how the viewer signs in, by provider. Only
+ * answers where Google is on; elsewhere every learner has a password.
+ */
+export const signInAccountsQuery = queryOptions({
+  queryKey: ["sign-in-accounts"],
+  queryFn: async (): Promise<ReadonlySet<string>> => {
+    const accounts = await apiRequest(
+      "/api/auth/list-accounts",
+      signInAccountListSchema
+    )
+    return new Set(accounts.map((account) => account.providerId))
+  },
+  staleTime: Infinity,
 })
 
 /**
@@ -274,6 +317,40 @@ export function saveSettings(
   })
 }
 
+/** `GET /api/courses/:courseId/settings`: what the viewer changed for one course (#315). Fresh, like Learning Settings. */
+type CourseSettingsKey = readonly ["course-settings", courseId: string]
+
+export function courseSettingsQuery(
+  courseId: string
+): UseSuspenseQueryOptions<
+  CourseSettings,
+  Error,
+  CourseSettings,
+  CourseSettingsKey
+> {
+  return queryOptions({
+    queryKey: ["course-settings", courseId] as const,
+    queryFn: () =>
+      apiRequest(
+        `/api/courses/${encodeURIComponent(courseId)}/settings`,
+        courseSettingsSchema
+      ),
+    staleTime: Infinity,
+  })
+}
+
+/** `PUT /api/courses/:courseId/settings`: saves all three and answers what was saved. */
+export function saveCourseSettings(
+  courseId: string,
+  settings: CourseSettings
+): Promise<CourseSettings> {
+  return apiRequest(
+    `/api/courses/${encodeURIComponent(courseId)}/settings`,
+    courseSettingsSchema,
+    { method: "PUT", body: JSON.stringify(settings) }
+  )
+}
+
 // What each write makes stale. Kept here, so a query that comes to depend on
 // a write is added in one place, not at every screen that saves.
 
@@ -308,7 +385,7 @@ export function refetchAfterEnrollment(
   return refetch(queryClient, [catalogQuery.queryKey, coursesQuery.queryKey])
 }
 
-/** After Learning Settings save: the dashboard's counts follow new words a day. */
+/** After Learning Settings or a course's settings save: the dashboard's counts follow new words a day. */
 export function refetchAfterSettings(queryClient: QueryClient): Promise<void> {
   return refetch(queryClient, [coursesQuery.queryKey])
 }

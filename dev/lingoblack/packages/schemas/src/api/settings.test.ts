@@ -5,6 +5,8 @@ import {
   DESIRED_RETENTION_CHOICES,
   GRADING_MODE_CHOICES,
   learnerSettingsSchema,
+  MAX_STRICT_SPELLING_LANGUAGES,
+  strictSpellingSchema,
   updateLearnerSettingsRequestSchema,
 } from "./settings"
 
@@ -118,6 +120,34 @@ describe("DEFAULT_LEARNER_SETTINGS", () => {
       gradingMode: "assistive",
       desiredRetention: 0.9,
       showFsrsNames: false,
+      strictSpelling: [],
     })
+  })
+})
+
+describe("strictSpellingSchema (#147)", () => {
+  it("takes language subtags, each once", () => {
+    expect(strictSpellingSchema.parse(["es", "de", "haw"])).toEqual([
+      "es",
+      "de",
+      "haw",
+    ])
+    expect(strictSpellingSchema.parse([])).toEqual([])
+  })
+
+  it.each([[["es-419"]], [["ES"]], [["english"]], [["es", "es"]], [[""]]])(
+    "refuses %j",
+    (languages) => {
+      expect(strictSpellingSchema.safeParse(languages).success).toBe(false)
+    }
+  )
+
+  it("refuses more languages than anyone studies at once", () => {
+    const many = Array.from(
+      { length: MAX_STRICT_SPELLING_LANGUAGES + 1 },
+      (_, i) =>
+        `a${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`
+    )
+    expect(strictSpellingSchema.safeParse(many).success).toBe(false)
   })
 })

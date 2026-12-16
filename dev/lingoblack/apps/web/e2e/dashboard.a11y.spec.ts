@@ -66,7 +66,11 @@ test.describe("dashboard axe (WCAG 2.2 AA)", () => {
         await page
           .locator("section[aria-labelledby=progress-heading] summary")
           .click()
-        await expect(page.getByRole("table")).toBeVisible()
+        // Both tables, the courses and spelling (#147), get the pass.
+        await expect(
+          page.getByRole("table", { name: "Spelling in the last 30 days" })
+        ).toBeVisible()
+        await expect(page.getByRole("table")).toHaveCount(2)
         await expectNoViolations(page)
       })
     }

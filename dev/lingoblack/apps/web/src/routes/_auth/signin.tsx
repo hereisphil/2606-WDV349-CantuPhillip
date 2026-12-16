@@ -15,6 +15,7 @@ import {
 } from "@/lib/session"
 import { AuthFrame, authLinkClass } from "./-components/AuthFrame"
 import { AuthPreviewSwitcher } from "./-components/AuthPreviewSwitcher"
+import { SignInMethods } from "./-components/SignInMethods"
 import {
   neverAnswers,
   previewState,
@@ -25,6 +26,7 @@ import {
 import { FormField } from "@/components/form-field"
 import { FormRefusal } from "@/components/form-refusal"
 import { isPreviewName } from "@/lib/preview-name"
+import { signInMethodsQuery } from "@/lib/queries"
 import { useAuthForm, validateWith } from "@/lib/use-auth-form"
 import { BRAND } from "@workspace/schemas/brand"
 
@@ -33,6 +35,15 @@ type AuthSearch = {
   redirect?: string | undefined
   /** A development-only snapshot of the form (`auth-previews.ts`). */
   preview?: SignInPreviewName | undefined
+  /** Why Google sign-in failed, from Google's way back (#107). */
+  error?: string | undefined
+}
+
+/** This page again, keeping where the learner was going: Google's error landing. */
+function signInPath(redirect: string | undefined): string {
+  return redirect === undefined
+    ? "/signin"
+    : `/signin?${new URLSearchParams({ redirect }).toString()}`
 }
 
 export const Route = createFileRoute("/_auth/signin")({
@@ -43,12 +54,20 @@ export const Route = createFileRoute("/_auth/signin")({
       isPreviewName(signInPreviewNames, search.preview)
         ? search.preview
         : undefined,
+    error: typeof search.error === "string" ? search.error : undefined,
   }),
   // A preview opens even when signed in, so it can be checked any time.
   beforeLoad: (args) =>
     import.meta.env.PREVIEWS && args.search.preview !== undefined
       ? undefined
       : redirectViewer(args, args.search.redirect),
+  // Before the page shows, so the Google button never pops in under the form.
+  loaderDeps: ({ search }) => ({ preview: search.preview }),
+  // A preview never asks the API anything, so it skips this too.
+  loader: ({ context, deps }) =>
+    deps.preview === undefined
+      ? context.queryClient.prefetchQuery(signInMethodsQuery)
+      : undefined,
   component: SignIn,
 })
 
@@ -106,7 +125,7 @@ function SignInForm({
 }): JSX.Element {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { redirect } = Route.useSearch()
+  const { redirect, error } = Route.useSearch()
   const seeded =
     import.meta.env.PREVIEWS && preview !== undefined
       ? signInPreviews[preview]
@@ -124,12 +143,13 @@ function SignInForm({
     reducer,
     emptyForm,
     seeded === undefined ? send : neverAnswers,
-    async () => {
-      await startSession(queryClient)
-      await navigate({ href: redirect ?? HOME_PATH, replace: true })
-    },
+    signedIn,
     seeded === undefined ? undefined : previewState(reducer, emptyForm, seeded)
   )
+  async function signedIn(): Promise<void> {
+    await startSession(queryClient)
+    await navigate({ href: redirect ?? HOME_PATH, replace: true })
+  }
 
   return (
     <AuthFrame
@@ -143,7 +163,8 @@ function SignInForm({
           id="email"
           label={messages.email}
           type="email"
-          autoComplete="email"
+          // `webauthn` offers the learner's passkeys right in this field (#107).
+          autoComplete="email webauthn"
           value={state.fields.email}
           onChange={(value) => {
             dispatch({ type: "FIELD_CHANGED", field: "email", value })
@@ -184,6 +205,19 @@ function SignInForm({
           {busy ? messages.submitting : messages.submit}
         </Button>
       </form>
+
+      {seeded === undefined ? (
+        <SignInMethods
+          mode="signIn"
+          paths={{
+            callbackURL: redirect ?? HOME_PATH,
+            errorCallbackURL: signInPath(redirect),
+          }}
+          onSignedIn={signedIn}
+          googleError={error}
+          disabled={busy}
+        />
+      ) : null}
 
       <p className="mt-6 text-center text-base text-muted-foreground">
         {messages.noAccount}{" "}

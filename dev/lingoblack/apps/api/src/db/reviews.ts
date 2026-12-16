@@ -4,13 +4,30 @@ import type {
   FirstSighting,
   RecallCounts,
 } from "@workspace/core/study/history"
-import { and, desc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm"
+import type { SpellingCheckCount } from "@workspace/core/study/spelling-stats"
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  ne,
+  sql,
+  type SQL,
+} from "drizzle-orm"
 
 import type { RecordedReview } from "../lib/review-batch"
 import { idGroups, runTogether, type Database } from "./client"
 import { addWhenStudied } from "./enrollments"
 import { progressUpserts } from "./progress"
-import { cards, reviews, studyQuarterHours as studied } from "./schema"
+import {
+  cards,
+  courses,
+  reviews,
+  spellingProgress,
+  studyQuarterHours as studied,
+} from "./schema"
 
 type NewReviewRow = typeof reviews.$inferInsert
 
@@ -33,6 +50,8 @@ function reviewToRow(userId: string, review: RecordedReview): NewReviewRow {
     priorDifficulty: review.difficulty,
     priorLearningStep: review.learningStep,
     priorScheduledDays: review.scheduledDays,
+    spellingStrict: review.spelling?.strict ?? null,
+    spellingErrors: review.spelling?.errors ?? null,
   }
 }
 
@@ -66,13 +85,15 @@ export async function saveReviews(
   recorded: readonly RecordedReview[],
   progress: readonly CardProgress[],
   now: Date,
-  courseIds: readonly string[]
+  courseIds: readonly string[],
+  spelling: readonly CardProgress[] = []
 ): Promise<void> {
   await runTogether(db, [
     ...recorded.map((review) =>
       db.insert(reviews).values(reviewToRow(userId, review))
     ),
     ...progressUpserts(db, userId, progress, now),
+    ...progressUpserts(db, userId, spelling, now, spellingProgress),
     // In the same batch, so progress never exists for a course missing from
     // the dashboard (#174).
     ...courseIds.map((courseId) => addWhenStudied(db, userId, courseId, now)),
@@ -153,6 +174,39 @@ export async function recallCountsSince(
     recalls: Number(row?.recalls ?? 0),
     remembered: Number(row?.remembered ?? 0),
   }
+}
+
+/**
+ * Spelling checks since `since` (#147), counted by the course's language and the slips they
+ * had: a few rows however many reviews, since kinds of slip combine only so many ways.
+ */
+export async function spellingCountsSince(
+  db: Database,
+  userId: string,
+  since: Date
+): Promise<SpellingCheckCount[]> {
+  const rows = await db
+    .select({
+      learningLanguage: courses.learningLanguage,
+      errors: reviews.spellingErrors,
+      count: sql<number>`count(*)`,
+    })
+    .from(reviews)
+    .innerJoin(cards, eq(cards.id, reviews.cardId))
+    .innerJoin(courses, eq(courses.id, cards.courseId))
+    .where(
+      and(
+        eq(reviews.userId, userId),
+        gte(reviews.reviewedAt, since),
+        isNotNull(reviews.spellingErrors)
+      )
+    )
+    .groupBy(courses.learningLanguage, reviews.spellingErrors)
+  return rows.map(({ learningLanguage, errors, count }) => ({
+    learningLanguage,
+    errors: errors ?? [],
+    count: Number(count),
+  }))
 }
 
 /** Every time offset in use is a whole number of quarter hours. */

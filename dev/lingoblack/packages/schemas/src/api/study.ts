@@ -55,6 +55,11 @@ export const studyCardSchema = cardSchema.extend({
     .array(z.string().min(1).max(CARD_TEXT_LIMITS.term))
     .max(CARD_TEXT_LIMITS.answers)
     .optional(),
+  /**
+   * The word's spelling track (#147): FSRS progress on writing it exactly, apart from recalling it.
+   * Absent until the learner has spelled it strictly once.
+   */
+  spelling: cardProgressSchema.optional(),
 })
 
 export type StudyCardData = z.infer<typeof studyCardSchema>

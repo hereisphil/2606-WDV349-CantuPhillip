@@ -169,6 +169,27 @@
       "when": 1797003681975,
       "tag": "0023_grading_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797281033709,
+      "tag": "0024_course_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797292346335,
+      "tag": "0025_passkeys_google_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797296386922,
+      "tag": "0026_strict_spelling",
+      "breakpoints": true
     }
   ]
 }
