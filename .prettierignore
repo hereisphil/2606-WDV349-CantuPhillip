@@ -1,10 +1,29 @@
+# Build / tooling
 dist/
 node_modules/
 .turbo/
+.wrangler/
 coverage/
-pnpm-lock.yaml
-.pnpm-store/
-*.md
-.vscode/
+*.tsbuildinfo
+
+# Playwright output (gitignored, but Prettier only reads this file here)
+test-results/
+playwright-report/
+blob-report/
+
+# Locks & generated
+# drizzle-kit owns these; CI regenerates and diffs them byte for byte
+apps/api/drizzle/
+bun.lock
 routeTree.gen.ts
+# `wrangler types` owns these; CI runs `wrangler types --check`
+worker-configuration.d.ts
 wrangler.jsonc
+
+# Editor / docs (optional to format later)
+.vscode/
+*.md
+.cursor/
+# Documents, not app code: the course's HTML sources, the color research
+# scripts and their results. Prettier would reflow all of them.
+docs/

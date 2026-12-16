@@ -2,7 +2,7 @@
 
 **Status:** approved by Phil on 2026-12-11, as proposed: every open question takes the recommended answer (listed at the end). **Built** on 2026-12-11 on branch `293-web-auth-signup_redesign`. Two changes from the pictures: the footer's links under the form are 44 px tall and its line is 16 px, to meet the floors; and from 64 rem to 80 rem the panel's side padding is 2 rem, not 3, so it isn't cramped at 1024 px.
 
-**Issue:** [#293](https://github.com/hereisphil/2606-WDV349-CantuPhillip/issues/293). **Related:** #107 (Google sign-in and passkeys), #175 (email verification and password reset).
+**Issue:** [#293](https://github.com/hereisphil/lingoblack/issues/293). **Related:** #107 (Google sign-in and passkeys), #175 (email verification and password reset).
 
 On a desktop screen, sign-up becomes two columns. The start side is the black hero surface: the mark, the course the visitor picked, its first word with its mnemonic, and three short reasons to join. The end side is the form, with an amber "Create account" that is on the first screen. On a phone it stays one column, form first, under a band of the hero's black.
 
