@@ -29,6 +29,15 @@ GitHub milestones and issues track *when* and *what* to build next. These docs t
 | [course-files.md](./course-files.md) | The JSON format courses are written in, and what the import checks |
 | [dependencies.md](./dependencies.md) | Weekly dependency update PR, manual and major upgrades, and the holds with their reasons |
 
+## Also in this folder
+
+| Folder | What it holds |
+| --- | --- |
+| [designs/](./designs/README.md) | The identity (the mark, the palette, Klopo's brief), the wireframes, the Figma prototype, and the mockups and research behind each redesign. [REDESIGN.md](./designs/REDESIGN.md) is the dashboard's plan |
+| [capstone/](./capstone/README.md) | The Full Sail course record: the project proposal and tech stack with their change orders, the postmortem, the beta release checks, the weekly research notes, and the marketing, release and launch documents. Dated, and kept as written |
+
+The dated record of what shipped is [CHANGELOG.md](../CHANGELOG.md), at the repository root.
+
 ## How to use these docs
 
 - **Before a large change:** read the relevant deep-dive and the matching roadmap phase.
@@ -41,10 +50,12 @@ GitHub milestones and issues track *when* and *what* to build next. These docs t
 
 | Concern | Where it lives instead |
 | --- | --- |
-| Day-to-day stack conventions (TanStack Router, shadcn, Bun) | `.cursor/rules/lingoblack-stack.mdc`, root [README.md](../README.md) |
-| Commit / branch / GitHub auth workflow | `.cursor/rules/*` |
+| Getting the app running | The root [README.md](../README.md) |
+| Day-to-day stack conventions (TanStack Router, shadcn, Bun) | `.cursor/rules/lingoblack-stack.mdc` |
+| Branches, commits, checks and deploys | [CONTRIBUTING.md](../CONTRIBUTING.md), and `.cursor/rules/*` for the agents |
+| Reporting a vulnerability | [SECURITY.md](../SECURITY.md) |
 | Executable work items | GitHub issues & milestones (to be linked from the roadmap) |
-| API endpoint catalogs | Future `apps/api` docs once the Hono service exists |
+| The API's routes, errors, tables and scripts | [`apps/api/README.md`](../apps/api/README.md) |
 
 ## Maintenance
 

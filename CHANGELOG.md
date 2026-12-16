@@ -8,6 +8,19 @@
 
 Each week, and/or each major change, I will update this file by summarizing activity and progress made. This changelog is the source of truth for all changes to the app.
 
+## 15 December 2026
+
+### `DX` The repository is reorganized for the handoff, and renamed `lingoblack`
+
+The monorepo is the repository root now. It sat two folders down, in `dev/lingoblack/`, beside a second `docs/` that held the course material. The repository is `hereisphil/lingoblack`, where it was `2606-WDV349-CantuPhillip`, and the old address redirects. Nothing in the app changed, and nothing on Cloudflare changed: the Workers, the databases and the domain are as they were.
+
+* One `docs/` folder: the product and architecture docs, with `docs/designs/` where it was and the course material in [`docs/capstone/`](./docs/capstone/README.md). This file moved from `docs/changelog.md` to the root
+* One [README](./README.md), with [CONTRIBUTING.md](./CONTRIBUTING.md), [SECURITY.md](./SECURITY.md), and issue and pull request templates. No license yet ([#335](https://github.com/hereisphil/lingoblack/issues/335))
+* Every file moved with its history, and every relative link in every Markdown file resolves, the six that were already broken included
+* The deploys run on every push except docs, where they listed the old folder, so a new root file can never be left out
+* Left for later: the gate Worker moves out of the root `src/` into `apps/gate` ([#334](https://github.com/hereisphil/lingoblack/issues/334))
+* Refs [#336](https://github.com/hereisphil/lingoblack/issues/336)
+
 ## 28 November 2026
 
 ### `BRANDING` Memli becomes LingoBlack
