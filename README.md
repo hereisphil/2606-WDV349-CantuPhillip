@@ -19,18 +19,20 @@ In a session you see a word, type what it means, and press Enter. LingoBlack tel
 
 ## Handoff
 
-For whoever keeps LingoBlack running after me.
+For whoever keeps LingoBlack running after me. Start with the first two.
 
 | Document | Written for | Where |
 | --- | --- | --- |
-| Maintenance plan | The person who keeps the site healthy: what to do weekly, monthly and when something breaks | Not written yet |
-| Installation plan | Someone who is not a developer, one step at a time | Not written yet |
+| **Maintenance plan** | The person who keeps the site healthy: what to do every week, month and year, for the content and the technology, what to do when something breaks, and how to hand over the accounts | **[docs/maintenance-plan.md](./docs/maintenance-plan.md)** |
+| **Installation plan** | Someone who is not a developer. Run LingoBlack on your own computer, or put your own copy on the internet, one step at a time | **[docs/installation-plan.md](./docs/installation-plan.md)** |
 | Getting started | Developers | [Below](#getting-started) |
 | How the work is done | Developers: branches, commits, checks and deploys | [CONTRIBUTING.md](./CONTRIBUTING.md) |
 | Why it is built this way | Anyone changing the product or the architecture | [`docs/`](./docs/README.md) |
 | The capstone record | The proposal, change orders, research, designs and weekly deliverables | [`docs/capstone/`](./docs/capstone/README.md) |
 
 ## Getting started
+
+This is the short version, for developers. The [installation plan](./docs/installation-plan.md) covers the same ground step by step, needs no git, and also shows how to host your own copy.
 
 **You need:** [Bun](https://bun.com/) 1.3 or newer and Node.js 26. The exact Node version is in [`.nvmrc`](./.nvmrc), which CI reads and nvm picks up.
 
@@ -55,6 +57,13 @@ For whoever keeps LingoBlack running after me.
    bun run db:setup
    ```
 
+   The seed is a few sample words. Add the two real courses, the ones on lingoblack.com:
+
+   ```bash
+   bun run db:import-course courses/spanish-starter.json
+   bun run db:import-course courses/french-starter.json
+   ```
+
 4. Sign-up is invite-only, locally too. Make yourself a code, and open the link it prints once the apps are running:
 
    ```bash
@@ -67,6 +76,8 @@ For whoever keeps LingoBlack running after me.
    cd ../..
    bun run dev
    ```
+
+6. Open the invite link, pick a course and sign up. The page then says "Check your inbox", but **no email is sent locally**. The terminal prints the path of a text file under `apps/api/.wrangler/tmp/email/`. Open that file and follow the link in it. The files are deleted when the server stops.
 
 The web app proxies `/api/*` to the API, so the browser only ever talks to `localhost:5173`. The local database is SQLite, kept by Wrangler in `apps/api/.wrangler/`, so nothing here needs a Cloudflare account. The [API's README](./apps/api/README.md) covers secrets, importing courses and invite codes in detail.
 
@@ -98,7 +109,7 @@ lingoblack/
 ├── src/               # The gate Worker: serves the web app, sets the security headers,
 │                      #   asks for staging's password, passes /api/* to the API
 ├── scripts/           # Dependency updates, the advisory check, the workflow check
-├── docs/              # Product and architecture decisions
+├── docs/              # The maintenance and installation plans, and the product and architecture decisions
 │   ├── designs/       # The identity, wireframes, prototypes and mockups
 │   └── capstone/      # The Full Sail record: proposal, research, deliverables
 ├── .github/           # CI, the two deploys, the weekly dependency update, the templates
@@ -109,7 +120,7 @@ lingoblack/
 
 ## Documentation
 
-- **[`docs/`](./docs/README.md)** is the source of truth for product and architecture decisions. Start with the [roadmap](./docs/roadmap.md). The [architecture](./docs/architecture.md), [security](./docs/security.md) and [dependencies](./docs/dependencies.md) pages are the ones a maintainer needs first.
+- **[`docs/`](./docs/README.md)** is the source of truth for product and architecture decisions. Start with the [roadmap](./docs/roadmap.md). A maintainer needs the [maintenance plan](./docs/maintenance-plan.md) first, then the [architecture](./docs/architecture.md), [security](./docs/security.md) and [dependencies](./docs/dependencies.md) pages.
 - **[CHANGELOG.md](./CHANGELOG.md)** is the dated record of what shipped.
 - **[`docs/designs/`](./docs/designs/README.md)** holds the identity (the mark, the palette, Klopo's brief), the wireframes, the Figma prototype and the mockups behind each redesign.
 - **[`docs/capstone/`](./docs/capstone/README.md)** holds the course material: the project proposal and tech stack with their change orders, the postmortem, the beta release checks, fifteen research notes, and the marketing, release and launch documents.
@@ -132,7 +143,7 @@ Work is tracked on the public [project board](https://github.com/users/hereisphi
 
 ## License
 
-No license has been chosen yet, so for now all rights are reserved. The decision is tracked in [#335](https://github.com/hereisphil/lingoblack/issues/335). The name LingoBlack, the black diamond mark, Klopo, the course content and the documents here are not open for reuse either way.
+No license has been chosen yet, so for now all rights are reserved. The decision is tracked in [#335](https://github.com/hereisphil/lingoblack/issues/335). The name LingoBlack, the black diamond mark, Klopo and the documents here are not open for reuse either way. Two parts have a license of their own already: the two starter courses are CC BY 4.0, as each course file says, and the [meaning pictures](./apps/web/public/meaning-pictures/README.md) are Google's Noto Emoji, under Apache 2.0.
 
 ## Author
 
