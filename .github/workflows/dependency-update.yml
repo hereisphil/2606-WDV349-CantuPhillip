@@ -43,9 +43,6 @@ jobs:
     outputs:
       changed: ${{ steps.update.outputs.changed }}
       dev_sha: ${{ steps.update.outputs.dev_sha }}
-    defaults:
-      run:
-        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout dev
@@ -57,7 +54,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: dev/lingoblack/.nvmrc
+          node-version-file: .nvmrc
 
       # No cache: this job runs unreviewed package code, and a cache saved on
       # main can be restored by the deploys, which hold CLOUDFLARE_API_TOKEN.
@@ -138,9 +135,9 @@ jobs:
           repo="$GITHUB_REPOSITORY"
           dir="$RUNNER_TEMP/update"
           allowed=(
-            dev/lingoblack/bun.lock
-            dev/lingoblack/worker-configuration.d.ts
-            dev/lingoblack/apps/api/worker-configuration.d.ts
+            bun.lock
+            worker-configuration.d.ts
+            apps/api/worker-configuration.d.ts
           )
 
           # Everything handed over came from a job that ran unreviewed code,
@@ -172,7 +169,7 @@ jobs:
               exit 1
             fi
           done < <(cd "$dir" && find . -mindepth 1 ! -type d -print0)
-          if [ ! -f "$dir/files/dev/lingoblack/bun.lock" ]; then
+          if [ ! -f "$dir/files/bun.lock" ]; then
             echo "::error::The update job handed over no bun.lock."
             exit 1
           fi

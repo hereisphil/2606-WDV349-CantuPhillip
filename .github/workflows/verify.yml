@@ -18,15 +18,12 @@ concurrency:
   cancel-in-progress: true
 
 # Downloading steps carry their own timeout-minutes, so a slow mirror fails
-# fast (dev/lingoblack/docs/dependencies.md, "Playwright and the CI image").
+# fast (docs/dependencies.md, "Playwright and the CI image").
 jobs:
   checks:
     name: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout Code
@@ -35,10 +32,9 @@ jobs:
 
       # A tag can be moved to other code; a commit SHA can't. Every action is
       # pinned to one, its release in a trailing comment, and Dependabot moves
-      # both (#171, dev/lingoblack/docs/dependencies.md). Local `./` actions
+      # both (#171, docs/dependencies.md). Local `./` actions
       # and `docker://` images are exempt.
       - name: Actions Pinned to SHAs
-        working-directory: .
         run: |
           unpinned=$(grep -nE '^[[:space:]-]*uses:' .github/workflows/*.yml \
             | grep -vE 'uses:[[:space:]]*["'\'']?(\./|docker://)|@[0-9a-f]{40}([[:space:]]|$)' || true)
@@ -54,7 +50,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         timeout-minutes: 2
         with:
-          node-version-file: dev/lingoblack/.nvmrc
+          node-version-file: .nvmrc
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -64,7 +60,7 @@ jobs:
 
       # A job that can write may not run a package manager, set one up or check
       # out the repository, and every workflow names its permissions (#183,
-      # dev/lingoblack/scripts/check-workflows.ts). Needs no dependencies.
+      # scripts/check-workflows.ts). Needs no dependencies.
       - name: Write Jobs Run No Package Code
         run: bun run check:workflows
 
@@ -83,14 +79,14 @@ jobs:
         run: |
           bun run cf-typegen
           git diff --exit-code -- worker-configuration.d.ts apps/api/worker-configuration.d.ts || {
-            echo "::error::Worker types are stale. Run 'bun run cf-typegen' in dev/lingoblack and commit both worker-configuration.d.ts files."
+            echo "::error::Worker types are stale. Run 'bun run cf-typegen' at the repository root and commit both worker-configuration.d.ts files."
             exit 1
           }
 
       - name: Type Check
         run: bun run typecheck
 
-      # The Worker entry (dev/lingoblack/src/index.ts) is not a Turbo workspace
+      # The Worker entry (src/index.ts) is not a Turbo workspace
       # package, so `turbo typecheck` never sees it. Check it explicitly.
       - name: Type Check (Worker)
         run: bun run typecheck:worker
@@ -105,7 +101,7 @@ jobs:
       # Regenerating must change nothing: a schema edit without
       # `bun run db:generate` writes a new migration here and fails the job.
       - name: Migrations Match Schema
-        working-directory: dev/lingoblack/apps/api
+        working-directory: apps/api
         run: |
           bun run db:generate
           git diff --exit-code -- drizzle
@@ -119,7 +115,7 @@ jobs:
 
       # bun audit, failing only on a high or critical advisory in a package the
       # web app or the API ships; the rest are listed in the log (#183,
-      # dev/lingoblack/docs/dependencies.md, "Advisories").
+      # docs/dependencies.md, "Advisories").
       - name: Dependency Advisories
         run: bun run deps:audit
         timeout-minutes: 2
@@ -134,34 +130,31 @@ jobs:
         run: bun run wrangler deploy --dry-run --env staging
 
       - name: Wrangler Dry Run (API Staging)
-        working-directory: dev/lingoblack/apps/api
+        working-directory: apps/api
         run: bun run wrangler deploy --dry-run --env staging --outdir "$RUNNER_TEMP/api-staging"
 
       - name: Wrangler Dry Run (Production)
         run: bun run wrangler deploy --dry-run --env=""
 
       - name: Wrangler Dry Run (API Production)
-        working-directory: dev/lingoblack/apps/api
+        working-directory: apps/api
         run: bun run wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/api-production"
 
   # Picks the Playwright image axe and e2e run in, from bun.lock's version
-  # (dev/lingoblack/docs/dependencies.md, "Playwright and the CI image").
+  # (docs/dependencies.md, "Playwright and the CI image").
   playwright:
     name: playwright image
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       image: ${{ steps.image.outputs.image }}
-    defaults:
-      run:
-        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 2
         with:
-          sparse-checkout: dev/lingoblack/scripts
+          sparse-checkout: scripts
 
       - name: Image from bun.lock
         id: image
@@ -186,9 +179,6 @@ jobs:
     timeout-minutes: 15
     container:
       image: ${{ needs.playwright.outputs.image }}
-    defaults:
-      run:
-        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout Code
@@ -199,7 +189,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         timeout-minutes: 2
         with:
-          node-version-file: dev/lingoblack/.nvmrc
+          node-version-file: .nvmrc
 
       # The container runs as root, the checkout belongs to the runner's user,
       # and git (lefthook's install in `bun install`) refuses it otherwise.
@@ -222,7 +212,7 @@ jobs:
 
       - name: Accessibility (axe)
         run: bun run test:a11y
-        working-directory: dev/lingoblack/apps/web
+        working-directory: apps/web
         env:
           CI: true
 
@@ -239,9 +229,6 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    defaults:
-      run:
-        working-directory: dev/lingoblack
 
     steps:
       - name: Checkout Code
@@ -252,7 +239,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         timeout-minutes: 2
         with:
-          node-version-file: dev/lingoblack/.nvmrc
+          node-version-file: .nvmrc
 
       - name: Trust the Checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -272,7 +259,7 @@ jobs:
 
       - name: Browser e2e
         run: bun run test:e2e -- --shard=${{ matrix.shard }}/4
-        working-directory: dev/lingoblack/apps/web
+        working-directory: apps/web
         env:
           CI: true
 
