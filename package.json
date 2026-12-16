@@ -2,6 +2,13 @@
   "name": "lingoblack",
   "version": "0.0.1",
   "private": true,
+  "description": "LingoBlack: learn vocabulary with mnemonics and spaced repetition.",
+  "homepage": "https://lingoblack.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hereisphil/lingoblack.git"
+  },
+  "bugs": "https://github.com/hereisphil/lingoblack/issues",
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
