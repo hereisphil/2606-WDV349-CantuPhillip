@@ -57,6 +57,9 @@ const studySizes = [
 /** From here the session is two columns, and its main action must be on the first screen. */
 const WIDE_PX = 1280
 
+/** All of it, give or take a rounded pixel: Chromium 160 moves the sticky dock by whole pixels, so it can sit 0.4 px low. */
+const ON_SCREEN = 0.99
+
 test.describe("study session pseudo-localization", () => {
   test.skip(({ isMobile }) => isMobile, "Runs once, in the desktop project.")
 
@@ -91,7 +94,7 @@ test.describe("study session pseudo-localization", () => {
           await expect(
             action,
             "main action off the first screen"
-          ).toBeInViewport({ ratio: 1 })
+          ).toBeInViewport({ ratio: ON_SCREEN })
         })
       }
     }
