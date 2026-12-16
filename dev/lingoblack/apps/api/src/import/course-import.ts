@@ -194,6 +194,7 @@ ON CONFLICT (id) DO UPDATE SET name = excluded.name`
           ["example_translation", text(card.example.translation)],
           ["meaning_image_src", textOrNull(card.meaningImage?.src)],
           ["meaning_image_alt", textOrNull(card.meaningImage?.alt)],
+          ["ignore_case", card.ignoreCase === true ? "1" : "0"],
           ["updated_at", stamp],
         ],
         "cards.course_id = excluded.course_id"

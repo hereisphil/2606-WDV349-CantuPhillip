@@ -86,6 +86,8 @@ function cardFromRow(row: CardRow, cardMnemonics: Mnemonic[]): Card | null {
         row.meaningImageAlt !== null && {
           meaningImage: { src: row.meaningImageSrc, alt: row.meaningImageAlt },
         }),
+      // Left out for the usual card, whose capitals matter (#147).
+      ...(row.ignoreCase && { ignoreCase: true }),
     },
     `card ${row.id}`
   )

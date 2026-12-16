@@ -6,8 +6,11 @@ import {
 } from "@tanstack/react-query"
 import { refetchAfterSettings } from "@/lib/queries"
 
-/** Flat settings: each value a string, number, boolean or `null`. */
-type Settings = Record<string, string | number | boolean | null>
+/** Flat settings: each value a string, number, boolean, `null`, or a list of strings (#147). */
+type Settings = Record<
+  string,
+  string | number | boolean | null | readonly string[]
+>
 
 /** One change sent: what it saves, and what was shown before, to undo a failure. */
 type SentChange<T> = { next: T; previous: T }
@@ -15,8 +18,8 @@ type SentChange<T> = { next: T; previous: T }
 export type SettingsSave<T> = {
   /** For `SaveStatus`: this card's last save. */
   status: UseMutationResult<T, Error, SentChange<T>>
-  /** Saves one setting over the latest of all of them, shown at once. */
-  change: (patch: Partial<T>) => void
+  /** Saves one setting over the latest of all of them, shown at once. A function gets that latest. */
+  change: (patch: Partial<T> | ((latest: T) => Partial<T>)) => void
 }
 
 /**
@@ -53,7 +56,10 @@ export function useSettingsSave<T extends Settings>({
     status,
     change: (patch) => {
       const previous = queryClient.getQueryData<T>(queryKey) ?? shown
-      const next = { ...previous, ...patch }
+      const next = {
+        ...previous,
+        ...(typeof patch === "function" ? patch(previous) : patch),
+      }
       queryClient.setQueryData(queryKey, next)
       status.mutate({ next, previous })
     },
@@ -65,6 +71,7 @@ function sameSettings<T extends Settings>(a: T | undefined, b: T): boolean {
   const keys = Object.keys(b)
   return (
     keys.length === Object.keys(a).length &&
-    keys.every((key) => a[key] === b[key])
+    // A list is compared by what it holds.
+    keys.every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]))
   )
 }

@@ -1,10 +1,11 @@
-import { applyOutcome } from "@workspace/core/srs/outcome"
+import { applyOutcome, spellingOutcome } from "@workspace/core/srs/outcome"
 import {
   createProgress,
   type CardProgress,
   type ScheduleOptions,
 } from "@workspace/core/srs/progress"
 import type { SessionReview } from "@workspace/core/study/session-reducer"
+import { checksSpelling } from "@workspace/core/study/exercise"
 import { capElapsedMs } from "@workspace/core/study/timing"
 import type { ReviewSubmission } from "@workspace/schemas/srs/review"
 
@@ -24,6 +25,8 @@ export type AppliedReviews = {
   readonly progress: CardProgress[]
   /** One entry per review, in the order they were applied. */
   readonly recorded: RecordedReview[]
+  /** Each strictly spelled card's spelling track afterwards, once per card (#147). */
+  readonly spelling: CardProgress[]
 }
 
 // No study session lasts a day. A gap longer than that is a broken clock.
@@ -54,11 +57,14 @@ export function applyReviews(
   saved: readonly CardProgress[],
   reviews: readonly ReviewSubmission[],
   now: Date,
-  options: ScheduleOptions | ((cardId: string) => ScheduleOptions) = {}
+  options: ScheduleOptions | ((cardId: string) => ScheduleOptions) = {},
+  savedSpelling: readonly CardProgress[] = []
 ): AppliedReviews {
   const optionsFor =
     typeof options === "function" ? options : (): ScheduleOptions => options
   const progress = new Map(saved.map((card) => [card.cardId, card]))
+  const spelling = new Map(savedSpelling.map((card) => [card.cardId, card]))
+  const spelled = new Set<string>()
   const times = reviewTimes(
     reviews.map((review) => review.reviewedAt),
     now
@@ -75,12 +81,27 @@ export function applyReviews(
       optionsFor(review.cardId)
     )
     progress.set(review.cardId, after.progress)
+    // Spelling only means something for the word typed in the learning language.
+    const checked = checksSpelling(review.exercise) ? review.spelling : null
+    // A second memory, rated only by strict checks, at the same desired retention.
+    const spellingRated = spellingOutcome(checked)
+    if (spellingRated !== null) {
+      const track =
+        spelling.get(review.cardId) ?? createProgress(review.cardId, at)
+      spelling.set(
+        review.cardId,
+        applyOutcome(track, spellingRated, at, optionsFor(review.cardId))
+          .progress
+      )
+      spelled.add(review.cardId)
+    }
     return {
       ...after.log,
       reviewId: review.reviewId,
       exercise: review.exercise,
       durationMs:
         review.durationMs === null ? null : capElapsedMs(review.durationMs),
+      spelling: checked,
     }
   })
 
@@ -88,5 +109,6 @@ export function applyReviews(
   return {
     progress: [...reviewed].flatMap((cardId) => progress.get(cardId) ?? []),
     recorded,
+    spelling: [...spelled].flatMap((cardId) => spelling.get(cardId) ?? []),
   }
 }

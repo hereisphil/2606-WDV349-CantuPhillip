@@ -104,11 +104,14 @@ export function SettingSwitch({
   label,
   checked,
   onChange,
+  describedBy = `${id}-hint`,
 }: {
   id: string
   label: JSX.Element
   checked: boolean
   onChange: (checked: boolean) => void
+  /** The hint's id, when it isn't `${id}-hint`. */
+  describedBy?: string
 }): JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
@@ -124,7 +127,7 @@ export function SettingSwitch({
             role="switch"
             checked={checked}
             aria-labelledby={`${id}-heading`}
-            aria-describedby={`${id}-hint`}
+            aria-describedby={describedBy}
             onChange={(event) => {
               onChange(event.target.checked)
             }}

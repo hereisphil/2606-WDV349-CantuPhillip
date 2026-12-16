@@ -108,7 +108,7 @@ Measured on 2026-12-02 on the local D1 that `wrangler` runs for the tests (`getP
 | `GET /api/courses`, same two learners | 0 | 4,160, then 8,160 | 6 |
 | `GET /api/courses/:courseId/study`, 1,200-card course | 0 | 2,426 | 5 |
 
-- **A review costs about 5 rows written**: the `reviews` row and its two indexes, and the card's `user_progress` row and its index. Each request adds about 4 more for its two `request_counts` counts.
+- **A review costs about 5 rows written**: the `reviews` row and its two indexes, and the card's `user_progress` row and its index. Each request adds about 4 more for its two `request_counts` counts. A strictly spelled word (#147) adds about 1 more, its `spelling_progress` row, and its request one query to read the track: at most 100 rows a 100-review batch, still inside the batch's statement limit.
 - **A review takes about 230 bytes** of database once its indexes are counted (4,000 reviews grew the local file by 921,600 bytes).
 - **History reads about 4 rows for every review the learner ever made**, not just the last 33 days. `studyQuarterHours` scans the whole log. So the cost of one page load grows forever with the learner's log.
 - A 500-review batch ran locally as one `batch()` of 1,001 statements. Local `workerd` isn't proof that Cloudflare takes that many, because its limit isn't published.

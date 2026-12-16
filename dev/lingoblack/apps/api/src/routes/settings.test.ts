@@ -107,6 +107,31 @@ describe("PUT /api/settings", () => {
     ])
   })
 
+  it("saves the languages a learner spells strictly in (#147)", async () => {
+    const strict = { ...defaults, strictSpelling: ["es", "de"] }
+    expect((await put(strict)).status).toBe(200)
+
+    expect(await get()).toEqual(strict)
+    expect(await api.db.select().from(learnerSettings)).toMatchObject([
+      { strictSpelling: ["es", "de"] },
+    ])
+  })
+
+  it.each([[["es-419"]], [["es", "es"]], [["Spanish"]], ["es"]])(
+    "refuses strict spelling in %j, and saves nothing",
+    async (strictSpelling) => {
+      const res = await put({ ...defaults, strictSpelling })
+
+      expect(res.status).toBe(400)
+      expect(await api.db.select().from(learnerSettings)).toEqual([])
+    }
+  )
+
+  it("refuses the settings from before #147, which lack strict spelling", async () => {
+    const { strictSpelling: _strictSpelling, ...older } = defaults
+    expect((await put(older)).status).toBe(400)
+  })
+
   it("saves Classroom mode (#134)", async () => {
     await put({ ...defaults, classroomMode: true })
 

@@ -1,4 +1,8 @@
-import type { Evaluation } from "../answer/evaluate"
+import {
+  recallVerdict,
+  type Evaluation,
+  type SpellingCheck,
+} from "../answer/evaluate"
 import {
   applyRating,
   previewDue,
@@ -89,7 +93,7 @@ function assistiveChoices(
   evaluation: Evaluation | null
 ): readonly AnswerOutcome[] {
   if (evaluation === null) return ALL_OUTCOMES
-  switch (evaluation.verdict) {
+  switch (recallVerdict(evaluation)) {
     case "exact":
       return ["got_it", "easy"]
     case "near":
@@ -103,7 +107,7 @@ function assistiveChoices(
 function simpleChoices(
   evaluation: Evaluation | null
 ): readonly AnswerOutcome[] {
-  switch (evaluation?.verdict) {
+  switch (evaluation === null ? undefined : recallVerdict(evaluation)) {
     case "exact":
       return ["got_it"]
     case "wrong":
@@ -154,4 +158,15 @@ export function previewOutcomeDue(
     got_it: due[RATING_FOR_OUTCOME.got_it],
     easy: due[RATING_FOR_OUTCOME.easy],
   }
+}
+
+/**
+ * How a strictly checked answer rates the word's spelling track (#147): written exactly or not.
+ * `null` when spelling wasn't checked strictly, so the track is left alone.
+ */
+export function spellingOutcome(
+  check: SpellingCheck | null
+): "missed" | "got_it" | null {
+  if (check === null || !check.strict) return null
+  return check.errors.length === 0 ? "got_it" : "missed"
 }

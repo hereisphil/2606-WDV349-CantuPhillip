@@ -30,6 +30,7 @@ describe("evaluateChoice", () => {
       matched: "estar",
       reason: "other-word",
       typos: 0,
+      differences: [],
     })
   })
 
@@ -75,6 +76,7 @@ describe("evaluateDictation", () => {
       matched: "verre",
       reason: "other-word",
       typos: 0,
+      differences: [],
     })
   })
 

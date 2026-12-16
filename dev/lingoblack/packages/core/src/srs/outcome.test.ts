@@ -5,6 +5,7 @@ import {
   canMarkKnown,
   outcomeChoices,
   previewOutcomeDue,
+  spellingOutcome,
   type AnswerOutcome,
 } from "./outcome"
 import { applyRating, createProgress, previewDue } from "./progress"
@@ -48,6 +49,34 @@ describe("outcomeChoices", () => {
 
   it("lets the learner judge a revealed card from all four, worst first", () => {
     expect(outcomeChoices(null)).toEqual(["missed", "tough", "got_it", "easy"])
+  })
+})
+
+describe("outcomeChoices with strict spelling (#147)", () => {
+  const strict = { strictness: "strict" } as const
+
+  it("grades a word recalled with only a capital or comma off as recalled", () => {
+    const capital = evaluateAnswer("Canción", "canción", strict)
+    expect(outcomeChoices(capital)).toEqual(["got_it", "easy"])
+    expect(outcomeChoices(capital, "simple")).toEqual(["got_it"])
+  })
+
+  it("grades a missing accent as it always did", () => {
+    const accent = evaluateAnswer("Canción", "Cancion", strict)
+    expect(outcomeChoices(accent)).toEqual(["tough", "got_it"])
+    expect(outcomeChoices(accent, "simple")).toEqual(["missed", "got_it"])
+  })
+})
+
+describe("spellingOutcome (#147)", () => {
+  it("rates the spelling track by whether the word was written exactly", () => {
+    expect(spellingOutcome({ strict: true, errors: [] })).toBe("got_it")
+    expect(spellingOutcome({ strict: true, errors: ["case"] })).toBe("missed")
+  })
+
+  it("leaves the track alone when spelling wasn't checked strictly", () => {
+    expect(spellingOutcome({ strict: false, errors: [] })).toBeNull()
+    expect(spellingOutcome(null)).toBeNull()
   })
 })
 

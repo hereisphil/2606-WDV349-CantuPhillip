@@ -116,7 +116,12 @@ describe("prompt", () => {
         matched: "gato",
         reason: "typo",
         typos: 1,
+        differences: [
+          { kind: "letters", at: 2, expected: "to", typedAt: 2, typed: "ot" },
+        ],
       },
+      // A meaning is typed in the learner's own language: no spelling to track.
+      spelling: null,
       elapsedMs: 2_500,
       timeUp: false,
     })
@@ -139,6 +144,7 @@ describe("prompt", () => {
       upcoming: [],
       answer: null,
       evaluation: null,
+      spelling: null,
       elapsedMs: 2_000,
       timeUp: false,
     })
@@ -240,6 +246,72 @@ describe("exercises", () => {
     })
   })
 
+  describe("strict spelling (#147)", () => {
+    const cancion = card("card_cancion", "Canción", "song", "term-typed")
+    const strict = (answer: string): SessionEvent => ({
+      type: "SUBMIT",
+      answer,
+      elapsedMs: 2_000,
+      strictness: "strict",
+    })
+
+    it("holds a word typed in the learning language to how it is written", () => {
+      const answered = run(startSession([cancion]), strict("cancion"))
+      expect(answered).toMatchObject({
+        evaluation: { verdict: "near", reason: "accent" },
+        spelling: { strict: true, errors: ["accent", "case"] },
+      })
+      expect(run(startSession([cancion]), strict("Canción"))).toMatchObject({
+        evaluation: { verdict: "exact" },
+        spelling: { strict: true, errors: [] },
+      })
+    })
+
+    it("grades recall the forgiving way: a capital alone still offers easy", () => {
+      const answered = run(startSession([cancion]), strict("canción"))
+      expect(answered).toMatchObject({
+        evaluation: { verdict: "near", reason: "case" },
+      })
+      expect(run(answered, resolve("easy"))).toMatchObject({
+        status: "complete",
+        reviews: [
+          {
+            outcome: "easy",
+            spelling: { strict: true, errors: ["case"] },
+          },
+        ],
+      })
+    })
+
+    it("lets capitals pass on a card whose author said they don't matter", () => {
+      const ignoring = { ...cancion, ignoreCase: true }
+      expect(run(startSession([ignoring]), strict("canción"))).toMatchObject({
+        evaluation: { verdict: "exact" },
+        spelling: { strict: true, errors: [] },
+      })
+    })
+
+    it("checks a meaning the forgiving way, and tracks no spelling for it", () => {
+      expect(run(prompt, strict("Gato!"))).toMatchObject({
+        evaluation: { verdict: "exact" },
+        spelling: null,
+      })
+    })
+
+    it("tracks the spelling of a forgiving check too, without case or punctuation", () => {
+      expect(run(startSession([cancion]), submit("cancion"))).toMatchObject({
+        spelling: { strict: false, errors: ["accent"] },
+      })
+    })
+
+    it("tracks no spelling for a word the learner didn't recall", () => {
+      expect(run(startSession([cancion]), strict("musica"))).toMatchObject({
+        evaluation: { verdict: "wrong" },
+        spelling: null,
+      })
+    })
+  })
+
   it("SUBMIT checks with the rules of the language the answer is in (#135)", () => {
     const languages = { learning: "fr", answer: "en" }
     const oclock = card("card_heure", "heure", "o'clock")
@@ -271,6 +343,7 @@ describe("exercises", () => {
       upcoming: [],
       answer: null,
       evaluation: null,
+      spelling: null,
       elapsedMs: 4_000,
       timeUp: false,
     })
@@ -642,6 +715,7 @@ describe("Speed Review: TIME_UP", () => {
       upcoming: [],
       answer: null,
       evaluation: null,
+      spelling: null,
       elapsedMs: 30_000,
       timeUp: true,
     })

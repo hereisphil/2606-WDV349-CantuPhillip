@@ -133,6 +133,27 @@ describe("importing a course file", () => {
     ).toEqual([{ id: "mn-es-kitchen-cocinar-1", name: "Klopo", upvotes: 0 }])
   })
 
+  it("marks a word whose capitals don't matter, and leaves the rest as mattering (#147)", () => {
+    load(
+      edited((file) => {
+        const [first] = file.cards
+        if (first !== undefined) first.ignoreCase = true
+      })
+    )
+
+    expect(
+      db.prepare("SELECT id, ignore_case FROM cards ORDER BY position").all()
+    ).toEqual([
+      { id: "es-kitchen-cocinar", ignore_case: 1 },
+      { id: "es-kitchen-cuchara", ignore_case: 0 },
+      { id: "es-kitchen-tengo-hambre", ignore_case: 0 },
+    ])
+    load(example, later)
+    expect(
+      db.prepare("SELECT ignore_case FROM cards WHERE position = 1").get()
+    ).toEqual({ ignore_case: 0 })
+  })
+
   it("keeps quotes and accents as written", () => {
     load(
       edited((file) => {

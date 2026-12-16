@@ -157,6 +157,21 @@ function buildBase(): DashboardMetrics {
     progressTrends: {
       retentionPercent: 84,
       newCardsThisMonth: 142,
+      // A learner spelling strictly in Spanish, and typing French the forgiving way (#147).
+      spelling: [
+        {
+          learningLanguage: "es",
+          checked: 48,
+          exact: 41,
+          slips: { letters: 2, accent: 4, case: 1, punctuation: 3, spacing: 0 },
+        },
+        {
+          learningLanguage: "fr",
+          checked: 9,
+          exact: 9,
+          slips: { letters: 0, accent: 0, case: 0, punctuation: 0, spacing: 0 },
+        },
+      ],
     },
     reviewBudget: { remaining: 1_000, resetsAt: null },
   }
