@@ -2,7 +2,7 @@
 // LingoBlack ships: anything the web app or the API Worker depends on at run
 // time. Advisories in build and dev tools are listed, not failed on: the weekly
 // update moves most of them, and they never reach a learner (#183).
-// Run with `bun run deps:audit` in dev/lingoblack.
+// Run with `bun run deps:audit` at the repository root.
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 

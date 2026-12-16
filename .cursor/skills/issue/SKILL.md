@@ -22,11 +22,11 @@ implement **only the first remaining unchecked task**.
 
 ## Repo & auth
 
-- Repo: `hereisphil/2606-WDV349-CantuPhillip`
+- Repo: `hereisphil/lingoblack`
 - Always unset forced tokens:
 
 ```bash
-env -u GITHUB_TOKEN -u GH_TOKEN gh <command> --repo hereisphil/2606-WDV349-CantuPhillip
+env -u GITHUB_TOKEN -u GH_TOKEN gh <command> --repo hereisphil/lingoblack
 ```
 
 ## Incomplete vs still-open
@@ -63,7 +63,7 @@ Also skip: closed issues, issues on **Going Beyond** unless the user named them,
    ```bash
    g() { env -u GITHUB_TOKEN -u GH_TOKEN gh "$@"; }
    ITEM=$(g project item-list 1 --owner hereisphil --limit 500 --format json \
-     --jq '.items[] | select(.content.number==N and .content.repository=="hereisphil/2606-WDV349-CantuPhillip") | .id')
+     --jq '.items[] | select(.content.number==N and .content.repository=="hereisphil/lingoblack") | .id')
    g project item-edit --project-id PVT_kwHOC_YUkc4BZjSD --id "$ITEM" \
      --field-id PVTSSF_lAHOC_YUkc4BZjSDzhUhJqY --single-select-option-id 47fc9ee4
    ```

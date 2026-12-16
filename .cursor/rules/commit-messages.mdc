@@ -49,10 +49,10 @@ Use `[area:subarea]` when it helps (e.g. `[DX:web]`, `[web:marketing]`).
 
 When the task needs `gh` to change an issue, milestone, or similar GitHub metadata, run the edit directly. The user does not review those changes before they land.
 
-This private repo is `hereisphil/2606-WDV349-CantuPhillip`. A `GITHUB_TOKEN` or `GH_TOKEN` on this machine can force the `phil-hgraph` login, which cannot see the repo. Unset both, and use the `hereisphil` account:
+This repo is `hereisphil/lingoblack`. It is public, and was `hereisphil/2606-WDV349-CantuPhillip` until #336. A `GITHUB_TOKEN` or `GH_TOKEN` on this machine can force the `phil-hgraph` login, which cannot change anything in it. Unset both, and use the `hereisphil` account:
 
 ```bash
-env -u GITHUB_TOKEN -u GH_TOKEN gh issue view 46 --repo hereisphil/2606-WDV349-CantuPhillip
+env -u GITHUB_TOKEN -u GH_TOKEN gh issue view 46 --repo hereisphil/lingoblack
 ```
 
 ## Do not

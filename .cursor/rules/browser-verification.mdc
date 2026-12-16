@@ -9,7 +9,7 @@ Check web UI in a headless browser against the local dev server. Do not use macO
 
 ## Do
 
-- Start `bun run dev` in `dev/lingoblack` when it is not already running (Vite at `http://localhost:5173`).
+- Start `bun run dev` at the repository root when it is not already running (Vite at `http://localhost:5173`).
 - Drive the page with Playwright, which `apps/web` already installs (`@playwright/test`). A one-off script run from `apps/web` can open a page, set the viewport and theme, click, read text and sizes, and take a screenshot.
 
 ```js

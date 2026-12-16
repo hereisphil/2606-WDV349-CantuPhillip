@@ -1,6 +1,6 @@
 # Meaning pictures
 
-Pictures of what a word means, for the picture card (#248). Each file is named for what it shows, in English, so every course that teaches a word with that meaning can use it: `/meaning-pictures/house.svg`. A course points at one with a card's `meaningImage` (`dev/lingoblack/docs/course-files.md`).
+Pictures of what a word means, for the picture card (#248). Each file is named for what it shows, in English, so every course that teaches a word with that meaning can use it: `/meaning-pictures/house.svg`. A course points at one with a card's `meaningImage` (`docs/course-files.md`).
 
 ## Source and license
 

@@ -1,4 +1,4 @@
-/** UI copy comes from a `messages` object or a formatter, never inline. See `dev/lingoblack/docs/i18n.md`. */
+/** UI copy comes from a `messages` object or a formatter, never inline. See `docs/i18n.md`. */
 
 const TEXT_ATTRIBUTES = new Set([
   "alt",

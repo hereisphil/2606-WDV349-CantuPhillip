@@ -5,7 +5,7 @@ alwaysApply: true
 
 # LingoBlack Stack
 
-- App lives under `dev/lingoblack/`.
+- The monorepo is the repository root. It sat in `dev/lingoblack/` until #336.
   - `apps/web`: Vite + React frontend (`TanStack Router`).
   - `apps/api`: Hono API on Cloudflare Workers (`wrangler dev`, port 8787). Every route sits under `/api`; `apps/web` reaches it through the Vite `/api` proxy, never by host or port (`apps/api/README.md`, #106).
   - `packages/core` (`@workspace/core`): Pure TypeScript domain package — answer Evaluator, Rating Mapper, FSRS-7 scheduling via a `ts-fsrs` wrapper, silent timing helpers, and the study-session reducer; zero React/DOM imports (`packages/core/README.md`, #132).

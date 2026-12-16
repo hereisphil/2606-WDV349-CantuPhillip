@@ -5,7 +5,7 @@ import { courseSchema } from "./course"
 import { mnemonicSchema } from "./mnemonic"
 
 /**
- * One course as a file, for the import script (dev/lingoblack/docs/course-files.md).
+ * One course as a file, for the import script (docs/course-files.md).
  * Hand-written, so unknown keys are refused: a typo fails, never vanishes.
  */
 

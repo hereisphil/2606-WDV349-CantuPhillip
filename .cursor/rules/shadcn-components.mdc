@@ -21,7 +21,7 @@ Copying by hand never installs anything, and it means every line gets read befor
 4. Match the other files in `packages/ui/src/components`: explicit return types (`React.JSX.Element`), `data-slot`, Base UI primitives (not Radix).
 5. Remove hard-coded English such as `aria-label="Loading"`. The calling app passes localized copy (`i18n-foundations.mdc`). `spinner.tsx` is the example.
 6. Check the **dependencies** the page lists. Most are already installed (`@base-ui/react`, `class-variance-authority`, `lucide-react`). Ask before adding a new one, and confirm it is the real package.
-7. Run `bun run lint`, `bun run typecheck`, and `bun run knip` from `dev/lingoblack`.
+7. Run `bun run lint`, `bun run typecheck`, and `bun run knip` from the repository root.
 
 ## Enforcement
 

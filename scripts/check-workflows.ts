@@ -5,7 +5,7 @@
 // Such a job works through the API on files another job handed over, as
 // dependency-update.yml's `publish` does. Every workflow names its permissions,
 // so none depends on the repository's default.
-// Run with `bun run check:workflows` in dev/lingoblack; CI runs it in verify.yml.
+// Run with `bun run check:workflows` at the repository root; CI runs it in verify.yml.
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -23,8 +23,7 @@ type Job = {
 type Workflow = { permissions?: Permissions; jobs?: Record<string, Job> }
 
 const directory =
-  process.argv[2] ??
-  join(import.meta.dir, "..", "..", "..", ".github", "workflows")
+  process.argv[2] ?? join(import.meta.dir, "..", ".github", "workflows")
 
 // A command word, not text: `bun` inside quotes or Markdown backticks (the PR
 // body in dependency-update.yml) doesn't count, nor does old-style `cmd`

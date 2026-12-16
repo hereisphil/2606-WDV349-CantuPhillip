@@ -4,11 +4,11 @@ Shared by the `pr`, `pr-watch`, and `pr-merge` skills. Read this before opening 
 
 ## Repo & auth
 
-- Repo: `hereisphil/2606-WDV349-CantuPhillip`
+- Repo: `hereisphil/lingoblack`
 - Always unset forced tokens so `gh` uses the `hereisphil` login:
 
 ```bash
-env -u GITHUB_TOKEN -u GH_TOKEN gh <command> --repo hereisphil/2606-WDV349-CantuPhillip
+env -u GITHUB_TOKEN -u GH_TOKEN gh <command> --repo hereisphil/lingoblack
 ```
 
 ## Branch flow
@@ -56,7 +56,7 @@ Required check context: **`validate`** (workflow `CI Verification` / `verify.yml
 Watch with:
 
 ```bash
-env -u GITHUB_TOKEN -u GH_TOKEN gh pr checks <number> --repo hereisphil/2606-WDV349-CantuPhillip --watch
+env -u GITHUB_TOKEN -u GH_TOKEN gh pr checks <number> --repo hereisphil/lingoblack --watch
 ```
 
 Or poll `gh pr view <n> --json statusCheckRollup,state,mergeable,url` until `validate` is success or failure.
@@ -73,7 +73,7 @@ Only when:
 This repo allows merge commits only. Squash and rebase are disabled in the GitHub settings.
 
 ```bash
-env -u GITHUB_TOKEN -u GH_TOKEN gh pr merge <number> --repo hereisphil/2606-WDV349-CantuPhillip --merge
+env -u GITHUB_TOKEN -u GH_TOKEN gh pr merge <number> --repo hereisphil/lingoblack --merge
 ```
 
 Do not pass `--squash` or `--rebase`. Do not `--admin` or skip checks.

@@ -23,7 +23,7 @@ import {
   type CheckRow,
 } from "./course-import"
 
-/** The documented example: dev/lingoblack/docs/course-file.example.json. */
+/** The documented example: docs/course-file.example.json. */
 const example = courseFileSchema.parse(
   JSON.parse(
     readFileSync(join(apiRoot, "../../docs/course-file.example.json"), "utf8")

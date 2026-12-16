@@ -24,7 +24,7 @@ Sign-up needs an invite code (see "Invite codes"). Make one for yourself, and op
 bun run db:create-invites --count 1
 ```
 
-Then, from `dev/lingoblack`:
+Then, from the repository root:
 
 ```bash
 bun run dev

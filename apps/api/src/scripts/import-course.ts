@@ -66,7 +66,7 @@ if (!parsed.success) {
     .map((issue) => `  ${issue.path.join(".") || "(file)"}: ${issue.message}`)
     .join("\n")
   fail(
-    `${options.file} isn't a valid course file:\n${problems}\n\nFormat: dev/lingoblack/docs/course-files.md`
+    `${options.file} isn't a valid course file:\n${problems}\n\nFormat: docs/course-files.md`
   )
 }
 const file = parsed.data
